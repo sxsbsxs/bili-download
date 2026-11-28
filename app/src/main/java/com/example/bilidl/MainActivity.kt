@@ -1059,9 +1059,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             userName = ""
             userAvatar = null
             userVip = false
-            replyEmotes = emptyList()
-            replyEmotesLoaded = false
-            detailCommentEmotePanel?.visibility = View.GONE
+            invalidateReplyEmoteCache()
             if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
             refreshAccountUi()
             renderDetailComments()
@@ -1078,17 +1076,41 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
     }
 
+    private fun invalidateReplyEmoteCache() {
+        replyEmoteLoadToken++
+        replyEmotes = emptyList()
+        replyEmotesLoaded = false
+        replyEmotesLoading = false
+        replyEmoteWaiters.clear()
+        detailCommentEmotePanel?.visibility = View.GONE
+    }
+
     private fun loadReplyEmotes(onLoaded: (Result<List<BiliReplyEmote>>) -> Unit) {
         if (replyEmotesLoaded) {
             onLoaded(Result.success(replyEmotes))
             return
         }
+        val cookie = SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
+        if (cookie.isNullOrBlank()) {
+            onLoaded(Result.failure(IOException("请先完成 B站账号授权")))
+            return
+        }
         replyEmoteWaiters += onLoaded
         if (replyEmotesLoading) return
+
         replyEmotesLoading = true
+        val requestToken = ++replyEmoteLoadToken
+        val sessionGeneration = accountSessionGeneration
         backgroundExecutor.execute {
-            val result = runCatching { repositoryWithSavedCookie().getReplyEmotes() }
+            val result = runCatching {
+                repositoryWithSavedCookie().getReplyEmotes(cookie)
+            }
             runOnUiThread {
+                if (requestToken != replyEmoteLoadToken ||
+                    sessionGeneration != accountSessionGeneration ||
+                    isFinishing || isDestroyed
+                ) return@runOnUiThread
+
                 replyEmotesLoading = false
                 result.onSuccess { loaded ->
                     replyEmotes = loaded
@@ -1108,10 +1130,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     ) {
         if (panel.visibility == View.VISIBLE) {
             panel.visibility = View.GONE
+            editor.requestFocus()
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                ?.showSoftInput(editor, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
             return
         }
         if (!requireInteractionLogin()) return
         panel.visibility = View.VISIBLE
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+            ?.hideSoftInputFromWindow(editor.windowToken, 0)
         panel.removeAllViews()
         panel.addView(TextView(this).apply {
             text = "正在加载账号表情…"
@@ -1204,6 +1231,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 editor.setSelection(insertion.cursor.coerceIn(0, editor.text.length))
                 panel.visibility = View.GONE
                 editor.requestFocus()
+                editor.post {
+                    (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                        ?.showSoftInput(editor, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                }
             }
             val params = GridLayout.LayoutParams().apply {
                 width = 0
@@ -4014,8 +4045,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         userName = name
         userAvatar = avatar
         userVip = vip
-        replyEmotes = emptyList()
-        replyEmotesLoaded = false
+        invalidateReplyEmoteCache()
         if (::detailCommentInput.isInitialized) detailCommentInput.hint = "说点什么…"
         refreshAccountUi()
         renderDetailComments()
@@ -4036,9 +4066,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         userName = ""
         userAvatar = null
         userVip = false
-        replyEmotes = emptyList()
-        replyEmotesLoaded = false
-        detailCommentEmotePanel?.visibility = View.GONE
+        invalidateReplyEmoteCache()
         if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
         refreshAccountUi()
         renderDetailComments()
@@ -4128,6 +4156,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private var replyEmotes = emptyList<BiliReplyEmote>()
     private var replyEmotesLoaded = false
     private var replyEmotesLoading = false
+    private var replyEmoteLoadToken = 0
     private val replyEmoteWaiters = ArrayList<(Result<List<BiliReplyEmote>>) -> Unit>()
     private val commentLikeRequests = CommentActionGate()
     private val mediaActionRequests = MediaActionGate()

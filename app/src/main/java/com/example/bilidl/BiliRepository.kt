@@ -1307,10 +1307,11 @@ class BiliRepository(
     }
 
     /** Load the current account's Bilibili reply-emote packages. */
-    fun getReplyEmotes(): List<BiliReplyEmote> {
+    fun getReplyEmotes(cookieOverride: String? = cookieProvider()): List<BiliReplyEmote> {
         val root = requestSignedBiliJson(
             path = "x/emote/user/panel",
-            parameters = listOf("business" to "reply")
+            parameters = listOf("business" to "reply"),
+            cookieOverride = cookieOverride
         )
         val data = checkedData(root)
         val packages = data.optJSONArray("packages") ?: JSONArray()

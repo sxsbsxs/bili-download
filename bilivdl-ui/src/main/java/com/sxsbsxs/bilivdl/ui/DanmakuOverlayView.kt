@@ -287,6 +287,11 @@ class DanmakuOverlayView @JvmOverloads constructor(
             .coerceIn(0f, 1f)
         val size = fontPixels(item.fontSize)
         paint.textSize = size
+        if (motion.noStroke) {
+            paint.clearShadowLayer()
+        } else {
+            paint.setShadowLayer(3f, 1f, 2f, 0xCC000000.toInt())
+        }
         paint.alpha = (alpha * opacity * 255f).toInt()
         strokePaint.textSize = size
         strokePaint.alpha = (alpha * opacity * 210f).toInt()
@@ -314,6 +319,7 @@ class DanmakuOverlayView @JvmOverloads constructor(
         canvas.drawText(motion.text, drawX, drawY, paint)
         canvas.restore()
         paint.alpha = 255
+        paint.setShadowLayer(3f, 1f, 2f, 0xCC000000.toInt())
         strokePaint.alpha = 210
     }
 
