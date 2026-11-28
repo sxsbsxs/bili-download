@@ -33,7 +33,7 @@ internal fun isConfirmedBiliSessionExpired(error: Throwable): Boolean {
     return false
 }
 
-internal data class BiliReplyEmote(
+data class BiliReplyEmote(
     val id: Long,
     val text: String,
     val url: String,
@@ -1308,8 +1308,9 @@ class BiliRepository(
 
     /** Load the current account's Bilibili reply-emote packages. */
     fun getReplyEmotes(): List<BiliReplyEmote> {
-        val root = requestJson(
-            "https://api.bilibili.com/x/emote/user/panel?business=reply"
+        val root = requestSignedBiliJson(
+            path = "x/emote/user/panel",
+            parameters = listOf("business" to "reply")
         )
         val data = checkedData(root)
         val packages = data.optJSONArray("packages") ?: JSONArray()
