@@ -36,6 +36,7 @@ internal object BiliSpaceAppSigner {
         all.putAll(parameters)
 
         val canonical = all.entries
+            .filter { (_, value) -> value.isNotBlank() }
             .map { (key, value) ->
                 "${URLEncoder.encode(key, "UTF-8")}=${URLEncoder.encode(value, "UTF-8")}"
             }
