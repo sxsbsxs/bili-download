@@ -12,6 +12,7 @@ interface BiliVdlUiHost {
     fun loadUserSpace(mid: Long, callback: (Result<BiliVdlUserSpace>) -> Unit)
     fun loadUserSpaceVideos(
         mid: Long,
+        cursor: String,
         page: Int,
         callback: (Result<BiliVdlUserSpaceVideosPage>) -> Unit
     )
