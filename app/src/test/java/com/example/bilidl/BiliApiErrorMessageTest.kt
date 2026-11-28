@@ -46,6 +46,14 @@ class BiliApiErrorMessageTest {
     }
 
     @Test
+    fun invalidOtherReportNoteLengthIsExplainedClearly() {
+        val message = formatBiliApiError(12077, "举报理由过长或过短", "评论举报失败")
+
+        assertTrue(message.contains("补充说明长度不符合 B站要求（12077）"))
+        assertTrue(message.contains("调整内容后重试"))
+    }
+
+    @Test
     fun unknownErrorsKeepOriginalCodeAndMessage() {
         val message = formatBiliApiError(12019, "举报过于频繁", "举报失败")
 
