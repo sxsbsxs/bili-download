@@ -105,7 +105,7 @@ object BiliDownloadEngine {
                     fun reportAudioProgress() {
                         progress(
                             3 + audioPercent.get() * 78 / 100,
-                            "音频流 ${audioPercent.get()}% · ${audioSpeed.get()}"
+                            "音频流 · ${audioSpeed.get()}"
                         )
                     }
                     downloadStream(
@@ -213,7 +213,7 @@ object BiliDownloadEngine {
                         fun reportVideoProgress() {
                             progress(
                                 2 + videoPercent.get() * 90 / 100,
-                                "视频流 ${videoPercent.get()}% · ${videoSpeed.get()}"
+                                "视频流 · ${videoSpeed.get()}"
                             )
                         }
                         downloadStream(
@@ -271,7 +271,7 @@ object BiliDownloadEngine {
                     progress(
                         mediaPercent.get() * 78 / 100,
                         (if (audioOnly) "原始媒体流" else "视频流") +
-                            " ${mediaPercent.get()}% · ${mediaSpeed.get()}"
+                            " · ${mediaSpeed.get()}"
                     )
                 }
                 downloadStream(
