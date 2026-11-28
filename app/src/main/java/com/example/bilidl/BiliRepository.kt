@@ -314,8 +314,8 @@ data class BiliCommentPage(
 )
 
 class BiliRepository(
-    private val cookieProvider: () -> String? = { null },
-    private val visitorIdProvider: () -> String = { BiliSpaceVisitorIdentity.getOrCreate() }
+    private val visitorIdProvider: () -> String = { BiliSpaceVisitorIdentity.getOrCreate() },
+    private val cookieProvider: () -> String? = { null }
 ) {
     private val userAgent =
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
