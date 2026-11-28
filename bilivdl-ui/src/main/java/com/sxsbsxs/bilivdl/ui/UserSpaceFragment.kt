@@ -200,6 +200,11 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     override fun onDestroyView() {
         requestToken++
         loading = false
+        binding?.let { viewBinding ->
+            Glide.with(this).clear(viewBinding.userSpaceAvatar)
+            viewBinding.userSpaceVideos.adapter = null
+        }
+        if (::adapter.isInitialized) adapter.submitList(emptyList())
         binding = null
         videos.clear()
         knownVideoIds.clear()
