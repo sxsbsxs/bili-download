@@ -67,12 +67,32 @@ internal object BiliSpaceVisitorIdentity {
     private var value: String? = null
 
     fun getOrCreate(): String = synchronized(this) {
-        value ?: run {
-            val entropy = java.util.UUID.randomUUID().toString().replace("-", "") +
-                java.util.UUID.randomUUID().toString().replace("-", "")
-            ("XY" + entropy.take(35).uppercase(Locale.US)).also { value = it }
+        value ?: generate().also { value = it }
+    }
+
+    /** Reads and writes app-persisted Buvid data without exposing any user cookie. */
+    fun getOrCreate(
+        loadSaved: () -> String?,
+        save: (String) -> Unit
+    ): String = synchronized(this) {
+        val saved = loadSaved()?.trim()?.takeIf(::isValid)
+        if (saved != null) {
+            value = saved
+            saved
+        } else {
+            (value ?: generate().also { value = it }).also(save)
         }
     }
+
+    private fun generate(): String {
+        val entropy = java.util.UUID.randomUUID().toString().replace("-", "") +
+            java.util.UUID.randomUUID().toString().replace("-", "")
+        return "XY" + entropy.take(35).uppercase(Locale.US)
+    }
+
+    private fun isValid(value: String): Boolean =
+        value.length == 37 && value.startsWith("XY") &&
+            value.drop(2).all { it in '0'..'9' || it in 'A'..'F' }
 }
 
 data class BiliQuality(val id: Int, val label: String)
