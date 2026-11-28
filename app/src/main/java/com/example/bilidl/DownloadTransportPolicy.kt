@@ -1,5 +1,9 @@
 package com.example.bilidl
 
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+
 /**
  * Pure transport policies shared by the downloader and its unit tests.
  * Range requests are only parallelized when the origin supplies a validator
@@ -57,11 +61,21 @@ internal object DownloadTransportPolicy {
             !value.startsWith("W/", ignoreCase = true)
     }
 
+    private fun isValidHttpDate(value: String): Boolean {
+        val normalized = value.trim()
+        if (!normalized.endsWith("GMT", ignoreCase = true)) return false
+        return runCatching {
+            ZonedDateTime.parse(normalized, DateTimeFormatter.RFC_1123_DATE_TIME)
+                .offset == ZoneOffset.UTC
+        }.getOrDefault(false)
+    }
+
     fun supportsVerifiedRanges(etag: String, lastModified: String): Boolean =
-        isStrongEtag(etag) || lastModified.isNotBlank()
+        isStrongEtag(etag) || isValidHttpDate(lastModified)
 
     fun ifRangeValidator(etag: String, lastModified: String): String =
-        if (isStrongEtag(etag)) etag.trim() else lastModified.trim()
+        if (isStrongEtag(etag)) etag.trim()
+        else lastModified.trim().takeIf(::isValidHttpDate).orEmpty()
 
     fun responseMatchesValidator(
         expectedEtag: String,

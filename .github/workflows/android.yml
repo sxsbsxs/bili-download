@@ -2,7 +2,7 @@ name: Android build
 
 on:
   push:
-    branches: [main, feat/real-bilibili-download, feat/bilivdl-ui-adoption]
+    branches: [main, feat/real-bilibili-download, feat/bilivdl-ui-adoption, ui/bilidl-bilibili-first-redesign]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -48,8 +48,15 @@ jobs:
           done
           unzip -l "$APK" | grep -q "res/mipmap-anydpi-v26/ic_launcher.xml"
           unzip -l "$APK" | grep -q "res/drawable/ic_stat_download.xml"
+      - name: Cache Robolectric Android framework jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('app/build.gradle.kts') }}
+          restore-keys: |
+            robolectric-${{ runner.os }}-
       - name: Run unit tests
-        run: gradle --no-daemon :app:testDebugUnitTest
+        run: gradle --no-daemon :app:testDebugUnitTest :bilivdl-ui:testDebugUnitTest
       - name: Run Room SQLite integration tests
         run: gradle --no-daemon :app:testDebugUnitTest --tests "com.example.bilidl.data.local.BiliDownloadDatabaseTest"
       - name: Upload APK
