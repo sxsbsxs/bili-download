@@ -95,6 +95,38 @@ class BiliPlaybackCdnPolicyTest {
     }
 
     @Test
+    fun probesTwoDirectUrlsWhenThereAreNoDashTracks() {
+        val source = BiliPlaySource(
+            videoUrls = emptyList(),
+            audioUrls = emptyList(),
+            directUrls = listOf("https://direct-a.example/video.mp4", "https://direct-b.example/video.mp4"),
+            format = "mp4",
+            videoMime = "video/mp4",
+            audioMime = ""
+        )
+        assertEquals(
+            listOf("https://direct-a.example/video.mp4", "https://direct-b.example/video.mp4"),
+            BiliPlaybackCdnPolicy.probeCandidateUrls(source)
+        )
+    }
+
+    @Test
+    fun aSingleVideoCanTryAlternateAudioCdnAfterItsPreferredAudioFails() {
+        val source = BiliPlaySource(
+            videoUrls = listOf("https://video.example/video.m4s"),
+            audioUrls = listOf("https://video.example/audio-a.m4s", "https://backup.example/audio-b.m4s"),
+            directUrls = emptyList(),
+            format = "dash",
+            videoMime = "video/mp4",
+            audioMime = "audio/mp4"
+        )
+        val candidates = BiliPlaybackCdnPolicy.fallbackCandidates(source)
+        assertEquals(2, candidates.size)
+        assertEquals("https://video.example/audio-a.m4s", candidates[0].audioUrl)
+        assertEquals("https://backup.example/audio-b.m4s", candidates[1].audioUrl)
+    }
+
+    @Test
     fun singleSourceDoesNotInventFallbacks() {
         val source = BiliPlaySource(
             videoUrls = listOf("https://cdn.example/video.m4s"),

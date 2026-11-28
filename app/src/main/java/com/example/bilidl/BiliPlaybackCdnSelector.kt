@@ -43,20 +43,42 @@ internal object BiliPlaybackCdnPolicy {
         return (matching + candidates).distinct()
     }
 
-    fun fallbackCandidates(source: BiliPlaySource): List<BiliPlaybackCandidate> {
+    fun probeCandidateUrls(
+        source: BiliPlaySource,
+        maxCandidates: Int = 4
+    ): List<String> = buildList {
+        source.videoUrls.distinct().firstOrNull()?.let(::add)
+        source.audioUrls.distinct().firstOrNull()?.let(::add)
+        source.videoUrls.distinct().getOrNull(1)?.let(::add)
+        source.audioUrls.distinct().getOrNull(1)?.let(::add)
+        source.directUrls.distinct().forEach(::add)
+    }.distinct().take(maxCandidates.coerceAtLeast(0))
+
+    fun fallbackCandidates(
+        source: BiliPlaySource,
+        maxCandidates: Int = 8
+    ): List<BiliPlaybackCandidate> {
         val videos = source.videoUrls.distinct()
         if (videos.isNotEmpty()) {
             val audios = source.audioUrls.distinct()
-            return videos.map { video ->
-                BiliPlaybackCandidate(
-                    videoUrl = video,
-                    audioUrl = orderAudioForVideo(video, audios).firstOrNull()
-                )
-            }.distinctBy { it.videoUrl to it.audioUrl }
+            val audioOptions = videos.map { video ->
+                video to orderAudioForVideo(video, audios)
+            }
+            val primaryPairs = audioOptions.map { (video, options) ->
+                BiliPlaybackCandidate(videoUrl = video, audioUrl = options.firstOrNull())
+            }
+            val alternateAudioPairs = audioOptions.flatMap { (video, options) ->
+                options.drop(1).map { audio ->
+                    BiliPlaybackCandidate(videoUrl = video, audioUrl = audio)
+                }
+            }
+            return (primaryPairs + alternateAudioPairs)
+                .distinctBy { it.videoUrl to it.audioUrl }
+                .take(maxCandidates.coerceAtLeast(1))
         }
-        return source.directUrls.distinct().map { url ->
-            BiliPlaybackCandidate(directUrl = url)
-        }
+        return source.directUrls.distinct()
+            .take(maxCandidates.coerceAtLeast(1))
+            .map { url -> BiliPlaybackCandidate(directUrl = url) }
     }
 
     private fun hostOf(value: String): String =
@@ -84,13 +106,7 @@ internal object BiliPlaybackCdnSelector {
         val videoUrls = source.videoUrls.distinct()
         val audioUrls = source.audioUrls.distinct()
         val directUrls = source.directUrls.distinct()
-        val probeUrls = buildList {
-            videoUrls.firstOrNull()?.let(::add)
-            audioUrls.firstOrNull()?.let(::add)
-            videoUrls.getOrNull(1)?.let(::add)
-            audioUrls.getOrNull(1)?.let(::add)
-            directUrls.take(2).forEach(::add)
-        }.distinct().take(MAX_PROBES)
+        val probeUrls = BiliPlaybackCdnPolicy.probeCandidateUrls(source, MAX_PROBES)
 
         if (probeUrls.size < 2) return source
 
