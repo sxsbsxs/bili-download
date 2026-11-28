@@ -13,6 +13,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     private var binding: FragmentUserSpaceBinding? = null
     private var requestToken = 0
     private var page = 0
+    private var cursor = ""
     private var hasMore = true
     private var loading = false
     private var profileLoaded = false
@@ -72,6 +73,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         requestToken++
         val token = requestToken
         page = 0
+        cursor = ""
         hasMore = true
         loading = false
         profileLoaded = false
@@ -133,7 +135,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         b.userSpaceStatus.text =
             if (videos.isEmpty()) "正在加载投稿…" else "正在加载更多投稿…"
 
-        host.loadUserSpaceVideos(userMid, targetPage) { outcome ->
+        host.loadUserSpaceVideos(userMid, cursor, targetPage) { outcome ->
             if (token != requestToken || binding == null) return@loadUserSpaceVideos
             loading = false
             b.userSpaceProgress.visibility = View.GONE
@@ -144,6 +146,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                     }
                     videos.addAll(fresh)
                     page = result.page
+                    cursor = result.nextCursor
                     hasMore = result.hasMore && fresh.isNotEmpty()
                     adapter.submitList(videos.toList())
                     b.userSpaceVideoCount.text = "投稿\n${formatCount(result.totalCount)}"
