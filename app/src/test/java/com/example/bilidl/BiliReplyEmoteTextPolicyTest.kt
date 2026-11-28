@@ -8,7 +8,7 @@ class BiliReplyEmoteTextPolicyTest {
     fun insertsEmoteAtCursorWithoutDroppingFollowingText() {
         val result = BiliReplyEmoteTextPolicy.insert("你好世界", 2, 2, "[微笑]")
         assertEquals("你好[微笑]世界", result.text)
-        assertEquals(7, result.cursor)
+        assertEquals(6, result.cursor)
     }
 
     @Test

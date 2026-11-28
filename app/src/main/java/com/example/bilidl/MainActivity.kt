@@ -969,11 +969,28 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         detailCommentSend = chip("发送", true)
         detailCommentSend.setOnClickListener { sendDetailComment(video) }
+        val emoteButton = chip("表情", false).apply {
+            textSize = 11f
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            contentDescription = "打开评论表情面板"
+            setOnClickListener {
+                detailCommentEmotePanel?.let { toggleReplyEmotePanel(video, detailCommentInput, it) }
+            }
+        }
         composer.addView(detailCommentInput, LinearLayout.LayoutParams(0, wrap, 1f).apply {
-            rightMargin = dp(8)
+            rightMargin = dp(6)
+        })
+        composer.addView(emoteButton, LinearLayout.LayoutParams(wrap, dp(42)).apply {
+            rightMargin = dp(6)
         })
         composer.addView(detailCommentSend, LinearLayout.LayoutParams(wrap, dp(42)))
         section.addView(composer, LinearLayout.LayoutParams(match, wrap))
+        detailCommentEmotePanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        section.addView(detailCommentEmotePanel, LinearLayout.LayoutParams(match, wrap))
 
         detailCommentsContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1023,6 +1040,185 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             )
         }
     )
+
+    private fun handleInteractionFailure(error: Throwable, fallback: String) {
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            if (!isConfirmedBiliSessionExpired(error)) {
+                toast(error.message ?: fallback)
+                return@runOnUiThread
+            }
+
+            val hadSavedSession = loggedIn ||
+                !runCatching { SecureCookieStore.loadCookieHeader(this) }.getOrNull().isNullOrBlank() ||
+                !runCatching { SecureCookieStore.load(this) }.getOrNull().isNullOrBlank()
+            runCatching { SecureCookieStore.clear(this) }
+            accountSessionGeneration++
+            loggedIn = false
+            currentUserMid = 0L
+            userName = ""
+            userAvatar = null
+            userVip = false
+            replyEmotes = emptyList()
+            replyEmotesLoaded = false
+            detailCommentEmotePanel?.visibility = View.GONE
+            if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
+            refreshAccountUi()
+            renderDetailComments()
+            (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
+            (supportFragmentManager.findFragmentById(com.sxsbsxs.bilivdl.ui.R.id.fragment_container) as? UserSpaceFragment)?.refreshProfile()
+            toast("B站登录会话已失效，请重新扫码授权")
+            if (::loginPage.isInitialized) {
+                if (loginPage.visibility != View.VISIBLE && hadSavedSession) {
+                    showLogin()
+                } else if (::qrStatusTv.isInitialized) {
+                    setQrStatus("登录状态已失效，请刷新二维码", true)
+                }
+            }
+        }
+    }
+
+    private fun loadReplyEmotes(onLoaded: (Result<List<BiliReplyEmote>>) -> Unit) {
+        if (replyEmotesLoaded) {
+            onLoaded(Result.success(replyEmotes))
+            return
+        }
+        replyEmoteWaiters += onLoaded
+        if (replyEmotesLoading) return
+        replyEmotesLoading = true
+        backgroundExecutor.execute {
+            val result = runCatching { repositoryWithSavedCookie().getReplyEmotes() }
+            runOnUiThread {
+                replyEmotesLoading = false
+                result.onSuccess { loaded ->
+                    replyEmotes = loaded
+                    replyEmotesLoaded = true
+                }
+                val waiters = replyEmoteWaiters.toList()
+                replyEmoteWaiters.clear()
+                waiters.forEach { callback -> callback(result) }
+            }
+        }
+    }
+
+    private fun toggleReplyEmotePanel(
+        video: BiliVideo,
+        editor: EditText,
+        panel: LinearLayout
+    ) {
+        if (panel.visibility == View.VISIBLE) {
+            panel.visibility = View.GONE
+            return
+        }
+        if (!requireInteractionLogin()) return
+        panel.visibility = View.VISIBLE
+        panel.removeAllViews()
+        panel.addView(TextView(this).apply {
+            text = "正在加载账号表情…"
+            textSize = 12f
+            setTextColor(sub)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        })
+        loadReplyEmotes { result ->
+            if (isFinishing || isDestroyed || panel.windowToken == null || parsedVideo?.aid != video.aid) {
+                return@loadReplyEmotes
+            }
+            result.fold(
+                onSuccess = { emotes ->
+                    renderReplyEmotePanel(panel, editor, emotes)
+                },
+                onFailure = { error ->
+                    panel.removeAllViews()
+                    panel.addView(TextView(this).apply {
+                        text = "表情加载失败，点击表情按钮重试"
+                        textSize = 12f
+                        setTextColor(sub)
+                    })
+                    handleInteractionFailure(error, "表情加载失败")
+                }
+            )
+        }
+    }
+
+    private fun renderReplyEmotePanel(
+        panel: LinearLayout,
+        editor: EditText,
+        emotes: List<BiliReplyEmote>
+    ) {
+        panel.removeAllViews()
+        if (emotes.isEmpty()) {
+            panel.addView(TextView(this).apply {
+                text = "当前账号没有可用的评论表情包"
+                textSize = 12f
+                setTextColor(sub)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+            })
+            return
+        }
+        panel.addView(TextView(this).apply {
+            text = "账号表情 · 点选插入"
+            textSize = 11f
+            setTextColor(sub)
+            setPadding(dp(6), dp(4), dp(6), dp(6))
+        })
+        val grid = GridLayout(this).apply {
+            columnCount = 6
+            useDefaultMargins = false
+            alignmentMode = GridLayout.ALIGN_BOUNDS
+        }
+        emotes.forEach { emote ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(3), dp(5), dp(3), dp(5))
+                background = rippleShape(field, 9)
+                contentDescription = "插入表情 ${emote.text}"
+                isClickable = true
+                isFocusable = true
+            }
+            val image = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = emote.text
+            }
+            Glide.with(this)
+                .load(emote.url)
+                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
+                .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
+                .into(image)
+            tile.addView(image, LinearLayout.LayoutParams(dp(34), dp(34)))
+            tile.addView(TextView(this).apply {
+                text = emote.text
+                textSize = 9f
+                setTextColor(ink)
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(match, wrap))
+            tile.setOnClickListener {
+                val selectionStart = editor.selectionStart.takeIf { it >= 0 } ?: editor.text.length
+                val selectionEnd = editor.selectionEnd.takeIf { it >= 0 } ?: selectionStart
+                val insertion = BiliReplyEmoteTextPolicy.insert(
+                    editor.text.toString(), selectionStart, selectionEnd, emote.text
+                )
+                editor.setText(insertion.text)
+                editor.setSelection(insertion.cursor.coerceIn(0, editor.text.length))
+                panel.visibility = View.GONE
+                editor.requestFocus()
+            }
+            val params = GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(66)
+                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                setMargins(dp(2), dp(2), dp(2), dp(2))
+            }
+            grid.addView(tile, params)
+        }
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = true
+            addView(grid, FrameLayout.LayoutParams(match, wrap))
+        }
+        panel.addView(scroll, LinearLayout.LayoutParams(match, dp(174)))
+    }
 
     private fun requireInteractionLogin(): Boolean {
         if (!loggedIn) {
@@ -1214,7 +1410,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     } catch (error: Exception) {
                         runOnUiThread {
                             setBusy(dialog.getButton(AlertDialog.BUTTON_POSITIVE), false)
-                            toast(error.message ?: "弹幕发送失败")
+                            handleInteractionFailure(error, "弹幕发送失败")
                         }
                     }
                 }
@@ -1353,7 +1549,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     detailLikeButton.setTextColor(if (targetLiked) Color.WHITE else sub)
                     detailLikeButton.background = rippleShape(if (targetLiked) pink else field, 18)
                     toast(if (targetLiked) "点赞成功" else "已取消点赞")
-                }.onFailure { error -> toast(error.message ?: "点赞失败") }
+                }.onFailure { error -> handleInteractionFailure(error, "点赞失败") }
             }
         }
     }
@@ -1389,7 +1585,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     likeButton.setTextColor(Color.WHITE)
                     likeButton.background = rippleShape(pink, 18)
                     toast("一键三连成功")
-                }.onFailure { error -> toast(error.message ?: "一键三连失败") }
+                }.onFailure { error -> handleInteractionFailure(error, "一键三连失败") }
             }
         }
     }
@@ -1428,7 +1624,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 userCoin = (latest.userCoin + coins).coerceAtMost(2)
                             )
                             toast("投币成功")
-                        }.onFailure { error -> toast(error.message ?: "投币失败") }
+                        }.onFailure { error -> handleInteractionFailure(error, "投币失败") }
                     }
                 }
             }
@@ -1446,7 +1642,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             runOnUiThread {
                 if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) return@runOnUiThread
                 val folders = result.getOrElse { error ->
-                    toast(error.message ?: "读取收藏夹失败")
+                    handleInteractionFailure(error, "读取收藏夹失败")
                     return@runOnUiThread
                 }
                     if (folders.isEmpty()) {
@@ -1537,7 +1733,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                         dialog.dismiss()
                                     }.onFailure { error ->
                                         setBusy(saveButton, false)
-                                        toast(error.message ?: "收藏夹更新失败")
+                                        handleInteractionFailure(error, "收藏夹更新失败")
                                     }
                                 }
                             }
@@ -1568,7 +1764,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             } catch (error: Exception) {
                 runOnUiThread {
                     setBusy(detailCommentSend, false)
-                    toast(error.message ?: "评论发送失败")
+                    handleInteractionFailure(error, "评论发送失败")
                 }
             }
         }
@@ -1645,7 +1841,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             }
                         }
                     }
-                    if (detailComments.isEmpty()) toast(error.message ?: "评论加载失败")
+                    if (detailComments.isEmpty()) handleInteractionFailure(error, "评论加载失败")
                 }
             }
         }
@@ -1825,6 +2021,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         body.addView(editor, LinearLayout.LayoutParams(match, wrap).apply {
             topMargin = dp(6)
         })
+        val replyComposerTools = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, 0)
+        }
+        val replyEmotePanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        replyComposerTools.addView(chip("表情", false).apply {
+            textSize = 11f
+            setOnClickListener { toggleReplyEmotePanel(video, editor, replyEmotePanel) }
+        }, LinearLayout.LayoutParams(wrap, dp(38)))
+        body.addView(replyComposerTools, LinearLayout.LayoutParams(match, wrap))
+        body.addView(replyEmotePanel, LinearLayout.LayoutParams(match, wrap))
         var targetParentId = rootComment.id
         var targetParentName = rootComment.userName
         var currentPage = 1
@@ -1924,7 +2136,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                         )
                                         render()
                                     }
-                                }.onFailure { error -> toast(error.message ?: "回复点赞失败") }
+                                }.onFailure { error -> handleInteractionFailure(error, "回复点赞失败") }
                             }
                         }
                     }
@@ -1992,7 +2204,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             hasMore = true
                             render()
                             more.text = "加载失败，点击重试"
-                            if (replyItems.isEmpty()) toast(error.message ?: "回复加载失败")
+                            if (replyItems.isEmpty()) handleInteractionFailure(error, "回复加载失败")
                         }
                     }
                 }
@@ -2042,7 +2254,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 } catch (error: Exception) {
                     runOnUiThread {
                         setBusy(send, false)
-                        toast(error.message ?: "回复发送失败")
+                        handleInteractionFailure(error, "回复发送失败")
                     }
                 }
             }
@@ -2078,7 +2290,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             onDeleted()
                             toast("评论已删除")
                         }.onFailure { error ->
-                            toast(error.message ?: "删除评论失败")
+                            handleInteractionFailure(error, "删除评论失败")
                         }
                     }
                 }
@@ -2143,7 +2355,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 )
                 runOnUiThread { toast("举报已提交，感谢反馈") }
             } catch (error: Exception) {
-                runOnUiThread { toast(error.message ?: "举报提交失败") }
+                runOnUiThread { handleInteractionFailure(error, "举报提交失败") }
             }
         }
     }
@@ -2167,7 +2379,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 result.onSuccess {
                     loadVideoComments(video, true)
                 }.onFailure { error ->
-                    toast(error.message ?: "评论点赞失败")
+                    handleInteractionFailure(error, "评论点赞失败")
                 }
             }
         }
@@ -3802,6 +4014,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         userName = name
         userAvatar = avatar
         userVip = vip
+        replyEmotes = emptyList()
+        replyEmotesLoaded = false
+        if (::detailCommentInput.isInitialized) detailCommentInput.hint = "说点什么…"
         refreshAccountUi()
         renderDetailComments()
         hideLogin()
@@ -3821,6 +4036,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         userName = ""
         userAvatar = null
         userVip = false
+        replyEmotes = emptyList()
+        replyEmotesLoaded = false
+        detailCommentEmotePanel?.visibility = View.GONE
+        if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
         refreshAccountUi()
         renderDetailComments()
         (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
@@ -3903,8 +4122,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private var detailCommentsList: RecyclerView? = null
     private var detailCommentsStatus: TextView? = null
     private var detailCommentSortButton: MaterialButton? = null
+    private var detailCommentEmotePanel: LinearLayout? = null
     private var detailCommentsAdapter: CommentAdapter? = null
     private var commentsSort = 2
+    private var replyEmotes = emptyList<BiliReplyEmote>()
+    private var replyEmotesLoaded = false
+    private var replyEmotesLoading = false
+    private val replyEmoteWaiters = ArrayList<(Result<List<BiliReplyEmote>>) -> Unit>()
     private val commentLikeRequests = CommentActionGate()
     private val mediaActionRequests = MediaActionGate()
     private lateinit var detailRelatedContainer: LinearLayout
@@ -4361,7 +4585,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         backgroundExecutor.execute {
             val result = runCatching { repositoryWithSavedCookie().modifyUserRelation(mid, follow) }
             runOnUiThread {
-                if (!isFinishing && !isDestroyed) callback(result)
+                if (!isFinishing && !isDestroyed) {
+                    result.exceptionOrNull()?.let { error ->
+                        if (isConfirmedBiliSessionExpired(error)) {
+                            handleInteractionFailure(error, "关注操作失败")
+                        }
+                    }
+                    callback(result)
+                }
             }
         }
     }
