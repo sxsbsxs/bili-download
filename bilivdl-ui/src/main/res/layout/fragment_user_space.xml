@@ -169,6 +169,7 @@
 
                 <ProgressBar
                     android:id="@+id/user_space_progress"
+                    android:contentDescription="正在加载投稿"
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:layout_gravity="center_horizontal"
@@ -178,6 +179,7 @@
 
                 <TextView
                     android:id="@+id/user_space_status"
+                    android:accessibilityLiveRegion="polite"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
