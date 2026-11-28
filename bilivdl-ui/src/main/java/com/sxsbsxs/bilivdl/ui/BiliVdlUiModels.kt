@@ -50,6 +50,26 @@ data class BiliVdlAccount(
     val mid: Long = 0L
 )
 
+data class BiliVdlUserSpace(
+    val mid: Long,
+    val name: String,
+    val avatarUrl: String?,
+    val signature: String,
+    val level: Int,
+    val vipLabel: String,
+    val officialTitle: String,
+    val followerCount: Long,
+    val followingCount: Long
+)
+
+data class BiliVdlUserSpaceVideosPage(
+    val videos: List<BiliVdlVideo>,
+    val page: Int,
+    val pageSize: Int,
+    val totalCount: Long,
+    val hasMore: Boolean
+)
+
 data class BiliVdlSettings(
     val qualityIndex: Int,
     val concurrencyIndex: Int,
