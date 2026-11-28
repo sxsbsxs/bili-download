@@ -2,9 +2,26 @@ package com.example.bilidl
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BiliPlaybackCdnPolicyTest {
+    @Test
+    fun onlyIoFailuresAdvanceToAnotherCdnCandidate() {
+        assertTrue(BiliPlaybackRetryPolicy.shouldTryNext(
+            "ERROR_CODE_IO_NETWORK_CONNECTION_FAILED", 1, 3
+        ))
+        assertTrue(BiliPlaybackRetryPolicy.shouldTryNext(
+            "ERROR_CODE_IO_BAD_HTTP_STATUS", 2, 3
+        ))
+        assertFalse(BiliPlaybackRetryPolicy.shouldTryNext(
+            "ERROR_CODE_DECODING_FAILED", 1, 3
+        ))
+        assertFalse(BiliPlaybackRetryPolicy.shouldTryNext(
+            "ERROR_CODE_IO_BAD_HTTP_STATUS", 3, 3
+        ))
+    }
+
     @Test
     fun ranksSuccessfulCdnSamplesByThroughputAndKeepsOriginalFallbacks() {
         val urls = listOf("https://slow.example/v.m4s", "https://backup.example/v.m4s", "https://fast.example/v.m4s")

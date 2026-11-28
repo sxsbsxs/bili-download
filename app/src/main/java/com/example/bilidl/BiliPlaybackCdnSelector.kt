@@ -21,6 +21,11 @@ internal data class BiliPlaybackCandidate(
     val directUrl: String? = null
 )
 
+internal object BiliPlaybackRetryPolicy {
+    fun shouldTryNext(errorCodeName: String, nextIndex: Int, candidateCount: Int): Boolean =
+        errorCodeName.startsWith("ERROR_CODE_IO_") && nextIndex in 1 until candidateCount
+}
+
 internal object BiliPlaybackCdnPolicy {
     fun rank(
         originalUrls: List<String>,
@@ -52,7 +57,7 @@ internal object BiliPlaybackCdnPolicy {
         source.audioUrls.distinct().firstOrNull()?.let(::add)
         source.videoUrls.distinct().getOrNull(1)?.let(::add)
         source.audioUrls.distinct().getOrNull(1)?.let(::add)
-        source.directUrls.distinct().forEach(::add)
+        source.directUrls.distinct().forEach { add(it) }
     }.distinct().take(maxCandidates.coerceAtLeast(0))
 
     fun fallbackCandidates(

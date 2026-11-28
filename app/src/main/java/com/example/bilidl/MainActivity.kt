@@ -2631,8 +2631,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         override fun onPlayerError(error: PlaybackException) {
                             if (currentPlayer !== player || requestToken != playerRequestToken) return
                             val nextCandidateIndex = activeCandidateIndex + 1
-                            if (error.errorCodeName.startsWith("ERROR_CODE_IO_") &&
-                                nextCandidateIndex < playbackCandidates.size
+                            if (BiliPlaybackRetryPolicy.shouldTryNext(
+                                    error.errorCodeName,
+                                    nextCandidateIndex,
+                                    playbackCandidates.size
+                                )
                             ) {
                                 val resumePosition = player.currentPosition.coerceAtLeast(0L)
                                 val resumeWhenReady = player.playWhenReady
