@@ -150,13 +150,14 @@ internal object SegmentedHttpDownloader {
         cookie: String?,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit = { _, _ -> }
     ) = withContext(Dispatchers.IO) {
         val orderedUrls = rankCandidatesBySpeed(urls.distinct(), cookie)
         var lastError: Exception? = null
         for (url in orderedUrls) {
             try {
-                downloadOne(url, target, cookie, concurrency, isCancelled, onProgress)
+                downloadOne(url, target, cookie, concurrency, isCancelled, onProgress, onTransferStats)
                 return@withContext
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -173,7 +174,8 @@ internal object SegmentedHttpDownloader {
         cookie: String?,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit
     ) {
         val probe = probeWithRetry(url, cookie)
         if (
@@ -182,10 +184,10 @@ internal object SegmentedHttpDownloader {
         ) {
             // Without a stable validator, parallel ranges could mix bytes from
             // different CDN representations. Use a clean sequential response.
-            downloadSequentialWithRetry(url, target, cookie, isCancelled, onProgress)
+            downloadSequentialWithRetry(url, target, cookie, isCancelled, onProgress, onTransferStats)
             return
         }
-        downloadRanges(url, target, cookie, probe, concurrency, isCancelled, onProgress)
+        downloadRanges(url, target, cookie, probe, concurrency, isCancelled, onProgress, onTransferStats)
     }
 
     private suspend fun probeWithRetry(url: String, cookie: String?): Probe? {
@@ -248,7 +250,8 @@ internal object SegmentedHttpDownloader {
         probe: Probe,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit
     ) = coroutineScope {
         target.parentFile?.mkdirs()
         val mapFile = File(target.absolutePath + ".ranges")
@@ -323,6 +326,7 @@ internal object SegmentedHttpDownloader {
             .toInt()
             .coerceIn(0, 99)
         onProgress(resumedPercent)
+        onTransferStats(completedBytes.get(), total)
 
         ParcelFileDescriptor.open(
             target,
@@ -346,7 +350,8 @@ internal object SegmentedHttpDownloader {
                             completedBytes = completedBytes,
                             inFlightBytes = inFlightBytes,
                             totalBytes = total,
-                            onProgress = onProgress
+                            onProgress = onProgress,
+                            onTransferStats = onTransferStats
                         )
                         synchronized(lock) {
                             completed[index] = true
@@ -388,7 +393,8 @@ internal object SegmentedHttpDownloader {
         completedBytes: AtomicLong,
         inFlightBytes: AtomicLong,
         totalBytes: Long,
-        onProgress: (Int) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit
     ): Long {
         val expected = end - start + 1L
         var lastError: Exception? = null
@@ -401,8 +407,9 @@ internal object SegmentedHttpDownloader {
                 ) { bytes ->
                     attemptBytes.addAndGet(bytes)
                     inFlightBytes.addAndGet(bytes)
-                    val current = completedBytes.get() + inFlightBytes.get()
+                    val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
                     onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
+                    onTransferStats(current, totalBytes)
                 }
                 if (received != expected) {
                     throw RetryableDownloadException("分段长度不匹配：$received / $expected")
@@ -410,16 +417,18 @@ internal object SegmentedHttpDownloader {
 
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 completedBytes.addAndGet(received)
-                val current = completedBytes.get() + inFlightBytes.get()
+                val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
                 onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
+                onTransferStats(current, totalBytes)
                 return received
             } catch (cancelled: CancellationException) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 throw cancelled
             } catch (error: Exception) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
-                val current = completedBytes.get() + inFlightBytes.get()
+                val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
                 onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
+                onTransferStats(current, totalBytes)
                 lastError = error
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_RANGE_ATTEMPTS)) {
                     throw error
@@ -504,7 +513,8 @@ internal object SegmentedHttpDownloader {
         target: File,
         cookie: String?,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit
     ) {
         var lastError: Exception? = null
         for (attempt in 0 until MAX_SEQUENTIAL_ATTEMPTS) {
@@ -512,7 +522,7 @@ internal object SegmentedHttpDownloader {
             File(target.absolutePath + ".ranges").delete()
             File(target.absolutePath + ".meta").delete()
             try {
-                downloadSequential(url, target, cookie, isCancelled, onProgress)
+                downloadSequential(url, target, cookie, isCancelled, onProgress, onTransferStats)
                 return
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -533,7 +543,8 @@ internal object SegmentedHttpDownloader {
         target: File,
         cookie: String?,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit
     ) {
         val connection = openConnection(url, cookie)
         try {
@@ -565,6 +576,7 @@ internal object SegmentedHttpDownloader {
                         if (count < 0) break
                         output.write(buffer, 0, count)
                         copied += count
+                        onTransferStats(copied, total)
                         if (total > 0L) {
                             val percent = ((copied * 100L) / total).toInt().coerceIn(0, 99)
                             if (percent != lastPercent) {
