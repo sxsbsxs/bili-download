@@ -90,6 +90,8 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         adapter.submitList(emptyList())
         b.userSpaceVideos.scrollToPosition(0)
         b.userSpaceProgress.visibility = View.VISIBLE
+        b.userSpaceFollowButton.visibility = View.GONE
+        b.userSpaceFollowButton.isEnabled = false
         b.userSpaceStatus.text = "正在加载用户资料…"
         b.userSpaceStatus.setOnClickListener(null)
         b.userSpaceStatus.isClickable = false
@@ -163,17 +165,25 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
             return
         }
         val follow = !profile.isFollowed
+        val requestTokenAtStart = requestToken
+        val targetMid = profile.mid
         followPending = true
         renderFollowButton()
-        host.modifyUserRelation(profile.mid, follow) { result ->
+        host.modifyUserRelation(targetMid, follow) { result ->
+            if (requestTokenAtStart != requestToken || currentProfile?.mid != targetMid || binding == null) {
+                return@modifyUserRelation
+            }
             val currentBinding = binding ?: return@modifyUserRelation
             followPending = false
             result.fold(
                 onSuccess = {
-                    val latest = currentProfile ?: profile
-                    val nextCount = (latest.followerCount + if (follow) 1L else -1L).coerceAtLeast(0L)
-                    currentProfile = latest.copy(isFollowed = follow, followerCount = nextCount)
-                    bindProfile(currentProfile!!)
+                    val latest = currentProfile ?: return@fold
+                    val nextProfile = latest.copy(
+                        isFollowed = follow,
+                        followerCount = (latest.followerCount + if (follow) 1L else -1L).coerceAtLeast(0L)
+                    )
+                    currentProfile = nextProfile
+                    bindProfile(nextProfile)
                     com.google.android.material.snackbar.Snackbar.make(
                         currentBinding.root,
                         if (follow) "已关注 ${profile.name}" else "已取消关注 ${profile.name}",

@@ -542,7 +542,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
             }
             override fun currentBrightnessLevel(): Float =
-                window.attributes.screenBrightness.takeIf { it >= 0f } ?: 0.5f
+                window.attributes.screenBrightness.takeIf { it >= 0f } ?: runCatching {
+                    Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS)
+                        .coerceIn(1, 255) / 255f
+                }.getOrDefault(0.5f)
             override fun setBrightnessLevel(level: Float) {
                 val params = window.attributes
                 params.screenBrightness = level.coerceIn(0.05f, 1f)
@@ -556,8 +559,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 val player = currentPlayer ?: return
                 when (target) {
                     BiliPlayerGestureView.DoubleTapTarget.CENTER -> {
-                        if (player.isPlaying) player.pause() else player.play()
-                        gestureSurface.showHint(if (player.isPlaying) "播放" else "暂停")
+                        val shouldPlay = !player.isPlaying
+                        if (shouldPlay) player.play() else player.pause()
+                        gestureSurface.showHint(if (shouldPlay) "播放" else "暂停")
                     }
                     BiliPlayerGestureView.DoubleTapTarget.LEFT,
                     BiliPlayerGestureView.DoubleTapTarget.RIGHT -> {
@@ -3752,6 +3756,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         userAvatar = avatar
         userVip = vip
         refreshAccountUi()
+        renderDetailComments()
         hideLogin()
         (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
         (supportFragmentManager.findFragmentById(com.sxsbsxs.bilivdl.ui.R.id.fragment_container) as? UserSpaceFragment)?.refreshProfile()
@@ -3770,6 +3775,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         userAvatar = null
         userVip = false
         refreshAccountUi()
+        renderDetailComments()
         (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
         (supportFragmentManager.findFragmentById(com.sxsbsxs.bilivdl.ui.R.id.fragment_container) as? UserSpaceFragment)?.refreshProfile()
         toast("已退出登录")
@@ -4407,6 +4413,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 currentUserMid = 0L
                 userName = ""
                 userVip = false
+                renderDetailComments()
                 callback(BiliVdlAccount("未登录", "尚未连接 B 站账号", false))
             }
             return
@@ -4423,6 +4430,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         currentUserMid = profile.mid
                         userName = profile.name
                         userVip = profile.vip
+                        renderDetailComments()
                         callback(
                             BiliVdlAccount(
                                 name = profile.name,
@@ -4441,6 +4449,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             currentUserMid = 0L
                             userName = ""
                             userVip = false
+                            renderDetailComments()
                             callback(BiliVdlAccount("未登录", error.message ?: "登录状态已失效", false))
                         } else {
                             // Keep encrypted credentials during network or API outages.
@@ -4448,6 +4457,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             loggedIn = hasInteractiveCookie
                             val savedMid = SecureCookieStore.cookieValue(cookie, "DedeUserID").toLongOrNull() ?: currentUserMid
                             if (savedMid > 0L) currentUserMid = savedMid
+                            renderDetailComments()
                             callback(
                                 BiliVdlAccount(
                                     name = userName.ifBlank { "B站账号" },

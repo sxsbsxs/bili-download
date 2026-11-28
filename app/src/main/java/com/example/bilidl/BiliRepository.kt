@@ -1409,10 +1409,6 @@ class BiliRepository(
         ensureMutationSuccess(root, "评论互动失败")
     }
 
-    /**
-     * Report a comment or reply using Bilibili's official reply/report endpoint.
-     * Reason 0 accepts an optional free-text note.
-     */
     /** Delete a comment or reply owned by the current account. */
     fun deleteVideoComment(aid: Long, rpid: Long) {
         val csrf = requireCsrf()
@@ -1423,6 +1419,10 @@ class BiliRepository(
         ensureMutationSuccess(root, "删除评论失败")
     }
 
+    /**
+     * Report a comment or reply using Bilibili's official reply/report endpoint.
+     * Reason 0 accepts an optional free-text note.
+     */
     fun reportVideoComment(
         aid: Long,
         rpid: Long,

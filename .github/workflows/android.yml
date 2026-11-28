@@ -49,7 +49,7 @@ jobs:
           unzip -l "$APK" | grep -q "res/mipmap-anydpi-v26/ic_launcher.xml"
           unzip -l "$APK" | grep -q "res/drawable/ic_stat_download.xml"
       - name: Run unit tests
-        run: gradle --no-daemon :app:testDebugUnitTest
+        run: gradle --no-daemon :app:testDebugUnitTest :bilivdl-ui:testDebugUnitTest
       - name: Run Room SQLite integration tests
         run: gradle --no-daemon :app:testDebugUnitTest --tests "com.example.bilidl.data.local.BiliDownloadDatabaseTest"
       - name: Upload APK
