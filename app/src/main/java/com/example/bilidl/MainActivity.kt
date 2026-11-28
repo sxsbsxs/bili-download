@@ -1544,7 +1544,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         }
                     }
                     dialog.show()
-                }
             }
         }
     }
