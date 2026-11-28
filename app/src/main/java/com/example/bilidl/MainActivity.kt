@@ -1524,19 +1524,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         avatarUrl: String?,
         userMid: Long,
         meta: String,
-        onReport: (() -> Unit)? = null
+        onReport: (() -> Unit)? = null,
+        onUserClick: (() -> Unit)? = null
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        val openProfile = onUserClick ?: {
+            if (userMid > 0L) openUserSpacePage(userMid)
+        }
         val avatar = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = circle(Color.parseColor("#FFEAF0"))
             contentDescription = if (userMid > 0L) "查看 $name 的主页" else "$name 的头像"
-            setOnClickListener {
-                if (userMid > 0L) openUserSpacePage(userMid)
-            }
+            setOnClickListener { if (userMid > 0L) openProfile() }
             isClickable = userMid > 0L
             isFocusable = userMid > 0L
         }
@@ -1558,9 +1560,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setTextColor(ink)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setOnClickListener {
-                if (userMid > 0L) openUserSpacePage(userMid)
-            }
+            setOnClickListener { if (userMid > 0L) openProfile() }
             isClickable = userMid > 0L
             isFocusable = userMid > 0L
         })
@@ -1581,6 +1581,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun showCommentReplyDialog(video: BiliVideo, rootComment: BiliComment) {
+        lateinit var dialog: AlertDialog
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), dp(8))
@@ -1591,7 +1592,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 avatarUrl = rootComment.avatarUrl,
                 userMid = rootComment.userMid,
                 meta = formatPublishDate(rootComment.createTime),
-                onReport = { showCommentReportDialog(video, rootComment) }
+                onReport = { showCommentReportDialog(video, rootComment) },
+                onUserClick = {
+                    dialog.dismiss()
+                    openUserSpacePage(rootComment.userMid)
+                }
             )
         )
         body.addView(TextView(this).apply {
@@ -1637,7 +1642,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         var hasMore = true
         var loading = false
         val replyItems = ArrayList<BiliComment>()
-        lateinit var dialog: AlertDialog
 
         fun render() {
             repliesContainer.removeAllViews()
@@ -1665,7 +1669,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             avatarUrl = reply.avatarUrl,
                             userMid = reply.userMid,
                             meta = formatPublishDate(reply.createTime),
-                            onReport = { showCommentReportDialog(video, reply) }
+                            onReport = { showCommentReportDialog(video, reply) },
+                            onUserClick = {
+                                dialog.dismiss()
+                                openUserSpacePage(reply.userMid)
+                            }
                         )
                     )
                     row.addView(TextView(this).apply {
