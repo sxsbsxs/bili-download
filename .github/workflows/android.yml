@@ -48,6 +48,13 @@ jobs:
           done
           unzip -l "$APK" | grep -q "res/mipmap-anydpi-v26/ic_launcher.xml"
           unzip -l "$APK" | grep -q "res/drawable/ic_stat_download.xml"
+      - name: Cache Robolectric Android framework jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('app/build.gradle.kts') }}
+          restore-keys: |
+            robolectric-${{ runner.os }}-
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest :bilivdl-ui:testDebugUnitTest
       - name: Run Room SQLite integration tests

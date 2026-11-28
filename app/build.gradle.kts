@@ -159,11 +159,16 @@ ksp {
 }
 
 
-// Robolectric fetches instrumented Android framework jars at test runtime.
-// Use Maven Central's canonical hostname rather than the legacy repo1 alias.
+// Robolectric downloads instrumented Android framework jars at test runtime.
+// Use the same Google-hosted Maven Central mirror configured for Gradle dependencies.
+// This avoids intermittent connection failures on CI's direct Central endpoint.
 tasks.withType<Test>().configureEach {
     systemProperty(
+        "robolectric.dependency.repo.id",
+        "GoogleCloudMavenCentralMirror"
+    )
+    systemProperty(
         "robolectric.dependency.repo.url",
-        "https://repo.maven.apache.org/maven2"
+        "https://maven-central.storage-download.googleapis.com/maven2/"
     )
 }
