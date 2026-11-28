@@ -1533,8 +1533,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val avatar = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = circle(Color.parseColor("#FFEAF0"))
+            contentDescription = if (userMid > 0L) "查看 $name 的主页" else "$name 的头像"
+            setOnClickListener {
+                if (userMid > 0L) openUserSpacePage(userMid)
+            }
             isClickable = userMid > 0L
-            setOnClickListener { openUserSpacePage(userMid) }
+            isFocusable = userMid > 0L
         }
         Glide.with(this)
             .load(avatarUrl)
@@ -1554,8 +1558,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setTextColor(ink)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            setOnClickListener {
+                if (userMid > 0L) openUserSpacePage(userMid)
+            }
             isClickable = userMid > 0L
-            setOnClickListener { openUserSpacePage(userMid) }
+            isFocusable = userMid > 0L
         })
         identity.addView(TextView(this).apply {
             text = meta
