@@ -6,7 +6,7 @@ import org.junit.Test
 
 class BiliUserSpaceCursorPolicyTest {
     @Test
-    fun advancesOnlyWhenServerHasMoreAndReturnsVideosWithANewCursor() {
+    fun advancesWhenServerHasMoreAndReturnsVideosWithANewCursor() {
         assertTrue(
             BiliUserSpaceCursorPolicy.canContinue(
                 hasNext = true,
@@ -20,11 +20,12 @@ class BiliUserSpaceCursorPolicyTest {
     @Test
     fun stopsWhenServerReportsLastPage() {
         assertFalse(
-            BiliUserSpaceCursorPolicy.canContinue(true, 20, "123", "124")
-                .not() && false
-        )
-        assertFalse(
-            BiliUserSpaceCursorPolicy.canContinue(false, 20, "123", "124")
+            BiliUserSpaceCursorPolicy.canContinue(
+                hasNext = false,
+                returnedVideoCount = 20,
+                currentCursor = "123",
+                nextCursor = "124"
+            )
         )
     }
 
