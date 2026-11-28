@@ -61,7 +61,7 @@ internal fun formatBiliApiError(code: Int, message: String, fallback: String): S
     }
 }
 
-private object BiliSpaceVisitorIdentity {
+internal object BiliSpaceVisitorIdentity {
     @Volatile
     private var value: String? = null
 
