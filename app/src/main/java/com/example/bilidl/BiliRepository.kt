@@ -61,6 +61,19 @@ internal fun formatBiliApiError(code: Int, message: String, fallback: String): S
     }
 }
 
+private object BiliSpaceVisitorIdentity {
+    @Volatile
+    private var value: String? = null
+
+    fun getOrCreate(): String = synchronized(this) {
+        value ?: run {
+            val entropy = java.util.UUID.randomUUID().toString().replace("-", "") +
+                java.util.UUID.randomUUID().toString().replace("-", "")
+            ("XY" + entropy.take(35).uppercase(Locale.US)).also { value = it }
+        }
+    }
+}
+
 data class BiliQuality(val id: Int, val label: String)
 
 data class BiliPage(
@@ -286,7 +299,6 @@ class BiliRepository(
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     private var mixinKeyCache: String? = null
     private var mixinKeyExpiresAt = 0L
-    private var cachedSpaceBuvid: String? = null
 
     fun verifyCookie(rawCookie: String): Pair<String, Boolean> {
         val profile = getAccountProfile(rawCookie)
@@ -461,13 +473,7 @@ class BiliRepository(
             )
             fingerprint.optString("b_3").trim()
         }.getOrNull().orEmpty().ifBlank {
-            cachedSpaceBuvid ?: run {
-                val entropy = java.util.UUID.randomUUID().toString().replace("-", "") +
-                    java.util.UUID.randomUUID().toString().replace("-", "")
-                ("XY" + entropy.take(35).uppercase(Locale.US)).also {
-                    cachedSpaceBuvid = it
-                }
-            }
+            BiliSpaceVisitorIdentity.getOrCreate()
         }
 
         val preserved = existing.split(';')
