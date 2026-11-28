@@ -341,8 +341,9 @@ class BiliRepository(
         require(mid > 0L) { "B站用户 UID 无效" }
         val requestCookie = cookieHeader(cookieProvider())
         val requestBuvid = BiliSpaceVisitorIdentity.getOrCreate()
-        val profileQuery = BiliMiaoAppQuery.encode(
-            listOf("vmid" to mid.toString())
+        val profileQuery = BiliSpaceAppSigner.signedQuery(
+            listOf("vmid" to mid.toString()),
+            System.currentTimeMillis() / 1000L
         )
         val data = checkedData(
             requestJson(
@@ -395,14 +396,15 @@ class BiliRepository(
         val safeOrder = order.takeIf { it in setOf("pubdate", "click", "stow") } ?: "pubdate"
         val requestCookie = cookieHeader(cookieProvider())
         val requestBuvid = BiliSpaceVisitorIdentity.getOrCreate()
-        val archiveQuery = BiliMiaoAppQuery.encode(
+        val archiveQuery = BiliSpaceAppSigner.signedQuery(
             listOf(
                 "vmid" to mid.toString(),
                 "aid" to cursor,
                 "ps" to size.toString(),
                 "keyword" to "",
                 "order" to safeOrder
-            )
+            ),
+            System.currentTimeMillis() / 1000L
         )
         val data = checkedData(
             requestJson(
