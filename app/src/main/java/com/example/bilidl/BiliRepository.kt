@@ -1,5 +1,19 @@
 package com.example.bilidl
 
+/**
+ * Preserve complete cookie headers (including anonymous buvid3-only headers).
+ * A bare token is treated as SESSDATA only when it has no cookie name/value pair.
+ */
+internal fun normalizeBiliCookieHeader(rawCookie: String?): String? {
+    val value = rawCookie?.trim().orEmpty()
+    if (value.isBlank()) return null
+    return when {
+        value.contains(Regex("""(?:^|;\\s*)SESSDATA=""")) -> value
+        value.contains('=') -> value
+        else -> "SESSDATA=$value"
+    }
+}
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -1784,15 +1798,8 @@ class BiliRepository(
         }
     }
 
-    private fun cookieHeader(rawCookie: String?): String? {
-        if (rawCookie.isNullOrBlank()) return null
-        val value = rawCookie.trim()
-        return if (value.contains(Regex("""(?:^|;\s*)SESSDATA="""))) {
-            value
-        } else {
-            "SESSDATA=" + value
-        }
-    }
+    private fun cookieHeader(rawCookie: String?): String? =
+        normalizeBiliCookieHeader(rawCookie)
 
     private fun encode(text: String): String = URLEncoder.encode(text, "UTF-8")
 }
