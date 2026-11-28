@@ -4,7 +4,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
@@ -132,20 +134,22 @@ internal object BiliPlaybackCdnSelector {
     ): List<BiliPlaybackCdnSample> {
         if (urls.isEmpty()) return emptyList()
         val executor = Executors.newFixedThreadPool(minOf(urls.size, MAX_PROBES))
-        val futures = urls.map { url ->
-            executor.submit(Callable { probeOne(url, headers) })
+        val completion = ExecutorCompletionService<BiliPlaybackCdnSample>(executor)
+        val futures: List<Future<BiliPlaybackCdnSample>> = urls.map { url ->
+            completion.submit(Callable { probeOne(url, headers) })
         }
         val deadline = System.nanoTime() +
             TimeUnit.MILLISECONDS.toNanos(TOTAL_PROBE_BUDGET_MS)
         val results = ArrayList<BiliPlaybackCdnSample>(urls.size)
         try {
-            for (future in futures) {
+            var received = 0
+            while (received < futures.size) {
                 val remaining = deadline - System.nanoTime()
                 if (remaining <= 0L) break
+                val completed = completion.poll(remaining, TimeUnit.NANOSECONDS) ?: break
+                received++
                 try {
-                    future.get(remaining, TimeUnit.NANOSECONDS)?.let(results::add)
-                } catch (_: TimeoutException) {
-                    break
+                    results += completed.get()
                 } catch (_: ExecutionException) {
                     // An individual CDN failure is not a reason to block playback.
                 }
