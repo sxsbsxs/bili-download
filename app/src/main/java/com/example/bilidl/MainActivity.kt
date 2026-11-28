@@ -351,15 +351,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = circle(Color.parseColor("#FFEAF0"))
         }
-        if (!item.authorAvatarUrl.isNullOrBlank()) {
+        Glide.with(this).clear(authorAvatar)
+        val authorAvatarUrl = item.authorAvatarUrl?.trim().orEmpty()
+        if (authorAvatarUrl.isBlank()) {
+            authorAvatar.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
+        } else {
             Glide.with(this)
-                .load(item.authorAvatarUrl)
+                .load(authorAvatarUrl)
                 .circleCrop()
                 .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
                 .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
                 .into(authorAvatar)
-        } else {
-            authorAvatar.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
         }
         authorAvatar.setOnClickListener { openUserSpacePage(item.authorMid) }
         authorAvatar.isClickable = item.authorMid > 0L
@@ -531,15 +533,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val avatarUrl = video.ownerAvatarUrl.orEmpty()
         avatar.setOnClickListener(openOwnerSpace)
         avatar.isClickable = video.ownerMid > 0L
+        Glide.with(this).clear(avatar)
         if (avatarUrl.isNotBlank()) {
             Glide.with(this)
                 .load(avatarUrl)
-                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.bg_empty_card)
-                .error(com.sxsbsxs.bilivdl.ui.R.drawable.bg_empty_card)
+                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
+                .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
                 .circleCrop()
                 .into(avatar)
         } else {
-            avatar.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.bg_empty_card)
+            avatar.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
         }
 
         content.findViewById<TextView>(com.sxsbsxs.bilivdl.ui.R.id.video_stats).text =
@@ -1579,12 +1582,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             isClickable = userMid > 0L
             isFocusable = userMid > 0L
         }
-        Glide.with(this)
-            .load(avatarUrl)
-            .circleCrop()
-            .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-            .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-            .into(avatar)
+        Glide.with(this).clear(avatar)
+        if (avatarUrl.isNullOrBlank()) {
+            avatar.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
+        } else {
+            Glide.with(this)
+                .load(avatarUrl)
+                .circleCrop()
+                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
+                .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
+                .into(avatar)
+        }
         row.addView(avatar, LinearLayout.LayoutParams(dp(34), dp(34)))
         val identity = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
