@@ -1,7 +1,9 @@
 package com.sxsbsxs.bilivdl.ui
 
 import android.content.Context
+import android.graphics.Camera
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.util.AttributeSet
@@ -38,20 +40,8 @@ class DanmakuOverlayView @JvmOverloads constructor(
         color = 0xCC000000.toInt()
     }
 
-    private data class SpecialMotion(
-        val text: String,
-        val startX: Float,
-        val startY: Float,
-        val endX: Float,
-        val endY: Float,
-        val alphaFrom: Float,
-        val alphaTo: Float,
-        val durationMs: Long,
-        val translationDurationMs: Long,
-        val delayMs: Long,
-        val rotationZ: Float,
-        val quadraticEaseOut: Boolean
-    )
+    private val specialCamera = Camera()
+    private val specialCameraMatrix = Matrix()
 
     private data class RenderItem(
         val text: String,
@@ -59,7 +49,7 @@ class DanmakuOverlayView @JvmOverloads constructor(
         val color: Int,
         val fontSize: Int,
         val mode: Int,
-        val special: SpecialMotion? = null,
+        val special: SpecialDanmakuMotion? = null,
         var lane: Int = 0
     )
 
@@ -270,11 +260,9 @@ class DanmakuOverlayView @JvmOverloads constructor(
     }
 
     /**
-     * BiliMiao's parser supports Bilibili's advanced danmaku JSON array:
-     * [beginX, beginY, alphaRange, duration, text, rotateZ, rotateY,
-     *  endX, endY, translationDuration, delay, noStroke, easing, font, pathData].
-     * This renderer handles position, alpha, duration, delay, and Z rotation. The
-     * optional SVG path/font extension is deliberately not interpreted as plain text.
+     * BiliMiao-compatible advanced danmaku JSON:
+     * [x, y, alpha, duration, text, rotateZ, rotateY, endX, endY,
+     *  translationDuration, delay, noStroke, font, easing, SVG path].
      */
     private fun drawSpecial(canvas: Canvas, item: RenderItem, now: Long) {
         val motion = item.special ?: return
@@ -282,16 +270,18 @@ class DanmakuOverlayView @JvmOverloads constructor(
         val elapsed = now - item.timeMs - motion.delayMs
         val advancedDuration = (motion.durationMs / speed).toLong().coerceAtLeast(1L)
         if (elapsed < 0L || elapsed >= advancedDuration) return
-        val total = motion.translationDurationMs.coerceAtLeast(1L)
-        var progress = (elapsed.toFloat() / total).coerceIn(0f, 1f)
-        if (motion.quadraticEaseOut) progress = 1f - (1f - progress) * (1f - progress)
 
-        val x1 = resolveCoordinate(motion.startX, width.toFloat())
-        val y1 = resolveCoordinate(motion.startY, height.toFloat())
-        val x2 = resolveCoordinate(motion.endX, width.toFloat())
-        val y2 = resolveCoordinate(motion.endY, height.toFloat())
-        val x = x1 + (x2 - x1) * progress
-        val y = y1 + (y2 - y1) * progress
+        val translationElapsed = (elapsed / speed).toLong().coerceAtLeast(0L)
+        val translationProgress = (translationElapsed.toFloat() /
+            motion.translationDurationMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
+        val progress = SpecialDanmakuMotionParser.easedProgress(
+            translationProgress,
+            motion.quadraticEaseOut
+        )
+        val point = SpecialDanmakuMotionParser.positionAt(motion, progress)
+        val x = resolveCoordinate(point.x, width.toFloat())
+        val y = resolveCoordinate(point.y, height.toFloat())
+
         val alphaProgress = (elapsed.toFloat() / advancedDuration.toFloat()).coerceIn(0f, 1f)
         val alpha = (motion.alphaFrom + (motion.alphaTo - motion.alphaFrom) * alphaProgress)
             .coerceIn(0f, 1f)
@@ -301,49 +291,34 @@ class DanmakuOverlayView @JvmOverloads constructor(
         strokePaint.textSize = size
         strokePaint.alpha = (alpha * opacity * 210f).toInt()
         paint.color = 0xFF000000.toInt() or (item.color and 0x00FFFFFF)
-        val width = paint.measureText(motion.text)
+        val textWidth = paint.measureText(motion.text)
+        val drawX = x.coerceIn(-textWidth, this.width.toFloat())
+        val drawY = y.coerceIn(size, this.height.toFloat())
+
         canvas.save()
-        if (motion.rotationZ != 0f) {
-            canvas.rotate(motion.rotationZ, x, y)
+        if (motion.rotationY != 0f) {
+            specialCamera.save()
+            specialCamera.rotateY(motion.rotationY)
+            specialCamera.getMatrix(specialCameraMatrix)
+            specialCamera.restore()
+            specialCameraMatrix.preTranslate(-drawX, -drawY)
+            specialCameraMatrix.postTranslate(drawX, drawY)
+            canvas.concat(specialCameraMatrix)
         }
-        canvas.drawText(motion.text, x.coerceIn(-width, this.width.toFloat()), y.coerceIn(size, this.height.toFloat()), strokePaint)
-        canvas.drawText(motion.text, x.coerceIn(-width, this.width.toFloat()), y.coerceIn(size, this.height.toFloat()), paint)
+        if (motion.rotationZ != 0f) {
+            canvas.rotate(motion.rotationZ, drawX, drawY)
+        }
+        if (!motion.noStroke) {
+            canvas.drawText(motion.text, drawX, drawY, strokePaint)
+        }
+        canvas.drawText(motion.text, drawX, drawY, paint)
         canvas.restore()
         paint.alpha = 255
         strokePaint.alpha = 210
     }
 
-    private fun parseSpecial(raw: String): SpecialMotion? = runCatching {
-        val values = JSONArray(raw)
-        if (values.length() < 5) return null
-        val text = values.optString(4).takeIf { it.isNotBlank() } ?: return null
-        val alphaParts = values.optString(2, "1").split('-')
-        val alphaFrom = alphaParts.firstOrNull()?.toFloatOrNull() ?: 1f
-        val alphaTo = alphaParts.getOrNull(1)?.toFloatOrNull() ?: alphaFrom
-        val durationMs = ((values.optString(3).toFloatOrNull() ?: 5f) * 1000f)
-            .toLong().coerceIn(250L, 60_000L)
-        val startX = values.optString(0).toFloatOrNull() ?: 0.5f
-        val startY = values.optString(1).toFloatOrNull() ?: 0.5f
-        val endX = values.optString(7).toFloatOrNull() ?: startX
-        val endY = values.optString(8).toFloatOrNull() ?: startY
-        val rotation = values.optString(5).toFloatOrNull() ?: 0f
-        val translation = values.optString(9).toLongOrNull()?.takeIf { it > 0L } ?: durationMs
-        val delay = values.optString(10).toLongOrNull()?.coerceAtLeast(0L) ?: 0L
-        SpecialMotion(
-            text = text,
-            startX = startX,
-            startY = startY,
-            endX = endX,
-            endY = endY,
-            alphaFrom = alphaFrom,
-            alphaTo = alphaTo,
-            durationMs = durationMs,
-            translationDurationMs = translation,
-            delayMs = delay,
-            rotationZ = rotation,
-            quadraticEaseOut = values.optString(13) == "0"
-        )
-    }.getOrNull()
+    private fun parseSpecial(raw: String): SpecialDanmakuMotion? =
+        SpecialDanmakuMotionParser.parse(raw)
 
     private fun assignLanes() {
         if (items.isEmpty() || width <= 0 || height <= 0) return
