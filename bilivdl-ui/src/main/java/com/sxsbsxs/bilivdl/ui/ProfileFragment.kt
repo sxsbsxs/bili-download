@@ -66,8 +66,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         binding?.settingRepository?.setOnClickListener { host.openRepository() }
         binding?.settingCheckUpdates?.setOnClickListener { host.checkForUpdates() }
         bindSwitches()
-        refreshAccount()
-        refreshSettings()
+        // onResume performs the initial load and subsequent refreshes;
+        // avoid issuing the same account/settings requests twice at startup.
     }
 
     private var currentQualityIndex = 0
