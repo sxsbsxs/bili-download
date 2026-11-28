@@ -37,4 +37,33 @@ class BiliQrLoginProtocolTest {
         assertEquals(false, BiliQrLoginProtocol.hasInteractiveCredentials("bili_jct=csrf"))
         assertEquals(true, BiliQrLoginProtocol.hasInteractiveCredentials("SESSDATA=abc; bili_jct=csrf"))
     }
+
+    @Test
+    fun mergesSessionAndCsrfCookiesAcrossRedirectResponses() {
+        val merged = BiliQrLoginProtocol.mergeCookieHeaders(
+            "SESSDATA=session-token; DedeUserID=12345",
+            "bili_jct=csrf-token; buvid3=visitor"
+        )
+        assertEquals(true, BiliQrLoginProtocol.hasInteractiveCredentials(merged))
+        assertEquals("session-token", SecureCookieStore.cookieValue(merged, "SESSDATA"))
+        assertEquals("csrf-token", SecureCookieStore.cookieValue(merged, "bili_jct"))
+    }
+
+    @Test
+    fun laterRedirectCookieValueReplacesEarlierValue() {
+        val merged = BiliQrLoginProtocol.mergeCookieHeaders(
+            "SESSDATA=old",
+            "SESSDATA=new"
+        )
+        assertEquals("new", SecureCookieStore.cookieValue(merged, "SESSDATA"))
+    }
+
+    @Test
+    fun onlyBilibiliHostsAreAllowedForCookieForwarding() {
+        assertEquals(true, BiliQrLoginProtocol.isAllowedCrossDomainHost("passport.bilibili.com"))
+        assertEquals(true, BiliQrLoginProtocol.isAllowedCrossDomainHost("www.bilibili.com"))
+        assertEquals(false, BiliQrLoginProtocol.isAllowedCrossDomainHost("bilibili.com.attacker.example"))
+        assertEquals(false, BiliQrLoginProtocol.isAllowedCrossDomainHost("example.com"))
+    }
+
 }

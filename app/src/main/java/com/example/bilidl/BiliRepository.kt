@@ -33,6 +33,25 @@ internal fun isConfirmedBiliSessionExpired(error: Throwable): Boolean {
     return false
 }
 
+internal data class BiliReplyEmote(
+    val id: Long,
+    val text: String,
+    val url: String,
+    val packageName: String = ""
+)
+
+internal data class BiliEmoteInsertion(val text: String, val cursor: Int)
+
+internal object BiliReplyEmoteTextPolicy {
+    fun insert(source: String, selectionStart: Int, selectionEnd: Int, token: String): BiliEmoteInsertion {
+        if (token.isEmpty()) return BiliEmoteInsertion(source, selectionStart.coerceIn(0, source.length))
+        val start = minOf(selectionStart, selectionEnd).coerceIn(0, source.length)
+        val end = maxOf(selectionStart, selectionEnd).coerceIn(start, source.length)
+        val updated = source.substring(0, start) + token + source.substring(end)
+        return BiliEmoteInsertion(updated, start + token.length)
+    }
+}
+
 internal object BiliCommentReplyMessagePolicy {
     fun compose(message: String, rootId: Long, parentId: Long, parentName: String): String {
         val text = message.trim()
@@ -1287,6 +1306,34 @@ class BiliRepository(
         ensureMutationSuccess(root, "收藏夹更新失败")
     }
 
+    /** Load the current account's Bilibili reply-emote packages. */
+    fun getReplyEmotes(): List<BiliReplyEmote> {
+        val root = requestJson(
+            "https://api.bilibili.com/x/emote/user/panel?business=reply"
+        )
+        val data = checkedData(root)
+        val packages = data.optJSONArray("packages") ?: JSONArray()
+        val result = ArrayList<BiliReplyEmote>()
+        for (packageIndex in 0 until packages.length()) {
+            val pack = packages.optJSONObject(packageIndex) ?: continue
+            val packageName = pack.optString("text")
+            val emotes = pack.optJSONArray("emote") ?: continue
+            for (emoteIndex in 0 until emotes.length()) {
+                val item = emotes.optJSONObject(emoteIndex) ?: continue
+                val text = item.optString("text").trim()
+                val url = item.optString("url").trim()
+                if (text.isBlank() || url.isBlank() || !url.startsWith("https://")) continue
+                result += BiliReplyEmote(
+                    id = item.optLong("id"),
+                    text = text,
+                    url = url,
+                    packageName = packageName
+                )
+            }
+        }
+        return result.distinctBy { it.text }.take(360)
+    }
+
     fun getVideoComments(aid: Long, page: Int = 1, pageSize: Int = 20, sort: Int = 2): BiliCommentPage {
         val currentPage = page.coerceAtLeast(1)
         val size = pageSize.coerceIn(1, 50)
@@ -1491,7 +1538,9 @@ class BiliRepository(
         val code = root.optInt("code", -1)
         if (code != 0) {
             val message = root.optString("message").ifBlank { fallback }
-            throw IOException(formatBiliApiError(code, message, fallback))
+            val formatted = formatBiliApiError(code, message, fallback)
+            if (code == -101) throw BiliSessionExpiredException(formatted)
+            throw IOException(formatted)
         }
     }
 
