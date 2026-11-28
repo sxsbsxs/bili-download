@@ -9,6 +9,12 @@ interface BiliVdlUiHost {
     fun searchVideos(query: String, page: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
     fun openVideo(video: BiliVdlVideo)
     fun openUserSpace(mid: Long)
+    fun loadUserSpace(mid: Long, callback: (Result<BiliVdlUserSpace>) -> Unit)
+    fun loadUserSpaceVideos(
+        mid: Long,
+        page: Int,
+        callback: (Result<BiliVdlUserSpaceVideosPage>) -> Unit
+    )
     fun openDanmakuSettings()
     fun chooseDownloadDirectory()
     fun navigateToDiscover()
