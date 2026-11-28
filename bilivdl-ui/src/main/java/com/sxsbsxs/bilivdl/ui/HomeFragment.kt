@@ -26,7 +26,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         super.onViewCreated(view, savedInstanceState)
         val b = FragmentHomeBinding.bind(view)
         binding = b
-        adapter = VideoAdapter(host::openVideo)
+        adapter = VideoAdapter(host::openVideo, host::openUserSpace)
         b.homeRecommendations.layoutManager = GridLayoutManager(requireContext(), 2)
         b.homeRecommendations.adapter = adapter
         b.homeRecommendations.isNestedScrollingEnabled = false
