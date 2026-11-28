@@ -18,6 +18,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     private var duplicatePageStreak = 0
     private var loading = false
     private var profileLoaded = false
+    private var profileAvatarUrl: String? = null
     private lateinit var adapter: VideoAdapter
     private val videos = mutableListOf<BiliVdlVideo>()
     private val knownVideoIds = hashSetOf<String>()
@@ -75,8 +76,10 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         duplicatePageStreak = 0
         loading = false
         profileLoaded = false
+        profileAvatarUrl = null
         videos.clear()
         knownVideoIds.clear()
+        profileAvatarUrl = null
         adapter.submitList(emptyList())
         b.userSpaceVideos.scrollToPosition(0)
         b.userSpaceProgress.visibility = View.VISIBLE
@@ -104,6 +107,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
 
     private fun bindProfile(profile: BiliVdlUserSpace) {
         val b = binding ?: return
+        profileAvatarUrl = profile.avatarUrl
         b.userSpaceName.text = profile.name
         b.userSpaceMid.text = "UID  ${profile.mid}  ·  LV${profile.level.coerceIn(0, 6)}"
         b.userSpaceSignature.text = profile.signature.ifBlank { "这个 UP 主还没有填写简介" }
@@ -142,6 +146,12 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                 onSuccess = { result ->
                     val fresh = result.videos.filter { video ->
                         video.bvid.isNotBlank() && knownVideoIds.add(video.bvid)
+                    }.map { video ->
+                        if (video.authorAvatarUrl.isNullOrBlank() && !profileAvatarUrl.isNullOrBlank()) {
+                            video.copy(authorAvatarUrl = profileAvatarUrl)
+                        } else {
+                            video
+                        }
                     }
                     videos.addAll(fresh)
                     duplicatePageStreak = if (fresh.isEmpty()) {
