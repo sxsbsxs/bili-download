@@ -1745,6 +1745,13 @@ class BiliRepository(
             setRequestProperty("Origin", "https://www.bilibili.com")
             setRequestProperty("Accept", "application/json, text/plain, */*")
             setRequestProperty("Accept-Encoding", "identity")
+            if (url.startsWith("https://app.bilibili.com/", ignoreCase = true)) {
+                setRequestProperty("env", "prod")
+                setRequestProperty("app-key", "android_hd")
+                cookieValue(cookieOverride, "DedeUserID")?.let {
+                    setRequestProperty("x-bili-mid", it)
+                }
+            }
             requestBuvidHeader?.takeIf { it.isNotBlank() }
                 ?.let { setRequestProperty("buvid", it) }
             cookieHeader(cookieOverride)?.let { setRequestProperty("Cookie", it) }
