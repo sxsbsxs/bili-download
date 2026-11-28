@@ -1,0 +1,214 @@
+package com.sxsbsxs.bilivdl.ui
+
+import android.os.Bundle
+import android.view.View
+import androidx.core.widget.NestedScrollView
+import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.GridLayoutManager
+import com.bumptech.glide.Glide
+import com.sxsbsxs.bilivdl.ui.databinding.FragmentUserSpaceBinding
+
+/** In-app Bilibili creator space with public profile details and a paged video archive. */
+class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
+    private var binding: FragmentUserSpaceBinding? = null
+    private var requestToken = 0
+    private var page = 0
+    private var hasMore = true
+    private var loading = false
+    private var profileLoaded = false
+    private lateinit var adapter: VideoAdapter
+    private val videos = mutableListOf<BiliVdlVideo>()
+    private val knownVideoIds = hashSetOf<String>()
+
+    private val host: BiliVdlUiHost
+        get() = requireActivity() as? BiliVdlUiHost
+            ?: error("Host Activity must implement BiliVdlUiHost")
+
+    private val userMid: Long
+        get() = arguments?.getLong(ARG_MID, 0L) ?: 0L
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val b = FragmentUserSpaceBinding.bind(view)
+        binding = b
+        adapter = VideoAdapter(host::openVideo, host::openUserSpace)
+        b.userSpaceVideos.layoutManager = GridLayoutManager(requireContext(), 2)
+        b.userSpaceVideos.adapter = adapter
+        b.userSpaceVideos.setHasFixedSize(false)
+        b.userSpaceVideos.isNestedScrollingEnabled = false
+
+        b.userSpaceToolbar.setNavigationOnClickListener {
+            parentFragmentManager.popBackStack()
+        }
+        b.userSpaceRefresh.setOnRefreshListener { refresh() }
+        b.userSpaceStatus.setOnClickListener {
+            if (loading) return@setOnClickListener
+            if (!profileLoaded) {
+                refresh()
+            } else if (hasMore) {
+                loadVideos(page + 1, requestToken)
+            }
+        }
+        b.userSpaceScroll.setOnScrollChangeListener(
+            NestedScrollView.OnScrollChangeListener { scroll, _, y, _, _ ->
+                val child = scroll.getChildAt(0) ?: return@OnScrollChangeListener
+                if (!loading && profileLoaded && hasMore &&
+                    y + scroll.height >= child.measuredHeight - 650
+                ) {
+                    loadVideos(page + 1, requestToken)
+                }
+            }
+        )
+
+        if (userMid <= 0L) {
+            showStatus("用户 UID 无效，无法打开主页")
+            return
+        }
+        refresh()
+    }
+
+    private fun refresh() {
+        val b = binding ?: return
+        requestToken++
+        val token = requestToken
+        page = 0
+        hasMore = true
+        loading = false
+        profileLoaded = false
+        videos.clear()
+        knownVideoIds.clear()
+        adapter.submitList(emptyList())
+        b.userSpaceProgress.visibility = View.VISIBLE
+        b.userSpaceStatus.text = "正在加载用户资料…"
+        b.userSpaceStatus.isClickable = false
+        b.userSpaceRefresh.isRefreshing = false
+
+        host.loadUserSpace(userMid) { outcome ->
+            if (token != requestToken || binding == null) return@loadUserSpace
+            outcome.fold(
+                onSuccess = { profile ->
+                    profileLoaded = true
+                    bindProfile(profile)
+                    loadVideos(1, token)
+                },
+                onFailure = { error ->
+                    b.userSpaceProgress.visibility = View.GONE
+                    showStatus(
+                        "用户资料加载失败：${error.message ?: "网络异常"}\n点击重试"
+                    ) { refresh() }
+                }
+            )
+        }
+    }
+
+    private fun bindProfile(profile: BiliVdlUserSpace) {
+        val b = binding ?: return
+        b.userSpaceName.text = profile.name
+        b.userSpaceMid.text = "UID  ${profile.mid}  ·  LV${profile.level.coerceIn(0, 6)}"
+        b.userSpaceSignature.text = profile.signature.ifBlank { "这个 UP 主还没有填写简介" }
+        val badges = listOf(profile.vipLabel, profile.officialTitle)
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+        b.userSpaceBadges.text = badges.joinToString("  ·  ")
+        b.userSpaceBadges.visibility = if (badges.isEmpty()) View.GONE else View.VISIBLE
+        b.userSpaceFollowers.text = "粉丝\n${formatCount(profile.followerCount)}"
+        b.userSpaceFollowing.text = "关注\n${formatCount(profile.followingCount)}"
+        b.userSpaceVideoCount.text = "投稿\n—"
+        Glide.with(this)
+            .load(profile.avatarUrl)
+            .circleCrop()
+            .fallback(R.drawable.ic_account_placeholder)
+            .placeholder(R.drawable.ic_account_placeholder)
+            .error(R.drawable.ic_account_placeholder)
+            .into(b.userSpaceAvatar)
+    }
+
+    private fun loadVideos(targetPage: Int, token: Int) {
+        val b = binding ?: return
+        if (loading || !hasMore || targetPage <= 0) return
+        loading = true
+        b.userSpaceProgress.visibility = if (videos.isEmpty()) View.VISIBLE else View.GONE
+        b.userSpaceStatus.isClickable = false
+        b.userSpaceStatus.text =
+            if (videos.isEmpty()) "正在加载投稿…" else "正在加载更多投稿…"
+
+        host.loadUserSpaceVideos(userMid, targetPage) { outcome ->
+            if (token != requestToken || binding == null) return@loadUserSpaceVideos
+            loading = false
+            b.userSpaceProgress.visibility = View.GONE
+            outcome.fold(
+                onSuccess = { result ->
+                    val fresh = result.videos.filter { video ->
+                        video.bvid.isNotBlank() && knownVideoIds.add(video.bvid)
+                    }
+                    videos.addAll(fresh)
+                    page = result.page
+                    hasMore = result.hasMore && fresh.isNotEmpty()
+                    adapter.submitList(videos.toList())
+                    b.userSpaceVideoCount.text = "投稿\n${formatCount(result.totalCount)}"
+                    when {
+                        videos.isEmpty() -> showStatus("这个用户还没有公开投稿")
+                        hasMore -> showStatus(
+                            "已显示 ${videos.size} / ${formatCount(result.totalCount)} 条投稿 · 上滑加载更多"
+                        )
+                        else -> showStatus("已显示全部 ${videos.size} 条投稿")
+                    }
+                    b.userSpaceRefresh.isRefreshing = false
+                },
+                onFailure = { error ->
+                    val message = if (videos.isEmpty()) {
+                        "投稿加载失败：${error.message ?: "网络异常"}\n点击重试"
+                    } else {
+                        "已加载 ${videos.size} 条 · 加载更多失败，点击重试"
+                    }
+                    showStatus(message) {
+                        if (videos.isEmpty()) refresh() else loadVideos(targetPage, token)
+                    }
+                    b.userSpaceRefresh.isRefreshing = false
+                }
+            )
+        }
+    }
+
+    private fun showStatus(message: String, retry: (() -> Unit)? = null) {
+        val b = binding ?: return
+        b.userSpaceStatus.text = message
+        b.userSpaceStatus.isClickable = retry != null
+        b.userSpaceStatus.isFocusable = retry != null
+        b.userSpaceStatus.setOnClickListener(if (retry == null) null else View.OnClickListener {
+            retry()
+        })
+    }
+
+    private fun formatCount(value: Long): String {
+        val count = value.coerceAtLeast(0L)
+        return when {
+            count >= 100_000_000L -> String.format(
+                java.util.Locale.getDefault(), "%.1f亿", count / 100_000_000.0
+            )
+            count >= 10_000L -> String.format(
+                java.util.Locale.getDefault(), "%.1f万", count / 10_000.0
+            )
+            else -> count.toString()
+        }
+    }
+
+    override fun onDestroyView() {
+        requestToken++
+        loading = false
+        binding = null
+        videos.clear()
+        knownVideoIds.clear()
+        super.onDestroyView()
+    }
+
+    companion object {
+        private const val ARG_MID = "user_space_mid"
+
+        fun newInstance(mid: Long): UserSpaceFragment =
+            UserSpaceFragment().apply {
+                arguments = Bundle().apply { putLong(ARG_MID, mid) }
+            }
+    }
+}
