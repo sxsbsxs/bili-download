@@ -26,6 +26,7 @@ class BiliSpaceAppSignerTest {
         assertFalse(query.contains(Regex("""(?:^|&)aid=""")))
         assertFalse(query.contains(Regex("""(?:^|&)keyword=""")))
         assertTrue(query.contains("ts=1700000000"))
+        assertTrue(query.endsWith("sign=beff56a00cc9eb9a5000dc70d701acbe"))
         assertTrue(Regex("""(?:^|&)sign=[0-9a-f]{32}$""").containsMatchIn(query))
     }
 
