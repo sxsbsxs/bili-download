@@ -61,12 +61,17 @@ class VideoAdapter(
                     .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
                     .build()
             )
-            Glide.with(binding.videoAuthorAvatar)
-                .load(avatarSource)
-                .circleCrop()
-                .placeholder(R.drawable.ic_account_placeholder)
-                .error(R.drawable.ic_account_placeholder)
-                .into(binding.videoAuthorAvatar)
+            Glide.with(binding.videoAuthorAvatar).clear(binding.videoAuthorAvatar)
+            if (avatarSource == null) {
+                binding.videoAuthorAvatar.setImageResource(R.drawable.ic_account_placeholder)
+            } else {
+                Glide.with(binding.videoAuthorAvatar)
+                    .load(avatarSource)
+                    .circleCrop()
+                    .placeholder(R.drawable.ic_account_placeholder)
+                    .error(R.drawable.ic_account_placeholder)
+                    .into(binding.videoAuthorAvatar)
+            }
 
             binding.videoMeta.text = "播放 " + video.play
             binding.videoDuration.text = video.duration
