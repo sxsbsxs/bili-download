@@ -1224,10 +1224,16 @@ class BiliRepository(
     fun getVideoComments(aid: Long, page: Int = 1, pageSize: Int = 20, sort: Int = 2): BiliCommentPage {
         val currentPage = page.coerceAtLeast(1)
         val size = pageSize.coerceIn(1, 50)
-        val root = requestJson(
-            "https://api.bilibili.com/x/v2/reply/main?oid=" + aid +
-                "&plat=2&type=1&sort=" + (if (sort == 0) 0 else 2) +
-                "&pn=" + currentPage + "&ps=" + size
+        val root = requestSignedBiliJson(
+            path = "x/v2/reply/main",
+            parameters = listOf(
+                "oid" to aid.toString(),
+                "plat" to "2",
+                "sort" to (if (sort == 0) "0" else "2"),
+                "pn" to currentPage.toString(),
+                "ps" to size.toString(),
+                "type" to "1"
+            )
         )
         val data = checkedData(root)
         val replies = data.optJSONArray("replies") ?: JSONArray()
@@ -1279,7 +1285,7 @@ class BiliRepository(
         )
         rootId?.takeIf { it > 0L }?.let { form["root"] = it.toString() }
         parentId?.takeIf { it > 0L }?.let { form["parent"] = it.toString() }
-        val root = requestFormJson("https://api.bilibili.com/x/v2/reply/add", form)
+        val root = requestSignedBiliFormJson("x/v2/reply/add", form.toList())
         ensureMutationSuccess(root, "评论发送失败")
     }
 
@@ -1292,9 +1298,17 @@ class BiliRepository(
         require(rootId > 0L) { "根评论 ID 无效" }
         val currentPage = page.coerceAtLeast(1)
         val size = pageSize.coerceIn(1, 50)
-        val root = requestJson(
-            "https://api.bilibili.com/x/v2/reply/main?oid=" + aid +
-                "&plat=2&root=" + rootId + "&sort=0&type=1&pn=" + currentPage + "&ps=" + size
+        val root = requestSignedBiliJson(
+            path = "x/v2/reply/main",
+            parameters = listOf(
+                "oid" to aid.toString(),
+                "plat" to "2",
+                "root" to rootId.toString(),
+                "sort" to "0",
+                "type" to "1",
+                "pn" to currentPage.toString(),
+                "ps" to size.toString()
+            )
         )
         val data = checkedData(root)
         val replies = data.optJSONArray("replies") ?: JSONArray()
@@ -1328,9 +1342,9 @@ class BiliRepository(
 
     fun likeVideoComment(aid: Long, rpid: Long, liked: Boolean) {
         val csrf = requireCsrf()
-        val root = requestFormJson(
-            "https://api.bilibili.com/x/v2/reply/action",
-            mapOf(
+        val root = requestSignedBiliFormJson(
+            "x/v2/reply/action",
+            listOf(
                 "type" to "1",
                 "oid" to aid.toString(),
                 "rpid" to rpid.toString(),
@@ -1366,9 +1380,9 @@ class BiliRepository(
             "csrf_token" to csrf
         )
         if (reason == 0 && detail.isNotBlank()) form["content"] = detail
-        val response = requestFormJson(
-            "https://api.bilibili.com/x/v2/reply/report",
-            form
+        val response = requestSignedBiliFormJson(
+            "x/v2/reply/report",
+            form.toList()
         )
         ensureMutationSuccess(response, "评论举报失败")
     }
@@ -1402,6 +1416,90 @@ class BiliRepository(
         if (code != 0) {
             val message = root.optString("message").ifBlank { fallback }
             throw IOException(formatBiliApiError(code, message, fallback))
+        }
+    }
+
+    /**
+     * Read the legacy reply API with the same signed Android HD request profile
+     * used by BiliMiao. This avoids mixing the unsigned desktop/web request
+     * profile with an endpoint that BiliMiao calls through BiliApiService.
+     */
+    private fun requestSignedBiliJson(
+        path: String,
+        parameters: List<Pair<String, String>>,
+        cookieOverride: String? = cookieProvider()
+    ): JSONObject {
+        val query = BiliSpaceAppSigner.signedQuery(
+            parameters,
+            System.currentTimeMillis() / 1000L
+        )
+        return requestJson(
+            url = "https://api.bilibili.com/$path?$query",
+            cookieOverride = cookieOverride,
+            requestUserAgent = spaceAppUserAgent,
+            requestBuvidHeader = visitorIdProvider()
+        )
+    }
+
+    /**
+     * BiliMiao signs both the BiliApiService URL query and the POST form body
+     * with Android HD defaults. Keep the two signatures separate, as in its
+     * MiaoHttp + ApiHelper pipeline.
+     */
+    private fun requestSignedBiliFormJson(
+        path: String,
+        formParameters: List<Pair<String, String>>,
+        cookieOverride: String? = cookieProvider()
+    ): JSONObject {
+        val cookie = cookieHeader(cookieOverride)
+            ?: throw IOException("请先登录 B 站账号")
+        val urlQuery = BiliSpaceAppSigner.signedQuery(
+            emptyList(),
+            System.currentTimeMillis() / 1000L
+        )
+        val bodyQuery = BiliSpaceAppSigner.signedQuery(
+            formParameters,
+            System.currentTimeMillis() / 1000L
+        )
+        val url = "https://api.bilibili.com/$path?$urlQuery"
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 25_000
+            doOutput = true
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", spaceAppUserAgent)
+            setRequestProperty("Referer", "https://www.bilibili.com/")
+            setRequestProperty("buvid", visitorIdProvider())
+            setRequestProperty("env", "prod")
+            setRequestProperty("app-key", "android_hd")
+            cookieValue(cookie, "DedeUserID")?.let {
+                setRequestProperty("x-bili-mid", it)
+            }
+            setRequestProperty("Accept", "application/json, text/plain, */*")
+            setRequestProperty("Accept-Encoding", "identity")
+            setRequestProperty(
+                "Content-Type",
+                "application/x-www-form-urlencoded; charset=UTF-8"
+            )
+            setRequestProperty("Cookie", cookie)
+        }
+        try {
+            connection.outputStream.use {
+                it.write(bodyQuery.toByteArray(Charsets.UTF_8))
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream
+                else connection.errorStream ?: throw BiliHttpException(status, "B站评论互动请求")
+            val body = stream.use {
+                BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText()
+            }
+            if (status !in 200..299) {
+                throw BiliHttpException(status, "B站评论互动请求", body.take(160))
+            }
+            return JSONObject(body)
+        } finally {
+            connection.disconnect()
         }
     }
 
