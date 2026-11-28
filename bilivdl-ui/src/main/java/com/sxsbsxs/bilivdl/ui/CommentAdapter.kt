@@ -13,6 +13,14 @@ class CommentAdapter(
     private val onReport: (BiliVdlComment) -> Unit
 ) : RecyclerView.Adapter<CommentAdapter.Holder>() {
     private val data = mutableListOf<BiliVdlComment>()
+    private val pendingLikeIds = mutableSetOf<Long>()
+
+    fun setLikePending(commentId: Long, pending: Boolean) {
+        val changed = if (pending) pendingLikeIds.add(commentId) else pendingLikeIds.remove(commentId)
+        if (!changed) return
+        val index = data.indexOfFirst { it.id == commentId }
+        if (index >= 0) notifyItemChanged(index)
+    }
 
     fun updateLike(commentId: Long, liked: Boolean) {
         val index = data.indexOfFirst { it.id == commentId }
@@ -39,7 +47,9 @@ class CommentAdapter(
             parent,
             false
         )
-        return Holder(binding, onReplies, onLike, onUserProfile, onReport)
+        return Holder(binding, onReplies, onLike, onUserProfile, onReport) { id ->
+            id in pendingLikeIds
+        }
     }
 
     override fun getItemCount(): Int = data.size
@@ -58,7 +68,8 @@ class CommentAdapter(
         private val onReplies: (BiliVdlComment) -> Unit,
         private val onLike: (BiliVdlComment) -> Unit,
         private val onUserProfile: (BiliVdlComment) -> Unit,
-        private val onReport: (BiliVdlComment) -> Unit
+        private val onReport: (BiliVdlComment) -> Unit,
+        private val isLikePending: (Long) -> Boolean
     ) : RecyclerView.ViewHolder(binding.root) {
         fun clearAvatarRequest() {
             Glide.with(binding.root).clear(binding.commentAvatar)
@@ -96,6 +107,14 @@ class CommentAdapter(
             binding.commentReport.setOnClickListener { onReport(comment) }
             binding.commentLikes.text =
                 (if (comment.liked) "👍 已赞 " else "👍 ") + comment.likes
+            val likePending = isLikePending(comment.id)
+            binding.commentLikes.isEnabled = !likePending
+            binding.commentLikes.alpha = if (likePending) 0.55f else 1f
+            binding.commentLikes.contentDescription = when {
+                likePending -> "正在提交评论点赞"
+                comment.liked -> "取消评论点赞"
+                else -> "点赞评论"
+            }
             binding.commentReplies.text =
                 if (comment.replyCount > 0) "查看 " + comment.replyCount + " 条回复" else "回复"
             binding.commentReplies.setOnClickListener { onReplies(comment) }

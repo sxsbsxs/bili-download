@@ -1686,6 +1686,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         var currentPage = 1
         var hasMore = true
         var loading = false
+        var replyRequestToken = 0
         val replyItems = ArrayList<BiliComment>()
 
         fun render() {
@@ -1792,6 +1793,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 Unit
             } else {
                 if (reset) {
+                    replyRequestToken++
                     currentPage = 1
                     hasMore = true
                     replyItems.clear()
@@ -1799,23 +1801,28 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 loading = true
                 render()
                 val requestedPage = currentPage
+                val requestToken = ++replyRequestToken
                 backgroundExecutor.execute {
                     try {
                         val result = repositoryWithSavedCookie().getVideoCommentReplies(
                             video.aid, rootComment.id, requestedPage
                         )
                         runOnUiThread {
-                            if (dialog.isShowing && parsedVideo?.aid == video.aid) {
-                                loading = false
-                                val known = replyItems.mapTo(HashSet()) { it.id }
-                                result.comments.filter { known.add(it.id) }.forEach(replyItems::add)
-                                currentPage = result.nextPage
-                                hasMore = result.hasMore
-                                render()
-                            }
+                            if (requestToken != replyRequestToken ||
+                                !dialog.isShowing || parsedVideo?.aid != video.aid
+                            ) return@runOnUiThread
+                            loading = false
+                            val known = replyItems.mapTo(HashSet()) { it.id }
+                            result.comments.filter { known.add(it.id) }.forEach(replyItems::add)
+                            currentPage = result.nextPage
+                            hasMore = result.hasMore
+                            render()
                         }
                     } catch (error: Exception) {
                         runOnUiThread {
+                            if (requestToken != replyRequestToken ||
+                                !dialog.isShowing || parsedVideo?.aid != video.aid
+                            ) return@runOnUiThread
                             loading = false
                             hasMore = true
                             render()
@@ -1940,12 +1947,25 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun performCommentLike(video: BiliVideo, comment: BiliComment) {
         if (!requireInteractionLogin()) return
+        if (!commentLikeRequests.tryBegin(comment.id)) return
+        detailCommentsAdapter?.setLikePending(comment.id, true)
         backgroundExecutor.execute {
-            try {
-                repositoryWithSavedCookie().likeVideoComment(video.aid, comment.id, !comment.likedByMe)
-                runOnUiThread { loadVideoComments(video, true) }
-            } catch (error: Exception) {
-                runOnUiThread { toast(error.message ?: "评论点赞失败") }
+            val result = runCatching {
+                repositoryWithSavedCookie().likeVideoComment(
+                    video.aid, comment.id, !comment.likedByMe
+                )
+            }
+            runOnUiThread {
+                commentLikeRequests.finish(comment.id)
+                detailCommentsAdapter?.setLikePending(comment.id, false)
+                if (isFinishing || isDestroyed || parsedVideo?.aid != video.aid) {
+                    return@runOnUiThread
+                }
+                result.onSuccess {
+                    loadVideoComments(video, true)
+                }.onFailure { error ->
+                    toast(error.message ?: "评论点赞失败")
+                }
             }
         }
     }
@@ -3652,6 +3672,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private var detailCommentSortButton: MaterialButton? = null
     private var detailCommentsAdapter: CommentAdapter? = null
     private var commentsSort = 2
+    private val commentLikeRequests = CommentActionGate()
     private lateinit var detailRelatedContainer: LinearLayout
     private lateinit var detailLikeButton: TextView
     private lateinit var detailFavoriteButton: TextView
