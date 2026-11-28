@@ -1,11 +1,17 @@
 package com.example.bilidl
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
@@ -152,6 +158,9 @@ class BiliDownloadWorker(
                     additionalResources = sidecarEntities
                 )
             }
+            if (inputData.getBoolean(KEY_NOTIFY, false)) {
+                postCompletionNotification(taskId, title, saved.displayName)
+            }
             Result.success(
                 workDataOf(
                     KEY_URI to saved.uri.toString(),
@@ -192,6 +201,60 @@ class BiliDownloadWorker(
                 Result.failure(workDataOf(KEY_ERROR to (error.message ?: "下载失败")))
             }
         }
+    }
+
+    private fun postCompletionNotification(taskId: String, title: String, fileName: String) {
+        val context = applicationContext
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        val notificationManager = NotificationManagerCompat.from(context)
+        if (!notificationManager.areNotificationsEnabled()) return
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val systemManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            systemManager.createNotificationChannel(
+                NotificationChannel(
+                    COMPLETION_CHANNEL_ID,
+                    "下载完成提醒",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                )
+            )
+        }
+
+        val requestCode = taskId.hashCode()
+        val launchIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            requestCode,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+        )
+        val notification = NotificationCompat.Builder(context, COMPLETION_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_download)
+            .setContentTitle(title.ifBlank { "下载完成" })
+            .setContentText("已保存：$fileName")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("视频文件已保存：$fileName"))
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setOngoing(false)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+
+        // Notification permission can be revoked while a download is running.
+        // This must never turn a successfully saved media file into a failed task.
+        runCatching { notificationManager.notify(requestCode, notification) }
     }
 
     private fun foregroundInfo(
@@ -240,6 +303,8 @@ class BiliDownloadWorker(
         const val KEY_CONTENT_WARNINGS = "content_warnings"
         const val KEY_CONCURRENT = "concurrent"
         const val KEY_DOWNLOAD_FOLDER = "download_folder"
+        const val KEY_NOTIFY = "notify"
+        private const val COMPLETION_CHANNEL_ID = "bilidl_download_complete"
         const val KEY_PROGRESS = "progress"
         const val KEY_DETAIL = "detail"
         const val KEY_ERROR = "error"
