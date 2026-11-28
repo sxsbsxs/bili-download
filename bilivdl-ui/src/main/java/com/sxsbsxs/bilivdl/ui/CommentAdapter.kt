@@ -48,6 +48,11 @@ class CommentAdapter(
         holder.bind(data[position])
     }
 
+    override fun onViewRecycled(holder: Holder) {
+        holder.clearAvatarRequest()
+        super.onViewRecycled(holder)
+    }
+
     class Holder(
         private val binding: ItemCommentBinding,
         private val onReplies: (BiliVdlComment) -> Unit,
@@ -55,6 +60,10 @@ class CommentAdapter(
         private val onUserProfile: (BiliVdlComment) -> Unit,
         private val onReport: (BiliVdlComment) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
+        fun clearAvatarRequest() {
+            Glide.with(binding.root).clear(binding.commentAvatar)
+        }
+
         fun bind(comment: BiliVdlComment) {
             binding.commentUser.text = comment.user
             binding.commentText.text = comment.text
