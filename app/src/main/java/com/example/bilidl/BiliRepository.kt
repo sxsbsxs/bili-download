@@ -27,12 +27,19 @@ import java.util.Locale
 internal fun formatBiliApiError(code: Int, message: String, fallback: String): String {
     val detail = message.ifBlank { "未知错误" }
     return when (code) {
-        -352 -> "$fallback：B站风控校验失败（-352）。这不等同于未登录，也不能保证重新登录就能解除；请稍后重试并避免连续提交。原始提示：$detail"
+        -352 -> "$fallback：B站风控校验失败（-352）。这不等同于未登录；请稍后重试，或减少短时间内的重复请求。原始提示：$detail"
+        -102 -> "$fallback：B站账号当前受限或被封停（-102），请检查账号状态。原始提示：$detail"
         -101 -> "$fallback：B站账号未登录（-101），请点击账号区域登录后重试。原始提示：$detail"
         -111 -> "$fallback：B站 CSRF 校验失败（-111），请重新扫码授权后重试。原始提示：$detail"
+        -400 -> "$fallback：B站认为请求参数无效（-400），请更新应用或稍后重试。原始提示：$detail"
         -403 -> "$fallback：B站拒绝了当前操作（-403），可能是账号权限或风控限制。原始提示：$detail"
+        -404 -> "$fallback：B站没有找到对应内容（-404），该用户或内容可能已删除。原始提示：$detail"
+        -500 -> "$fallback：B站服务器暂时异常（-500），请稍后重试。原始提示：$detail"
         -509 -> "$fallback：B站请求过于频繁（-509），请稍后再试。原始提示：$detail"
+        12002 -> "$fallback：该评论区已关闭（12002）。原始提示：$detail"
+        12006 -> "$fallback：没有找到这条评论（12006），可能已被删除。原始提示：$detail"
         12008 -> "$fallback：你已经举报过这条评论（12008）。原始提示：$detail"
+        12009 -> "$fallback：评论区类型不匹配（12009）。原始提示：$detail"
         12019 -> "$fallback：举报过于频繁（12019），请稍后再试。原始提示：$detail"
         12077 -> "$fallback：补充说明长度不符合 B站要求（12077），请调整内容后重试。原始提示：$detail"
         else -> "$fallback：$detail（$code）"
@@ -164,6 +171,27 @@ data class BiliAccountProfile(
     val signature: String
 )
 
+data class BiliUserSpaceProfile(
+    val mid: Long,
+    val name: String,
+    val avatarUrl: String?,
+    val signature: String,
+    val level: Int,
+    val vipLabel: String,
+    val officialTitle: String,
+    val followerCount: Long,
+    val followingCount: Long,
+    val isFollowed: Boolean
+)
+
+data class BiliUserSpaceVideoPage(
+    val videos: List<BiliSearchVideo>,
+    val page: Int,
+    val pageSize: Int,
+    val totalCount: Long,
+    val hasMore: Boolean
+)
+
 data class BiliPlaySource(
     val videoUrls: List<String>,
     val audioUrls: List<String>,
@@ -273,6 +301,136 @@ class BiliRepository(
             avatarUrl = nav.optString("face").takeIf { it.startsWith("http") },
             signature = profile?.optString("sign").orEmpty()
         )
+    }
+
+    /**
+     * Fetch public user-space details using the current WBI endpoint.
+     * A non-empty buvid3 is supplied for IP ranges where the space endpoints require it;
+     * existing cookie values are preserved and never logged.
+     */
+    fun getUserSpaceProfile(mid: Long): BiliUserSpaceProfile {
+        require(mid > 0L) { "B站用户 UID 无效" }
+        val requestCookie = cookieForSpaceRequests()
+        val signed = signWbi(mapOf("mid" to mid.toString()))
+        val data = checkedData(
+            requestJson(
+                "https://api.bilibili.com/x/space/wbi/acc/info?$signed",
+                cookieOverride = requestCookie
+            )
+        )
+        val relation = runCatching {
+            checkedData(
+                requestJson(
+                    "https://api.bilibili.com/x/relation/stat?vmid=$mid",
+                    cookieOverride = requestCookie
+                )
+            )
+        }.getOrNull()
+        val vip = data.optJSONObject("vip")
+        val vipLabel = vip?.optJSONObject("label")?.optString("text")
+            ?.takeIf { it.isNotBlank() }
+            ?: if ((vip?.optInt("status") ?: 0) > 0) "大会员" else ""
+        val official = data.optJSONObject("official")
+        val officialTitle = official?.optString("title")
+            ?.takeIf { !it.isNullOrBlank() && it != "0" } ?: ""
+        return BiliUserSpaceProfile(
+            mid = data.optLong("mid").takeIf { it > 0L } ?: mid,
+            name = cleanSearchText(data.optString("name")).ifBlank { "B站用户" },
+            avatarUrl = secureBiliImageUrl(data.optString("face")),
+            signature = cleanSearchText(data.optString("sign")),
+            level = data.optInt("level").coerceIn(0, 6),
+            vipLabel = vipLabel,
+            officialTitle = cleanSearchText(officialTitle),
+            followerCount = relation?.optLong("follower")?.coerceAtLeast(0L) ?: 0L,
+            followingCount = relation?.optLong("following")?.coerceAtLeast(0L) ?: 0L,
+            isFollowed = data.optBoolean("is_followed", false)
+        )
+    }
+
+    /**
+     * Page an account's public video submissions. Bilibili's old non-WBI route
+     * is deprecated, so this always uses x/space/wbi/arc/search.
+     */
+    fun getUserSpaceVideos(
+        mid: Long,
+        page: Int = 1,
+        pageSize: Int = 20,
+        order: String = "pubdate"
+    ): BiliUserSpaceVideoPage {
+        require(mid > 0L) { "B站用户 UID 无效" }
+        val currentPage = page.coerceAtLeast(1)
+        val size = pageSize.coerceIn(1, 50)
+        val safeOrder = order.takeIf { it in setOf("pubdate", "click", "stow") } ?: "pubdate"
+        val requestCookie = cookieForSpaceRequests()
+        val signed = signWbi(
+            mapOf(
+                "mid" to mid.toString(),
+                "pn" to currentPage.toString(),
+                "ps" to size.toString(),
+                "order" to safeOrder,
+                "tid" to "0"
+            )
+        )
+        val data = checkedData(
+            requestJson(
+                "https://api.bilibili.com/x/space/wbi/arc/search?$signed",
+                cookieOverride = requestCookie
+            )
+        )
+        val list = data.optJSONObject("list")
+        val videos = parseVideoItems(list?.optJSONArray("vlist") ?: JSONArray())
+        val pageInfo = data.optJSONObject("page")
+        val total = pageInfo?.optLong("count")?.coerceAtLeast(0L) ?: videos.size.toLong()
+        val actualPageSize = pageInfo?.optInt("ps")?.takeIf { it > 0 } ?: size
+        return BiliUserSpaceVideoPage(
+            videos = videos,
+            page = currentPage,
+            pageSize = actualPageSize,
+            totalCount = total,
+            hasMore = currentPage.toLong() * actualPageSize < total && videos.isNotEmpty()
+        )
+    }
+
+    /**
+     * Keep an existing user cookie unchanged, but obtain a Bilibili browser
+     * visitor ID when the current network requires buvid3 for public space APIs.
+     */
+    private fun cookieForSpaceRequests(): String? {
+        val existing = cookieHeader(cookieProvider()).orEmpty()
+        val hasBuvid3 = existing.split(';').any { part ->
+            part.substringBefore('=').trim().equals("buvid3", ignoreCase = true) &&
+                part.substringAfter('=', "").isNotBlank()
+        }
+        if (hasBuvid3) return existing.ifBlank { null }
+
+        val buvid3 = runCatching {
+            val fingerprint = checkedData(
+                requestJson(
+                    "https://api.bilibili.com/x/frontend/finger/spi",
+                    cookieOverride = existing.ifBlank { null }
+                )
+            )
+            fingerprint.optString("b_3").trim()
+        }.getOrNull().orEmpty()
+        if (buvid3.isBlank()) return existing.ifBlank { null }
+
+        val preserved = existing.split(';')
+            .map { it.trim() }
+            .filter { it.isNotBlank() &&
+                !it.substringBefore('=').trim().equals("buvid3", ignoreCase = true)
+            }
+        return (preserved + "buvid3=$buvid3").joinToString("; ")
+    }
+
+    private fun secureBiliImageUrl(raw: String?): String? {
+        val value = raw?.trim().orEmpty()
+        return when {
+            value.isBlank() -> null
+            value.startsWith("//") -> "https:$value"
+            value.startsWith("http://", ignoreCase = true) -> "https://" + value.substringAfter("://")
+            value.startsWith("https://", ignoreCase = true) -> value
+            else -> null
+        }
     }
 
     /** BVD's passport sign-out flow. The caller clears local credentials only on success. */
