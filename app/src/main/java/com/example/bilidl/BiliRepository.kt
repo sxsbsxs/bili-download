@@ -3,6 +3,7 @@ package com.example.bilidl
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import com.example.bilidl.common.content.BiliDanmaku
 import com.example.bilidl.common.content.BiliDanmakuProtoParser
 import com.example.bilidl.common.content.BiliSubtitleCue
@@ -333,14 +334,13 @@ class BiliRepository(
     }
 
     /**
-     * Fetch public user-space details using the current WBI endpoint.
-     * A non-empty buvid3 is supplied for IP ranges where the space endpoints require it;
-     * existing cookie values are preserved and never logged.
+     * Fetch public user-space details using BiliMiao's Android-app endpoint.
+     * The app visitor header and the user's cookie jar are kept separate.
      */
     fun getUserSpaceProfile(mid: Long): BiliUserSpaceProfile {
         require(mid > 0L) { "B站用户 UID 无效" }
-        val requestCookie = cookieForSpaceRequests()
-        val requestBuvid = cookieValue(requestCookie, "buvid3")
+        val requestCookie = cookieHeader(cookieProvider())
+        val requestBuvid = BiliSpaceVisitorIdentity.getOrCreate()
         val profileQuery = BiliMiaoAppQuery.encode(
             listOf("vmid" to mid.toString())
         )
@@ -393,8 +393,8 @@ class BiliRepository(
         val currentPage = page.coerceAtLeast(1)
         val size = pageSize.coerceIn(1, 50)
         val safeOrder = order.takeIf { it in setOf("pubdate", "click", "stow") } ?: "pubdate"
-        val requestCookie = cookieForSpaceRequests()
-        val requestBuvid = cookieValue(requestCookie, "buvid3")
+        val requestCookie = cookieHeader(cookieProvider())
+        val requestBuvid = BiliSpaceVisitorIdentity.getOrCreate()
         val archiveQuery = BiliMiaoAppQuery.encode(
             listOf(
                 "vmid" to mid.toString(),
@@ -463,37 +463,6 @@ class BiliRepository(
         }.distinctBy { it.bvid }
     }
 
-    /**
-     * Keep an existing user cookie unchanged, but obtain a Bilibili browser
-     * visitor ID when the current network requires buvid3 for public space APIs.
-     */
-    private fun cookieForSpaceRequests(): String? {
-        val existing = cookieHeader(cookieProvider()).orEmpty()
-        val hasBuvid3 = existing.split(';').any { part ->
-            part.substringBefore('=').trim().equals("buvid3", ignoreCase = true) &&
-                part.substringAfter('=', "").isNotBlank()
-        }
-        if (hasBuvid3) return existing.ifBlank { null }
-
-        val buvid3 = runCatching {
-            val fingerprint = checkedData(
-                requestJson(
-                    "https://api.bilibili.com/x/frontend/finger/spi",
-                    cookieOverride = existing.ifBlank { null }
-                )
-            )
-            fingerprint.optString("b_3").trim()
-        }.getOrNull().orEmpty().ifBlank {
-            BiliSpaceVisitorIdentity.getOrCreate()
-        }
-
-        val preserved = existing.split(';')
-            .map { it.trim() }
-            .filter { it.isNotBlank() &&
-                !it.substringBefore('=').trim().equals("buvid3", ignoreCase = true)
-            }
-        return (preserved + "buvid3=$buvid3").joinToString("; ")
-    }
 
     private fun cookieValue(rawCookie: String?, name: String): String? =
         rawCookie?.split(';')
@@ -1770,8 +1739,19 @@ class BiliRepository(
         }
     }
 
-    private val spaceAppUserAgent =
-        "Mozilla/5.0 BiliDroid/1.45.0 os/android mobi_app/android_hd build/1450000 channel/bili innerVer/1450000"
+    private val spaceAppUserAgent: String
+        get() = listOf(
+            "Mozilla/5.0",
+            "BiliDroid/1.45.0 (bbcallen@gmail.com)",
+            "os/android",
+            "model/${Build.MODEL}",
+            "mobi_app/android_hd",
+            "build/1450000",
+            "channel/bili",
+            "innerVer/1450000",
+            "osVer/${Build.VERSION.RELEASE}",
+            "network/2"
+        ).joinToString(" ")
 
     private fun requestJson(
         url: String,
