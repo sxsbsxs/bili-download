@@ -147,7 +147,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                     videos.addAll(fresh)
                     page = result.page
                     cursor = result.nextCursor
-                    hasMore = result.hasMore && fresh.isNotEmpty()
+                    hasMore = result.hasMore && cursor.isNotBlank()
                     adapter.submitList(videos.toList())
                     b.userSpaceVideoCount.text = "投稿\n${formatCount(result.totalCount)}"
                     when {
