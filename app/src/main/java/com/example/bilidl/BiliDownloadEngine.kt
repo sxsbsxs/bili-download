@@ -51,33 +51,6 @@ private data class SidecarSummary(
     val warnings: List<String>
 )
 
-private class TransferSpeedMeter {
-    private var lastSampleNanos = System.nanoTime()
-    private var lastSampleBytes = 0L
-
-    @Synchronized
-    fun sample(transferredBytes: Long): String? {
-        val now = System.nanoTime()
-        val safeBytes = transferredBytes.coerceAtLeast(0L)
-        if (safeBytes < lastSampleBytes) {
-            // A failed range was rolled back before retrying; start a fresh window.
-            lastSampleBytes = safeBytes
-            lastSampleNanos = now
-            return null
-        }
-        val elapsedNanos = now - lastSampleNanos
-        if (elapsedNanos < 750_000_000L) return null
-
-        val deltaBytes = safeBytes - lastSampleBytes
-        lastSampleBytes = safeBytes
-        lastSampleNanos = now
-        if (deltaBytes <= 0L) return null
-
-        val bytesPerSecond = deltaBytes.toDouble() * 1_000_000_000.0 / elapsedNanos
-        val mebibytesPerSecond = bytesPerSecond / (1024.0 * 1024.0)
-        return String.format(Locale.US, "%.1f MiB/s", mebibytesPerSecond)
-    }
-}
 
 object BiliDownloadEngine {
     private const val USER_AGENT =
@@ -616,7 +589,7 @@ object BiliDownloadEngine {
         onSpeed: (String) -> Unit = {},
         onProgress: (Int) -> Unit
     ) {
-        val speedMeter = TransferSpeedMeter()
+        val speedMeter = DownloadSpeedMeter()
         SegmentedHttpDownloader.download(
             candidates = candidates,
             target = target,
