@@ -111,6 +111,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         val b = binding ?: return
         profileAvatarUrl = profile.avatarUrl
         b.userSpaceName.text = profile.name
+        b.userSpaceAvatar.contentDescription = "${profile.name} 的头像"
         b.userSpaceMid.text = "UID  ${profile.mid}  ·  LV${profile.level.coerceIn(0, 6)}"
         b.userSpaceSignature.text = profile.signature.ifBlank { "这个 UP 主还没有填写简介" }
         val badges = listOf(profile.vipLabel, profile.officialTitle)
