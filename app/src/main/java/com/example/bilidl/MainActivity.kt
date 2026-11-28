@@ -3650,7 +3650,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     )
     private val downloadSpecs = HashMap<String, DownloadSpec>()
     private val userSpaceAvatarCache = ConcurrentHashMap<Long, String>()
-    private val userSpaceArchiveCursors = ConcurrentHashMap<Long, String>()
     private val savedFileUris = HashMap<String, Uri>()
 
 
@@ -3994,20 +3993,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     override fun loadUserSpaceVideos(
         mid: Long,
+        cursor: String,
         page: Int,
         callback: (Result<BiliVdlUserSpaceVideosPage>) -> Unit
     ) {
         backgroundExecutor.execute {
             val result = runCatching {
-                if (page <= 1) userSpaceArchiveCursors.remove(mid)
-                val cursor = if (page <= 1) "" else userSpaceArchiveCursors[mid].orEmpty()
                 val repository = repositoryWithSavedCookie()
                 val response = repository.getUserSpaceVideos(mid, cursor = cursor, page = page)
-                if (response.hasMore && response.nextCursor.isNotBlank()) {
-                    userSpaceArchiveCursors[mid] = response.nextCursor
-                } else {
-                    userSpaceArchiveCursors.remove(mid)
-                }
                 val fallbackAvatar = userSpaceAvatarCache[mid]
                 BiliVdlUserSpaceVideosPage(
                     videos = response.videos.map { item ->
@@ -4027,7 +4020,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     page = response.page,
                     pageSize = response.pageSize,
                     totalCount = response.totalCount,
-                    hasMore = response.hasMore
+                    hasMore = response.hasMore,
+                    nextCursor = response.nextCursor
                 )
             }
             runOnUiThread {
