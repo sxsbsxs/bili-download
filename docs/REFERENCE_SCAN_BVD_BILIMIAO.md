@@ -172,27 +172,29 @@ Observed behavior:
 
 | Area | Current BiliDl state | Reference gap |
 |---|---|---|
-| Unlogged account avatar | Android sym_def_app_icon is used in XML and Glide placeholder/error | Replace with an app-owned neutral avatar asset; BVD also uses its own placeholder |
+| Unlogged account avatar | App-owned pink `ic_account_placeholder` is used by XML, Glide null/loading/error fallbacks and user-space cards | No Android robot drawable is used for account/comment/creator placeholders |
 | QR authorization | BVD-style web QR flow; encrypted full cookie header in Android Keystore | No BiliMiao TV-QR/OAuth/password/SMS route; do not mix protocols without a deliberate choice |
 | Account card | Nickname, status, avatar URL, signature, VIP status | Placeholder is wrong; profile history/favorite destinations are not equivalent to BiliMiao |
-| Batch P selection | Multi-select, select-all, progress, cancellation and separate WorkManager tasks | Missing BVD's user-configurable AUTO_FALLBACK / ASK / SKIP mismatch policies and replayable request/decision state |
-| Stream selection | Video/audio are chosen separately; exact stream identity is persisted with a task | Compatible fallback policy needs an explicit setting and regression coverage |
+| Batch P selection | Multi-select, select-all, per-P tasks, progress/cancellation, and persisted AUTO_FALLBACK / ASK / SKIP mismatch policy | BVD still offers deeper phase-aware recovery and cancellation state reporting |
+| Stream selection | Video/audio are chosen separately; selected stream identity and fallback choice persist with the task | Continue regression-testing codec/quality compatibility across later P parts |
 | CDN and resume | Custom bounded probe, Range scheduler, checkpoints, validators and fallback | BVD has deeper response validation, Retry-After/jitter and phase-aware recovery patterns worth checking against current transport |
 | Home | Search + feed and video cards | BiliMiao has broader multi-tab discovery, saved tab state and a more refined card metadata system |
 | Video detail | Detail/comments tabs, parts, tags, description and interaction APIs | Missing BiliMiao's full player anchor/shared-transition and component hierarchy |
 | Player | Media3 PlayerView with quality/speed buttons and a partial overlay | Not equivalent to BiliMiao's decomposed Compose controller, gesture host, adaptive bars, subtitles and player-anchor architecture |
 | Danmaku | Custom Canvas renderer; common modes and partial advanced JSON motion | Missing dedicated engine path model, Y rotation/no-stroke, collision/retainer, cache, filters and per-display-mode preferences |
-| Comments | Main/reply list, sort, likes and sending | Missing emote editor, delete/user navigation and some reusable reply-list behavior |
+| Comments | Paginated root/reply list, sort, send, root/reply likes, report actions and commenter/replier avatar/name navigation to the in-app user-space page | BiliMiao's emote editor, delete/moderation controls and reusable Compose reply editor are not fully ported |
+| User space | Native in-app profile and cursor-paged public uploads; UP, recommendation, comment and reply avatars route to it | BiliMiao's dynamic/favorite/season tabs, follow controls and full space actions are not part of this focused page yet |
 | Download manager UI | WorkManager tasks, queue, persistence, retry/resume, task selection | BVD phase-aware recovery and BiliMiao download detail/history UI are deeper references |
 
 ## 5. Implementation priorities from the scan
 
-1. Fix the account placeholder: use a repository-owned avatar vector for XML source, Glide null fallback, loading placeholder and error placeholder. Never fall back to an Android robot.
-2. Complete BVD batch mismatch policy: add AUTO_FALLBACK / ASK / SKIP as a persisted setting; hold the first selected audio/video pair stable; ask again only when policy requires it; report skipped parts and cancellation accurately.
-3. Separate player concerns before adding more controls: keep Media3 as the Android rendering backend but introduce explicit controller state, gesture state and overlay/controller slots modelled on BiliMiao's boundaries. Do not claim a wholesale Compose source port.
-4. Replace the partial danmaku renderer with a real engine integration/port: start with parser/model/retainer/filter/render loop, then add special-path and full display settings; do not keep extending one View with unrelated branches.
-5. Bring detail/comments UI closer through component hierarchy: prioritize player anchor, detail information components and reusable reply/editor state rather than adding more labels to a long layout.
-6. Refine home cards and settings using measured component patterns: use project-owned placeholders/icons, consistent card geometry, typography and actual persisted setting state.
+1. **Completed:** the account placeholder now uses the app-owned `ic_account_placeholder` for XML, Glide null/loading/error states, and creator/comment/user-space avatar fallbacks.
+2. **Completed:** BVD batch mismatch behavior is persisted as AUTO_FALLBACK / ASK / SKIP; the selected video/audio representation pair remains attached to each per-P download task.
+3. **Completed for the requested entry points:** creator, recommendation, comment and reply avatars/names open the in-app user-space page. That page loads a BiliMiao-compatible profile card and cursor-paged public uploads using signed Android HD app requests. It does not claim to port BiliMiao's full dynamic/favorite/season/follow page set.
+4. **Still outstanding:** separate player concerns before adding more controls. Keep Media3 as the Android rendering backend but introduce explicit controller state, gesture state and overlay/controller slots modelled on BiliMiao's boundaries. Do not claim a wholesale Compose source port.
+5. **Still outstanding:** replace the partial danmaku renderer with a real engine integration/port: parser/model/retainer/filter/render loop, special-path handling and full per-display-mode settings.
+6. **Still outstanding:** bring detail/comments UI closer through the component hierarchy. The current comment/reply flows support likes, reporting and user navigation, but the BiliMiao emote editor and delete/moderation controls are not fully ported.
+7. Refine home cards and settings using measured component patterns; keep project-owned placeholders/icons, consistent card geometry, typography and truly persisted setting state.
 
 ## 6. Licensing / attribution
 
