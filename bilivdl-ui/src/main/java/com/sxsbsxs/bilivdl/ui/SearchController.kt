@@ -20,7 +20,7 @@ class SearchController(
             ?: error("Host Activity must implement BiliVdlUiHost")
 
     fun bind() {
-        adapter = VideoAdapter(host::openVideo)
+        adapter = VideoAdapter(host::openVideo, host::openUserSpace)
         binding.searchResults.layoutManager = GridLayoutManager(fragment.requireContext(), 2)
         binding.searchResults.adapter = adapter
         binding.searchResults.setHasFixedSize(true)
