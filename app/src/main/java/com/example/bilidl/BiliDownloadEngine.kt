@@ -145,6 +145,7 @@ object BiliDownloadEngine {
                         onPublished = { publishedUris.add(it) },
                         progress = progress
                     )
+                    if (isCancelled()) throw CancellationException("下载已取消")
                     progress(100, completionDetail("音频已保存", sidecars))
                     completed = true
                     saved.copy(
@@ -248,6 +249,7 @@ object BiliDownloadEngine {
                         onPublished = { publishedUris.add(it) },
                         progress = progress
                     )
+                    if (isCancelled()) throw CancellationException("下载已取消")
                     progress(100, completionDetail("下载完成", sidecars))
                     completed = true
                     saved.copy(
@@ -314,6 +316,7 @@ object BiliDownloadEngine {
                         onPublished = { publishedUris.add(it) },
                         progress = progress
                     )
+                    if (isCancelled()) throw CancellationException("下载已取消")
                     progress(100, completionDetail("音频已保存", sidecars))
                     completed = true
                     saved.copy(
@@ -344,6 +347,7 @@ object BiliDownloadEngine {
                         onPublished = { publishedUris.add(it) },
                         progress = progress
                     )
+                    if (isCancelled()) throw CancellationException("下载已取消")
                     progress(100, completionDetail("下载完成", sidecars))
                     completed = true
                     saved.copy(
