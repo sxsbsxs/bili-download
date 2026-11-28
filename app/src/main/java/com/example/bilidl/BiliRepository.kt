@@ -1767,7 +1767,9 @@ class BiliRepository(
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", requestUserAgent)
             setRequestProperty("Referer", referer)
-            setRequestProperty("Origin", "https://www.bilibili.com")
+            if (!url.startsWith("https://app.bilibili.com/", ignoreCase = true)) {
+                setRequestProperty("Origin", "https://www.bilibili.com")
+            }
             setRequestProperty("Accept", "application/json, text/plain, */*")
             setRequestProperty("Accept-Encoding", "identity")
             if (url.startsWith("https://app.bilibili.com/", ignoreCase = true)) {
