@@ -12,6 +12,12 @@ internal object BiliPlayUrlPolicy {
 
     fun videoReferer(aid: Long): String = "https://www.bilibili.com/av$aid"
 
+    /** Headers for media CDN requests only; account credentials stay on Bilibili API calls. */
+    fun mediaRequestHeaders(aid: Long): Map<String, String> = linkedMapOf(
+        "Referer" to videoReferer(aid),
+        "User-Agent" to PLAYER_USER_AGENT
+    )
+
     fun hasPlayableStream(dashVideoCount: Int, durlCount: Int): Boolean =
         dashVideoCount > 0 || durlCount > 0
 

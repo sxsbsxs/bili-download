@@ -41,6 +41,16 @@ class BiliPlayUrlPolicyTest {
     }
 
     @Test
+    fun mediaCdnHeadersNeverContainAccountCredentials() {
+        val headers = BiliPlayUrlPolicy.mediaRequestHeaders(123456L)
+        assertEquals("https://www.bilibili.com/av123456", headers["Referer"])
+        assertEquals(BiliPlayUrlPolicy.PLAYER_USER_AGENT, headers["User-Agent"])
+        assertFalse(headers.containsKey("Cookie"))
+        assertFalse(headers.containsKey("Origin"))
+        assertFalse(headers.keys.any { it.equals("Authorization", ignoreCase = true) })
+    }
+
+    @Test
     fun dashVideoDoesNotRequireSeparateAudioToBeAccepted() {
         assertEquals(true, BiliPlayUrlPolicy.hasPlayableStream(1, 0))
     }

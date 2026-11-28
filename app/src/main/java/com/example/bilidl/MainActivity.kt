@@ -2498,7 +2498,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val duration = durationSeconds.coerceAtLeast(1)
         val xml = StringBuilder()
         xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
-        xml.append("<MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\" type=\"static\" profiles=\"urn:mpeg:dash:profile:isoff-live:2011\" minBufferTime=\"PT1.5S\" mediaPresentationDuration=\"PT")
+        xml.append("<MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\" type=\"static\" profiles=\"urn:mpeg:dash:profile:isoff-on-demand:2011\" minBufferTime=\"PT1.5S\" mediaPresentationDuration=\"PT")
             .append(duration).append("S\">")
         xml.append("<Period duration=\"PT").append(duration).append("S\">")
         xml.append("<AdaptationSet id=\"1\" contentType=\"video\" mimeType=\"video/mp4\" segmentAlignment=\"true\">")
@@ -2551,18 +2551,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (requestToken != playerRequestToken || detailPlayerView !== playerView || detailPage == null) {
                         return@runOnUiThread
                     }
-                    val headers = HashMap<String, String>().apply {
-                        put("Referer", BiliPlayUrlPolicy.videoReferer(video.aid))
-                        put("Origin", "https://www.bilibili.com")
-                        put("User-Agent", BiliPlayUrlPolicy.PLAYER_USER_AGENT)
-                        if (!cookie.isNullOrBlank()) {
-                            put(
-                                "Cookie",
-                                if (cookie.contains(Regex("""(?:^|;\s*)SESSDATA="""))) cookie
-                                else "SESSDATA=" + cookie
-                            )
-                        }
-                    }
+                    val headers = BiliPlayUrlPolicy.mediaRequestHeaders(video.aid)
                     val dataSourceFactory = DefaultHttpDataSource.Factory()
                         .setUserAgent(BiliPlayUrlPolicy.PLAYER_USER_AGENT)
                         .setAllowCrossProtocolRedirects(true)
