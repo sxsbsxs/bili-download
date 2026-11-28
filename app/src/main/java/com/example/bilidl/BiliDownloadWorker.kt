@@ -133,7 +133,9 @@ class BiliDownloadWorker(
                         // The live WorkManager detail includes a rolling MiB/s sample.
                         // Persist only the stable stage/percentage to Room so speed refreshes
                         // do not cause a database write every sampling interval.
-                        val stableStage = detail.substringBefore(" · ").trim()
+                        val stableStage = detail.substringBefore(" · ")
+                            .replace(Regex("\\d+%"), "")
+                            .trim()
                         if (taskId.isNotBlank() &&
                             (percent - lastPersistedPercent >= 3 ||
                                 stableStage != lastPersistedStage ||
