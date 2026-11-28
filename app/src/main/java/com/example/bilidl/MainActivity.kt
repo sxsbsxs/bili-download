@@ -738,6 +738,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailCommentsStatus = content.findViewById(
             com.sxsbsxs.bilivdl.ui.R.id.comments_status
         )
+        detailCommentsStatus?.apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            isClickable = false
+            isFocusable = false
+            setOnClickListener(null)
+        }
         detailCommentSortButton = content.findViewById(
             com.sxsbsxs.bilivdl.ui.R.id.comment_sort
         )
@@ -1452,7 +1458,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             commentsPage = 1
             commentsHasMore = true
             detailCommentsAdapter?.submit(emptyList())
-            detailCommentsStatus?.text = "正在加载评论…"
+            detailCommentsStatus?.apply {
+                text = "正在加载评论…"
+                isClickable = false
+                isFocusable = false
+                setOnClickListener(null)
+            }
         } else if (!commentsHasMore) {
             return
         }
@@ -1460,8 +1471,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val requestToken = ++commentsRequestToken
         val requestedPage = if (reset) 1 else commentsPage
         commentsLoading = true
-        detailCommentsStatus?.text =
-            if (detailComments.isEmpty()) "正在加载评论…" else "正在加载更多评论…"
+        detailCommentsStatus?.apply {
+            text = if (detailComments.isEmpty()) "正在加载评论…" else "正在加载更多评论…"
+            isClickable = false
+            isFocusable = false
+            setOnClickListener(null)
+        }
 
         backgroundExecutor.execute {
             try {
@@ -1491,12 +1506,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         parsedVideo?.aid != video.aid
                     ) return@runOnUiThread
                     commentsLoading = false
-                    detailCommentsStatus?.text =
-                        if (detailComments.isEmpty()) {
-                            "评论加载失败：${error.message ?: "网络异常"} · 下拉或重试"
+                    detailCommentsStatus?.apply {
+                        text = if (detailComments.isEmpty()) {
+                            "评论加载失败：${error.message ?: "网络异常"} · 点击重试"
                         } else {
-                            "已加载 ${detailComments.size} 条 · 继续上滑加载更多"
+                            "已加载 ${detailComments.size} 条 · 加载更多失败，点击重试"
                         }
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener {
+                            if (!commentsLoading) {
+                                loadVideoComments(video, reset = detailComments.isEmpty())
+                            }
+                        }
+                    }
                     if (detailComments.isEmpty()) toast(error.message ?: "评论加载失败")
                 }
             }
@@ -1518,12 +1541,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         detailCommentsAdapter?.submit(mapped)
 
-        detailCommentsStatus?.text = when {
-            commentsLoading && detailComments.isEmpty() -> "正在加载评论…"
-            commentsLoading -> "已加载 ${detailComments.size} 条 · 正在加载更多…"
-            detailComments.isEmpty() -> "暂无评论"
-            commentsHasMore -> "评论 · ${formatCount(commentsTotalCount)} · 已加载 ${detailComments.size} 条，上滑加载更多"
-            else -> "评论 · ${formatCount(commentsTotalCount)} · 已显示全部评论"
+        detailCommentsStatus?.apply {
+            text = when {
+                commentsLoading && detailComments.isEmpty() -> "正在加载评论…"
+                commentsLoading -> "已加载 ${detailComments.size} 条 · 正在加载更多…"
+                detailComments.isEmpty() -> "暂无评论"
+                commentsHasMore -> "评论 · ${formatCount(commentsTotalCount)} · 已加载 ${detailComments.size} 条，上滑加载更多"
+                else -> "评论 · ${formatCount(commentsTotalCount)} 条 · 已显示全部评论"
+            }
+            isClickable = false
+            isFocusable = false
+            setOnClickListener(null)
         }
         detailCommentSortButton?.text = if (commentsSort == 2) "按热度" else "按时间"
     }
