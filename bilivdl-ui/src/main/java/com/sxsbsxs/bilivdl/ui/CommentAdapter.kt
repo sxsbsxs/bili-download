@@ -65,9 +65,19 @@ class CommentAdapter(
                 .error(R.drawable.ic_account_placeholder)
                 .into(binding.commentAvatar)
 
-            val openProfile = { onUserProfile(comment) }
+            val canOpenProfile = comment.userMid > 0L
+            val openProfile = { if (canOpenProfile) onUserProfile(comment) }
+            binding.commentAvatar.contentDescription = if (canOpenProfile) {
+                "查看 ${comment.user} 的主页"
+            } else {
+                "评论者头像"
+            }
             binding.commentAvatar.setOnClickListener { openProfile() }
+            binding.commentAvatar.isClickable = canOpenProfile
+            binding.commentAvatar.isFocusable = canOpenProfile
             binding.commentUser.setOnClickListener { openProfile() }
+            binding.commentUser.isClickable = canOpenProfile
+            binding.commentUser.isFocusable = canOpenProfile
             binding.commentReport.setOnClickListener { onReport(comment) }
             binding.commentLikes.text =
                 (if (comment.liked) "👍 已赞 " else "👍 ") + comment.likes
