@@ -917,9 +917,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         return section
     }
 
-    private fun repositoryWithSavedCookie() = BiliRepository {
-        SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
-    }
+    private fun repositoryWithSavedCookie() = BiliRepository(
+        cookieProvider = {
+            SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
+        },
+        visitorIdProvider = {
+            val networkPrefs = getSharedPreferences("bili_network", Context.MODE_PRIVATE)
+            BiliSpaceVisitorIdentity.getOrCreate(
+                loadSaved = { networkPrefs.getString("buvid", null) },
+                save = { value -> networkPrefs.edit().putString("buvid", value).apply() }
+            )
+        }
+    )
 
     private fun requireInteractionLogin(): Boolean {
         if (!loggedIn) {
