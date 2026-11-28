@@ -1,6 +1,9 @@
 package com.example.bilidl
 
 import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -16,6 +19,8 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.media3.common.util.UnstableApi
 import android.app.AlertDialog
+import android.Manifest
+import android.content.pm.PackageManager
 import java.io.File
 import android.content.ClipboardManager
 import android.content.Context
@@ -31,6 +36,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
+import android.os.Build
 import android.util.LruCache
 import android.content.Intent
 import android.net.Uri
@@ -1829,7 +1835,8 @@ class MainActivity : ComponentActivity() {
                     BiliDownloadWorker.KEY_CONCURRENT to intArrayOf(1, 2, 3, 5)[prefs.getInt("concurrent", 1).coerceIn(0, 3)],
                     BiliDownloadWorker.KEY_DOWNLOAD_FOLDER to BiliDownloadFolder.sanitize(
                         prefs.getString(BiliDownloadFolder.PREFERENCE_KEY, BiliDownloadFolder.DEFAULT)
-                    )
+                    ),
+                    BiliDownloadWorker.KEY_NOTIFY to prefs.getBoolean("notify", false)
                 )
             )
             .setBackoffCriteria(
@@ -2711,6 +2718,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var accountBtn: TextView
     private lateinit var setQualityTv: TextView
     private lateinit var pathTv: TextView
+    private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
+    private var notificationSwitch: Switch? = null
 
     // 登录页
     private lateinit var loginPage: View
@@ -2910,6 +2919,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("ui", Context.MODE_PRIVATE)
+        notificationPermissionLauncher = registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                // Setting the switch now runs the normal persistence path.
+                notificationSwitch?.isChecked = true
+                toast("已开启下载完成通知")
+            } else {
+                prefs.edit().putBoolean("notify", false).apply()
+                toast("未授予通知权限，下载完成时不会提醒")
+            }
+        }
         window.statusBarColor = bg
         window.navigationBarColor = Color.WHITE
         window.decorView.systemUiVisibility =
@@ -3607,11 +3628,32 @@ class MainActivity : ComponentActivity() {
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
         sw.thumbTintList = ColorStateList(states, intArrayOf(pink, Color.parseColor("#BFC5D0")))
         sw.trackTintList = ColorStateList(states, intArrayOf(Color.parseColor("#FDB9CC"), Color.parseColor("#E3E6EC")))
+        if (key == "notify") notificationSwitch = sw
         sw.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putBoolean(key, checked).apply()
-            onSettingChanged(key, checked)
+            handleSwitchChanged(sw, key, checked)
         }
         return settingRow(title, desc, sw) { sw.toggle() }
+    }
+
+    private fun handleSwitchChanged(sw: Switch, key: String, checked: Boolean) {
+        if (
+            key == "notify" &&
+            checked &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            // Restore the current value until the person explicitly grants access.
+            sw.setOnCheckedChangeListener(null)
+            sw.isChecked = false
+            sw.setOnCheckedChangeListener { _, next -> handleSwitchChanged(sw, key, next) }
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        prefs.edit().putBoolean(key, checked).apply()
+        onSettingChanged(key, checked)
     }
 
     private fun group(title: String, vararg rowViews: View): View {
@@ -3713,7 +3755,7 @@ class MainActivity : ComponentActivity() {
         col.addView(
             group(
                 "通用",
-                switchRow("下载完成通知", "notify", true),
+                switchRow("下载完成通知", "notify", false, "开启后会申请系统通知权限"),
                 settingRow("清除缓存", null, valueText("›")) { onClearCacheClicked() },
                 settingRow("关于", null, valueText("v1.0  ›")) {
                     AlertDialog.Builder(this)
