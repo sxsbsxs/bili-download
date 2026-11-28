@@ -67,7 +67,8 @@ data class BiliVdlUserSpaceVideosPage(
     val page: Int,
     val pageSize: Int,
     val totalCount: Long,
-    val hasMore: Boolean
+    val hasMore: Boolean,
+    val nextCursor: String = ""
 )
 
 data class BiliVdlSettings(
