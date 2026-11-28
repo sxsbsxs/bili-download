@@ -92,6 +92,14 @@ class BiliPlaybackCdnPolicyTest {
             ),
             BiliPlaybackCdnPolicy.fallbackCandidates(direct)
         )
+
+        val dashWithDirectFallback = dash.copy(
+            directUrls = listOf("https://direct-backup.example/video.mp4")
+        )
+        assertEquals(
+            BiliPlaybackCandidate(directUrl = "https://direct-backup.example/video.mp4"),
+            BiliPlaybackCdnPolicy.fallbackCandidates(dashWithDirectFallback).last()
+        )
     }
 
     @Test
