@@ -205,7 +205,7 @@ internal object BiliQrLoginProtocol {
             isAllowedCrossDomainHost(url.host)
     }
 
-
+    fun isAllowedCrossDomainHost(host: String): Boolean {
         val normalized = host.trim().lowercase().trimEnd('.')
         return normalized == "bilibili.com" || normalized.endsWith(".bilibili.com")
     }
