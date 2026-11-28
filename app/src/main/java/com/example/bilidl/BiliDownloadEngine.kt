@@ -137,6 +137,7 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
+                        destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
                         isCancelled = isCancelled,
@@ -173,7 +174,8 @@ object BiliDownloadEngine {
                         audioOutputTemp,
                         video.title,
                         "m4a",
-                        "audio/mp4"
+                        "audio/mp4",
+                        destinationFolder
                     )
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
@@ -182,6 +184,7 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
+                        destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
                         isCancelled = isCancelled,
@@ -211,6 +214,7 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
+                        destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
                         isCancelled = isCancelled,
