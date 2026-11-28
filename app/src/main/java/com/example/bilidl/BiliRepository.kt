@@ -33,6 +33,19 @@ internal fun isConfirmedBiliSessionExpired(error: Throwable): Boolean {
     return false
 }
 
+internal object BiliCommentReplyMessagePolicy {
+    fun compose(message: String, rootId: Long, parentId: Long, parentName: String): String {
+        val text = message.trim()
+        if (text.isBlank() || rootId <= 0L || parentId <= 0L) return text
+        return if (parentId != rootId) {
+            val name = parentName.trim().ifBlank { "B站用户" }
+            "回复 @$name :$text"
+        } else {
+            text
+        }
+    }
+}
+
 internal object BiliRelationRequestPolicy {
     fun modifyParameters(mid: Long, follow: Boolean, csrf: String): List<Pair<String, String>> {
         require(mid > 0L) { "B站用户 UID 无效" }

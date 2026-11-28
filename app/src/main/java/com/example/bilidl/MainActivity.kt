@@ -1332,38 +1332,64 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun performVideoLike(video: BiliVideo) {
         if (!requireInteractionLogin()) return
+        if (!mediaActionRequests.tryBegin(video.aid, "like")) return
         val targetLiked = !video.userLiked
+        if (parsedVideo?.aid == video.aid) detailLikeButton.isEnabled = false
         backgroundExecutor.execute {
-            try {
+            val result = runCatching {
                 repositoryWithSavedCookie().setVideoLike(video.aid, targetLiked)
-                runOnUiThread {
-                    val updated = video.copy(userLiked = targetLiked)
-                    parsedVideo = updated
+            }
+            mediaActionRequests.finish(video.aid, "like")
+            runOnUiThread {
+                if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) {
+                    return@runOnUiThread
+                }
+                detailLikeButton.isEnabled = true
+                result.onSuccess {
+                    val latest = parsedVideo ?: video
+                    val nextCount = (latest.likeCount + if (targetLiked) 1L else -1L).coerceAtLeast(0L)
+                    parsedVideo = latest.copy(userLiked = targetLiked, likeCount = nextCount)
                     detailLikeButton.text = if (targetLiked) "已点赞" else "点赞"
                     detailLikeButton.setTextColor(if (targetLiked) Color.WHITE else sub)
                     detailLikeButton.background = rippleShape(if (targetLiked) pink else field, 18)
                     toast(if (targetLiked) "点赞成功" else "已取消点赞")
-                }
-            } catch (error: Exception) {
-                runOnUiThread { toast(error.message ?: "点赞失败") }
+                }.onFailure { error -> toast(error.message ?: "点赞失败") }
             }
         }
     }
 
     private fun performTripleLike(video: BiliVideo) {
         if (!requireInteractionLogin()) return
+        if (!mediaActionRequests.tryBegin(video.aid, "triple")) return
+        val tripleButton = detailPage?.findViewById<MaterialButton>(
+            com.sxsbsxs.bilivdl.ui.R.id.video_triple
+        )
+        val likeButton = detailLikeButton
+        tripleButton?.isEnabled = false
+        likeButton.isEnabled = false
         backgroundExecutor.execute {
-            try {
-                repositoryWithSavedCookie().tripleLike(video.aid)
-                runOnUiThread {
-                    parsedVideo = video.copy(userLiked = true)
-                    detailLikeButton.text = "已点赞"
-                    detailLikeButton.setTextColor(Color.WHITE)
-                    detailLikeButton.background = rippleShape(pink, 18)
-                    toast("一键三连成功")
+            val result = runCatching { repositoryWithSavedCookie().tripleLike(video.aid) }
+            mediaActionRequests.finish(video.aid, "triple")
+            runOnUiThread {
+                if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) {
+                    return@runOnUiThread
                 }
-            } catch (error: Exception) {
-                runOnUiThread { toast(error.message ?: "一键三连失败") }
+                tripleButton?.isEnabled = true
+                likeButton.isEnabled = true
+                result.onSuccess {
+                    val latest = parsedVideo ?: video
+                    val addLike = if (latest.userLiked) 0L else 1L
+                    parsedVideo = latest.copy(
+                        userLiked = true,
+                        likeCount = (latest.likeCount + addLike).coerceAtLeast(0L),
+                        userCoin = (latest.userCoin + 2).coerceAtMost(2),
+                        coinCount = (latest.coinCount + 2L).coerceAtLeast(0L)
+                    )
+                    likeButton.text = "已点赞"
+                    likeButton.setTextColor(Color.WHITE)
+                    likeButton.background = rippleShape(pink, 18)
+                    toast("一键三连成功")
+                }.onFailure { error -> toast(error.message ?: "一键三连失败") }
             }
         }
     }
@@ -1380,21 +1406,29 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .setTitle("给 UP 主投币")
             .setItems(options) { _, index ->
                 val coins = index + 1
+                if (!mediaActionRequests.tryBegin(video.aid, "coin")) return@setItems
+                val coinButton = detailPage?.findViewById<MaterialButton>(
+                    com.sxsbsxs.bilivdl.ui.R.id.video_coin
+                )
+                coinButton?.isEnabled = false
                 backgroundExecutor.execute {
-                    try {
+                    val result = runCatching {
                         repositoryWithSavedCookie().addVideoCoin(video.aid, coins)
-                        runOnUiThread {
-                            if (parsedVideo?.aid == video.aid) {
-                                val latest = parsedVideo ?: video
-                                parsedVideo = latest.copy(
-                                    coinCount = latest.coinCount + coins,
-                                    userCoin = (latest.userCoin + coins).coerceAtMost(2)
-                                )
-                            }
-                            toast("投币成功")
+                    }
+                    mediaActionRequests.finish(video.aid, "coin")
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) {
+                            return@runOnUiThread
                         }
-                    } catch (error: Exception) {
-                        runOnUiThread { toast(error.message ?: "投币失败") }
+                        coinButton?.isEnabled = true
+                        result.onSuccess {
+                            val latest = parsedVideo ?: video
+                            parsedVideo = latest.copy(
+                                coinCount = latest.coinCount + coins,
+                                userCoin = (latest.userCoin + coins).coerceAtMost(2)
+                            )
+                            toast("投币成功")
+                        }.onFailure { error -> toast(error.message ?: "投币失败") }
                     }
                 }
             }
@@ -1404,12 +1438,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun showFavoriteFolderPicker(video: BiliVideo) {
         if (!requireInteractionLogin()) return
+        if (!mediaActionRequests.tryBegin(video.aid, "favorite_load")) return
         toast("正在读取收藏夹状态…")
         backgroundExecutor.execute {
-            try {
-                val folders = repositoryWithSavedCookie().getFavoriteFolders(video.aid)
-                runOnUiThread {
-                    if (detailPage == null || parsedVideo?.aid != video.aid) return@runOnUiThread
+            val result = runCatching { repositoryWithSavedCookie().getFavoriteFolders(video.aid) }
+            mediaActionRequests.finish(video.aid, "favorite_load")
+            runOnUiThread {
+                if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) return@runOnUiThread
+                val folders = result.getOrElse { error ->
+                    toast(error.message ?: "读取收藏夹失败")
+                    return@runOnUiThread
+                }
                     if (folders.isEmpty()) {
                         toast("没有可用收藏夹，请先在 B 站创建收藏夹")
                         return@runOnUiThread
@@ -1473,29 +1512,29 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 return@setOnClickListener
                             }
                             val saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                            if (!mediaActionRequests.tryBegin(video.aid, "favorite_save")) return@setOnClickListener
                             setBusy(saveButton, true)
                             backgroundExecutor.execute {
-                                try {
+                                val result = runCatching {
                                     repositoryWithSavedCookie().updateVideoFavoriteFolders(
                                         video.aid, addIds, removeIds
                                     )
-                                    runOnUiThread {
-                                        if (parsedVideo?.aid == video.aid) {
-                                            val isFavorited = selectedIds.isNotEmpty()
-                                            parsedVideo = video.copy(userFavorited = isFavorited)
-                                            detailFavoriteButton.text =
-                                                if (isFavorited) "已收藏" else "收藏"
-                                            detailFavoriteButton.setTextColor(
-                                                if (isFavorited) Color.WHITE else sub
-                                            )
-                                            detailFavoriteButton.background =
-                                                rippleShape(if (isFavorited) pink else field, 18)
-                                        }
+                                }
+                                mediaActionRequests.finish(video.aid, "favorite_save")
+                                runOnUiThread {
+                                    if (isFinishing || isDestroyed || detailPage == null ||
+                                        parsedVideo?.aid != video.aid || !dialog.isShowing
+                                    ) return@runOnUiThread
+                                    result.onSuccess {
+                                        val isFavorited = selectedIds.isNotEmpty()
+                                        val latest = parsedVideo ?: video
+                                        parsedVideo = latest.copy(userFavorited = isFavorited)
+                                        detailFavoriteButton.text = if (isFavorited) "已收藏" else "收藏"
+                                        detailFavoriteButton.setTextColor(if (isFavorited) Color.WHITE else sub)
+                                        detailFavoriteButton.background = rippleShape(if (isFavorited) pink else field, 18)
                                         toast("收藏夹更新成功")
                                         dialog.dismiss()
-                                    }
-                                } catch (error: Exception) {
-                                    runOnUiThread {
+                                    }.onFailure { error ->
                                         setBusy(saveButton, false)
                                         toast(error.message ?: "收藏夹更新失败")
                                     }
@@ -1505,8 +1544,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     }
                     dialog.show()
                 }
-            } catch (error: Exception) {
-                runOnUiThread { toast(error.message ?: "读取收藏夹失败") }
             }
         }
     }
@@ -1789,6 +1826,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             topMargin = dp(6)
         })
         var targetParentId = rootComment.id
+        var targetParentName = rootComment.userName
         var currentPage = 1
         var hasMore = true
         var loading = false
@@ -1862,13 +1900,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     )
                     likeButton.setOnClickListener {
                         if (!requireInteractionLogin()) return@setOnClickListener
+                        if (!commentLikeRequests.tryBegin(reply.id)) return@setOnClickListener
                         val targetLiked = !reply.likedByMe
                         setBusy(likeButton, true)
                         backgroundExecutor.execute {
-                            try {
+                            val result = runCatching {
                                 repositoryWithSavedCookie().likeVideoComment(video.aid, reply.id, targetLiked)
-                                runOnUiThread {
-                                    setBusy(likeButton, false)
+                            }
+                            commentLikeRequests.finish(reply.id)
+                            runOnUiThread {
+                                setBusy(likeButton, false)
+                                if (isFinishing || isDestroyed || !dialog.isShowing || parsedVideo?.aid != video.aid) {
+                                    return@runOnUiThread
+                                }
+                                result.onSuccess {
                                     val replyIndex = replyItems.indexOfFirst { it.id == reply.id }
                                     if (replyIndex >= 0) {
                                         val latest = replyItems[replyIndex]
@@ -1879,12 +1924,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                         )
                                         render()
                                     }
-                                }
-                            } catch (error: Exception) {
-                                runOnUiThread {
-                                    setBusy(likeButton, false)
-                                    toast(error.message ?: "回复点赞失败")
-                                }
+                                }.onFailure { error -> toast(error.message ?: "回复点赞失败") }
                             }
                         }
                     }
@@ -1892,6 +1932,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     actions.addView(chip("回复", false).apply {
                         setOnClickListener {
                             targetParentId = reply.id
+                            targetParentName = reply.userName
                             editor.hint = "回复 " + reply.userName
                             editor.requestFocus()
                         }
@@ -1980,7 +2021,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 try {
                     repositoryWithSavedCookie().sendVideoComment(
                         aid = video.aid,
-                        message = message,
+                        message = BiliCommentReplyMessagePolicy.compose(
+                            message = message,
+                            rootId = rootComment.id,
+                            parentId = targetParentId,
+                            parentName = targetParentName
+                        ),
                         rootId = rootComment.id,
                         parentId = targetParentId
                     )
@@ -1988,6 +2034,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         setBusy(send, false)
                         editor.setText("")
                         targetParentId = rootComment.id
+                        targetParentName = rootComment.userName
                         editor.hint = "回复这条评论…"
                         toast("回复发送成功")
                         loadReplies(true)
@@ -3859,6 +3906,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private var detailCommentsAdapter: CommentAdapter? = null
     private var commentsSort = 2
     private val commentLikeRequests = CommentActionGate()
+    private val mediaActionRequests = MediaActionGate()
     private lateinit var detailRelatedContainer: LinearLayout
     private lateinit var detailLikeButton: TextView
     private lateinit var detailFavoriteButton: TextView
