@@ -2613,6 +2613,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     playerView.player = player
                     player.addListener(object : Player.Listener {
                         override fun onPlaybackStateChanged(playbackState: Int) {
+                            if (currentPlayer !== player || requestToken != playerRequestToken) return
                             statusView.text = when (playbackState) {
                                 Player.STATE_BUFFERING -> "正在缓冲视频…"
                                 Player.STATE_READY -> "正在播放 · " + qualityLabelForSelection(video)
@@ -2623,10 +2624,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         }
 
                         override fun onIsPlayingChanged(isPlaying: Boolean) {
+                            if (currentPlayer !== player || requestToken != playerRequestToken) return
                             detailDanmakuOverlay?.invalidate()
                         }
 
                         override fun onPlayerError(error: PlaybackException) {
+                            if (currentPlayer !== player || requestToken != playerRequestToken) return
                             val nextCandidateIndex = activeCandidateIndex + 1
                             if (error.errorCodeName.startsWith("ERROR_CODE_IO_") &&
                                 nextCandidateIndex < playbackCandidates.size

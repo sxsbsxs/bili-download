@@ -8,7 +8,6 @@ import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 
 internal data class BiliPlaybackCdnSample(
     val url: String,
@@ -74,8 +73,11 @@ internal object BiliPlaybackCdnPolicy {
                     BiliPlaybackCandidate(videoUrl = video, audioUrl = audio)
                 }
             }
-            return (primaryPairs + alternateAudioPairs)
-                .distinctBy { it.videoUrl to it.audioUrl }
+            val directFallbacks = source.directUrls.distinct().map { url ->
+                BiliPlaybackCandidate(directUrl = url)
+            }
+            return (primaryPairs + alternateAudioPairs + directFallbacks)
+                .distinctBy { it.videoUrl to it.audioUrl to it.directUrl }
                 .take(maxCandidates.coerceAtLeast(1))
         }
         return source.directUrls.distinct()
@@ -152,6 +154,8 @@ internal object BiliPlaybackCdnSelector {
                     results += completed.get()
                 } catch (_: ExecutionException) {
                     // An individual CDN failure is not a reason to block playback.
+                } catch (_: java.util.concurrent.CancellationException) {
+                    // A timed-out probe is ignored; original URLs remain as fallback.
                 }
             }
         } catch (interrupted: InterruptedException) {
