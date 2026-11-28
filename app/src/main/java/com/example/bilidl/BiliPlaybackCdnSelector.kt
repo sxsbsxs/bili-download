@@ -27,6 +27,18 @@ internal object BiliPlaybackRetryPolicy {
 }
 
 internal object BiliPlaybackCdnPolicy {
+    fun isRejectedProbeContentType(contentType: String?): Boolean {
+        val normalized = contentType
+            ?.substringBefore(';')
+            ?.trim()
+            ?.lowercase()
+            .orEmpty()
+        return normalized.startsWith("text/") ||
+            normalized.contains("html") ||
+            normalized.contains("json") ||
+            normalized.contains("xml")
+    }
+
     fun rank(
         originalUrls: List<String>,
         samples: List<BiliPlaybackCdnSample>
@@ -194,8 +206,9 @@ internal object BiliPlaybackCdnSelector {
                 }
             }
             val status = connection.responseCode
-            if (status != HttpURLConnection.HTTP_OK &&
-                status != HttpURLConnection.HTTP_PARTIAL
+            if ((status != HttpURLConnection.HTTP_OK &&
+                    status != HttpURLConnection.HTTP_PARTIAL) ||
+                BiliPlaybackCdnPolicy.isRejectedProbeContentType(connection.contentType)
             ) {
                 return sampleFailure(url, startedAt)
             }

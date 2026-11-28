@@ -7,6 +7,16 @@ import org.junit.Test
 
 class BiliPlaybackCdnPolicyTest {
     @Test
+    fun rejectsHtmlAndJsonResponsesAsFalseCdnSpeedSamples() {
+        assertEquals(true, BiliPlaybackCdnPolicy.isRejectedProbeContentType("text/html; charset=UTF-8"))
+        assertEquals(true, BiliPlaybackCdnPolicy.isRejectedProbeContentType("application/json"))
+        assertEquals(true, BiliPlaybackCdnPolicy.isRejectedProbeContentType("application/xml"))
+        assertEquals(false, BiliPlaybackCdnPolicy.isRejectedProbeContentType("video/mp4"))
+        assertEquals(false, BiliPlaybackCdnPolicy.isRejectedProbeContentType("application/octet-stream"))
+        assertEquals(false, BiliPlaybackCdnPolicy.isRejectedProbeContentType(null))
+    }
+
+    @Test
     fun onlyIoFailuresAdvanceToAnotherCdnCandidate() {
         assertTrue(BiliPlaybackRetryPolicy.shouldTryNext(
             "ERROR_CODE_IO_NETWORK_CONNECTION_FAILED", 1, 3
