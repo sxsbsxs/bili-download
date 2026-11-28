@@ -2371,7 +2371,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     BiliDownloadWorker.KEY_VIDEO_CHOICE to (spec.videoStreamChoice?.toStorage() ?: ""),
                     BiliDownloadWorker.KEY_AUDIO_CHOICE to (spec.audioStreamChoice?.toStorage() ?: ""),
                     BiliDownloadWorker.KEY_INCLUDE_AUDIO to spec.includeAudio,
-                    BiliDownloadWorker.KEY_CONCURRENT to intArrayOf(1, 2, 3, 5)[prefs.getInt("concurrent", 1).coerceIn(0, 3)]
+                    BiliDownloadWorker.KEY_CONCURRENT to DownloadConcurrencyPolicy.connectionsForIndex(
+                        prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX)
+                    )
                 )
             )
             .setBackoffCriteria(
@@ -3529,7 +3531,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
 
     private val qualityOptions = arrayOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
-    private val concurrentOptions = arrayOf("1 个", "2 个", "3 个", "5 个")
+    private val concurrentOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（高速）")
 
     // ---------------- 状态 ----------------
     private lateinit var prefs: SharedPreferences
@@ -4082,7 +4084,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     override fun loadSettings(callback: (BiliVdlSettings) -> Unit) {
         val settings = BiliVdlSettings(
             qualityIndex = prefs.getInt("quality", 0).coerceIn(0, qualityOptions.lastIndex),
-            concurrencyIndex = prefs.getInt("concurrent", 1).coerceIn(0, concurrentOptions.lastIndex),
+            concurrencyIndex = prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX).coerceIn(0, concurrentOptions.lastIndex),
             wifiOnly = prefs.getBoolean("wifi_only", true),
             downloadDanmaku = prefs.getBoolean("danmaku", false),
             downloadSubtitles = prefs.getBoolean("subtitles", false),
@@ -5182,7 +5184,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             group(
                 "下载",
                 qualityRow,
-                choiceRow("同时下载数", "concurrent", concurrentOptions, 1),
+                choiceRow("单文件并发连接数", "concurrent", concurrentOptions, DownloadConcurrencyPolicy.DEFAULT_INDEX),
                 switchRow("仅 Wi-Fi 下载", "wifi_only", true, "使用移动数据时不自动下载"),
                 pathRow
             ), sideMargins(20)
