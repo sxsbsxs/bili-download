@@ -29,4 +29,12 @@ class BiliQrLoginProtocolTest {
         )
         assertNull(BiliQrLoginProtocol.extractSessdata(emptyList()))
     }
+
+
+    @Test
+    fun interactiveLoginRequiresSessionAndCsrfCookies() {
+        assertEquals(false, BiliQrLoginProtocol.hasInteractiveCredentials("SESSDATA=abc"))
+        assertEquals(false, BiliQrLoginProtocol.hasInteractiveCredentials("bili_jct=csrf"))
+        assertEquals(true, BiliQrLoginProtocol.hasInteractiveCredentials("SESSDATA=abc; bili_jct=csrf"))
+    }
 }

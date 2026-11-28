@@ -21,7 +21,8 @@ data class BiliVdlComment(
     val replyCount: Long,
     val liked: Boolean = false,
     val avatarUrl: String? = null,
-    val userMid: Long = 0L
+    val userMid: Long = 0L,
+    val ownedByMe: Boolean = false
 )
 
 data class BiliVdlDanmaku(
@@ -59,7 +60,9 @@ data class BiliVdlUserSpace(
     val vipLabel: String,
     val officialTitle: String,
     val followerCount: Long,
-    val followingCount: Long
+    val followingCount: Long,
+    val isFollowed: Boolean = false,
+    val isSelf: Boolean = false
 )
 
 data class BiliVdlUserSpaceVideosPage(

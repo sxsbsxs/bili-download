@@ -18,6 +18,8 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     private var duplicatePageStreak = 0
     private var loading = false
     private var profileLoaded = false
+    private var currentProfile: BiliVdlUserSpace? = null
+    private var followPending = false
     private var profileAvatarUrl: String? = null
     private lateinit var adapter: VideoAdapter
     private val videos = mutableListOf<BiliVdlVideo>()
@@ -42,6 +44,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         b.userSpaceToolbar.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
         }
+        b.userSpaceFollowButton.setOnClickListener { onFollowClicked() }
         b.userSpaceRefresh.setOnRefreshListener { refresh() }
         b.userSpaceRefresh.setOnChildScrollUpCallback { _, _ ->
             b.userSpaceVideos.canScrollVertically(-1)
@@ -66,6 +69,8 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         refresh()
     }
 
+    fun refreshProfile() = refresh()
+
     private fun refresh() {
         val b = binding ?: return
         requestToken++
@@ -77,6 +82,8 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         loading = false
         profileLoaded = false
         profileAvatarUrl = null
+        currentProfile = null
+        followPending = false
         videos.clear()
         knownVideoIds.clear()
         profileAvatarUrl = null
@@ -109,6 +116,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
 
     private fun bindProfile(profile: BiliVdlUserSpace) {
         val b = binding ?: return
+        currentProfile = profile
         profileAvatarUrl = profile.avatarUrl
         b.userSpaceName.text = profile.name
         b.userSpaceAvatar.contentDescription = "${profile.name} 的头像"
@@ -123,6 +131,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         b.userSpaceFollowers.text = "粉丝\n${formatCount(profile.followerCount)}"
         b.userSpaceFollowing.text = "关注\n${formatCount(profile.followingCount)}"
         b.userSpaceVideoCount.text = "投稿\n—"
+        renderFollowButton()
         Glide.with(this)
             .load(profile.avatarUrl)
             .circleCrop()
@@ -130,6 +139,57 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
             .placeholder(R.drawable.ic_account_placeholder)
             .error(R.drawable.ic_account_placeholder)
             .into(b.userSpaceAvatar)
+    }
+
+    private fun renderFollowButton() {
+        val b = binding ?: return
+        val profile = currentProfile ?: return
+        b.userSpaceFollowButton.visibility = if (profile.isSelf) View.GONE else View.VISIBLE
+        b.userSpaceFollowButton.isEnabled = !followPending
+        b.userSpaceFollowButton.text = when {
+            followPending -> "处理中…"
+            !host.isInteractionReady() -> if (profile.isFollowed) "登录后管理关注" else "登录后关注"
+            profile.isFollowed -> "已关注"
+            else -> "关注"
+        }
+        b.userSpaceFollowButton.alpha = if (followPending) 0.65f else 1f
+    }
+
+    private fun onFollowClicked() {
+        val profile = currentProfile ?: return
+        if (profile.isSelf || followPending) return
+        if (!host.isInteractionReady()) {
+            host.requestLogin()
+            return
+        }
+        val follow = !profile.isFollowed
+        followPending = true
+        renderFollowButton()
+        host.modifyUserRelation(profile.mid, follow) { result ->
+            val currentBinding = binding ?: return@modifyUserRelation
+            followPending = false
+            result.fold(
+                onSuccess = {
+                    val latest = currentProfile ?: profile
+                    val nextCount = (latest.followerCount + if (follow) 1L else -1L).coerceAtLeast(0L)
+                    currentProfile = latest.copy(isFollowed = follow, followerCount = nextCount)
+                    bindProfile(currentProfile!!)
+                    com.google.android.material.snackbar.Snackbar.make(
+                        currentBinding.root,
+                        if (follow) "已关注 ${profile.name}" else "已取消关注 ${profile.name}",
+                        com.google.android.material.snackbar.Snackbar.LENGTH_SHORT
+                    ).show()
+                },
+                onFailure = { error ->
+                    renderFollowButton()
+                    com.google.android.material.snackbar.Snackbar.make(
+                        currentBinding.root,
+                        "操作失败：${error.message ?: "请稍后重试"}",
+                        com.google.android.material.snackbar.Snackbar.LENGTH_LONG
+                    ).show()
+                }
+            )
+        }
     }
 
     private fun loadVideos(targetPage: Int, token: Int) {
@@ -246,6 +306,8 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         binding = null
         videos.clear()
         knownVideoIds.clear()
+        currentProfile = null
+        followPending = false
         super.onDestroyView()
     }
 

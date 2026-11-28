@@ -177,6 +177,10 @@ internal object BiliQrLoginProtocol {
         else -> throw IOException("无法识别 B站扫码状态：$code")
     }
 
+    fun hasInteractiveCredentials(cookieHeader: String): Boolean =
+        SecureCookieStore.cookieValue(cookieHeader, "SESSDATA").isNotBlank() &&
+            SecureCookieStore.cookieValue(cookieHeader, "bili_jct").isNotBlank()
+
     /** Extract cookie name/value pairs from Set-Cookie headers without persisting attributes. */
     fun extractCookieHeader(
         setCookieHeaders: Iterable<String>,

@@ -21,6 +21,44 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.Locale
 
+internal class BiliSessionExpiredException(message: String) : IOException(message)
+
+internal fun isConfirmedBiliSessionExpired(error: Throwable): Boolean {
+    var current: Throwable? = error
+    val visited = HashSet<Throwable>()
+    while (current != null && visited.add(current)) {
+        if (current is BiliSessionExpiredException) return true
+        current = current.cause
+    }
+    return false
+}
+
+internal object BiliRelationRequestPolicy {
+    fun modifyParameters(mid: Long, follow: Boolean, csrf: String): List<Pair<String, String>> {
+        require(mid > 0L) { "B站用户 UID 无效" }
+        require(csrf.isNotBlank()) { "B站 CSRF 凭据缺失" }
+        return listOf(
+            "fid" to mid.toString(),
+            "act" to if (follow) "1" else "2",
+            "csrf" to csrf,
+            "csrf_token" to csrf
+        )
+    }
+
+    fun deleteCommentParameters(aid: Long, rpid: Long, csrf: String): List<Pair<String, String>> {
+        require(aid > 0L) { "视频 AV 号无效" }
+        require(rpid > 0L) { "评论 ID 无效" }
+        require(csrf.isNotBlank()) { "B站 CSRF 凭据缺失" }
+        return listOf(
+            "type" to "1",
+            "oid" to aid.toString(),
+            "rpid" to rpid.toString(),
+            "csrf" to csrf,
+            "csrf_token" to csrf
+        )
+    }
+}
+
 /**
  * Preserve complete cookie headers (including anonymous buvid3-only headers).
  * A bare token is treated as SESSDATA only when it has no cookie name/value pair.
@@ -230,7 +268,8 @@ data class BiliUserSpaceProfile(
     val officialTitle: String,
     val followerCount: Long,
     val followingCount: Long,
-    val isFollowed: Boolean
+    val isFollowed: Boolean,
+    val isSelf: Boolean = false
 )
 
 data class BiliUserSpaceVideoPage(
@@ -336,7 +375,7 @@ class BiliRepository(
         val cookie = SecureCookieStore.normalizeCookieHeader(rawCookie)
         val nav = checkedData(requestJson("https://api.bilibili.com/x/web-interface/nav", cookie))
         if (!nav.optBoolean("isLogin", false)) {
-            throw IOException("SESSDATA 无效或已过期，请重新授权")
+            throw BiliSessionExpiredException("SESSDATA 无效或已过期，请重新授权")
         }
         val mid = nav.optLong("mid")
         val profile = if (mid > 0L) runCatching {
@@ -380,13 +419,16 @@ class BiliRepository(
         val official = card.optJSONObject("official_verify")
         val vip = card.optJSONObject("vip")
         val relation = card.optJSONObject("relation")
+        val profileMid = card.optString("mid").toLongOrNull()?.takeIf { it > 0L } ?: mid
+        val viewerMid = SecureCookieStore.cookieValue(requestCookie.orEmpty(), "DedeUserID")
+            .toLongOrNull() ?: 0L
         val vipLabel = vip?.optJSONObject("label")?.optString("text")
             ?.takeIf { it.isNotBlank() }
             ?: if ((vip?.optInt("status") ?: 0) > 0) "大会员" else ""
         val officialTitle = official?.optString("title")
             ?.takeIf { it.isNotBlank() && it != "0" } ?: ""
         return BiliUserSpaceProfile(
-            mid = card.optString("mid").toLongOrNull()?.takeIf { it > 0L } ?: mid,
+            mid = profileMid,
             name = cleanSearchText(card.optString("name")).ifBlank { "B站用户" },
             avatarUrl = secureBiliImageUrl(card.optString("face")),
             signature = cleanSearchText(card.optString("sign")),
@@ -395,8 +437,19 @@ class BiliRepository(
             officialTitle = cleanSearchText(officialTitle),
             followerCount = card.optLong("fans").coerceAtLeast(0L),
             followingCount = card.optLong("attention").coerceAtLeast(0L),
-            isFollowed = relation?.optInt("is_follow") == 1
+            isFollowed = relation?.optInt("is_follow") == 1,
+            isSelf = viewerMid > 0L && viewerMid == profileMid
         )
+    }
+
+    /** Follow or unfollow a creator from their profile page. */
+    fun modifyUserRelation(mid: Long, follow: Boolean) {
+        val csrf = requireCsrf()
+        val root = requestSignedBiliFormJson(
+            "x/relation/modify",
+            BiliRelationRequestPolicy.modifyParameters(mid, follow, csrf)
+        )
+        ensureMutationSuccess(root, if (follow) "关注失败" else "取消关注失败")
     }
 
     /**
@@ -1360,6 +1413,16 @@ class BiliRepository(
      * Report a comment or reply using Bilibili's official reply/report endpoint.
      * Reason 0 accepts an optional free-text note.
      */
+    /** Delete a comment or reply owned by the current account. */
+    fun deleteVideoComment(aid: Long, rpid: Long) {
+        val csrf = requireCsrf()
+        val root = requestSignedBiliFormJson(
+            "x/v2/reply/del",
+            BiliRelationRequestPolicy.deleteCommentParameters(aid, rpid, csrf)
+        )
+        ensureMutationSuccess(root, "删除评论失败")
+    }
+
     fun reportVideoComment(
         aid: Long,
         rpid: Long,
@@ -1813,7 +1876,9 @@ class BiliRepository(
         val code = root.optInt("code", 0)
         if (code != 0) {
             val message = root.optString("message").ifBlank { "未知错误" }
-            throw IOException(formatBiliApiError(code, message, "B站接口错误"))
+            val formatted = formatBiliApiError(code, message, "B站接口错误")
+            if (code == -101) throw BiliSessionExpiredException(formatted)
+            throw IOException(formatted)
         }
         return root.optJSONObject(key) ?: throw IOException("B站返回内容不完整")
     }

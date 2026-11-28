@@ -10,6 +10,8 @@ interface BiliVdlUiHost {
     fun openVideo(video: BiliVdlVideo)
     fun openUserSpace(mid: Long)
     fun loadUserSpace(mid: Long, callback: (Result<BiliVdlUserSpace>) -> Unit)
+    fun isInteractionReady(): Boolean
+    fun modifyUserRelation(mid: Long, follow: Boolean, callback: (Result<Unit>) -> Unit)
     fun loadUserSpaceVideos(
         mid: Long,
         cursor: String,

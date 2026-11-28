@@ -806,6 +806,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
                     parsedVideo?.let { currentVideo -> showCommentReportDialog(currentVideo, comment) }
                 }
+            },
+            onDelete = { uiComment ->
+                detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
+                    confirmDeleteComment(video, comment) {
+                        detailComments.removeAll { it.id == comment.id }
+                        commentsTotalCount = (commentsTotalCount - 1L).coerceAtLeast(0L)
+                        renderDetailComments()
+                    }
+                }
             }
         )
         commentsList.layoutManager = LinearLayoutManager(this)
@@ -1539,7 +1548,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 replyCount = comment.replyCount,
                 liked = comment.likedByMe,
                 avatarUrl = comment.avatarUrl,
-                userMid = comment.userMid
+                userMid = comment.userMid,
+                ownedByMe = currentUserMid > 0L && comment.userMid == currentUserMid
             )
         }
         detailCommentsAdapter?.submit(mapped)
@@ -1565,7 +1575,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         userMid: Long,
         meta: String,
         onReport: (() -> Unit)? = null,
-        onUserClick: (() -> Unit)? = null
+        onUserClick: (() -> Unit)? = null,
+        onDelete: (() -> Unit)? = null
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1622,6 +1633,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 setOnClickListener { onReport() }
             })
         }
+        if (onDelete != null) {
+            row.addView(chip("删除", false).apply {
+                textSize = 11f
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setOnClickListener { onDelete() }
+            })
+        }
         return row
     }
 
@@ -1637,11 +1655,23 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 avatarUrl = rootComment.avatarUrl,
                 userMid = rootComment.userMid,
                 meta = formatPublishDate(rootComment.createTime),
-                onReport = { showCommentReportDialog(video, rootComment) },
+                onReport = if (rootComment.userMid > 0L && rootComment.userMid != currentUserMid) {
+                    { showCommentReportDialog(video, rootComment) }
+                } else null,
                 onUserClick = {
                     dialog.dismiss()
                     openUserSpacePage(rootComment.userMid)
-                }
+                },
+                onDelete = if (currentUserMid > 0L && rootComment.userMid == currentUserMid) {
+                    {
+                        confirmDeleteComment(video, rootComment) {
+                            dialog.dismiss()
+                            detailComments.removeAll { it.id == rootComment.id }
+                            commentsTotalCount = (commentsTotalCount - 1L).coerceAtLeast(0L)
+                            renderDetailComments()
+                        }
+                    }
+                } else null
             )
         )
         body.addView(TextView(this).apply {
@@ -1715,11 +1745,29 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             avatarUrl = reply.avatarUrl,
                             userMid = reply.userMid,
                             meta = formatPublishDate(reply.createTime),
-                            onReport = { showCommentReportDialog(video, reply) },
+                            onReport = if (reply.userMid > 0L && reply.userMid != currentUserMid) {
+                                { showCommentReportDialog(video, reply) }
+                            } else null,
                             onUserClick = {
                                 dialog.dismiss()
                                 openUserSpacePage(reply.userMid)
-                            }
+                            },
+                            onDelete = if (currentUserMid > 0L && reply.userMid == currentUserMid) {
+                                {
+                                    confirmDeleteComment(video, reply) {
+                                        replyItems.removeAll { it.id == reply.id }
+                                        val rootIndex = detailComments.indexOfFirst { it.id == rootComment.id }
+                                        if (rootIndex >= 0) {
+                                            val latestRoot = detailComments[rootIndex]
+                                            detailComments[rootIndex] = latestRoot.copy(
+                                                replyCount = (latestRoot.replyCount - 1L).coerceAtLeast(0L)
+                                            )
+                                        }
+                                        render()
+                                        renderDetailComments()
+                                    }
+                                }
+                            } else null
                         )
                     )
                     row.addView(TextView(this).apply {
@@ -1881,6 +1929,38 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         dialog.show()
         loadReplies(true)
+    }
+
+    private fun confirmDeleteComment(
+        video: BiliVideo,
+        comment: BiliComment,
+        onDeleted: () -> Unit
+    ) {
+        if (!requireInteractionLogin()) return
+        if (currentUserMid <= 0L || comment.userMid != currentUserMid) {
+            toast("只能删除自己发布的评论")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("删除评论")
+            .setMessage("删除后无法恢复，确定继续吗？")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("删除") { _, _ ->
+                backgroundExecutor.execute {
+                    val result = runCatching {
+                        repositoryWithSavedCookie().deleteVideoComment(video.aid, comment.id)
+                    }
+                    runOnUiThread {
+                        result.onSuccess {
+                            onDeleted()
+                            toast("评论已删除")
+                        }.onFailure { error ->
+                            toast(error.message ?: "删除评论失败")
+                        }
+                    }
+                }
+            }
+            .show()
     }
 
     private fun showCommentReportDialog(video: BiliVideo, comment: BiliComment) {
@@ -2870,13 +2950,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             BiliQrLoginState.SUCCESS -> {
                                 val sessdata = result.sessdata
                                     ?: throw IOException("扫码成功，但没有获取到登录凭据")
-                                val (name, vip) = BiliRepository().verifyCookie(sessdata)
-                                SecureCookieStore.save(this, result.cookieHeader?.takeIf { it.isNotBlank() } ?: sessdata)
+                                val sessionCookie = result.cookieHeader
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: "SESSDATA=$sessdata"
+                                if (!BiliQrLoginProtocol.hasInteractiveCredentials(sessionCookie)) {
+                                    throw IOException(
+                                        "B站已确认扫码，但没有返回完整的 bili_jct 凭据；为避免登录后无法点赞、关注和评论，请刷新二维码重试"
+                                    )
+                                }
+                                val profile = BiliRepository(cookieProvider = { sessionCookie })
+                                    .getAccountProfile(sessionCookie)
+                                SecureCookieStore.save(this, sessionCookie)
                                 finished = true
                                 qrLoginActive = false
                                 runOnUiThread {
                                     if (generation == qrLoginGeneration && !isFinishing) {
-                                        loginSuccess(name, null, vip)
+                                        loginSuccess(profile.name, null, profile.vip, profile.mid)
                                     }
                                 }
                             }
@@ -3577,11 +3666,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         setQrStatus("二维码已过期，请刷新", true)
     }
 
-    fun loginSuccess(name: String, avatar: Bitmap?, vip: Boolean = false) = runOnUiThread {
-        loggedIn = true; userName = name; userAvatar = avatar; userVip = vip
+    fun loginSuccess(name: String, avatar: Bitmap?, vip: Boolean = false, mid: Long = 0L) = runOnUiThread {
+        accountSessionGeneration++
+        loggedIn = true
+        currentUserMid = mid
+        userName = name
+        userAvatar = avatar
+        userVip = vip
         refreshAccountUi()
         hideLogin()
         (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
+        (supportFragmentManager.findFragmentById(com.sxsbsxs.bilivdl.ui.R.id.fragment_container) as? UserSpaceFragment)?.refreshProfile()
         toast("登录成功，欢迎 $name")
     }
 
@@ -3590,9 +3685,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     fun logoutDone() = runOnUiThread {
-        loggedIn = false; userName = ""; userAvatar = null; userVip = false
+        accountSessionGeneration++
+        loggedIn = false
+        currentUserMid = 0L
+        userName = ""
+        userAvatar = null
+        userVip = false
         refreshAccountUi()
         (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
+        (supportFragmentManager.findFragmentById(com.sxsbsxs.bilivdl.ui.R.id.fragment_container) as? UserSpaceFragment)?.refreshProfile()
         toast("已退出登录")
     }
 
@@ -3698,7 +3799,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private val tabIcon = ArrayList<TextView>()
     private val tabText = ArrayList<TextView>()
 
-    private var loggedIn = false
+    @Volatile private var loggedIn = false
+    @Volatile private var currentUserMid = 0L
+    @Volatile private var accountSessionGeneration = 0
     private var userName = ""
     private var userVip = false
     private var userAvatar: Bitmap? = null
@@ -4059,7 +4162,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     vipLabel = profile.vipLabel,
                     officialTitle = profile.officialTitle,
                     followerCount = profile.followerCount,
-                    followingCount = profile.followingCount
+                    followingCount = profile.followingCount,
+                    isFollowed = profile.isFollowed,
+                    isSelf = profile.isSelf
                 )
             }
             runOnUiThread {
@@ -4100,6 +4205,28 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     nextCursor = response.nextCursor
                 )
             }
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) callback(result)
+            }
+        }
+    }
+
+    override fun isInteractionReady(): Boolean =
+        loggedIn && BiliQrLoginProtocol.hasInteractiveCredentials(
+            SecureCookieStore.loadCookieHeader(this).orEmpty()
+        )
+
+    override fun modifyUserRelation(
+        mid: Long,
+        follow: Boolean,
+        callback: (Result<Unit>) -> Unit
+    ) {
+        if (!requireInteractionLogin()) {
+            callback(Result.failure(IOException("请先完成 B站账号授权")))
+            return
+        }
+        backgroundExecutor.execute {
+            val result = runCatching { repositoryWithSavedCookie().modifyUserRelation(mid, follow) }
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) callback(result)
             }
@@ -4192,36 +4319,68 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun loadAccount(callback: (BiliVdlAccount) -> Unit) {
+        val generation = accountSessionGeneration
         val cookie = SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
         if (cookie.isNullOrBlank()) {
-            loggedIn = false
-            userName = ""
-            userVip = false
-            callback(BiliVdlAccount("未登录", "尚未连接 B 站账号", false))
+            runOnUiThread {
+                if (generation != accountSessionGeneration) return@runOnUiThread
+                loggedIn = false
+                currentUserMid = 0L
+                userName = ""
+                userVip = false
+                callback(BiliVdlAccount("未登录", "尚未连接 B 站账号", false))
+            }
             return
         }
         backgroundExecutor.execute {
-            val account = runCatching {
-                val profile = BiliRepository { cookie }.getAccountProfile(cookie)
-                loggedIn = true
-                userName = profile.name
-                userVip = profile.vip
-                BiliVdlAccount(
-                    name = profile.name,
-                    status = if (profile.vip) "账号已连接 · 大会员" else "账号已连接",
-                    loggedIn = true,
-                    avatarUrl = profile.avatarUrl,
-                    signature = profile.signature,
-                    mid = profile.mid
-                )
-            }.getOrElse { error ->
-                SecureCookieStore.clear(this)
-                loggedIn = false
-                userName = ""
-                userVip = false
-                BiliVdlAccount("未登录", error.message ?: "登录状态已失效", false)
+            val result = runCatching {
+                BiliRepository(cookieProvider = { cookie }).getAccountProfile(cookie)
             }
-            runOnUiThread { callback(account) }
+            runOnUiThread {
+                if (generation != accountSessionGeneration || isFinishing || isDestroyed) return@runOnUiThread
+                result.fold(
+                    onSuccess = { profile ->
+                        loggedIn = true
+                        currentUserMid = profile.mid
+                        userName = profile.name
+                        userVip = profile.vip
+                        callback(
+                            BiliVdlAccount(
+                                name = profile.name,
+                                status = if (profile.vip) "账号已连接 · 大会员" else "账号已连接",
+                                loggedIn = true,
+                                avatarUrl = profile.avatarUrl,
+                                signature = profile.signature,
+                                mid = profile.mid
+                            )
+                        )
+                    },
+                    onFailure = { error ->
+                        if (isConfirmedBiliSessionExpired(error)) {
+                            SecureCookieStore.clear(this)
+                            loggedIn = false
+                            currentUserMid = 0L
+                            userName = ""
+                            userVip = false
+                            callback(BiliVdlAccount("未登录", error.message ?: "登录状态已失效", false))
+                        } else {
+                            // Keep encrypted credentials during network or API outages.
+                            val hasInteractiveCookie = BiliQrLoginProtocol.hasInteractiveCredentials(cookie)
+                            loggedIn = hasInteractiveCookie
+                            val savedMid = SecureCookieStore.cookieValue(cookie, "DedeUserID").toLongOrNull() ?: currentUserMid
+                            if (savedMid > 0L) currentUserMid = savedMid
+                            callback(
+                                BiliVdlAccount(
+                                    name = userName.ifBlank { "B站账号" },
+                                    status = "登录凭据已保存 · 暂时无法验证，点击刷新重试",
+                                    loggedIn = hasInteractiveCookie,
+                                    mid = currentUserMid
+                                )
+                            )
+                        }
+                    }
+                )
+            }
         }
     }
 
@@ -4558,23 +4717,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         restoreRoomTasks()
         setDownloadPathText("Download/BiliDl")
 
-        backgroundExecutor.execute {
-            val cookie = SecureCookieStore.load(this)
-            if (!cookie.isNullOrBlank()) {
-                try {
-                    val (name, vip) = BiliRepository().verifyCookie(cookie)
-                    runOnUiThread {
-                        if (!isFinishing) {
-                            loggedIn = true
-                            userName = name
-                            userVip = vip
-                        }
-                    }
-                } catch (_: Exception) {
-                    SecureCookieStore.clear(this)
-                }
-            }
-        }
+        loadAccount { }
+
 
     }
 

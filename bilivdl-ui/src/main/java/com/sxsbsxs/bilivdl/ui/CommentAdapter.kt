@@ -1,6 +1,7 @@
 package com.sxsbsxs.bilivdl.ui
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -10,7 +11,8 @@ class CommentAdapter(
     private val onReplies: (BiliVdlComment) -> Unit,
     private val onLike: (BiliVdlComment) -> Unit,
     private val onUserProfile: (BiliVdlComment) -> Unit,
-    private val onReport: (BiliVdlComment) -> Unit
+    private val onReport: (BiliVdlComment) -> Unit,
+    private val onDelete: (BiliVdlComment) -> Unit
 ) : RecyclerView.Adapter<CommentAdapter.Holder>() {
     private val data = mutableListOf<BiliVdlComment>()
     private val pendingLikeIds = mutableSetOf<Long>()
@@ -47,7 +49,7 @@ class CommentAdapter(
             parent,
             false
         )
-        return Holder(binding, onReplies, onLike, onUserProfile, onReport) { id ->
+        return Holder(binding, onReplies, onLike, onUserProfile, onReport, onDelete) { id ->
             id in pendingLikeIds
         }
     }
@@ -69,6 +71,7 @@ class CommentAdapter(
         private val onLike: (BiliVdlComment) -> Unit,
         private val onUserProfile: (BiliVdlComment) -> Unit,
         private val onReport: (BiliVdlComment) -> Unit,
+        private val onDelete: (BiliVdlComment) -> Unit,
         private val isLikePending: (Long) -> Boolean
     ) : RecyclerView.ViewHolder(binding.root) {
         fun clearAvatarRequest() {
@@ -104,7 +107,10 @@ class CommentAdapter(
             binding.commentUser.setOnClickListener { openProfile() }
             binding.commentUser.isClickable = canOpenProfile
             binding.commentUser.isFocusable = canOpenProfile
+            binding.commentReport.visibility = if (comment.ownedByMe) View.GONE else View.VISIBLE
             binding.commentReport.setOnClickListener { onReport(comment) }
+            binding.commentDelete.visibility = if (comment.ownedByMe) View.VISIBLE else View.GONE
+            binding.commentDelete.setOnClickListener { if (comment.ownedByMe) onDelete(comment) }
             binding.commentLikes.text =
                 (if (comment.liked) "👍 已赞 " else "👍 ") + comment.likes
             val likePending = isLikePending(comment.id)
