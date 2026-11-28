@@ -101,6 +101,8 @@ class BiliDownloadWorker(
                 concurrency,
                 SecureCookieStore.loadCookieHeader(applicationContext)
                     ?: SecureCookieStore.load(applicationContext),
+                destinationFolder = inputData.getString(KEY_DOWNLOAD_FOLDER)
+                    ?: BiliDownloadFolder.DEFAULT,
                 downloadDanmaku = downloadDanmaku,
                 downloadSubtitles = downloadSubtitles,
                 isCancelled = { isStopped }
@@ -237,6 +239,7 @@ class BiliDownloadWorker(
         const val KEY_CONTENT_FILES = "content_files"
         const val KEY_CONTENT_WARNINGS = "content_warnings"
         const val KEY_CONCURRENT = "concurrent"
+        const val KEY_DOWNLOAD_FOLDER = "download_folder"
         const val KEY_PROGRESS = "progress"
         const val KEY_DETAIL = "detail"
         const val KEY_ERROR = "error"
