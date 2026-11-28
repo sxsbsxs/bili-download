@@ -47,6 +47,51 @@ class BiliSpaceAppSignerTest {
     }
 
     @Test
+    fun signsTheSameCommentReadParametersUsedByBiliMiao() {
+        val query = BiliSpaceAppSigner.signedQuery(
+            listOf(
+                "oid" to "123456789",
+                "plat" to "2",
+                "sort" to "2",
+                "pn" to "1",
+                "ps" to "20",
+                "type" to "1"
+            ),
+            timestampSeconds = 1_700_000_000L
+        )
+
+        assertTrue(query.contains("oid=123456789"))
+        assertTrue(query.contains("plat=2"))
+        assertTrue(query.contains("sort=2"))
+        assertTrue(query.contains("pn=1"))
+        assertTrue(query.contains("ps=20"))
+        assertTrue(query.contains("type=1"))
+        assertTrue(Regex("""(?:^|&)sign=[0-9a-f]{32}$""").containsMatchIn(query))
+    }
+
+    @Test
+    fun signsCommentInteractionFormFieldsAndPreservesMessageEncoding() {
+        val body = BiliSpaceAppSigner.signedQuery(
+            listOf(
+                "type" to "1",
+                "oid" to "123456789",
+                "message" to "评论测试",
+                "plat" to "2",
+                "root" to "98765",
+                "parent" to "98766",
+                "csrf" to "csrf-value"
+            ),
+            timestampSeconds = 1_700_000_000L
+        )
+
+        assertTrue(body.contains("message=%E8%AF%84%E8%AE%BA%E6%B5%8B%E8%AF%95"))
+        assertTrue(body.contains("root=98765"))
+        assertTrue(body.contains("parent=98766"))
+        assertTrue(body.contains("csrf=csrf-value"))
+        assertTrue(Regex("""(?:^|&)sign=[0-9a-f]{32}$""").containsMatchIn(body))
+    }
+
+    @Test
     fun customValuesAreUrlEncodedAndSignatureIsLast() {
         val query = BiliSpaceAppSigner.signedQuery(
             listOf("keyword" to "测试 空格"),
