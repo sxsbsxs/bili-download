@@ -271,6 +271,7 @@ class BiliRepository(
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     private var mixinKeyCache: String? = null
     private var mixinKeyExpiresAt = 0L
+    private var cachedSpaceBuvid: String? = null
 
     fun verifyCookie(rawCookie: String): Pair<String, Boolean> {
         val profile = getAccountProfile(rawCookie)
@@ -380,8 +381,12 @@ class BiliRepository(
             ?.optString("param")
             ?.takeIf { it.isNotBlank() }
             .orEmpty()
-        val hasMore = data.optBoolean("has_next", false) &&
-            videos.isNotEmpty() && nextCursor.isNotBlank() && nextCursor != cursor
+        val hasMore = BiliUserSpaceCursorPolicy.canContinue(
+            hasNext = data.optBoolean("has_next", false),
+            returnedVideoCount = videos.size,
+            currentCursor = cursor,
+            nextCursor = nextCursor
+        )
         return BiliUserSpaceVideoPage(
             videos = videos,
             page = currentPage,
@@ -440,8 +445,15 @@ class BiliRepository(
                 )
             )
             fingerprint.optString("b_3").trim()
-        }.getOrNull().orEmpty()
-        if (buvid3.isBlank()) return existing.ifBlank { null }
+        }.getOrNull().orEmpty().ifBlank {
+            cachedSpaceBuvid ?: run {
+                val entropy = java.util.UUID.randomUUID().toString().replace("-", "") +
+                    java.util.UUID.randomUUID().toString().replace("-", "")
+                ("XY" + entropy.take(35).uppercase(Locale.US)).also {
+                    cachedSpaceBuvid = it
+                }
+            }
+        }
 
         val preserved = existing.split(';')
             .map { it.trim() }
@@ -1726,7 +1738,7 @@ class BiliRepository(
     }
 
     private val spaceAppUserAgent =
-        "$userAgent BiliDroid/1.45.0 os/android mobi_app/android_hd build/1450000 channel/bili"
+        "Mozilla/5.0 BiliDroid/1.45.0 os/android mobi_app/android_hd build/1450000 channel/bili innerVer/1450000"
 
     private fun requestJson(
         url: String,
