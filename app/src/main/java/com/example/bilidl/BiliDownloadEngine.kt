@@ -26,6 +26,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 data class SavedResource(
     val uri: Uri,
@@ -49,6 +50,34 @@ private data class SidecarSummary(
     val resources: List<SavedResource>,
     val warnings: List<String>
 )
+
+private class TransferSpeedMeter {
+    private var lastSampleNanos = System.nanoTime()
+    private var lastSampleBytes = 0L
+
+    @Synchronized
+    fun sample(transferredBytes: Long): String? {
+        val now = System.nanoTime()
+        val safeBytes = transferredBytes.coerceAtLeast(0L)
+        if (safeBytes < lastSampleBytes) {
+            // A failed range was rolled back before retrying; start a fresh window.
+            lastSampleBytes = safeBytes
+            lastSampleNanos = now
+            return null
+        }
+        val elapsedNanos = now - lastSampleNanos
+        if (elapsedNanos < 750_000_000L) return null
+
+        val deltaBytes = safeBytes - lastSampleBytes
+        lastSampleBytes = safeBytes
+        lastSampleNanos = now
+        if (deltaBytes <= 0L) return null
+
+        val bytesPerSecond = deltaBytes.toDouble() * 1_000_000_000.0 / elapsedNanos
+        val mebibytesPerSecond = bytesPerSecond / (1024.0 * 1024.0)
+        return String.format(Locale.US, "%.1f MiB/s", mebibytesPerSecond)
+    }
+}
 
 object BiliDownloadEngine {
     private const val USER_AGENT =
@@ -98,8 +127,27 @@ object BiliDownloadEngine {
                 if (audioOnly) {
                     if (source.audioUrls.isEmpty()) throw IOException("这个视频没有独立音频流")
                     progress(3, "正在下载音频流")
-                    downloadStream(source.audioUrls, audioTemp, cookie, concurrency, isCancelled) { value ->
-                        progress(3 + value * 78 / 100, "音频流")
+                    val audioPercent = AtomicInteger(0)
+                    val audioSpeed = AtomicReference("测速中")
+                    fun reportAudioProgress() {
+                        progress(
+                            3 + audioPercent.get() * 78 / 100,
+                            "音频流 ${audioPercent.get()}% · ${audioSpeed.get()}"
+                        )
+                    }
+                    downloadStream(
+                        source.audioUrls,
+                        audioTemp,
+                        cookie,
+                        concurrency,
+                        isCancelled,
+                        onSpeed = { speed ->
+                            audioSpeed.set(speed)
+                            reportAudioProgress()
+                        }
+                    ) { value ->
+                        audioPercent.set(value)
+                        reportAudioProgress()
                     }
                     progress(84, "正在封装 M4A")
                     muxAudioToM4a(audioTemp, audioOutputTemp)
@@ -135,32 +183,51 @@ object BiliDownloadEngine {
                     if (source.audioUrls.isNotEmpty()) {
                         val videoPercent = AtomicInteger(0)
                         val audioPercent = AtomicInteger(0)
+                        val videoSpeed = AtomicReference("测速中")
+                        val audioSpeed = AtomicReference("测速中")
                         val videoConcurrency = maxOf(1, (concurrency + 1) / 2)
                         val audioConcurrency = maxOf(1, concurrency / 2)
                         progress(2, "正在并行下载视频和音频")
+                        fun reportParallelProgress() {
+                            val videoValue = videoPercent.get()
+                            val audioValue = audioPercent.get()
+                            val combined = (videoValue + audioValue) / 2
+                            progress(
+                                2 + combined * 90 / 100,
+                                "视频 $videoValue% · ${videoSpeed.get()}  |  音频 $audioValue% · ${audioSpeed.get()}"
+                            )
+                        }
                         coroutineScope {
                             val videoJob = async(Dispatchers.IO) {
                                 downloadStream(
-                                    source.videoUrls, videoTemp, cookie, videoConcurrency, isCancelled
+                                    source.videoUrls,
+                                    videoTemp,
+                                    cookie,
+                                    videoConcurrency,
+                                    isCancelled,
+                                    onSpeed = { speed ->
+                                        videoSpeed.set(speed)
+                                        reportParallelProgress()
+                                    }
                                 ) { value ->
                                     videoPercent.set(value)
-                                    val combined = (videoPercent.get() + audioPercent.get()) / 2
-                                    progress(
-                                        2 + combined * 90 / 100,
-                                        "视频 ${videoPercent.get()}% · 音频 ${audioPercent.get()}%"
-                                    )
+                                    reportParallelProgress()
                                 }
                             }
                             val audioJob = async(Dispatchers.IO) {
                                 downloadStream(
-                                    source.audioUrls, audioTemp, cookie, audioConcurrency, isCancelled
+                                    source.audioUrls,
+                                    audioTemp,
+                                    cookie,
+                                    audioConcurrency,
+                                    isCancelled,
+                                    onSpeed = { speed ->
+                                        audioSpeed.set(speed)
+                                        reportParallelProgress()
+                                    }
                                 ) { value ->
                                     audioPercent.set(value)
-                                    val combined = (videoPercent.get() + audioPercent.get()) / 2
-                                    progress(
-                                        2 + combined * 90 / 100,
-                                        "视频 ${videoPercent.get()}% · 音频 ${audioPercent.get()}%"
-                                    )
+                                    reportParallelProgress()
                                 }
                             }
                             videoJob.await()
@@ -168,8 +235,27 @@ object BiliDownloadEngine {
                         }
                     } else {
                         progress(2, "正在下载视频流")
-                        downloadStream(source.videoUrls, videoTemp, cookie, concurrency, isCancelled) { value ->
-                            progress(2 + value * 90 / 100, "视频流")
+                        val videoPercent = AtomicInteger(0)
+                        val videoSpeed = AtomicReference("测速中")
+                        fun reportVideoProgress() {
+                            progress(
+                                2 + videoPercent.get() * 90 / 100,
+                                "视频流 ${videoPercent.get()}% · ${videoSpeed.get()}"
+                            )
+                        }
+                        downloadStream(
+                            source.videoUrls,
+                            videoTemp,
+                            cookie,
+                            concurrency,
+                            isCancelled,
+                            onSpeed = { speed ->
+                                videoSpeed.set(speed)
+                                reportVideoProgress()
+                            }
+                        ) { value ->
+                            videoPercent.set(value)
+                            reportVideoProgress()
                         }
                     }
                     progress(95, "正在封装 MP4")
@@ -206,8 +292,28 @@ object BiliDownloadEngine {
                 }
 
                 progress(2, if (audioOnly) "正在下载原始视频流以提取音频" else "正在下载视频")
-                downloadStream(source.directUrls, directTemp, cookie, concurrency, isCancelled) { value ->
-                    progress(value * 78 / 100, if (audioOnly) "原始媒体流" else "视频流")
+                val mediaPercent = AtomicInteger(0)
+                val mediaSpeed = AtomicReference("测速中")
+                fun reportMediaProgress() {
+                    progress(
+                        mediaPercent.get() * 78 / 100,
+                        (if (audioOnly) "原始媒体流" else "视频流") +
+                            " ${mediaPercent.get()}% · ${mediaSpeed.get()}"
+                    )
+                }
+                downloadStream(
+                    source.directUrls,
+                    directTemp,
+                    cookie,
+                    concurrency,
+                    isCancelled,
+                    onSpeed = { speed ->
+                        mediaSpeed.set(speed)
+                        reportMediaProgress()
+                    }
+                ) { value ->
+                    mediaPercent.set(value)
+                    reportMediaProgress()
                 }
 
                 if (audioOnly) {
@@ -507,15 +613,20 @@ object BiliDownloadEngine {
         cookie: String?,
         concurrency: Int,
         isCancelled: () -> Boolean,
+        onSpeed: (String) -> Unit = {},
         onProgress: (Int) -> Unit
     ) {
+        val speedMeter = TransferSpeedMeter()
         SegmentedHttpDownloader.download(
-            candidates,
-            target,
-            cookie,
-            concurrency,
-            isCancelled,
-            onProgress
+            candidates = candidates,
+            target = target,
+            cookie = cookie,
+            concurrency = concurrency,
+            isCancelled = isCancelled,
+            onProgress = onProgress,
+            onTransferStats = { transferredBytes, _ ->
+                speedMeter.sample(transferredBytes)?.let(onSpeed)
+            }
         )
     }
 
