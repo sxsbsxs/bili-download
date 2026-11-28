@@ -67,12 +67,18 @@ class CommentAdapter(
         fun bind(comment: BiliVdlComment) {
             binding.commentUser.text = comment.user
             binding.commentText.text = comment.text
-            Glide.with(binding.root)
-                .load(comment.avatarUrl)
-                .circleCrop()
-                .placeholder(R.drawable.ic_account_placeholder)
-                .error(R.drawable.ic_account_placeholder)
-                .into(binding.commentAvatar)
+            Glide.with(binding.root).clear(binding.commentAvatar)
+            val avatarUrl = comment.avatarUrl?.trim().orEmpty()
+            if (avatarUrl.isBlank()) {
+                binding.commentAvatar.setImageResource(R.drawable.ic_account_placeholder)
+            } else {
+                Glide.with(binding.root)
+                    .load(avatarUrl)
+                    .circleCrop()
+                    .placeholder(R.drawable.ic_account_placeholder)
+                    .error(R.drawable.ic_account_placeholder)
+                    .into(binding.commentAvatar)
+            }
 
             val canOpenProfile = comment.userMid > 0L
             val openProfile = { if (canOpenProfile) onUserProfile(comment) }
