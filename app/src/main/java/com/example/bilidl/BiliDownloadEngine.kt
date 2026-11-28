@@ -59,6 +59,7 @@ object BiliDownloadEngine {
         transferId: String,
         concurrency: Int,
         cookie: String?,
+        destinationFolder: String = BiliDownloadFolder.DEFAULT,
         downloadDanmaku: Boolean = false,
         downloadSubtitles: Boolean = false,
         isCancelled: () -> Boolean = { false },
@@ -91,7 +92,8 @@ object BiliDownloadEngine {
                         audioOutputTemp,
                         video.title,
                         "m4a",
-                        "audio/mp4"
+                        "audio/mp4",
+                        destinationFolder
                     )
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
@@ -100,6 +102,7 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
+                        destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
                         isCancelled = isCancelled,
@@ -126,7 +129,7 @@ object BiliDownloadEngine {
                     }
                     progress(95, "正在封装 MP4")
                     muxToMp4(videoTemp, audioTemp.takeIf { it.exists() }, finalTemp)
-                    val saved = publishFile(context, finalTemp, video.title, "mp4", "video/mp4")
+                    val saved = publishFile(context, finalTemp, video.title, "mp4", "video/mp4", destinationFolder)
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
                         context = context,
@@ -200,7 +203,7 @@ object BiliDownloadEngine {
                     } else {
                         inspectMp4OrThrow(directTemp, "源 MP4")
                     }
-                    val saved = publishFile(context, directTemp, video.title, ext, mime)
+                    val saved = publishFile(context, directTemp, video.title, ext, mime, destinationFolder)
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
                         context = context,
@@ -252,6 +255,7 @@ object BiliDownloadEngine {
         prefix: String,
         repository: BiliRepository,
         video: BiliVideo,
+        destinationFolder: String,
         downloadDanmaku: Boolean,
         downloadSubtitles: Boolean,
         isCancelled: () -> Boolean,
@@ -303,7 +307,8 @@ object BiliDownloadEngine {
                             temp,
                             video.title + "_弹幕",
                             "xml",
-                            "application/xml"
+                            "application/xml",
+                            destinationFolder
                         )
                         onPublished(published.uri)
                         files += SavedResource(
@@ -354,7 +359,8 @@ object BiliDownloadEngine {
                                         temp,
                                         baseName,
                                         "srt",
-                                        "application/x-subrip"
+                                        "application/x-subrip",
+                                        destinationFolder
                                     )
                                     onPublished(published.uri)
                                     files += SavedResource(
@@ -621,7 +627,8 @@ object BiliDownloadEngine {
         source: File,
         title: String,
         extension: String,
-        mimeType: String
+        mimeType: String,
+        folderName: String
     ): SavedDownload {
         val safeTitle = title
             .replace(Regex("""[\\/:*?"<>|]"""), "_")
@@ -635,7 +642,7 @@ object BiliDownloadEngine {
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(
                 MediaStore.MediaColumns.RELATIVE_PATH,
-                Environment.DIRECTORY_DOWNLOADS + "/BiliDl"
+                BiliDownloadFolder.relativePath(Environment.DIRECTORY_DOWNLOADS, folderName)
             )
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
