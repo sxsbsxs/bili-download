@@ -2,9 +2,9 @@ package com.sxsbsxs.bilivdl.ui
 
 import android.os.Bundle
 import android.view.View
-import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentUserSpaceBinding
 
@@ -42,24 +42,21 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
             parentFragmentManager.popBackStack()
         }
         b.userSpaceRefresh.setOnRefreshListener { refresh() }
-        b.userSpaceStatus.setOnClickListener {
-            if (loading) return@setOnClickListener
-            if (!profileLoaded) {
-                refresh()
-            } else if (hasMore) {
-                loadVideos(page + 1, requestToken)
-            }
+        b.userSpaceRefresh.setOnChildScrollUpCallback { _, _ ->
+            b.userSpaceVideos.canScrollVertically(-1)
         }
-        b.userSpaceScroll.setOnScrollChangeListener(
-            NestedScrollView.OnScrollChangeListener { scroll, _, y, _, _ ->
-                val child = scroll.getChildAt(0) ?: return@OnScrollChangeListener
-                if (!loading && profileLoaded && hasMore &&
-                    y + scroll.height >= child.measuredHeight - 650
+        b.userSpaceVideos.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+                if (dy <= 0 || loading || !profileLoaded || !hasMore) return
+                val manager = recyclerView.layoutManager as? GridLayoutManager ?: return
+                if (manager.itemCount > 0 &&
+                    manager.findLastVisibleItemPosition() >= manager.itemCount - 5
                 ) {
                     loadVideos(page + 1, requestToken)
                 }
             }
-        )
+        })
 
         if (userMid <= 0L) {
             showStatus("用户 UID 无效，无法打开主页")
@@ -80,6 +77,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         videos.clear()
         knownVideoIds.clear()
         adapter.submitList(emptyList())
+        b.userSpaceVideos.scrollToPosition(0)
         b.userSpaceProgress.visibility = View.VISIBLE
         b.userSpaceStatus.text = "正在加载用户资料…"
         b.userSpaceStatus.isClickable = false
@@ -153,11 +151,12 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                     when {
                         videos.isEmpty() -> showStatus("这个用户还没有公开投稿")
                         hasMore -> showStatus(
-                            "已显示 ${videos.size} / ${formatCount(result.totalCount)} 条投稿 · 上滑加载更多"
-                        )
+                            "已显示 ${videos.size} / ${formatCount(result.totalCount)} 条投稿 · 上滑或点此加载更多"
+                        ) { loadVideos(page + 1, token) }
                         else -> showStatus("已显示全部 ${videos.size} 条投稿")
                     }
                     b.userSpaceRefresh.isRefreshing = false
+                    if (hasMore) loadAnotherPageIfListCannotScroll(token)
                 },
                 onFailure = { error ->
                     val message = if (videos.isEmpty()) {
@@ -171,6 +170,20 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                     b.userSpaceRefresh.isRefreshing = false
                 }
             )
+        }
+    }
+
+    /**
+     * Fill a short first page so an account with only a few rows can still reach
+     * the remaining cursor pages without needing a scroll gesture.
+     */
+    private fun loadAnotherPageIfListCannotScroll(token: Int) {
+        val b = binding ?: return
+        b.userSpaceVideos.post {
+            if (token != requestToken || binding == null || loading || !hasMore) return@post
+            if (!b.userSpaceVideos.canScrollVertically(1)) {
+                loadVideos(page + 1, token)
+            }
         }
     }
 
