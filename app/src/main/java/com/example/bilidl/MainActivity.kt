@@ -1455,7 +1455,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     }
                     val isAlreadyFavorited = folders.any { it.favState }
                     if (parsedVideo?.aid == video.aid) {
-                        parsedVideo = video.copy(userFavorited = isAlreadyFavorited)
+                        val latest = parsedVideo ?: video
+                        parsedVideo = latest.copy(userFavorited = isAlreadyFavorited)
                         detailFavoriteButton.text = if (isAlreadyFavorited) "已收藏" else "收藏"
                         detailFavoriteButton.setTextColor(if (isAlreadyFavorited) Color.WHITE else sub)
                         detailFavoriteButton.background =
@@ -1546,7 +1547,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 }
             }
         }
-    }
 
     private fun sendDetailComment(video: BiliVideo) {
         if (!requireInteractionLogin()) return
