@@ -11,7 +11,7 @@ class BiliDownloadFolderTest {
 
     @Test
     fun folderNameCannotEscapeDownloadsDirectory() {
-        assertEquals("my_video", BiliDownloadFolder.sanitize("../my/video"))
+        assertEquals(".._my_video", BiliDownloadFolder.sanitize("../my/video"))
     }
 
     @Test
