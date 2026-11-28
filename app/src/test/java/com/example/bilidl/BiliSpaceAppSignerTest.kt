@@ -1,6 +1,7 @@
 package com.example.bilidl
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,7 +23,8 @@ class BiliSpaceAppSignerTest {
         assertTrue(query.contains("mobi_app=android_hd"))
         assertTrue(query.contains("build=1450000"))
         assertTrue(query.contains("vmid=123456"))
-        assertTrue(query.contains("aid="))
+        assertFalse(query.contains(Regex("""(?:^|&)aid=""")))
+        assertFalse(query.contains(Regex("""(?:^|&)keyword=""")))
         assertTrue(query.contains("ts=1700000000"))
         assertTrue(Regex("""(?:^|&)sign=[0-9a-f]{32}$""").containsMatchIn(query))
     }
@@ -49,6 +51,6 @@ class BiliSpaceAppSignerTest {
         )
 
         assertTrue(query.contains("keyword=%E6%B5%8B%E8%AF%95+%E7%A9%BA%E6%A0%BC"))
-        assertTrue(query.endsWith(Regex("""sign=[0-9a-f]{32}""").find(query)?.value.orEmpty()))
+        assertTrue(Regex("""(?:^|&)sign=[0-9a-f]{32}$""").containsMatchIn(query))
     }
 }
