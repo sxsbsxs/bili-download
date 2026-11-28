@@ -1826,7 +1826,7 @@ class MainActivity : ComponentActivity() {
                     BiliDownloadWorker.KEY_AUDIO_ONLY to spec.audioOnly,
                     BiliDownloadWorker.KEY_DOWNLOAD_DANMAKU to spec.downloadDanmaku,
                     BiliDownloadWorker.KEY_DOWNLOAD_SUBTITLES to spec.downloadSubtitles,
-                    BiliDownloadWorker.KEY_CONCURRENT to intArrayOf(1, 2, 3, 5)[prefs.getInt("concurrent", 1).coerceIn(0, 3)]
+                    BiliDownloadWorker.KEY_CONCURRENT to intArrayOf(1, 2, 3, 5)[prefs.getInt("concurrent", 1).coerceIn(0, 3)],
                     BiliDownloadWorker.KEY_DOWNLOAD_FOLDER to BiliDownloadFolder.sanitize(
                         prefs.getString(BiliDownloadFolder.PREFERENCE_KEY, BiliDownloadFolder.DEFAULT)
                     )
