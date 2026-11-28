@@ -76,9 +76,11 @@ class BiliPlaybackCdnPolicyTest {
             audioMime = "audio/mp4"
         )
         val candidates = BiliPlaybackCdnPolicy.fallbackCandidates(dash)
-        assertEquals(2, candidates.size)
+        assertEquals(4, candidates.size)
         assertEquals("https://cdn-a.example/audio.m4s", candidates[0].audioUrl)
         assertEquals("https://cdn-b.example/audio.m4s", candidates[1].audioUrl)
+        assertEquals("https://cdn-b.example/audio.m4s", candidates[2].audioUrl)
+        assertEquals("https://cdn-a.example/audio.m4s", candidates[3].audioUrl)
 
         val direct = dash.copy(
             videoUrls = emptyList(),
