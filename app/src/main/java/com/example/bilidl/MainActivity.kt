@@ -3656,7 +3656,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val includeAudio: Boolean = true
     )
     private val downloadSpecs = HashMap<String, DownloadSpec>()
-    private val userSpaceAvatarCache = ConcurrentHashMap<Long, String>()
     private val savedFileUris = HashMap<String, Uri>()
 
 
@@ -3977,9 +3976,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         backgroundExecutor.execute {
             val result = runCatching {
                 val profile = repositoryWithSavedCookie().getUserSpaceProfile(mid)
-                profile.avatarUrl?.takeIf { it.isNotBlank() }?.let {
-                    userSpaceAvatarCache[mid] = it
-                }
                 BiliVdlUserSpace(
                     mid = profile.mid,
                     name = profile.name,
@@ -4008,7 +4004,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             val result = runCatching {
                 val repository = repositoryWithSavedCookie()
                 val response = repository.getUserSpaceVideos(mid, cursor = cursor, page = page)
-                val fallbackAvatar = userSpaceAvatarCache[mid]
                 BiliVdlUserSpaceVideosPage(
                     videos = response.videos.map { item ->
                         BiliVdlVideo(
@@ -4021,7 +4016,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             aid = item.aid,
                             description = item.description,
                             authorMid = item.authorMid.takeIf { it > 0L } ?: mid,
-                            authorAvatarUrl = item.authorAvatarUrl ?: fallbackAvatar
+                            authorAvatarUrl = item.authorAvatarUrl
                         )
                     },
                     page = response.page,
