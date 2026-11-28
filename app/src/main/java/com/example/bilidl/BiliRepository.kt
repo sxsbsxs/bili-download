@@ -294,7 +294,8 @@ data class BiliCommentPage(
 )
 
 class BiliRepository(
-    private val cookieProvider: () -> String? = { null }
+    private val cookieProvider: () -> String? = { null },
+    private val visitorIdProvider: () -> String = { BiliSpaceVisitorIdentity.getOrCreate() }
 ) {
     private val userAgent =
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
@@ -340,7 +341,7 @@ class BiliRepository(
     fun getUserSpaceProfile(mid: Long): BiliUserSpaceProfile {
         require(mid > 0L) { "B站用户 UID 无效" }
         val requestCookie = cookieHeader(cookieProvider())
-        val requestBuvid = BiliSpaceVisitorIdentity.getOrCreate()
+        val requestBuvid = visitorIdProvider()
         val profileQuery = BiliSpaceAppSigner.signedQuery(
             listOf("vmid" to mid.toString()),
             System.currentTimeMillis() / 1000L
@@ -395,7 +396,7 @@ class BiliRepository(
         val size = pageSize.coerceIn(1, 50)
         val safeOrder = order.takeIf { it in setOf("pubdate", "click", "stow") } ?: "pubdate"
         val requestCookie = cookieHeader(cookieProvider())
-        val requestBuvid = BiliSpaceVisitorIdentity.getOrCreate()
+        val requestBuvid = visitorIdProvider()
         val archiveQuery = BiliSpaceAppSigner.signedQuery(
             listOf(
                 "vmid" to mid.toString(),
