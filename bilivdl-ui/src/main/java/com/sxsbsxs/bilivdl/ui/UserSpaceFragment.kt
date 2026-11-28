@@ -15,6 +15,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     private var page = 0
     private var cursor = ""
     private var hasMore = true
+    private var duplicatePageStreak = 0
     private var loading = false
     private var profileLoaded = false
     private lateinit var adapter: VideoAdapter
@@ -36,7 +37,6 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         b.userSpaceVideos.layoutManager = GridLayoutManager(requireContext(), 2)
         b.userSpaceVideos.adapter = adapter
         b.userSpaceVideos.setHasFixedSize(false)
-        b.userSpaceVideos.isNestedScrollingEnabled = false
 
         b.userSpaceToolbar.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
@@ -72,6 +72,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         page = 0
         cursor = ""
         hasMore = true
+        duplicatePageStreak = 0
         loading = false
         profileLoaded = false
         videos.clear()
@@ -143,9 +144,16 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                         video.bvid.isNotBlank() && knownVideoIds.add(video.bvid)
                     }
                     videos.addAll(fresh)
+                    duplicatePageStreak = if (fresh.isEmpty()) {
+                        duplicatePageStreak + 1
+                    } else {
+                        0
+                    }
                     page = result.page
                     cursor = result.nextCursor
-                    hasMore = result.hasMore && cursor.isNotBlank()
+                    hasMore = result.hasMore &&
+                        cursor.isNotBlank() &&
+                        duplicatePageStreak < MAX_DUPLICATE_PAGE_STREAK
                     adapter.submitList(videos.toList())
                     b.userSpaceVideoCount.text = "投稿\n${formatCount(result.totalCount)}"
                     when {
@@ -153,6 +161,8 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                         hasMore -> showStatus(
                             "已显示 ${videos.size} / ${formatCount(result.totalCount)} 条投稿 · 上滑或点此加载更多"
                         ) { loadVideos(page + 1, token) }
+                        result.hasMore && duplicatePageStreak >= MAX_DUPLICATE_PAGE_STREAK ->
+                            showStatus("连续收到重复投稿，已暂停分页；可下拉刷新重试")
                         else -> showStatus("已显示全部 ${videos.size} 条投稿")
                     }
                     b.userSpaceRefresh.isRefreshing = false
@@ -226,6 +236,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
 
     companion object {
         private const val ARG_MID = "user_space_mid"
+        private const val MAX_DUPLICATE_PAGE_STREAK = 3
 
         fun newInstance(mid: Long): UserSpaceFragment =
             UserSpaceFragment().apply {
