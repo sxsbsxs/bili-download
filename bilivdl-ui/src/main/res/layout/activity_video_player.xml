@@ -24,6 +24,15 @@
                 app:show_buffering="when_playing"
                 app:use_controller="true" />
 
+            <com.sxsbsxs.bilivdl.ui.BiliPlayerGestureView
+                android:id="@+id/player_gesture_surface"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:contentDescription="播放器手势区域：双击快进或快退，横滑调进度，上下滑动调节亮度和音量"
+                android:focusable="true" />
+
             <com.sxsbsxs.bilivdl.ui.DanmakuOverlayView
                 android:id="@+id/danmaku_overlay"
                 android:layout_width="match_parent"

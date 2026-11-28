@@ -17,6 +17,7 @@ import com.sxsbsxs.bilivdl.ui.BiliVdlSettings
 import com.sxsbsxs.bilivdl.ui.BiliVdlUserSpace
 import com.sxsbsxs.bilivdl.ui.BiliVdlUserSpaceVideosPage
 import com.sxsbsxs.bilivdl.ui.UserSpaceFragment
+import com.sxsbsxs.bilivdl.ui.BiliPlayerGestureView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -45,6 +46,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
+import android.media.AudioManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
@@ -510,6 +512,76 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setBackgroundColor(Color.BLACK)
         }
         detailPlayerView = playerView
+
+        savedPlayerScreenBrightness = window.attributes.screenBrightness
+        val gestureSurface = content.findViewById<BiliPlayerGestureView>(
+            com.sxsbsxs.bilivdl.ui.R.id.player_gesture_surface
+        )
+        gestureSurface.post {
+            val parentHeight = (gestureSurface.parent as? View)?.height ?: 0
+            if (parentHeight > 0) {
+                gestureSurface.layoutParams = (gestureSurface.layoutParams as FrameLayout.LayoutParams).apply {
+                    height = (parentHeight * 0.72f).toInt()
+                    gravity = Gravity.TOP
+                }
+            }
+        }
+        gestureSurface.listener = object : BiliPlayerGestureView.Listener {
+            override fun currentPositionMs(): Long = currentPlayer?.currentPosition?.coerceAtLeast(0L) ?: 0L
+            override fun durationMs(): Long = currentPlayer?.duration?.takeIf { it > 0L }
+                ?: (video.durationSeconds.coerceAtLeast(0) * 1000L)
+            override fun currentVolumeLevel(): Float {
+                val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                return audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVolume
+            }
+            override fun setVolumeLevel(level: Float) {
+                val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                val target = (level.coerceIn(0f, 1f) * maxVolume).toInt().coerceIn(0, maxVolume)
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+            }
+            override fun currentBrightnessLevel(): Float =
+                window.attributes.screenBrightness.takeIf { it >= 0f } ?: 0.5f
+            override fun setBrightnessLevel(level: Float) {
+                val params = window.attributes
+                params.screenBrightness = level.coerceIn(0.05f, 1f)
+                window.attributes = params
+            }
+            override fun onSingleTap() {
+                if (playerView.isControllerFullyVisible) playerView.hideController()
+                else playerView.showController()
+            }
+            override fun onDoubleTap(target: BiliPlayerGestureView.DoubleTapTarget) {
+                val player = currentPlayer ?: return
+                when (target) {
+                    BiliPlayerGestureView.DoubleTapTarget.CENTER -> {
+                        if (player.isPlaying) player.pause() else player.play()
+                        gestureSurface.showHint(if (player.isPlaying) "播放" else "暂停")
+                    }
+                    BiliPlayerGestureView.DoubleTapTarget.LEFT,
+                    BiliPlayerGestureView.DoubleTapTarget.RIGHT -> {
+                        val delta = if (target == BiliPlayerGestureView.DoubleTapTarget.LEFT) -10_000L else 10_000L
+                        val duration = durationMs().takeIf { it > 0L } ?: Long.MAX_VALUE
+                        player.seekTo((player.currentPosition + delta).coerceIn(0L, duration))
+                        gestureSurface.showHint(if (delta < 0L) "⏪ 10 秒" else "⏩ 10 秒")
+                    }
+                }
+            }
+            override fun onSeekPreview(positionMs: Long) {
+                gestureSurface.showHint("定位至 " + BiliPlayerGestureView.formatTime(positionMs))
+            }
+            override fun onSeekCommit(positionMs: Long) {
+                currentPlayer?.seekTo(positionMs)
+                gestureSurface.showHint("已定位至 " + BiliPlayerGestureView.formatTime(positionMs))
+            }
+            override fun onVolumeChanged(level: Float) {
+                gestureSurface.showHint("音量 " + (level.coerceIn(0f, 1f) * 100f).toInt() + "%")
+            }
+            override fun onBrightnessChanged(level: Float) {
+                gestureSurface.showHint("亮度 " + (level.coerceIn(0f, 1f) * 100f).toInt() + "%")
+            }
+        }
 
         val overlay = content.findViewById<com.sxsbsxs.bilivdl.ui.DanmakuOverlayView>(
             com.sxsbsxs.bilivdl.ui.R.id.danmaku_overlay
@@ -2266,6 +2338,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         playerRequestToken++
         currentPlayer?.release()
         currentPlayer = null
+        savedPlayerScreenBrightness?.let { originalBrightness ->
+            val params = window.attributes
+            params.screenBrightness = originalBrightness
+            window.attributes = params
+            savedPlayerScreenBrightness = null
+        }
         danmakuRequestToken++
         commentsRequestToken++
         detailDanmakuOverlay?.clear()
@@ -3749,6 +3827,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private var detailPage: View? = null
     private var detailPlayerView: PlayerView? = null
     private var detailDanmakuOverlay: com.sxsbsxs.bilivdl.ui.DanmakuOverlayView? = null
+    private var savedPlayerScreenBrightness: Float? = null
     private var detailPlaybackStatus: TextView? = null
     private var detailQualityLabel: TextView? = null
     private var currentPlayer: ExoPlayer? = null
