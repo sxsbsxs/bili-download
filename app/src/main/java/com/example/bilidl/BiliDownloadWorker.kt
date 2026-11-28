@@ -130,14 +130,20 @@ class BiliDownloadWorker(
 
                         // Persist only meaningful progress changes. The byte-level range
                         // callback can be very chatty; Room stores snapshots, not each buffer.
+                        // The live WorkManager detail includes a rolling MiB/s sample.
+                        // Persist only the stable stage/percentage to Room so speed refreshes
+                        // do not cause a database write every sampling interval.
+                        val stableStage = detail.substringBefore(" · ").trim()
                         if (taskId.isNotBlank() &&
-                            (percent - lastPersistedPercent >= 3 || detail != lastPersistedStage || percent >= 100)
+                            (percent - lastPersistedPercent >= 3 ||
+                                stableStage != lastPersistedStage ||
+                                percent >= 100)
                         ) {
                             runBlocking(Dispatchers.IO) {
                                 taskRepository.reportProgress(taskId, percent, detail, detail)
                             }
                             lastPersistedPercent = percent
-                            lastPersistedStage = detail
+                            lastPersistedStage = stableStage
                         }
                     }
                 }
