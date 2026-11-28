@@ -591,7 +591,7 @@ object BiliDownloadEngine {
     ) {
         val speedMeter = DownloadSpeedMeter()
         SegmentedHttpDownloader.download(
-            candidates = candidates,
+            urls = candidates,
             target = target,
             cookie = cookie,
             concurrency = concurrency,
