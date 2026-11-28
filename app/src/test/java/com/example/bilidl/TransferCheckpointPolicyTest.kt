@@ -23,7 +23,7 @@ class TransferCheckpointPolicyTest {
         assertTrue(
             TransferCheckpointPolicy.canReuse(
                 etag = "",
-                lastModified = "Wed, 26 Nov 2026 10:00:00 GMT",
+                lastModified = "Thu, 26 Nov 2026 10:00:00 GMT",
                 targetMatches = true,
                 metadataMatches = true,
                 mapMatches = true
@@ -68,7 +68,7 @@ class TransferCheckpointPolicyTest {
     @Test
     fun onlyUsesParallelRangesWhenCdnHasStableValidator() {
         assertTrue(TransferCheckpointPolicy.supportsVerifiedRanges("\"e1\"", ""))
-        assertTrue(TransferCheckpointPolicy.supportsVerifiedRanges("", "Wed, 26 Nov 2026 10:00:00 GMT"))
+        assertTrue(TransferCheckpointPolicy.supportsVerifiedRanges("", "Thu, 26 Nov 2026 10:00:00 GMT"))
         assertFalse(TransferCheckpointPolicy.supportsVerifiedRanges("", ""))
     }
 

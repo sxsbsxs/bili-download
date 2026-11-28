@@ -48,11 +48,31 @@ class DownloadTransportPolicyTest {
         assertTrue(
             DownloadTransportPolicy.supportsVerifiedRanges(
                 "W/\"weak\"",
-                "Wed, 26 Nov 2026 10:00:00 GMT"
+                "Thu, 26 Nov 2026 10:00:00 GMT"
             )
         )
         assertFalse(DownloadTransportPolicy.supportsVerifiedRanges("W/\"weak\"", ""))
         assertFalse(DownloadTransportPolicy.supportsVerifiedRanges("", ""))
+        assertFalse(DownloadTransportPolicy.supportsVerifiedRanges("", "not-a-date"))
+        assertFalse(
+            DownloadTransportPolicy.supportsVerifiedRanges(
+                "",
+                "Wed, 26 Nov 2026 10:00:00 GMT"
+            )
+        )
+        assertFalse(
+            DownloadTransportPolicy.supportsVerifiedRanges(
+                "",
+                "Thu, 26 Nov 2026 10:00:00 +0000"
+            )
+        )
+        assertTrue(
+            DownloadTransportPolicy.supportsVerifiedRanges(
+                "",
+                "Thu, 26 Nov 2026 10:00:00 GMT"
+            )
+        )
+        assertEquals("", DownloadTransportPolicy.ifRangeValidator("", "not-a-date"))
     }
 
     @Test
@@ -68,9 +88,9 @@ class DownloadTransportPolicyTest {
         assertFalse(
             DownloadTransportPolicy.responseMatchesValidator(
                 "",
-                "Wed, 26 Nov 2026 10:00:00 GMT",
+                "Thu, 26 Nov 2026 10:00:00 GMT",
                 "",
-                "Thu, 27 Nov 2026 10:00:00 GMT"
+                "Fri, 27 Nov 2026 10:00:00 GMT"
             )
         )
         assertTrue(
