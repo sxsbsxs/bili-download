@@ -83,7 +83,6 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         b.userSpaceProgress.visibility = View.VISIBLE
         b.userSpaceStatus.text = "正在加载用户资料…"
         b.userSpaceStatus.isClickable = false
-        b.userSpaceRefresh.isRefreshing = false
 
         host.loadUserSpace(userMid) { outcome ->
             if (token != requestToken || binding == null) return@loadUserSpace
@@ -95,6 +94,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                 },
                 onFailure = { error ->
                     b.userSpaceProgress.visibility = View.GONE
+                    b.userSpaceRefresh.isRefreshing = false
                     showStatus(
                         "用户资料加载失败：${error.message ?: "网络异常"}\n点击重试"
                     ) { refresh() }
