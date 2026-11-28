@@ -2554,6 +2554,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (requestToken != playerRequestToken || detailPlayerView !== playerView || detailPage == null) {
                         return@runOnUiThread
                     }
+                    val requestedQualityLabel = qualityLabelForSelection(video)
+                    val actualQualityLabel = BiliQualitySelector.actualQualityLabel(
+                        video.qualities,
+                        playbackSource.qualityId,
+                        playbackSource.height
+                    )
+                    val playbackQualityLabel = BiliQualitySelector.playbackStatusLabel(
+                        requestedQualityLabel,
+                        actualQualityLabel
+                    )
                     val dataSourceFactory = DefaultHttpDataSource.Factory()
                         .setUserAgent(BiliPlayUrlPolicy.PLAYER_USER_AGENT)
                         .setAllowCrossProtocolRedirects(true)
@@ -2616,7 +2626,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             if (currentPlayer !== player || requestToken != playerRequestToken) return
                             statusView.text = when (playbackState) {
                                 Player.STATE_BUFFERING -> "正在缓冲视频…"
-                                Player.STATE_READY -> "正在播放 · " + qualityLabelForSelection(video)
+                                Player.STATE_READY -> "正在播放 · " + playbackQualityLabel
                                 Player.STATE_ENDED -> "播放结束"
                                 else -> statusView.text
                             }

@@ -330,7 +330,8 @@ data class BiliPlaySource(
     val audioCodecs: String = "",
     val width: Int = 0,
     val height: Int = 0,
-    val frameRate: String = ""
+    val frameRate: String = "",
+    val qualityId: Int? = null
 )
 
 data class BiliSearchVideo(
@@ -827,7 +828,7 @@ class BiliRepository(
         val duration = page?.optInt("duration") ?: data.optInt("duration")
         val coverUrl = data.optString("pic").takeIf { it.startsWith("http") }
         val stat = data.optJSONObject("stat")
-        val play = getPlayInfo(actualBvid, aid, cid, 0)
+        val play = getPlayInfo(actualBvid, aid, cid, null)
         val qualities = parseQualities(play)
         val reqUser = data.optJSONObject("req_user")
         val relationState = if (!cookieProvider().isNullOrBlank()) {
@@ -880,7 +881,7 @@ class BiliRepository(
         val coverUrl = selected.optString("cover")
             .takeIf { it.startsWith("http") }
             ?: result.optString("cover").takeIf { it.startsWith("http") }
-        val play = getPlayInfo(bvid, aid, cid, 0)
+        val play = getPlayInfo(bvid, aid, cid, null)
         return BiliVideo(
             bvid, aid, cid, 1, title,
             result.optJSONObject("up_info")?.optString("uname") ?: "番剧",
@@ -1039,7 +1040,8 @@ class BiliRepository(
                     audioCodecs = audioItem?.optString("codecs").orEmpty(),
                     width = videoItem?.optInt("width") ?: 0,
                     height = videoItem?.optInt("height") ?: 0,
-                    frameRate = videoItem?.optString("frameRate").orEmpty()
+                    frameRate = videoItem?.optString("frameRate").orEmpty(),
+                    qualityId = videoItem?.optInt("id")?.takeIf { it > 0 }
                 )
             }
         }
@@ -1053,7 +1055,8 @@ class BiliRepository(
             }
             return BiliPlaySource(
                 emptyList(), emptyList(), direct,
-                data.optString("format", "mp4"), "video/mp4", ""
+                data.optString("format", "mp4"), "video/mp4", "",
+                qualityId = data.optInt("quality").takeIf { it > 0 }
             )
         }
         throw IOException("B站没有返回可下载的音视频流；可能需要登录或该视频限制下载")
