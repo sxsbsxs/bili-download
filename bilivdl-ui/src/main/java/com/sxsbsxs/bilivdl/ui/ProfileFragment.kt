@@ -17,7 +17,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             ?: error("Host Activity must implement BiliVdlUiHost")
 
     private val qualityOptions = arrayOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
-    private val concurrencyOptions = arrayOf("1 个", "2 个", "3 个", "5 个")
+    private val concurrencyOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（高速）")
     private val batchMismatchOptions = arrayOf(
         "自动兼容较低规格",
         "不兼容时逐P选择",
@@ -46,7 +46,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             currentQualityIndex
         ) { host.updateSetting("quality", it) } }
         binding?.settingConcurrencyValue?.setOnClickListener { chooseSetting(
-            "同时下载数",
+            "单文件并发连接数",
             concurrencyOptions,
             currentConcurrencyIndex
         ) { host.updateSetting("concurrent", it) } }
