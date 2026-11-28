@@ -84,7 +84,9 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         b.userSpaceVideos.scrollToPosition(0)
         b.userSpaceProgress.visibility = View.VISIBLE
         b.userSpaceStatus.text = "正在加载用户资料…"
+        b.userSpaceStatus.setOnClickListener(null)
         b.userSpaceStatus.isClickable = false
+        b.userSpaceStatus.isFocusable = false
 
         host.loadUserSpace(userMid) { outcome ->
             if (token != requestToken || binding == null) return@loadUserSpace
@@ -134,7 +136,9 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         if (loading || !hasMore || targetPage <= 0) return
         loading = true
         b.userSpaceProgress.visibility = if (videos.isEmpty()) View.VISIBLE else View.GONE
+        b.userSpaceStatus.setOnClickListener(null)
         b.userSpaceStatus.isClickable = false
+        b.userSpaceStatus.isFocusable = false
         b.userSpaceStatus.text =
             if (videos.isEmpty()) "正在加载投稿…" else "正在加载更多投稿…"
 
