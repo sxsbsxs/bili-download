@@ -89,7 +89,7 @@ internal object BiliPlaybackCdnSelector {
             audioUrls.firstOrNull()?.let(::add)
             videoUrls.getOrNull(1)?.let(::add)
             audioUrls.getOrNull(1)?.let(::add)
-            directUrls.firstOrNull()?.let(::add)
+            directUrls.take(2).forEach(::add)
         }.distinct().take(MAX_PROBES)
 
         if (probeUrls.size < 2) return source
