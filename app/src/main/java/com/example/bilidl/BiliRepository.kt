@@ -189,7 +189,8 @@ data class BiliUserSpaceVideoPage(
     val page: Int,
     val pageSize: Int,
     val totalCount: Long,
-    val hasMore: Boolean
+    val hasMore: Boolean,
+    val nextCursor: String = ""
 )
 
 data class BiliPlaySource(
@@ -311,48 +312,48 @@ class BiliRepository(
     fun getUserSpaceProfile(mid: Long): BiliUserSpaceProfile {
         require(mid > 0L) { "B站用户 UID 无效" }
         val requestCookie = cookieForSpaceRequests()
-        val signed = signWbi(mapOf("mid" to mid.toString()))
+        val requestBuvid = cookieValue(requestCookie, "buvid3")
         val data = checkedData(
             requestJson(
-                "https://api.bilibili.com/x/space/wbi/acc/info?$signed",
-                cookieOverride = requestCookie
+                "https://app.bilibili.com/x/v2/space?vmid=$mid",
+                cookieOverride = requestCookie,
+                requestUserAgent = spaceAppUserAgent,
+                requestBuvidHeader = requestBuvid
             )
         )
-        val relation = runCatching {
-            checkedData(
-                requestJson(
-                    "https://api.bilibili.com/x/relation/stat?vmid=$mid",
-                    cookieOverride = requestCookie
-                )
-            )
-        }.getOrNull()
-        val vip = data.optJSONObject("vip")
+        val card = data.optJSONObject("card")
+            ?: throw IOException("B站没有返回用户资料卡片")
+        val level = card.optJSONObject("level_info")
+        val official = card.optJSONObject("official_verify")
+        val vip = card.optJSONObject("vip")
+        val relation = card.optJSONObject("relation")
         val vipLabel = vip?.optJSONObject("label")?.optString("text")
             ?.takeIf { it.isNotBlank() }
             ?: if ((vip?.optInt("status") ?: 0) > 0) "大会员" else ""
-        val official = data.optJSONObject("official")
         val officialTitle = official?.optString("title")
-            ?.takeIf { !it.isNullOrBlank() && it != "0" } ?: ""
+            ?.takeIf { it.isNotBlank() && it != "0" } ?: ""
         return BiliUserSpaceProfile(
-            mid = data.optLong("mid").takeIf { it > 0L } ?: mid,
-            name = cleanSearchText(data.optString("name")).ifBlank { "B站用户" },
-            avatarUrl = secureBiliImageUrl(data.optString("face")),
-            signature = cleanSearchText(data.optString("sign")),
-            level = data.optInt("level").coerceIn(0, 6),
+            mid = card.optString("mid").toLongOrNull()?.takeIf { it > 0L } ?: mid,
+            name = cleanSearchText(card.optString("name")).ifBlank { "B站用户" },
+            avatarUrl = secureBiliImageUrl(card.optString("face")),
+            signature = cleanSearchText(card.optString("sign")),
+            level = level?.optInt("current_level")?.coerceIn(0, 6) ?: 0,
             vipLabel = vipLabel,
             officialTitle = cleanSearchText(officialTitle),
-            followerCount = relation?.optLong("follower")?.coerceAtLeast(0L) ?: 0L,
-            followingCount = relation?.optLong("following")?.coerceAtLeast(0L) ?: 0L,
-            isFollowed = data.optBoolean("is_followed", false)
+            followerCount = card.optLong("fans").coerceAtLeast(0L),
+            followingCount = card.optLong("attention").coerceAtLeast(0L),
+            isFollowed = relation?.optInt("is_follow") == 1
         )
     }
 
     /**
-     * Page an account's public video submissions. Bilibili's old non-WBI route
-     * is deprecated, so this always uses x/space/wbi/arc/search.
+     * Follow BiliMiao's public Android-app cursor endpoint for UP submissions.
+     * Using the cursor returned by the last item avoids offset paging gaps and
+     * keeps the same request shape as the reference implementation.
      */
     fun getUserSpaceVideos(
         mid: Long,
+        cursor: String = "",
         page: Int = 1,
         pageSize: Int = 20,
         order: String = "pubdate"
@@ -362,33 +363,61 @@ class BiliRepository(
         val size = pageSize.coerceIn(1, 50)
         val safeOrder = order.takeIf { it in setOf("pubdate", "click", "stow") } ?: "pubdate"
         val requestCookie = cookieForSpaceRequests()
-        val signed = signWbi(
-            mapOf(
-                "mid" to mid.toString(),
-                "pn" to currentPage.toString(),
-                "ps" to size.toString(),
-                "order" to safeOrder,
-                "tid" to "0"
-            )
-        )
+        val requestBuvid = cookieValue(requestCookie, "buvid3")
         val data = checkedData(
             requestJson(
-                "https://api.bilibili.com/x/space/wbi/arc/search?$signed",
-                cookieOverride = requestCookie
+                "https://app.bilibili.com/x/v2/space/archive/cursor?vmid=$mid" +
+                    "&aid=" + encode(cursor) + "&ps=$size&keyword=&order=$safeOrder",
+                cookieOverride = requestCookie,
+                requestUserAgent = spaceAppUserAgent,
+                requestBuvidHeader = requestBuvid
             )
         )
-        val list = data.optJSONObject("list")
-        val videos = parseVideoItems(list?.optJSONArray("vlist") ?: JSONArray())
-        val pageInfo = data.optJSONObject("page")
-        val total = pageInfo?.optLong("count")?.coerceAtLeast(0L) ?: videos.size.toLong()
-        val actualPageSize = pageInfo?.optInt("ps")?.takeIf { it > 0 } ?: size
+        val items = data.optJSONArray("item") ?: JSONArray()
+        val videos = parseSpaceCursorArchives(items, mid)
+        val total = data.optLong("count").coerceAtLeast(videos.size.toLong())
+        val nextCursor = items.optJSONObject(items.length() - 1)
+            ?.optString("param")
+            ?.takeIf { it.isNotBlank() }
+            .orEmpty()
+        val hasMore = data.optBoolean("has_next", false) &&
+            videos.isNotEmpty() && nextCursor.isNotBlank() && nextCursor != cursor
         return BiliUserSpaceVideoPage(
             videos = videos,
             page = currentPage,
-            pageSize = actualPageSize,
+            pageSize = size,
             totalCount = total,
-            hasMore = currentPage.toLong() * actualPageSize < total && videos.isNotEmpty()
+            hasMore = hasMore,
+            nextCursor = nextCursor
         )
+    }
+
+    private fun parseSpaceCursorArchives(items: JSONArray, spaceMid: Long): List<BiliSearchVideo> {
+        return (0 until items.length()).mapNotNull { index ->
+            val item = items.optJSONObject(index) ?: return@mapNotNull null
+            val aid = item.optString("param").toLongOrNull()
+                ?: item.optLong("aid").takeIf { it > 0L }
+                ?: return@mapNotNull null
+            val bvid = item.optString("bvid").ifBlank { "av$aid" }
+            BiliSearchVideo(
+                bvid = bvid,
+                aid = aid,
+                title = cleanSearchText(item.optString("title")).ifBlank { "B站视频" },
+                author = cleanSearchText(item.optString("author")).ifBlank { "B站用户" },
+                coverUrl = secureBiliImageUrl(item.optString("cover")),
+                duration = item.optString("length").ifBlank { item.optString("duration") },
+                viewCount = searchCount(item.opt("play")),
+                danmakuCount = searchCount(item.opt("danmaku")),
+                likeCount = searchCount(item.opt("like")),
+                favoriteCount = searchCount(item.opt("favorite")),
+                commentCount = searchCount(item.opt("comment")),
+                publishTime = item.optLong("ctime"),
+                description = cleanSearchText(item.optString("description")),
+                tags = emptyList(),
+                authorMid = item.optLong("mid").takeIf { it > 0L } ?: spaceMid,
+                authorAvatarUrl = secureBiliImageUrl(item.optString("face"))
+            )
+        }.distinctBy { it.bvid }
     }
 
     /**
@@ -421,6 +450,13 @@ class BiliRepository(
             }
         return (preserved + "buvid3=$buvid3").joinToString("; ")
     }
+
+    private fun cookieValue(rawCookie: String?, name: String): String? =
+        rawCookie?.split(';')
+            ?.map { it.trim() }
+            ?.firstOrNull { it.substringBefore('=').trim().equals(name, ignoreCase = true) }
+            ?.substringAfter('=', "")
+            ?.takeIf { it.isNotBlank() }
 
     private fun secureBiliImageUrl(raw: String?): String? {
         val value = raw?.trim().orEmpty()
@@ -1689,11 +1725,15 @@ class BiliRepository(
         }
     }
 
+    private val spaceAppUserAgent =
+        "$userAgent BiliDroid/1.45.0 os/android mobi_app/android_hd build/1450000 channel/bili"
+
     private fun requestJson(
         url: String,
         cookieOverride: String? = cookieProvider(),
         referer: String = "https://www.bilibili.com/",
-        requestUserAgent: String = userAgent
+        requestUserAgent: String = userAgent,
+        requestBuvidHeader: String? = null
     ): JSONObject {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -1705,6 +1745,8 @@ class BiliRepository(
             setRequestProperty("Origin", "https://www.bilibili.com")
             setRequestProperty("Accept", "application/json, text/plain, */*")
             setRequestProperty("Accept-Encoding", "identity")
+            requestBuvidHeader?.takeIf { it.isNotBlank() }
+                ?.let { setRequestProperty("buvid", it) }
             cookieHeader(cookieOverride)?.let { setRequestProperty("Cookie", it) }
         }
         try {
