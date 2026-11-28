@@ -1001,14 +1001,14 @@ class BiliRepository(
     }
 
     private fun getPlayInfo(bvid: String?, aid: Long, cid: Long, quality: Int): JSONObject {
-        val parameters = linkedMapOf<String, String>()
-        if (!bvid.isNullOrBlank()) parameters["bvid"] = bvid else parameters["avid"] = aid.toString()
-        parameters["cid"] = cid.toString()
-        parameters["qn"] = quality.toString()
-        parameters["fnval"] = "4048"
-        parameters["fourk"] = "1"
-        parameters["web_location"] = "1315873"
-
+        val hasCookie = !cookieHeader(cookieProvider()).isNullOrBlank()
+        val parameters = BiliPlayUrlParameters.build(
+            bvid = bvid,
+            aid = aid,
+            cid = cid,
+            quality = quality,
+            hasCookie = hasCookie
+        )
         val signedQuery = signWbi(parameters)
         return requestJson("https://api.bilibili.com/x/player/wbi/playurl?" + signedQuery)
     }
