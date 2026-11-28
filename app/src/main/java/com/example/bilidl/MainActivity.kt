@@ -1827,6 +1827,9 @@ class MainActivity : ComponentActivity() {
                     BiliDownloadWorker.KEY_DOWNLOAD_DANMAKU to spec.downloadDanmaku,
                     BiliDownloadWorker.KEY_DOWNLOAD_SUBTITLES to spec.downloadSubtitles,
                     BiliDownloadWorker.KEY_CONCURRENT to intArrayOf(1, 2, 3, 5)[prefs.getInt("concurrent", 1).coerceIn(0, 3)]
+                    BiliDownloadWorker.KEY_DOWNLOAD_FOLDER to BiliDownloadFolder.sanitize(
+                        prefs.getString(BiliDownloadFolder.PREFERENCE_KEY, BiliDownloadFolder.DEFAULT)
+                    )
                 )
             )
             .setBackoffCriteria(
@@ -2289,8 +2292,49 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onSettingChanged(key: String, value: Any) {}
+
+    private fun downloadFolderLabel(): String {
+        val folder = BiliDownloadFolder.sanitize(
+            prefs.getString(BiliDownloadFolder.PREFERENCE_KEY, BiliDownloadFolder.DEFAULT)
+        )
+        return "Download/$folder  ›"
+    }
+
     private fun onChoosePathClicked() {
-        toast("视频保存位置：Download/BiliDl")
+        val current = BiliDownloadFolder.sanitize(
+            prefs.getString(BiliDownloadFolder.PREFERENCE_KEY, BiliDownloadFolder.DEFAULT)
+        )
+        val field = EditText(this).apply {
+            setSingleLine(true)
+            hint = "例如 BiliDl"
+            setText(current)
+            setSelection(text.length)
+            textSize = 15f
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = shape(field, 12)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("设置下载文件夹")
+            .setMessage(
+                "文件仍保存在系统 Download 目录中。这里只能修改 Download 下的子文件夹名称，" +
+                    "不会访问其他目录；新设置只对之后加入的任务生效。"
+            )
+            .setView(field)
+            .setPositiveButton("保存") { _, _ ->
+                val folder = BiliDownloadFolder.sanitize(field.text?.toString())
+                prefs.edit().putString(BiliDownloadFolder.PREFERENCE_KEY, folder).apply()
+                pathTv.text = downloadFolderLabel()
+                toast("下载目录已更新")
+            }
+            .setNeutralButton("恢复默认") { _, _ ->
+                prefs.edit()
+                    .putString(BiliDownloadFolder.PREFERENCE_KEY, BiliDownloadFolder.DEFAULT)
+                    .apply()
+                pathTv.text = downloadFolderLabel()
+                toast("已恢复 Download/BiliDl")
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun onClearCacheClicked() {
@@ -3639,8 +3683,12 @@ class MainActivity : ComponentActivity() {
         val qualityRow = settingRow("优先画质", "最终选项取决于视频源和账号权限", setQualityTv) {
             pickOption("优先画质", "quality", qualityOptions, 0) { refreshQuality() }
         }
-        pathTv = valueText("系统下载目录  ›")
-        val pathRow = settingRow("下载位置", "Download/BiliDl", pathTv) { onChoosePathClicked() }
+        pathTv = valueText(downloadFolderLabel())
+        val pathRow = settingRow(
+            "下载位置",
+            "保存在 Download/ 下；仅影响新加入的任务",
+            pathTv
+        ) { onChoosePathClicked() }
         col.addView(
             group(
                 "下载",
