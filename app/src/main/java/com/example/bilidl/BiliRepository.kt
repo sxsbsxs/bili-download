@@ -616,6 +616,7 @@ class BiliRepository(
             val owner = item.optJSONObject("owner")
             val rawOwnerFace = owner?.optString("face")?.takeIf { it.isNotBlank() }
                 ?: item.optString("face").takeIf { it.isNotBlank() }
+                ?: item.optString("upic").takeIf { it.isNotBlank() }
             val ownerFace = when {
                 rawOwnerFace.isNullOrBlank() -> null
                 rawOwnerFace.startsWith("//") -> "https:$rawOwnerFace"
