@@ -31,6 +31,7 @@ class VideoAdapter(
 
     override fun onViewRecycled(holder: Holder) {
         Glide.with(holder.itemView).clear(holder.binding.videoCover)
+        Glide.with(holder.itemView).clear(holder.binding.videoAuthorAvatar)
         super.onViewRecycled(holder)
     }
 
