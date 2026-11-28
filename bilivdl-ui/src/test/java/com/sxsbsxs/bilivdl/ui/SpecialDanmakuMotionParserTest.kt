@@ -40,6 +40,8 @@ class SpecialDanmakuMotionParserTest {
             points
         )
         assertTrue(SpecialDanmakuMotionParser.parseSvgLinePath("M0,0C20,20 40,40").isEmpty())
+        // Lowercase SVG l is relative; reject it instead of misreading it as an absolute L.
+        assertTrue(SpecialDanmakuMotionParser.parseSvgLinePath("M0,0l100,100").isEmpty())
     }
 
     @Test

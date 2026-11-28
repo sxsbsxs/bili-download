@@ -27,8 +27,7 @@ internal data class SpecialDanmakuMotion(
 
 internal object SpecialDanmakuMotionParser {
     private val svgPointPattern = Regex(
-        """([ML])\s*(-?(?:\d+(?:\.\d*)?|\.\d+))\s*,\s*(-?(?:\d+(?:\.\d*)?|\.\d+))""",
-        RegexOption.IGNORE_CASE
+        """([ML])\s*(-?(?:\d+(?:\.\d*)?|\.\d+))\s*,\s*(-?(?:\d+(?:\.\d*)?|\.\d+))"""
     )
 
     /** Parse Bilibili's advanced danmaku array without interpreting unsupported font data. */
@@ -83,10 +82,10 @@ internal object SpecialDanmakuMotionParser {
         val source = raw.trim()
         if (source.isEmpty()) return emptyList()
         val matches = svgPointPattern.findAll(source).toList()
-        if (matches.size < 2 || !matches.first().groupValues[1].equals("M", true)) {
+        if (matches.size < 2 || matches.first().groupValues[1] != "M") {
             return emptyList()
         }
-        if (matches.drop(1).any { !it.groupValues[1].equals("L", true) }) return emptyList()
+        if (matches.drop(1).any { it.groupValues[1] != "L" }) return emptyList()
         val residue = svgPointPattern.replace(source, "")
             .filterNot { it.isWhitespace() || it == ',' || it == ';' }
         if (residue.isNotEmpty()) return emptyList()

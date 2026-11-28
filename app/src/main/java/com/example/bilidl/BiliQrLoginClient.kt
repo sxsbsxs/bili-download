@@ -80,11 +80,17 @@ internal object BiliQrLoginClient {
             BiliQrLoginState.SCANNED -> BiliQrPollResult(BiliQrLoginState.SCANNED)
             BiliQrLoginState.EXPIRED -> BiliQrPollResult(BiliQrLoginState.EXPIRED)
             BiliQrLoginState.SUCCESS -> {
-                val crossDomainUrl = data.optString("url").takeIf { it.startsWith("https://") }
+                val callbackUrl = data.optString("url").trim().takeIf { it.isNotBlank() }
+                val crossDomainUrl = callbackUrl?.takeIf(BiliQrLoginProtocol::isAllowedCrossDomainUrl)
                 var cookieHeader = BiliQrLoginProtocol.extractCookieHeader(responseCookies, crossDomainUrl)
-                if (!BiliQrLoginProtocol.hasInteractiveCredentials(cookieHeader) && crossDomainUrl != null) {
-                    val redirectedCookies = fetchCrossDomainCookie(crossDomainUrl)
-                    cookieHeader = BiliQrLoginProtocol.mergeCookieHeaders(cookieHeader, redirectedCookies)
+                if (!BiliQrLoginProtocol.hasInteractiveCredentials(cookieHeader)) {
+                    if (callbackUrl != null && crossDomainUrl == null) {
+                        throw IOException("B站跨域授权地址不安全，已阻止转发登录 Cookie")
+                    }
+                    if (crossDomainUrl != null) {
+                        val redirectedCookies = fetchCrossDomainCookie(crossDomainUrl)
+                        cookieHeader = BiliQrLoginProtocol.mergeCookieHeaders(cookieHeader, redirectedCookies)
+                    }
                 }
                 val sessdata = SecureCookieStore.cookieValue(cookieHeader, "SESSDATA")
                     .takeIf { it.isNotBlank() }
@@ -96,8 +102,8 @@ internal object BiliQrLoginClient {
 
     private fun fetchCrossDomainCookie(startUrl: String): String {
         var current = URL(startUrl)
-        if (!BiliQrLoginProtocol.isAllowedCrossDomainHost(current.host)) {
-            throw IOException("B站跨域授权地址不属于 bilibili.com")
+        if (!BiliQrLoginProtocol.isAllowedCrossDomainUrl(current.toString())) {
+            throw IOException("B站跨域授权地址必须是 HTTPS 的 bilibili.com 地址")
         }
         val collectedCookies = ArrayList<String>()
 
@@ -125,8 +131,8 @@ internal object BiliQrLoginClient {
                     val location = connection.getHeaderField("Location")
                         ?: throw IOException("B站跨域授权跳转缺少目标地址")
                     val next = URL(current, location)
-                    if (!BiliQrLoginProtocol.isAllowedCrossDomainHost(next.host)) {
-                        throw IOException("B站跨域授权跳转离开了 bilibili.com")
+                    if (!BiliQrLoginProtocol.isAllowedCrossDomainUrl(next.toString())) {
+                        throw IOException("B站跨域授权跳转不安全，已阻止转发登录 Cookie")
                     }
                     current = next
                 } else {
@@ -191,7 +197,15 @@ internal object BiliQrLoginProtocol {
         SecureCookieStore.cookieValue(cookieHeader, "SESSDATA").isNotBlank() &&
             SecureCookieStore.cookieValue(cookieHeader, "bili_jct").isNotBlank()
 
-    fun isAllowedCrossDomainHost(host: String): Boolean {
+    fun isAllowedCrossDomainUrl(value: String): Boolean {
+        val url = runCatching { URL(value.trim()) }.getOrNull() ?: return false
+        return url.protocol.equals("https", ignoreCase = true) &&
+            url.userInfo == null &&
+            (url.port == -1 || url.port == 443) &&
+            isAllowedCrossDomainHost(url.host)
+    }
+
+
         val normalized = host.trim().lowercase().trimEnd('.')
         return normalized == "bilibili.com" || normalized.endsWith(".bilibili.com")
     }

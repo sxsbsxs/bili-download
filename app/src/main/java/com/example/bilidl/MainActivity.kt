@@ -1193,7 +1193,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             useDefaultMargins = false
             alignmentMode = GridLayout.ALIGN_BOUNDS
         }
-        emotes.forEach { emote ->
+        fun appendEmote(emote: BiliReplyEmote) {
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -1209,6 +1209,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             Glide.with(this)
                 .load(emote.url)
+                .override(dp(34), dp(34))
+                .centerInside()
                 .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
                 .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
                 .into(image)
@@ -1244,11 +1246,30 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             grid.addView(tile, params)
         }
+
+        val pageSize = 60
+        var shownCount = minOf(pageSize, emotes.size)
+        emotes.take(shownCount).forEach(::appendEmote)
         val scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = true
             addView(grid, FrameLayout.LayoutParams(match, wrap))
         }
         panel.addView(scroll, LinearLayout.LayoutParams(match, dp(174)))
+        panel.addView(chip("加载更多表情", false).apply {
+            textSize = 11f
+            visibility = if (shownCount < emotes.size) View.VISIBLE else View.GONE
+            setOnClickListener {
+                val nextCount = minOf(shownCount + pageSize, emotes.size)
+                for (index in shownCount until nextCount) appendEmote(emotes[index])
+                shownCount = nextCount
+                text = if (shownCount < emotes.size) {
+                    "继续加载表情（" + shownCount + "/" + emotes.size + "）"
+                } else {
+                    "已显示全部表情"
+                }
+                isEnabled = shownCount < emotes.size
+            }
+        }, LinearLayout.LayoutParams(match, dp(38)))
     }
 
     private fun requireInteractionLogin(): Boolean {

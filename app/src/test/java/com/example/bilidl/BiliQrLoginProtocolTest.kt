@@ -66,4 +66,13 @@ class BiliQrLoginProtocolTest {
         assertEquals(false, BiliQrLoginProtocol.isAllowedCrossDomainHost("example.com"))
     }
 
+    @Test
+    fun cookieForwardingRequiresHttpsBilibiliUrlOnDefaultPortWithoutUserInfo() {
+        assertEquals(true, BiliQrLoginProtocol.isAllowedCrossDomainUrl("https://passport.bilibili.com/crossDomain?ticket=abc"))
+        assertEquals(true, BiliQrLoginProtocol.isAllowedCrossDomainUrl("https://passport.bilibili.com:443/crossDomain"))
+        assertEquals(false, BiliQrLoginProtocol.isAllowedCrossDomainUrl("http://passport.bilibili.com/crossDomain"))
+        assertEquals(false, BiliQrLoginProtocol.isAllowedCrossDomainUrl("https://passport.bilibili.com:8443/crossDomain"))
+        assertEquals(false, BiliQrLoginProtocol.isAllowedCrossDomainUrl("https://user@passport.bilibili.com/crossDomain"))
+        assertEquals(false, BiliQrLoginProtocol.isAllowedCrossDomainUrl("https://bilibili.com.attacker.example/crossDomain"))
+    }
 }
