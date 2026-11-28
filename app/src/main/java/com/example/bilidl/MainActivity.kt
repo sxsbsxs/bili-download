@@ -1547,6 +1547,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 }
             }
         }
+    }
 
     private fun sendDetailComment(video: BiliVideo) {
         if (!requireInteractionLogin()) return
