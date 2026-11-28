@@ -34,6 +34,7 @@ internal fun formatBiliApiError(code: Int, message: String, fallback: String): S
         -509 -> "$fallback：B站请求过于频繁（-509），请稍后再试。原始提示：$detail"
         12008 -> "$fallback：你已经举报过这条评论（12008）。原始提示：$detail"
         12019 -> "$fallback：举报过于频繁（12019），请稍后再试。原始提示：$detail"
+        12077 -> "$fallback：补充说明长度不符合 B站要求（12077），请调整内容后重试。原始提示：$detail"
         else -> "$fallback：$detail（$code）"
     }
 }
@@ -1124,7 +1125,6 @@ class BiliRepository(
         require(rpid > 0L) { "评论 ID 无效" }
         require(reason in 0..17) { "请选择有效的举报原因" }
         val detail = content.trim()
-        if (detail.length > 200) throw IOException("举报说明不能超过 200 个字符")
         val csrf = requireCsrf()
         val form = linkedMapOf(
             "oid" to aid.toString(),
