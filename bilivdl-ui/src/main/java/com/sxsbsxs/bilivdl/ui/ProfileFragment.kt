@@ -147,19 +147,33 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             b.accountSignature.text = account.signature.ifBlank {
                 if (account.loggedIn) "Bilibili 账号已连接" else "登录后同步你的账号信息"
             }
-            Glide.with(this)
-                .load(account.avatarUrl)
-                .circleCrop()
-                .fallback(R.drawable.ic_account_placeholder)
-                .placeholder(R.drawable.ic_account_placeholder)
-                .error(R.drawable.ic_account_placeholder)
-                .into(b.accountAvatar)
+            b.accountAvatar.contentDescription = if (account.loggedIn) {
+                "B站账号头像"
+            } else {
+                "未登录用户头像"
+            }
+            Glide.with(this).clear(b.accountAvatar)
+            val avatarUrl = account.avatarUrl?.trim().orEmpty()
+            if (!account.loggedIn || avatarUrl.isBlank()) {
+                // Do not leave Android's default app/robot image visible for guest accounts.
+                b.accountAvatar.setImageResource(R.drawable.ic_account_placeholder)
+            } else {
+                Glide.with(this)
+                    .load(avatarUrl)
+                    .circleCrop()
+                    .placeholder(R.drawable.ic_account_placeholder)
+                    .error(R.drawable.ic_account_placeholder)
+                    .into(b.accountAvatar)
+            }
             b.accountLogin.visibility = if (account.loggedIn) View.GONE else View.VISIBLE
             b.accountLogout.visibility = if (account.loggedIn) View.VISIBLE else View.GONE
         }
     }
 
     override fun onDestroyView() {
+        binding?.let { viewBinding ->
+            Glide.with(this).clear(viewBinding.accountAvatar)
+        }
         binding = null
         super.onDestroyView()
     }
