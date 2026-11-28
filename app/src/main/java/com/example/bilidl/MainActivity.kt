@@ -2547,60 +2547,68 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             try {
                 val cookie = SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
                 val source = BiliRepository { cookie }.getPlaySource(video, selectedQualityId)
+                val mediaHeaders = BiliPlayUrlPolicy.mediaRequestHeaders(video.aid)
+                val playbackSource = BiliPlaybackCdnSelector.rankSource(source, mediaHeaders)
+                val playbackCandidates = BiliPlaybackCdnPolicy.fallbackCandidates(playbackSource)
                 runOnUiThread {
                     if (requestToken != playerRequestToken || detailPlayerView !== playerView || detailPage == null) {
                         return@runOnUiThread
                     }
-                    val headers = BiliPlayUrlPolicy.mediaRequestHeaders(video.aid)
                     val dataSourceFactory = DefaultHttpDataSource.Factory()
                         .setUserAgent(BiliPlayUrlPolicy.PLAYER_USER_AGENT)
                         .setAllowCrossProtocolRedirects(true)
-                        .setDefaultRequestProperties(headers)
+                        .setDefaultRequestProperties(mediaHeaders)
                     val progressiveFactory = ProgressiveMediaSource.Factory(dataSourceFactory)
-                    val mediaSource: MediaSource = when {
-                        source.videoUrls.isNotEmpty() -> {
-                            val manifestFile = createDashManifestFile(source, video.durationSeconds)
+                    val defaultDataSource = DefaultDataSource.Factory(this, dataSourceFactory)
+
+                    fun createPlaybackMediaSource(candidate: BiliPlaybackCandidate): MediaSource {
+                        val videoUrl = candidate.videoUrl
+                        if (videoUrl != null) {
+                            val candidateSource = playbackSource.copy(
+                                videoUrls = listOf(videoUrl),
+                                audioUrls = listOfNotNull(candidate.audioUrl),
+                                directUrls = emptyList()
+                            )
+                            val manifestFile = createDashManifestFile(candidateSource, video.durationSeconds)
                             if (manifestFile != null) {
-                                val defaultDataSource = DefaultDataSource.Factory(this, dataSourceFactory)
-                                DashMediaSource.Factory(defaultDataSource).createMediaSource(
+                                return DashMediaSource.Factory(defaultDataSource).createMediaSource(
                                     MediaItem.Builder()
                                         .setUri(Uri.fromFile(manifestFile))
                                         .setMimeType(MimeTypes.APPLICATION_MPD)
                                         .build()
                                 )
-                            } else {
-                                val videoSource = progressiveFactory.createMediaSource(
-                                    MediaItem.Builder()
-                                        .setUri(source.videoUrls.first())
-                                        .setMimeType(MimeTypes.VIDEO_MP4)
-                                        .build()
-                                )
-                                val audioUrl = source.audioUrls.firstOrNull()
-                                if (audioUrl.isNullOrBlank()) {
-                                    videoSource
-                                } else {
-                                    val audioSource = progressiveFactory.createMediaSource(
-                                        MediaItem.Builder()
-                                            .setUri(audioUrl)
-                                            .setMimeType(MimeTypes.AUDIO_MP4)
-                                            .build()
-                                    )
-                                    MergingMediaSource(videoSource, audioSource)
-                                }
                             }
-                        }
-                        source.directUrls.isNotEmpty() -> {
-                            progressiveFactory.createMediaSource(
+                            val videoSource = progressiveFactory.createMediaSource(
                                 MediaItem.Builder()
-                                    .setUri(source.directUrls.first())
+                                    .setUri(videoUrl)
                                     .setMimeType(MimeTypes.VIDEO_MP4)
                                     .build()
                             )
+                            val audioUrl = candidate.audioUrl
+                            if (audioUrl.isNullOrBlank()) return videoSource
+                            val audioSource = progressiveFactory.createMediaSource(
+                                MediaItem.Builder()
+                                    .setUri(audioUrl)
+                                    .setMimeType(MimeTypes.AUDIO_MP4)
+                                    .build()
+                            )
+                            return MergingMediaSource(videoSource, audioSource)
                         }
-                        else -> throw IOException("B 站没有返回可播放的视频流")
+                        val directUrl = candidate.directUrl
+                            ?: throw IOException("B 站没有返回可播放的视频流")
+                        return progressiveFactory.createMediaSource(
+                            MediaItem.Builder()
+                                .setUri(directUrl)
+                                .setMimeType(MimeTypes.VIDEO_MP4)
+                                .build()
+                        )
                     }
 
+                    if (playbackCandidates.isEmpty()) {
+                        throw IOException("B 站没有返回可播放的视频流")
+                    }
                     val player = ExoPlayer.Builder(this).build()
+                    var activeCandidateIndex = 0
                     currentPlayer = player
                     playerView.player = player
                     player.addListener(object : Player.Listener {
@@ -2619,11 +2627,34 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         }
 
                         override fun onPlayerError(error: PlaybackException) {
+                            val nextCandidateIndex = activeCandidateIndex + 1
+                            if (error.errorCodeName.startsWith("ERROR_CODE_IO_") &&
+                                nextCandidateIndex < playbackCandidates.size
+                            ) {
+                                val resumePosition = player.currentPosition.coerceAtLeast(0L)
+                                val resumeWhenReady = player.playWhenReady
+                                activeCandidateIndex = nextCandidateIndex
+                                val nextCandidate = playbackCandidates[activeCandidateIndex]
+                                statusView.text = "当前线路连接失败，正在切换备用线路（" +
+                                    (activeCandidateIndex + 1) + "/" + playbackCandidates.size + "）…"
+                                val fallbackSource = runCatching {
+                                    createPlaybackMediaSource(nextCandidate)
+                                }.getOrElse { fallbackError ->
+                                    statusView.text = "备用线路准备失败：" +
+                                        (fallbackError.message ?: "未知错误")
+                                    return
+                                }
+                                player.setMediaSource(fallbackSource, true)
+                                player.prepare()
+                                if (resumePosition > 0L) player.seekTo(resumePosition)
+                                player.playWhenReady = resumeWhenReady
+                                return
+                            }
                             statusView.text = "播放失败：" + error.errorCodeName +
-                                "。可重新进入视频或切换可用画质。"
+                                "。已尝试可用备用线路，可重新进入视频或切换画质。"
                         }
                     })
-                    player.setMediaSource(mediaSource)
+                    player.setMediaSource(createPlaybackMediaSource(playbackCandidates.first()))
                     player.prepare()
                     player.playWhenReady = autoPlay
                 }

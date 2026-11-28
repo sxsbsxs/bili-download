@@ -1,0 +1,110 @@
+package com.example.bilidl
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+
+class BiliPlaybackCdnPolicyTest {
+    @Test
+    fun ranksSuccessfulCdnSamplesByThroughputAndKeepsOriginalFallbacks() {
+        val urls = listOf("https://slow.example/v.m4s", "https://backup.example/v.m4s", "https://fast.example/v.m4s")
+        val ranked = BiliPlaybackCdnPolicy.rank(
+            originalUrls = urls,
+            samples = listOf(
+                BiliPlaybackCdnSample(urls[0], 64 * 1024, 2_000_000_000L),
+                BiliPlaybackCdnSample(urls[1], 0, 300_000_000L),
+                BiliPlaybackCdnSample(urls[2], 64 * 1024, 400_000_000L)
+            )
+        )
+        assertEquals(listOf(urls[2], urls[0], urls[1]), ranked)
+    }
+
+    @Test
+    fun ignoresForeignAndFailedProbeResults() {
+        val urls = listOf("https://primary.example/video", "https://backup.example/video")
+        val ranked = BiliPlaybackCdnPolicy.rank(
+            urls,
+            listOf(
+                BiliPlaybackCdnSample("https://outside.example/video", 100_000, 1L),
+                BiliPlaybackCdnSample(urls[1], 0, 1L)
+            )
+        )
+        assertEquals(urls, ranked)
+    }
+
+    @Test
+    fun audioFromTheSelectedVideoHostIsPreferred() {
+        val video = "https://upos-cs-upcdn.bilivideo.com/video.m4s"
+        val audioOnOtherHost = "https://upos-sz-mirrorali.bilivideo.com/audio-a.m4s"
+        val audioOnSameHost = "https://upos-cs-upcdn.bilivideo.com/audio-b.m4s"
+
+        assertEquals(
+            listOf(audioOnSameHost, audioOnOtherHost),
+            BiliPlaybackCdnPolicy.orderAudioForVideo(
+                video,
+                listOf(audioOnOtherHost, audioOnSameHost)
+            )
+        )
+    }
+
+    @Test
+    fun keepsAudioOrderWhenNoSameHostCandidateExists() {
+        val audio = listOf(
+            "https://audio-a.example/audio.m4s",
+            "https://audio-b.example/audio.m4s"
+        )
+        assertEquals(audio, BiliPlaybackCdnPolicy.orderAudioForVideo(
+            "https://video.example/video.m4s",
+            audio
+        ))
+    }
+
+    @Test
+    fun buildsDashFallbacksWithMatchedAudioAndDirectFileFallbacks() {
+        val dash = BiliPlaySource(
+            videoUrls = listOf(
+                "https://cdn-a.example/video.m4s",
+                "https://cdn-b.example/video.m4s"
+            ),
+            audioUrls = listOf(
+                "https://cdn-b.example/audio.m4s",
+                "https://cdn-a.example/audio.m4s"
+            ),
+            directUrls = emptyList(),
+            format = "dash",
+            videoMime = "video/mp4",
+            audioMime = "audio/mp4"
+        )
+        val candidates = BiliPlaybackCdnPolicy.fallbackCandidates(dash)
+        assertEquals(2, candidates.size)
+        assertEquals("https://cdn-a.example/audio.m4s", candidates[0].audioUrl)
+        assertEquals("https://cdn-b.example/audio.m4s", candidates[1].audioUrl)
+
+        val direct = dash.copy(
+            videoUrls = emptyList(),
+            audioUrls = emptyList(),
+            directUrls = listOf("https://direct-a.example/video.mp4", "https://direct-b.example/video.mp4")
+        )
+        assertEquals(
+            listOf(
+                BiliPlaybackCandidate(directUrl = "https://direct-a.example/video.mp4"),
+                BiliPlaybackCandidate(directUrl = "https://direct-b.example/video.mp4")
+            ),
+            BiliPlaybackCdnPolicy.fallbackCandidates(direct)
+        )
+    }
+
+    @Test
+    fun singleSourceDoesNotInventFallbacks() {
+        val source = BiliPlaySource(
+            videoUrls = listOf("https://cdn.example/video.m4s"),
+            audioUrls = emptyList(),
+            directUrls = emptyList(),
+            format = "dash",
+            videoMime = "video/mp4",
+            audioMime = ""
+        )
+        assertEquals(1, BiliPlaybackCdnPolicy.fallbackCandidates(source).size)
+        assertFalse(BiliPlaybackCdnPolicy.fallbackCandidates(source).first().directUrl != null)
+    }
+}
