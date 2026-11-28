@@ -17,7 +17,7 @@ BiliDl is a Bilibili-focused Android downloader. The project uses its own Bilibi
 - Handle multipart video selection, batch task creation, WorkManager background tasks, foreground progress notifications, and task restoration.
 - Optionally export segmented Bilibili danmaku as XML and BCC subtitles as SRT. The two options are controlled separately in Settings and are saved with each task.
 - Validate MP4 structure and FLV tag boundaries before publishing direct downloads; validate MP4 sample-table references after DASH remux. MediaStore copies are checked byte-for-byte before they become visible.
-- Save finished media and sidecar files in Download/BiliDl through MediaStore without requesting broad storage access.
+- Save finished media and sidecar files through MediaStore without broad storage access; the user can choose a safe subfolder under Download (default: Download/BiliDl), and each queued task keeps the folder selected when it was added.
 - Ship an original adaptive launcher icon, themed monochrome icon, and matching foreground download notification icon.
 - Include an original C++/JNI core for positional writes, durable file sync, and structural MP4 inspection. The inspector checks box boundaries, track/sample tables, timing-table counts, chunk mappings, and verifies that each media chunk points into an actual mdat payload.
 
