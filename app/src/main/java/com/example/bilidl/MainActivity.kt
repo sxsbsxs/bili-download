@@ -14,6 +14,9 @@ import com.sxsbsxs.bilivdl.ui.CommentAdapter
 import com.sxsbsxs.bilivdl.ui.BiliVdlComment
 import com.sxsbsxs.bilivdl.ui.BiliVdlDanmaku
 import com.sxsbsxs.bilivdl.ui.BiliVdlSettings
+import com.sxsbsxs.bilivdl.ui.BiliVdlUserSpace
+import com.sxsbsxs.bilivdl.ui.BiliVdlUserSpaceVideosPage
+import com.sxsbsxs.bilivdl.ui.UserSpaceFragment
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -3646,6 +3649,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val includeAudio: Boolean = true
     )
     private val downloadSpecs = HashMap<String, DownloadSpec>()
+    private val userSpaceAvatarCache = ConcurrentHashMap<Long, String>()
     private val savedFileUris = HashMap<String, Uri>()
 
 
@@ -3962,6 +3966,68 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         openUserSpacePage(mid)
     }
 
+    override fun loadUserSpace(mid: Long, callback: (Result<BiliVdlUserSpace>) -> Unit) {
+        backgroundExecutor.execute {
+            val result = runCatching {
+                val profile = repositoryWithSavedCookie().getUserSpaceProfile(mid)
+                profile.avatarUrl?.takeIf { it.isNotBlank() }?.let {
+                    userSpaceAvatarCache[mid] = it
+                }
+                BiliVdlUserSpace(
+                    mid = profile.mid,
+                    name = profile.name,
+                    avatarUrl = profile.avatarUrl,
+                    signature = profile.signature,
+                    level = profile.level,
+                    vipLabel = profile.vipLabel,
+                    officialTitle = profile.officialTitle,
+                    followerCount = profile.followerCount,
+                    followingCount = profile.followingCount
+                )
+            }
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) callback(result)
+            }
+        }
+    }
+
+    override fun loadUserSpaceVideos(
+        mid: Long,
+        page: Int,
+        callback: (Result<BiliVdlUserSpaceVideosPage>) -> Unit
+    ) {
+        backgroundExecutor.execute {
+            val result = runCatching {
+                val repository = repositoryWithSavedCookie()
+                val response = repository.getUserSpaceVideos(mid, page)
+                val fallbackAvatar = userSpaceAvatarCache[mid]
+                BiliVdlUserSpaceVideosPage(
+                    videos = response.videos.map { item ->
+                        BiliVdlVideo(
+                            title = item.title,
+                            cover = item.coverUrl.orEmpty(),
+                            author = item.author,
+                            play = formatUiCount(item.viewCount),
+                            duration = item.duration,
+                            bvid = item.bvid,
+                            aid = item.aid,
+                            description = item.description,
+                            authorMid = item.authorMid.takeIf { it > 0L } ?: mid,
+                            authorAvatarUrl = item.authorAvatarUrl ?: fallbackAvatar
+                        )
+                    },
+                    page = response.page,
+                    pageSize = response.pageSize,
+                    totalCount = response.totalCount,
+                    hasMore = response.hasMore
+                )
+            }
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) callback(result)
+            }
+        }
+    }
+
     override fun openDanmakuSettings() {
         showDanmakuDisplaySettings()
     }
@@ -4145,7 +4211,25 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("B站没有返回这个用户的 UID")
             return
         }
-        openExternalPage("https://space.bilibili.com/$mid")
+        // The player is an overlay above the fragment container. Close it before
+        // routing to a user page so avatar taps never disappear behind the player.
+        if (detailPage != null) closeVideoDetail()
+
+        val tag = "bilivdl-user-space-$mid"
+        val current = supportFragmentManager.findFragmentById(
+            com.sxsbsxs.bilivdl.ui.R.id.fragment_container
+        )
+        if (current?.tag == tag) return
+
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .replace(
+                com.sxsbsxs.bilivdl.ui.R.id.fragment_container,
+                UserSpaceFragment.newInstance(mid),
+                tag
+            )
+            .addToBackStack(tag)
+            .commit()
     }
 
     private fun openExternalPage(url: String) {
