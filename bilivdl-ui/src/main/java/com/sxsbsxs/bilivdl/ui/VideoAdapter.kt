@@ -10,7 +10,10 @@ import com.bumptech.glide.load.model.LazyHeaders
 import com.sxsbsxs.bilivdl.ui.databinding.ItemVideoBinding
 
 /** Shared video poster card used by both home recommendations and search results. */
-class VideoAdapter(private val onClick: (BiliVdlVideo) -> Unit) : RecyclerView.Adapter<VideoAdapter.Holder>() {
+class VideoAdapter(
+    private val onClick: (BiliVdlVideo) -> Unit,
+    private val onUserClick: (Long) -> Unit = {}
+) : RecyclerView.Adapter<VideoAdapter.Holder>() {
     private val items = mutableListOf<BiliVdlVideo>()
 
     fun submitList(list: List<BiliVdlVideo>) {
@@ -34,7 +37,36 @@ class VideoAdapter(private val onClick: (BiliVdlVideo) -> Unit) : RecyclerView.A
     inner class Holder(val binding: ItemVideoBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(video: BiliVdlVideo) {
             binding.videoTitle.text = video.title
-            binding.videoAuthor.text = "UP主 · " + video.author
+            binding.videoAuthor.text = video.author
+            binding.videoAuthor.contentDescription = "查看 ${video.author} 的主页"
+            binding.videoAuthorAvatar.contentDescription = "查看 ${video.author} 的主页"
+            val openAuthor = {
+                if (video.authorMid > 0L) onUserClick(video.authorMid)
+            }
+            binding.videoAuthor.setOnClickListener { openAuthor() }
+            binding.videoAuthor.isClickable = video.authorMid > 0L
+            binding.videoAuthorAvatar.setOnClickListener { openAuthor() }
+            binding.videoAuthorAvatar.isClickable = video.authorMid > 0L
+
+            val avatarUrl = video.authorAvatarUrl.orEmpty().trim()
+            val avatarSource = if (avatarUrl.isBlank()) null else GlideUrl(
+                when {
+                    avatarUrl.startsWith("//") -> "https:$avatarUrl"
+                    avatarUrl.startsWith("http://") -> "https://${avatarUrl.removePrefix("http://")}"
+                    else -> avatarUrl
+                },
+                LazyHeaders.Builder()
+                    .addHeader("Referer", "https://www.bilibili.com/")
+                    .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
+                    .build()
+            )
+            Glide.with(binding.videoAuthorAvatar)
+                .load(avatarSource)
+                .circleCrop()
+                .placeholder(R.drawable.ic_account_placeholder)
+                .error(R.drawable.ic_account_placeholder)
+                .into(binding.videoAuthorAvatar)
+
             binding.videoMeta.text = "播放 " + video.play
             binding.videoDuration.text = video.duration
             binding.videoCover.contentDescription = video.title
