@@ -742,12 +742,8 @@ class BiliRepository(
 
     fun getVideoComments(aid: Long, page: Int = 1, pageSize: Int = 20, sort: Int = 2): BiliCommentPage {
         val currentPage = page.coerceAtLeast(1)
-        val size = pageSize.coerceIn(1, 50)
-        val root = requestJson(
-            "https://api.bilibili.com/x/v2/reply/main?oid=" + aid +
-                "&plat=2&type=1&sort=" + (if (sort == 0) 0 else 2) +
-                "&pn=" + currentPage + "&ps=" + size
-        )
+        val size = pageSize.coerceIn(1, 20)
+        val root = requestJson(BiliCommentEndpoints.main(aid, currentPage, size, sort))
         val data = checkedData(root)
         val replies = data.optJSONArray("replies") ?: JSONArray()
         val comments = (0 until replies.length()).mapNotNull { index ->
@@ -809,11 +805,8 @@ class BiliRepository(
     ): BiliCommentPage {
         require(rootId > 0L) { "根评论 ID 无效" }
         val currentPage = page.coerceAtLeast(1)
-        val size = pageSize.coerceIn(1, 50)
-        val root = requestJson(
-            "https://api.bilibili.com/x/v2/reply/main?oid=" + aid +
-                "&plat=2&root=" + rootId + "&sort=0&type=1&pn=" + currentPage + "&ps=" + size
-        )
+        val size = pageSize.coerceIn(1, 20)
+        val root = requestJson(BiliCommentEndpoints.replies(aid, rootId, currentPage, size))
         val data = checkedData(root)
         val replies = data.optJSONArray("replies") ?: JSONArray()
         val comments = (0 until replies.length()).mapNotNull { index ->
