@@ -4142,6 +4142,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             "P" + page.pageNumber + " · " + page.part + " · " + formatDuration(page.durationSeconds)
         }.toTypedArray()
         val checked = BooleanArray(pages.size)
+        var downloadButton: android.widget.Button? = null
+        var selectAllButton: android.widget.Button? = null
         val summary = TextView(this).apply {
             textSize = 12f
             setTextColor(sub)
@@ -4160,6 +4162,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 setOnCheckedChangeListener { _, isChecked ->
                     checked[index] = isChecked
                     summary.text = "已选择 ${checked.count { it }} / ${pages.size} 个分P"
+                    downloadButton?.isEnabled = checked.any { it }
+                    selectAllButton?.text = if (checked.all { it }) "取消全选" else "全选"
                 }
             }
         }
@@ -4190,10 +4194,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .create()
 
         dialog.setOnShowListener {
-            val downloadButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            val selectAllButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
-            downloadButton.isEnabled = false
-            downloadButton.setOnClickListener {
+            downloadButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            selectAllButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+            downloadButton?.isEnabled = false
+            downloadButton?.setOnClickListener {
                 val selected = pages.filterIndexed { index, _ -> checked[index] }
                 if (selected.isEmpty()) {
                     toast("请至少选择一个分P")
@@ -4202,18 +4206,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 dialog.dismiss()
                 downloadAllPages(video, selected)
             }
-            selectAllButton.setOnClickListener {
+            selectAllButton?.setOnClickListener {
                 val selectAll = checked.any { !it }
                 pageChecks.forEach { it.isChecked = selectAll }
-                selectAllButton.text = if (selectAll) "取消全选" else "全选"
-                downloadButton.isEnabled = checked.any { it }
-            }
-            pageChecks.forEach { check ->
-                check.setOnCheckedChangeListener { _, _ ->
-                    summary.text = "已选择 ${checked.count { it }} / ${pages.size} 个分P"
-                    downloadButton.isEnabled = checked.any { it }
-                    selectAllButton.text = if (checked.all { it }) "取消全选" else "全选"
-                }
+                selectAllButton?.text = if (selectAll) "取消全选" else "全选"
+                downloadButton?.isEnabled = checked.any { it }
             }
         }
         dialog.show()
