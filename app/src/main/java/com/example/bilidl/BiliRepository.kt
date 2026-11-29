@@ -411,13 +411,17 @@ data class BiliCommentPage(
 
 class BiliRepository(
     private val visitorIdProvider: () -> String = { BiliSpaceVisitorIdentity.getOrCreate() },
-    private val cookieProvider: () -> String? = { null },
-    private val cookieUpdater: ((String) -> Unit)? = null
+    private val cookieProvider: () -> String? = { null }
 ) {
     private val userAgent =
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     private var mixinKeyCache: String? = null
     private var mixinKeyExpiresAt = 0L
+    @Volatile private var cookieUpdater: ((String) -> Unit)? = null
+
+    fun setCookieUpdater(updater: ((String) -> Unit)?) {
+        cookieUpdater = updater
+    }
 
     /** Enriches an authenticated cookie before storing it for future web mutations. */
     fun prepareCookieForMutations(rawCookie: String): String =
