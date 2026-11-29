@@ -171,7 +171,9 @@ class BiliDownloadWorker(
 
                         // Persist only meaningful progress changes. Speed samples are
                         // published live, while Room stores a stable stage and percentage.
-                        if (!waitingForCheckpoint && taskId.isNotBlank() &&
+                        val isTransientDualStage =
+                            stage == "正在并行下载视频和音频" || stage == "正在校验双流断点"
+                        if (!waitingForCheckpoint && !isTransientDualStage && taskId.isNotBlank() &&
                             (validatesSavedProgress ||
                                 visibleProgress - lastPersistedPercent >= 3 ||
                                 stage != lastPersistedStage ||
