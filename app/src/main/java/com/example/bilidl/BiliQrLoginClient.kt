@@ -177,7 +177,7 @@ internal object BiliQrLoginProtocol {
     fun isTrustedQrLoginUrl(value: String): Boolean {
         val uri = runCatching { URI(value) }.getOrNull() ?: return false
         if (!uri.scheme.equals("https", ignoreCase = true)) return false
-        if (!uri.host.equals("passport.bilibili.com", ignoreCase = true)) return false
+        if (uri.host?.equals("passport.bilibili.com", ignoreCase = true) != true) return false
         if (uri.path != "/h5-app/passport/login/scan") return false
         return uri.rawQuery.orEmpty().split("&").any { parameter ->
             parameter.substringBefore("=") == "qrcode_key" &&
