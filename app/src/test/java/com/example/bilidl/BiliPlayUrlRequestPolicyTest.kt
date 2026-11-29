@@ -50,7 +50,7 @@ class BiliPlayUrlRequestPolicyTest {
         )
 
         assertFalse(parameters.containsKey("try_look"))
-        assertEquals("123", parameters["aid"])
+        assertEquals("123", parameters["avid"])
         assertEquals("80", parameters["qn"])
     }
 
