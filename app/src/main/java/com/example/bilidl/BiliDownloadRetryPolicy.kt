@@ -42,6 +42,12 @@ internal class RetryableDownloadException(
 ) : IOException(message, cause)
 
 internal object BiliDownloadRetryPolicy {
+    private val rangeUnsupportedStatusCodes = setOf(400, 403, 405, 416, 501)
+
+    /** A CDN may accept a tiny range probe but reject the real chunk requests. */
+    fun shouldFallbackToSequential(statusCode: Int): Boolean =
+        statusCode in rangeUnsupportedStatusCodes
+
     /** Returns the first HTTP status found while walking a wrapped exception chain. */
     fun httpStatus(error: Throwable): Int? {
         val visited = HashSet<Throwable>()
