@@ -82,8 +82,8 @@ object BiliDownloadEngine {
                 if (audioOnly) {
                     if (source.audioUrls.isEmpty()) throw IOException("这个视频没有独立音频流")
                     progress(3, "正在下载音频流")
-                    downloadStream(source.audioUrls, audioTemp, cookie, concurrency, isCancelled) { value ->
-                        progress(3 + value * 78 / 100, "音频流")
+                    downloadStream(source.audioUrls, audioTemp, cookie, concurrency, isCancelled) { value, speed ->
+                        progress(3 + value * 78 / 100, "音频流 · $speed")
                     }
                     progress(84, "正在封装 M4A")
                     muxAudioToM4a(audioTemp, audioOutputTemp)
@@ -118,13 +118,13 @@ object BiliDownloadEngine {
                     )
                 } else {
                     progress(2, "正在下载视频流")
-                    downloadStream(source.videoUrls, videoTemp, cookie, concurrency, isCancelled) { value ->
-                        progress(2 + (value * if (source.audioUrls.isEmpty()) 92 else 45) / 100, "视频流")
+                    downloadStream(source.videoUrls, videoTemp, cookie, concurrency, isCancelled) { value, speed ->
+                        progress(2 + (value * if (source.audioUrls.isEmpty()) 92 else 45) / 100, "视频流 · $speed")
                     }
                     if (source.audioUrls.isNotEmpty()) {
                         progress(49, "正在下载音频流")
-                        downloadStream(source.audioUrls, audioTemp, cookie, concurrency, isCancelled) { value ->
-                            progress(49 + value * 44 / 100, "音频流")
+                        downloadStream(source.audioUrls, audioTemp, cookie, concurrency, isCancelled) { value, speed ->
+                            progress(49 + value * 44 / 100, "音频流 · $speed")
                         }
                     }
                     progress(95, "正在封装 MP4")
@@ -161,8 +161,9 @@ object BiliDownloadEngine {
                 }
 
                 progress(2, if (audioOnly) "正在下载原始视频流以提取音频" else "正在下载视频")
-                downloadStream(source.directUrls, directTemp, cookie, concurrency, isCancelled) { value ->
-                    progress(value * 78 / 100, if (audioOnly) "原始媒体流" else "视频流")
+                downloadStream(source.directUrls, directTemp, cookie, concurrency, isCancelled) { value, speed ->
+                    val stage = if (audioOnly) "原始媒体流" else "视频流"
+                    progress(value * 78 / 100, "$stage · $speed")
                 }
 
                 if (audioOnly) {
@@ -421,7 +422,7 @@ object BiliDownloadEngine {
         cookie: String?,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int, String) -> Unit
     ) {
         SegmentedHttpDownloader.download(
             candidates,
