@@ -525,6 +525,9 @@ class BiliRepository(
 
     fun loadCoverImage(url: String?): Bitmap? = downloadCover(url)
 
+    /** Compatibility entry point used by the imported account/search screens. */
+    fun fetchCover(url: String?): Bitmap? = loadCoverImage(url)
+
     fun inspect(rawInput: String): BiliVideo {
         val normalized = BiliLinkParser.normalize(rawInput)
             ?: throw IOException("不是有效的 B站链接或 BV / av / ep / ss 编号")
@@ -1638,7 +1641,7 @@ class BiliRepository(
                         BiliFavoriteFolder(
                             id = id,
                             title = item.optString("title").ifBlank { "收藏夹" },
-                            mediaCount = item.optInt("media_count"),
+                            mediaCount = item.optLong("media_count"),
                             coverUrl = BiliCoverUrlPolicy.normalize(item.optString("cover"))
                         )
                     }
