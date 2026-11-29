@@ -117,20 +117,6 @@ class BiliDownloadDatabaseTest {
     }
 
     @Test
-    fun destinationFolderSurvivesTaskRegistrationPauseAndRetry() = runBlocking {
-        val repository = BiliDownloadTaskRepository(database)
-        val taskId = "task-folder"
-        repository.registerTask(task(taskId).copy(downloadFolder = "My Videos"))
-
-        repository.markPaused(taskId, "用户暂停")
-        repository.retry(taskId)
-
-        val restored = repository.getTask(taskId)
-        assertEquals("My Videos", restored?.downloadFolder)
-        assertEquals(DownloadTaskStatus.QUEUED, restored?.status)
-    }
-
-    @Test
     fun progressSnapshotAndStatusCountsAreDurable() = runBlocking {
         val taskId = "task-progress"
         database.downloadTaskDao().upsert(task(taskId, status = DownloadTaskStatus.RUNNING))
@@ -180,6 +166,17 @@ class BiliDownloadDatabaseTest {
         assertEquals(null, database.downloadTaskDao().getById("task-complete"))
         assertEquals(DownloadTaskStatus.FAILED, database.downloadTaskDao().getById("task-failed")?.status)
         assertEquals(DownloadTaskStatus.RUNNING, database.downloadTaskDao().getById("task-running")?.status)
+    }
+
+    @Test
+    fun videoOnlySelectionIsDurableAndLegacyTasksDefaultToAudio() = runBlocking {
+        val videoOnlyId = "task-video-only"
+        val legacyId = "task-legacy-audio-default"
+        database.downloadTaskDao().upsert(task(videoOnlyId).copy(includeAudio = false))
+        database.downloadTaskDao().upsert(task(legacyId))
+
+        assertEquals(false, database.downloadTaskDao().getById(videoOnlyId)?.includeAudio)
+        assertEquals(true, database.downloadTaskDao().getById(legacyId)?.includeAudio)
     }
 
     private fun task(

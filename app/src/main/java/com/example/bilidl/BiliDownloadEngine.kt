@@ -2,6 +2,7 @@ package com.example.bilidl
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -9,17 +10,23 @@ import android.media.MediaMuxer
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.documentfile.provider.DocumentFile
 import com.example.bilidl.common.content.BiliContentExporter
 import com.example.bilidl.common.content.BiliDanmaku
 import com.example.bilidl.common.content.BiliDanmakuProtoParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 data class SavedResource(
     val uri: Uri,
@@ -44,6 +51,7 @@ private data class SidecarSummary(
     val warnings: List<String>
 )
 
+
 object BiliDownloadEngine {
     private const val USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36"
@@ -59,14 +67,24 @@ object BiliDownloadEngine {
         transferId: String,
         concurrency: Int,
         cookie: String?,
-        destinationFolder: String = BiliDownloadFolder.DEFAULT,
         downloadDanmaku: Boolean = false,
         downloadSubtitles: Boolean = false,
+        downloadCover: Boolean = false,
+        videoChoice: BiliStreamChoice? = null,
+        audioChoice: BiliStreamChoice? = null,
+        includeAudio: Boolean = true,
         isCancelled: () -> Boolean = { false },
         progress: (Int, String) -> Unit
     ): SavedDownload = withContext(Dispatchers.IO) {
         val repository = BiliRepository { cookie }
-        val source = repository.getPlaySource(video, qualityId)
+        val source = repository.getPlaySource(
+            video = video,
+            requestedQuality = qualityId,
+            videoChoice = videoChoice,
+            audioChoice = audioChoice,
+            includeAudio = includeAudio,
+            audioOnly = audioOnly
+        )
         val workDir = File(context.filesDir, "bilidl_transfers").apply { mkdirs() }
         val safeId = transferId.replace(Regex("[^A-Za-z0-9_-]"), "_").take(80)
         val prefix = "task_" + safeId
@@ -78,12 +96,31 @@ object BiliDownloadEngine {
         val audioTemp = File(workDir, prefix + "_audio.m4s")
         val directTemp = File(workDir, prefix + "_direct")
         try {
-            if (source.videoUrls.isNotEmpty()) {
+            if (source.videoUrls.isNotEmpty() || (audioOnly && source.audioUrls.isNotEmpty())) {
                 if (audioOnly) {
                     if (source.audioUrls.isEmpty()) throw IOException("这个视频没有独立音频流")
                     progress(3, "正在下载音频流")
-                    downloadStream(source.audioUrls, audioTemp, cookie, concurrency, isCancelled) { value, speed ->
-                        progress(3 + value * 78 / 100, "音频流 · $speed")
+                    val audioPercent = AtomicInteger(0)
+                    val audioSpeed = AtomicReference("测速中")
+                    fun reportAudioProgress() {
+                        progress(
+                            3 + audioPercent.get() * 78 / 100,
+                            "音频流 · ${audioSpeed.get()}"
+                        )
+                    }
+                    downloadStream(
+                        source.audioUrls,
+                        audioTemp,
+                        cookie,
+                        concurrency,
+                        isCancelled,
+                        onSpeed = { speed ->
+                            audioSpeed.set(speed)
+                            reportAudioProgress()
+                        }
+                    ) { value ->
+                        audioPercent.set(value)
+                        reportAudioProgress()
                     }
                     progress(84, "正在封装 M4A")
                     muxAudioToM4a(audioTemp, audioOutputTemp)
@@ -92,8 +129,7 @@ object BiliDownloadEngine {
                         audioOutputTemp,
                         video.title,
                         "m4a",
-                        "audio/mp4",
-                        destinationFolder
+                        "audio/mp4"
                     )
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
@@ -102,13 +138,14 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
-                        destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
+                        downloadCover = downloadCover,
                         isCancelled = isCancelled,
                         onPublished = { publishedUris.add(it) },
                         progress = progress
                     )
+                    if (isCancelled()) throw CancellationException("下载已取消")
                     progress(100, completionDetail("音频已保存", sidecars))
                     completed = true
                     saved.copy(
@@ -117,19 +154,87 @@ object BiliDownloadEngine {
                         warnings = sidecars.warnings
                     )
                 } else {
-                    progress(2, "正在下载视频流")
-                    downloadStream(source.videoUrls, videoTemp, cookie, concurrency, isCancelled) { value, speed ->
-                        progress(2 + (value * if (source.audioUrls.isEmpty()) 92 else 45) / 100, "视频流 · $speed")
-                    }
                     if (source.audioUrls.isNotEmpty()) {
-                        progress(49, "正在下载音频流")
-                        downloadStream(source.audioUrls, audioTemp, cookie, concurrency, isCancelled) { value, speed ->
-                            progress(49 + value * 44 / 100, "音频流 · $speed")
+                        val videoPercent = AtomicInteger(0)
+                        val audioPercent = AtomicInteger(0)
+                        val videoSpeed = AtomicReference("测速中")
+                        val audioSpeed = AtomicReference("测速中")
+                        val videoConcurrency = maxOf(1, (concurrency + 1) / 2)
+                        val audioConcurrency = maxOf(1, concurrency / 2)
+                        progress(2, "正在并行下载视频和音频")
+                        fun reportParallelProgress() {
+                            val videoValue = videoPercent.get()
+                            val audioValue = audioPercent.get()
+                            val combined = (videoValue + audioValue) / 2
+                            progress(
+                                2 + combined * 90 / 100,
+                                "视频 $videoValue% · ${videoSpeed.get()}  |  音频 $audioValue% · ${audioSpeed.get()}"
+                            )
+                        }
+                        coroutineScope {
+                            val videoJob = async(Dispatchers.IO) {
+                                downloadStream(
+                                    source.videoUrls,
+                                    videoTemp,
+                                    cookie,
+                                    videoConcurrency,
+                                    isCancelled,
+                                    onSpeed = { speed ->
+                                        videoSpeed.set(speed)
+                                        reportParallelProgress()
+                                    }
+                                ) { value ->
+                                    videoPercent.set(value)
+                                    reportParallelProgress()
+                                }
+                            }
+                            val audioJob = async(Dispatchers.IO) {
+                                downloadStream(
+                                    source.audioUrls,
+                                    audioTemp,
+                                    cookie,
+                                    audioConcurrency,
+                                    isCancelled,
+                                    onSpeed = { speed ->
+                                        audioSpeed.set(speed)
+                                        reportParallelProgress()
+                                    }
+                                ) { value ->
+                                    audioPercent.set(value)
+                                    reportParallelProgress()
+                                }
+                            }
+                            videoJob.await()
+                            audioJob.await()
+                        }
+                    } else {
+                        progress(2, "正在下载视频流")
+                        val videoPercent = AtomicInteger(0)
+                        val videoSpeed = AtomicReference("测速中")
+                        fun reportVideoProgress() {
+                            progress(
+                                2 + videoPercent.get() * 90 / 100,
+                                "视频流 · ${videoSpeed.get()}"
+                            )
+                        }
+                        downloadStream(
+                            source.videoUrls,
+                            videoTemp,
+                            cookie,
+                            concurrency,
+                            isCancelled,
+                            onSpeed = { speed ->
+                                videoSpeed.set(speed)
+                                reportVideoProgress()
+                            }
+                        ) { value ->
+                            videoPercent.set(value)
+                            reportVideoProgress()
                         }
                     }
                     progress(95, "正在封装 MP4")
                     muxToMp4(videoTemp, audioTemp.takeIf { it.exists() }, finalTemp)
-                    val saved = publishFile(context, finalTemp, video.title, "mp4", "video/mp4", destinationFolder)
+                    val saved = publishFile(context, finalTemp, video.title, "mp4", "video/mp4")
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
                         context = context,
@@ -137,13 +242,14 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
-                        destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
+                        downloadCover = downloadCover,
                         isCancelled = isCancelled,
                         onPublished = { publishedUris.add(it) },
                         progress = progress
                     )
+                    if (isCancelled()) throw CancellationException("下载已取消")
                     progress(100, completionDetail("下载完成", sidecars))
                     completed = true
                     saved.copy(
@@ -161,9 +267,28 @@ object BiliDownloadEngine {
                 }
 
                 progress(2, if (audioOnly) "正在下载原始视频流以提取音频" else "正在下载视频")
-                downloadStream(source.directUrls, directTemp, cookie, concurrency, isCancelled) { value, speed ->
-                    val stage = if (audioOnly) "原始媒体流" else "视频流"
-                    progress(value * 78 / 100, "$stage · $speed")
+                val mediaPercent = AtomicInteger(0)
+                val mediaSpeed = AtomicReference("测速中")
+                fun reportMediaProgress() {
+                    progress(
+                        mediaPercent.get() * 78 / 100,
+                        (if (audioOnly) "原始媒体流" else "视频流") +
+                            " · ${mediaSpeed.get()}"
+                    )
+                }
+                downloadStream(
+                    source.directUrls,
+                    directTemp,
+                    cookie,
+                    concurrency,
+                    isCancelled,
+                    onSpeed = { speed ->
+                        mediaSpeed.set(speed)
+                        reportMediaProgress()
+                    }
+                ) { value ->
+                    mediaPercent.set(value)
+                    reportMediaProgress()
                 }
 
                 if (audioOnly) {
@@ -175,8 +300,7 @@ object BiliDownloadEngine {
                         audioOutputTemp,
                         video.title,
                         "m4a",
-                        "audio/mp4",
-                        destinationFolder
+                        "audio/mp4"
                     )
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
@@ -185,13 +309,14 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
-                        destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
+                        downloadCover = downloadCover,
                         isCancelled = isCancelled,
                         onPublished = { publishedUris.add(it) },
                         progress = progress
                     )
+                    if (isCancelled()) throw CancellationException("下载已取消")
                     progress(100, completionDetail("音频已保存", sidecars))
                     completed = true
                     saved.copy(
@@ -207,7 +332,7 @@ object BiliDownloadEngine {
                     } else {
                         inspectMp4OrThrow(directTemp, "源 MP4")
                     }
-                    val saved = publishFile(context, directTemp, video.title, ext, mime, destinationFolder)
+                    val saved = publishFile(context, directTemp, video.title, ext, mime)
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
                         context = context,
@@ -215,13 +340,14 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
-                        destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
+                        downloadCover = downloadCover,
                         isCancelled = isCancelled,
                         onPublished = { publishedUris.add(it) },
                         progress = progress
                     )
+                    if (isCancelled()) throw CancellationException("下载已取消")
                     progress(100, completionDetail("下载完成", sidecars))
                     completed = true
                     saved.copy(
@@ -260,17 +386,61 @@ object BiliDownloadEngine {
         prefix: String,
         repository: BiliRepository,
         video: BiliVideo,
-        destinationFolder: String,
         downloadDanmaku: Boolean,
         downloadSubtitles: Boolean,
+        downloadCover: Boolean,
         isCancelled: () -> Boolean,
         onPublished: (Uri) -> Unit,
         progress: (Int, String) -> Unit
     ): SidecarSummary {
-        if (!downloadDanmaku && !downloadSubtitles) return SidecarSummary(emptyList(), emptyList())
+        if (!downloadDanmaku && !downloadSubtitles && !downloadCover) {
+            return SidecarSummary(emptyList(), emptyList())
+        }
 
         val files = ArrayList<SavedResource>()
         val warnings = ArrayList<String>()
+
+        if (downloadCover) {
+            try {
+                progress(96, "正在保存封面")
+                if (isCancelled()) throw CancellationException("下载已取消")
+                val bitmap = repository.loadCoverImage(video.coverUrl)
+                if (bitmap == null) {
+                    warnings += "封面获取失败：B站没有返回可用图片"
+                } else {
+                    val temp = File(workDir, "${prefix}_cover.jpg")
+                    try {
+                        FileOutputStream(temp).use { output ->
+                            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 92, output)) {
+                                throw IOException("封面图片编码失败")
+                            }
+                        }
+                        val published = publishFile(
+                            context,
+                            temp,
+                            video.title + "_封面",
+                            "jpg",
+                            "image/jpeg"
+                        )
+                        onPublished(published.uri)
+                        files += SavedResource(
+                            uri = published.uri,
+                            displayName = published.displayName,
+                            sizeBytes = published.sizeBytes,
+                            mimeType = published.mimeType,
+                            resourceType = com.example.bilidl.data.local.entity.DownloadResourceType.COVER_IMAGE
+                        )
+                    } finally {
+                        bitmap.recycle()
+                        temp.delete()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                warnings += "封面导出失败：" + (error.message ?: "未知错误")
+            }
+        }
 
         if (downloadDanmaku) {
             try {
@@ -312,8 +482,7 @@ object BiliDownloadEngine {
                             temp,
                             video.title + "_弹幕",
                             "xml",
-                            "application/xml",
-                            destinationFolder
+                            "application/xml"
                         )
                         onPublished(published.uri)
                         files += SavedResource(
@@ -364,8 +533,7 @@ object BiliDownloadEngine {
                                         temp,
                                         baseName,
                                         "srt",
-                                        "application/x-subrip",
-                                        destinationFolder
+                                        "application/x-subrip"
                                     )
                                     onPublished(published.uri)
                                     files += SavedResource(
@@ -422,15 +590,20 @@ object BiliDownloadEngine {
         cookie: String?,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int, String) -> Unit
+        onSpeed: (String) -> Unit = {},
+        onProgress: (Int) -> Unit
     ) {
+        val speedMeter = DownloadSpeedMeter()
         SegmentedHttpDownloader.download(
-            candidates,
-            target,
-            cookie,
-            concurrency,
-            isCancelled,
-            onProgress
+            urls = candidates,
+            target = target,
+            cookie = cookie,
+            concurrency = concurrency,
+            isCancelled = isCancelled,
+            onProgress = onProgress,
+            onTransferStats = { transferredBytes, _ ->
+                speedMeter.sample(transferredBytes)?.let(onSpeed)
+            }
         )
     }
 
@@ -632,8 +805,7 @@ object BiliDownloadEngine {
         source: File,
         title: String,
         extension: String,
-        mimeType: String,
-        folderName: String
+        mimeType: String
     ): SavedDownload {
         val safeTitle = title
             .replace(Regex("""[\\/:*?"<>|]"""), "_")
@@ -642,12 +814,17 @@ object BiliDownloadEngine {
             .take(80)
             .ifBlank { "BiliDl video" }
         val displayName = safeTitle + "." + extension
+        val selectedTree = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
+            .getString("download_tree_uri", null)
+        if (!selectedTree.isNullOrBlank()) {
+            return publishFileToTree(context, source, displayName, mimeType, selectedTree)
+        }
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(
                 MediaStore.MediaColumns.RELATIVE_PATH,
-                BiliDownloadFolder.relativePath(Environment.DIRECTORY_DOWNLOADS, folderName)
+                Environment.DIRECTORY_DOWNLOADS + "/BiliDl"
             )
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
@@ -676,6 +853,82 @@ object BiliDownloadEngine {
             resolver.delete(uri, null, null)
             throw error
         }
+    }
+
+    /**
+     * Publishes an output through the Storage Access Framework. The tree URI is
+     * persisted by MainActivity and is shared by WorkManager workers through the
+     * app's "ui" preferences. All sidecar files use this same path.
+     */
+    private fun publishFileToTree(
+        context: Context,
+        source: File,
+        displayName: String,
+        mimeType: String,
+        treeUriValue: String
+    ): SavedDownload {
+        if (!source.isFile || source.length() <= 0L) {
+            throw IOException("待保存文件为空或不存在")
+        }
+        val treeUri = runCatching { Uri.parse(treeUriValue) }
+            .getOrElse { throw IOException("保存目录地址无效，请重新选择保存文件夹", it) }
+        val folder = try {
+            DocumentFile.fromTreeUri(context, treeUri)
+        } catch (error: SecurityException) {
+            throw IOException("保存目录授权已失效，请回到设置重新选择保存位置", error)
+        } ?: throw IOException("无法打开所选保存目录，请重新选择")
+
+        if (!folder.isDirectory || !folder.canWrite()) {
+            throw IOException("所选目录不可写或授权已失效，请回到设置重新选择保存位置")
+        }
+
+        val uniqueName = uniqueDocumentName(folder, displayName)
+        val target = try {
+            folder.createFile(mimeType, uniqueName)
+        } catch (error: SecurityException) {
+            throw IOException("系统拒绝向所选目录写入文件，请重新授权保存位置", error)
+        } ?: throw IOException("无法在所选文件夹中创建文件")
+
+        try {
+            val expectedBytes = source.length()
+            val copiedBytes = source.inputStream().buffered().use { input ->
+                context.contentResolver.openOutputStream(target.uri, "w")
+                    ?.buffered()
+                    ?.use { output -> input.copyTo(output) }
+                    ?: throw IOException("无法打开所选目录中的文件输出流")
+            }
+            if (copiedBytes != expectedBytes) {
+                throw IOException("保存文件时长度不匹配：$copiedBytes / $expectedBytes 字节")
+            }
+            return SavedDownload(
+                uri = target.uri,
+                displayName = target.name ?: uniqueName,
+                sizeBytes = copiedBytes,
+                mimeType = mimeType
+            )
+        } catch (error: Exception) {
+            runCatching { target.delete() }
+            if (error is SecurityException) {
+                throw IOException("保存目录权限已失效，请重新选择保存文件夹", error)
+            }
+            throw error
+        }
+    }
+
+    private fun uniqueDocumentName(folder: DocumentFile, desiredName: String): String {
+        if (folder.findFile(desiredName) == null) return desiredName
+
+        val extensionStart = desiredName.lastIndexOf('.').takeIf { it > 0 }
+            ?: desiredName.length
+        val base = desiredName.substring(0, extensionStart)
+        val extension = desiredName.substring(extensionStart)
+        var suffix = 1
+        var candidate: String
+        do {
+            candidate = "$base ($suffix)$extension"
+            suffix++
+        } while (folder.findFile(candidate) != null)
+        return candidate
     }
 
     private fun extensionForMime(mime: String, fallback: String): String {

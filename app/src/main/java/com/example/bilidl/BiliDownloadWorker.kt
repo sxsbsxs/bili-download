@@ -1,17 +1,11 @@
 package com.example.bilidl
 
-import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
@@ -39,12 +33,15 @@ class BiliDownloadWorker(
             val aid = inputData.getLong(KEY_AID, 0L)
             val cid = inputData.getLong(KEY_CID, 0L)
             val title = inputData.getString(KEY_TITLE).orEmpty()
-            val uploader = inputData.getString(KEY_UPLOADER).orEmpty()
-            val coverUrl = inputData.getString(KEY_COVER_URL)?.takeIf { it.isNotBlank() }
             val quality = inputData.getInt(KEY_QUALITY, 80)
             val audioOnly = inputData.getBoolean(KEY_AUDIO_ONLY, false)
             val downloadDanmaku = inputData.getBoolean(KEY_DOWNLOAD_DANMAKU, false)
             val downloadSubtitles = inputData.getBoolean(KEY_DOWNLOAD_SUBTITLES, false)
+            val downloadCover = inputData.getBoolean(KEY_DOWNLOAD_COVER, false)
+            val videoChoice = BiliStreamChoice.fromStorage(inputData.getString(KEY_VIDEO_CHOICE))
+            val audioChoice = BiliStreamChoice.fromStorage(inputData.getString(KEY_AUDIO_CHOICE))
+            val includeAudio = inputData.getBoolean(KEY_INCLUDE_AUDIO, true)
+            val coverUrl = inputData.getString(KEY_COVER_URL)?.takeIf { it.isNotBlank() }
             val durationSeconds = inputData.getInt(KEY_DURATION, 0)
             val page = inputData.getInt(KEY_PAGE, 1)
             val transferId = inputData.getString(KEY_TASK_ID).orEmpty()
@@ -61,16 +58,17 @@ class BiliDownloadWorker(
                     cid = cid,
                     pageNumber = page,
                     title = title,
-                    uploader = uploader,
+                    uploader = "",
                     durationSeconds = durationSeconds,
                     coverUrl = coverUrl,
                     qualityId = quality,
                     audioOnly = audioOnly,
                     downloadDanmaku = downloadDanmaku,
                     downloadSubtitles = downloadSubtitles,
-                    downloadFolder = BiliDownloadFolder.sanitize(
-                        inputData.getString(KEY_DOWNLOAD_FOLDER)
-                    )
+                    downloadCover = downloadCover,
+                    videoStreamChoice = videoChoice?.toStorage(),
+                    audioStreamChoice = audioChoice?.toStorage(),
+                    includeAudio = includeAudio
                 )
             )
             if (cid <= 0L || (bvid.isNullOrBlank() && aid <= 0L)) {
@@ -94,7 +92,7 @@ class BiliDownloadWorker(
                 title = title,
                 uploader = "",
                 durationSeconds = durationSeconds,
-                coverUrl = null,
+                coverUrl = coverUrl,
                 cover = null,
                 qualities = emptyList()
             )
@@ -112,10 +110,12 @@ class BiliDownloadWorker(
                 concurrency,
                 SecureCookieStore.loadCookieHeader(applicationContext)
                     ?: SecureCookieStore.load(applicationContext),
-                destinationFolder = inputData.getString(KEY_DOWNLOAD_FOLDER)
-                    ?: BiliDownloadFolder.DEFAULT,
                 downloadDanmaku = downloadDanmaku,
                 downloadSubtitles = downloadSubtitles,
+                downloadCover = downloadCover,
+                videoChoice = videoChoice,
+                audioChoice = audioChoice,
+                includeAudio = includeAudio,
                 isCancelled = { isStopped }
             ) { percent, detail ->
                 synchronized(progressLock) {
@@ -124,21 +124,28 @@ class BiliDownloadWorker(
                     if (percent != lastReportedPercent || detail != lastReportedDetail) {
                         lastReportedPercent = percent
                         lastReportedDetail = detail
-                        val stage = detail.substringBefore(" · ")
                         val progressData = workDataOf(KEY_PROGRESS to percent, KEY_DETAIL to detail)
                         setProgressAsync(progressData)
                         setForegroundAsync(foregroundInfo(percent, detail))
 
-                        // Speed can change several times per second. Persist the stable
-                        // stage and meaningful percentage changes, not every speed sample.
+                        // Persist only meaningful progress changes. The byte-level range
+                        // callback can be very chatty; Room stores snapshots, not each buffer.
+                        // The live WorkManager detail includes a rolling MiB/s sample.
+                        // Persist only the stable stage/percentage to Room so speed refreshes
+                        // do not cause a database write every sampling interval.
+                        val stableStage = detail.substringBefore(" · ")
+                            .replace(Regex("\\d+%"), "")
+                            .trim()
                         if (taskId.isNotBlank() &&
-                            (percent - lastPersistedPercent >= 3 || stage != lastPersistedStage || percent >= 100)
+                            (percent - lastPersistedPercent >= 3 ||
+                                stableStage != lastPersistedStage ||
+                                percent >= 100)
                         ) {
                             runBlocking(Dispatchers.IO) {
-                                taskRepository.reportProgress(taskId, percent, stage, detail)
+                                taskRepository.reportProgress(taskId, percent, detail, detail)
                             }
                             lastPersistedPercent = percent
-                            lastPersistedStage = stage
+                            lastPersistedStage = stableStage
                         }
                     }
                 }
@@ -163,9 +170,6 @@ class BiliDownloadWorker(
                     sizeBytes = saved.sizeBytes,
                     additionalResources = sidecarEntities
                 )
-            }
-            if (inputData.getBoolean(KEY_NOTIFY, false)) {
-                postCompletionNotification(taskId, title, saved.displayName)
             }
             Result.success(
                 workDataOf(
@@ -209,60 +213,6 @@ class BiliDownloadWorker(
         }
     }
 
-    private fun postCompletionNotification(taskId: String, title: String, fileName: String) {
-        val context = applicationContext
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
-        val notificationManager = NotificationManagerCompat.from(context)
-        if (!notificationManager.areNotificationsEnabled()) return
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val systemManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            systemManager.createNotificationChannel(
-                NotificationChannel(
-                    COMPLETION_CHANNEL_ID,
-                    "下载完成提醒",
-                    NotificationManager.IMPORTANCE_DEFAULT
-                )
-            )
-        }
-
-        val requestCode = taskId.hashCode()
-        val launchIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            requestCode,
-            launchIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
-        )
-        val notification = NotificationCompat.Builder(context, COMPLETION_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle(title.ifBlank { "下载完成" })
-            .setContentText("已保存：$fileName")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("视频文件已保存：$fileName"))
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .setOngoing(false)
-            .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-
-        // Notification permission can be revoked while a download is running.
-        // This must never turn a successfully saved media file into a failed task.
-        runCatching { notificationManager.notify(requestCode, notification) }
-    }
-
     private fun foregroundInfo(
         progress: Int? = null,
         detail: String = ""
@@ -299,20 +249,20 @@ class BiliDownloadWorker(
         const val KEY_AID = "aid"
         const val KEY_CID = "cid"
         const val KEY_TITLE = "title"
-        const val KEY_UPLOADER = "uploader"
-        const val KEY_COVER_URL = "cover_url"
         const val KEY_QUALITY = "quality"
         const val KEY_AUDIO_ONLY = "audio_only"
         const val KEY_DOWNLOAD_DANMAKU = "download_danmaku"
         const val KEY_DOWNLOAD_SUBTITLES = "download_subtitles"
+        const val KEY_DOWNLOAD_COVER = "download_cover"
+        const val KEY_VIDEO_CHOICE = "video_stream_choice"
+        const val KEY_AUDIO_CHOICE = "audio_stream_choice"
+        const val KEY_INCLUDE_AUDIO = "include_audio"
+        const val KEY_COVER_URL = "cover_url"
         const val KEY_DURATION = "duration_seconds"
         const val KEY_PAGE = "page_number"
         const val KEY_CONTENT_FILES = "content_files"
         const val KEY_CONTENT_WARNINGS = "content_warnings"
         const val KEY_CONCURRENT = "concurrent"
-        const val KEY_DOWNLOAD_FOLDER = "download_folder"
-        const val KEY_NOTIFY = "notify"
-        private const val COMPLETION_CHANNEL_ID = "bilidl_download_complete"
         const val KEY_PROGRESS = "progress"
         const val KEY_DETAIL = "detail"
         const val KEY_ERROR = "error"
