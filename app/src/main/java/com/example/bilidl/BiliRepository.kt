@@ -661,10 +661,15 @@ class BiliRepository(
         val profileQuery = BiliSpaceAppSigner.signedQuery(
             listOf("vmid" to mid.toString()),
             System.currentTimeMillis() / 1000L
+        )
+        val data = checkedData(
+            requestJson(
                 "https://app.bilibili.com/x/v2/space?$profileQuery",
                 cookieOverride = requestCookie,
                 requestUserAgent = spaceAppUserAgent,
                 requestBuvidHeader = requestBuvid
+            )
+        )
         val card = data.optJSONObject("card")
             ?: throw IOException("B站没有返回用户资料卡片")
         val level = card.optJSONObject("level_info")
@@ -691,22 +696,34 @@ class BiliRepository(
             followingCount = card.optLong("attention").coerceAtLeast(0L),
             isFollowed = relation?.optInt("is_follow") == 1,
             isSelf = viewerMid > 0L && viewerMid == profileMid
+        )
+    }
+
     /** Follow or unfollow a creator from their profile page. */
     fun modifyUserRelation(mid: Long, follow: Boolean) {
         val csrf = requireCsrf()
         val root = requestSignedBiliFormJson(
             "x/relation/modify",
             BiliRelationRequestPolicy.modifyParameters(mid, follow, csrf)
+        )
         ensureMutationSuccess(root, if (follow) "关注失败" else "取消关注失败")
+    }
+
+    /**
      * Follow BiliMiao's public Android-app cursor endpoint for UP submissions.
      * Using the cursor returned by the last item avoids offset paging gaps and
      * keeps the same request shape as the reference implementation.
+     */
     fun getUserSpaceVideos(
+        mid: Long,
         cursor: String = "",
+        page: Int = 1,
         pageSize: Int = 20,
         order: String = "pubdate"
     ): BiliUserSpaceVideoPage {
         require(mid > 0L) { "B站用户 UID 无效" }
+        val currentPage = page.coerceAtLeast(1)
+        val size = pageSize.coerceIn(1, 50)
         val safeOrder = order.takeIf { it in setOf("pubdate", "click", "stow") } ?: "pubdate"
         val requestCookie = cookieHeader(cookieProvider())
         val requestBuvid = visitorIdProvider()
@@ -719,10 +736,15 @@ class BiliRepository(
                 "order" to safeOrder
             ),
             System.currentTimeMillis() / 1000L
+        )
+        val data = checkedData(
+            requestJson(
                 "https://app.bilibili.com/x/v2/space/archive/cursor?$archiveQuery",
                 cookieOverride = requestCookie,
                 requestUserAgent = spaceAppUserAgent,
                 requestBuvidHeader = requestBuvid
+            )
+        )
         val items = data.optJSONArray("item") ?: JSONArray()
         val videos = parseSpaceCursorArchives(items, mid)
         val total = data.optLong("count").coerceAtLeast(videos.size.toLong())
@@ -735,12 +757,17 @@ class BiliRepository(
             returnedVideoCount = videos.size,
             currentCursor = cursor,
             nextCursor = nextCursor
+        )
         return BiliUserSpaceVideoPage(
+            videos = videos,
             page = currentPage,
             pageSize = size,
             totalCount = total,
             hasMore = hasMore,
             nextCursor = nextCursor
+        )
+    }
+
     private fun parseSpaceCursorArchives(items: JSONArray, spaceMid: Long): List<BiliSearchVideo> {
         return (0 until items.length()).mapNotNull { index ->
             val item = items.optJSONObject(index) ?: return@mapNotNull null
@@ -765,13 +792,18 @@ class BiliRepository(
                 tags = emptyList(),
                 authorMid = item.optLong("mid").takeIf { it > 0L } ?: spaceMid,
                 authorAvatarUrl = secureBiliImageUrl(item.optString("face"))
+            )
         }.distinctBy { it.bvid }
+    }
+
+
     private fun cookieValue(rawCookie: String?, name: String): String? =
         rawCookie?.split(';')
             ?.map { it.trim() }
             ?.firstOrNull { it.substringBefore('=').trim().equals(name, ignoreCase = true) }
             ?.substringAfter('=', "")
             ?.takeIf { it.isNotBlank() }
+
     private fun secureBiliImageUrl(raw: String?): String? {
         val value = raw?.trim().orEmpty()
         return when {
@@ -780,13 +812,20 @@ class BiliRepository(
             value.startsWith("http://", ignoreCase = true) -> "https://" + value.substringAfter("://")
             value.startsWith("https://", ignoreCase = true) -> value
             else -> null
+        }
+    }
+
     /** BVD's passport sign-out flow. The caller clears local credentials only on success. */
     fun logout() {
         val csrf = requireCsrf()
         val response = requestFormJson(
             "https://passport.bilibili.com/login/exit/v2",
             mapOf("biliCSRF" to csrf)
+        )
         ensureMutationSuccess(response, "B站退出登录失败")
+    }
+
+    /**
      * Public hot-video feed used as the initial home timeline.
      * The popular endpoint does not require a logged-in account.
      */

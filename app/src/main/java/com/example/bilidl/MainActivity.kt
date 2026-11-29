@@ -6767,26 +6767,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         qrPanel.addView(qrLoginLinkTv, LinearLayout.LayoutParams(match, wrap))
 
-        qrLoginLinkTv = TextView(this).apply {
-            text = "也可以点击这里，直接打开哔哩哔哩 App 登录"
-            textSize = 12f
-            setTextColor(pink)
-            gravity = Gravity.CENTER
-            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
-            isEnabled = false
-            alpha = 0.55f
-            setPadding(0, dp(8), 0, dp(2))
-            setOnClickListener { openCurrentQrLoginLink() }
-        }
-        qrPanel.addView(qrLoginLinkTv, LinearLayout.LayoutParams(match, wrap).apply {
-            topMargin = dp(2)
-        })
         val refreshBtn = pillButton("刷新二维码", false)
         refreshBtn.setOnClickListener { refreshQr() }
         qrPanel.addView(refreshBtn, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(14) })
-        val saveQrButton = pillButton("保存二维码到相册", true)
-        saveQrButton.setOnClickListener { saveQrToPictures() }
-        qrPanel.addView(saveQrButton, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(8) })
         val webLoginButton = pillButton("打开 B 站网页登录", false)
         webLoginButton.setOnClickListener { startBiliWebLogin() }
         qrPanel.addView(webLoginButton, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(8) })
