@@ -150,11 +150,19 @@ class BiliDownloadWorker(
                             restoredStage == "正在提取并封装 AAC 音频" ||
                             restoredStage == "正在获取弹幕" ||
                             restoredStage == "正在获取字幕"
+                        val legacyCheckpointReached = when {
+                            restoredProgress < 49 -> isTransferSample
+                            audioOnly -> stage == "音频流" ||
+                                (stage == "原始媒体流" && percent >= restoredProgress)
+                            else -> stage == "音频流" ||
+                                ((stage == "视频流" || stage == "原始媒体流") &&
+                                    percent >= restoredProgress)
+                        }
                         val validatesSavedProgress = !progressCheckpointValidated && (
                             if (stageWasPreserved) {
                                 stage == restoredStage
                             } else {
-                                isTransferSample
+                                legacyCheckpointReached
                             }
                         )
                         if (validatesSavedProgress) progressCheckpointValidated = true
