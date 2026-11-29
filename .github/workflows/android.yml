@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-${{ github.event.pull_request.number || github.ref }}
@@ -19,6 +19,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Restore the original launcher PNG
+        env:
+          ICON_BLOB_SHA: 3ac4d2ec2a5d062dc519c3f91e41233919c112c0
+          ICON_SOURCE_COMMIT: 0b34a56c82e4c0270948a2c0b186e258a9a21879
+        run: |
+          ICON_PATH=app/src/main/res/drawable-nodpi/bilibilidl_icon.png
+          mkdir -p "$(dirname "$ICON_PATH")"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://raw.githubusercontent.com/sxsbsxs/bilibilidl/$ICON_SOURCE_COMMIT/bilibilidl%E5%9B%BE%E6%A0%87.png" \
+            --output "$ICON_PATH"
+          ACTUAL_SHA="$(git hash-object "$ICON_PATH")"
+          if [ "$ACTUAL_SHA" != "$ICON_BLOB_SHA" ]; then
+            echo "Original launcher PNG checksum mismatch: $ACTUAL_SHA" >&2
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$ICON_PATH"
+            if ! git diff --cached --quiet; then
+              git commit -m "Restore original BiliDl launcher PNG"
+              if ! git push origin HEAD:main; then
+                echo "::warning::PNG was packaged for this build but could not be committed to main."
+              fi
+            fi
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -47,6 +73,7 @@ jobs:
             }
           done
           unzip -l "$APK" | grep -q "res/mipmap-anydpi-v26/ic_launcher.xml"
+          unzip -l "$APK" | grep -q "bilibilidl_icon.png"
           unzip -l "$APK" | grep -q "res/drawable/ic_stat_download.xml"
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest

@@ -11,6 +11,7 @@ import java.io.IOException
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URI
+import java.net.URLDecoder
 import java.net.URL
 import java.net.URLEncoder
 
@@ -178,17 +179,27 @@ internal object BiliQrLoginProtocol {
      * The small login link below the QR image must open only the exact
      * first-party QR scan URL returned by Bilibili's QR generate endpoint.
      */
-    fun isTrustedQrLoginUrl(value: String): Boolean {
-        val uri = runCatching { URI(value) }.getOrNull() ?: return false
+    fun isTrustedQrLoginUrl(value: String, expectedQrKey: String? = null): Boolean {
+        val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return false
         if (!uri.scheme.equals("https", ignoreCase = true)) return false
         if (uri.host?.equals("passport.bilibili.com", ignoreCase = true) != true) return false
-        // The URL is returned directly by Bilibili's QR generate endpoint.
-        // Do not hard-code its presentation path: Bilibili may change the H5
-        // route while keeping the same one-time qrcode_key contract.
-        return uri.rawQuery.orEmpty().split("&").any { parameter ->
-            parameter.substringBefore("=") == "qrcode_key" &&
-                parameter.substringAfter("=", "").isNotBlank()
+        if (uri.rawUserInfo != null || (uri.port != -1 && uri.port != 443)) return false
+
+        // Accept encoded query names/values, but require exactly one qrcode_key.
+        // When a session key is supplied, it must match the key in this URL.
+        val qrKeys = uri.rawQuery.orEmpty().split("&").mapNotNull { parameter ->
+            val separator = parameter.indexOf('=')
+            if (separator <= 0) return@mapNotNull null
+            val name = runCatching {
+                URLDecoder.decode(parameter.substring(0, separator), "UTF-8")
+            }.getOrNull()
+            if (name != "qrcode_key") return@mapNotNull null
+            runCatching {
+                URLDecoder.decode(parameter.substring(separator + 1), "UTF-8")
+            }.getOrNull()
         }
+        if (qrKeys.size != 1 || qrKeys.single().isBlank()) return false
+        return expectedQrKey.isNullOrBlank() || qrKeys.single() == expectedQrKey
     }
 
     fun stateFor(code: Int): BiliQrLoginState = when (code) {
