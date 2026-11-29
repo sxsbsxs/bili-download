@@ -183,10 +183,12 @@ class BiliRepository(
             "tid" to "0",
             "keyword" to "",
             "platform" to "web",
-            "web_location" to "1550101"
+            "web_location" to "1550101",
+            "order_avoided" to "true"
         )
         val root = requestJson(
-            "https://api.bilibili.com/x/space/wbi/arc/search?" + signWbi(parameters)
+            "https://api.bilibili.com/x/space/wbi/arc/search?" + signWbi(parameters),
+            referer = "https://space.bilibili.com/$mid/upload/video"
         )
         val data = checkedData(root)
         val list = data.optJSONObject("list") ?: throw IOException("B站没有返回 UP 主投稿列表")
@@ -212,7 +214,8 @@ class BiliRepository(
         )
         val root = requestJson(
             "https://api.bilibili.com/x/polymer/web-space/seasons_series_list?" +
-                parameters.entries.joinToString("&") { encode(it.key) + "=" + encode(it.value) }
+                parameters.entries.joinToString("&") { encode(it.key) + "=" + encode(it.value) },
+            referer = "https://space.bilibili.com/$mid/lists"
         )
         val items = checkedData(root).optJSONObject("items_lists")
             ?: throw IOException("B站没有返回 UP 主合集列表")
@@ -286,7 +289,12 @@ class BiliRepository(
         val queryString = query.entries.joinToString("&") {
             encode(it.key) + "=" + encode(it.value)
         }
-        val data = checkedData(requestJson("$endpoint?$queryString"))
+        val data = checkedData(
+            requestJson(
+                "$endpoint?$queryString",
+                referer = "https://space.bilibili.com/$mid/lists"
+            )
+        )
         val videos = parseVideoItems(data.optJSONArray("archives") ?: JSONArray())
         val pageInfo = data.optJSONObject("page")
         val total = pageInfo?.optLong("count")
@@ -1312,14 +1320,18 @@ class BiliRepository(
         }
     }
 
-    private fun requestJson(url: String, cookieOverride: String? = cookieProvider()): JSONObject {
+    private fun requestJson(
+        url: String,
+        cookieOverride: String? = cookieProvider(),
+        referer: String = "https://www.bilibili.com/"
+    ): JSONObject {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15_000
             readTimeout = 25_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", userAgent)
-            setRequestProperty("Referer", "https://www.bilibili.com/")
+            setRequestProperty("Referer", referer)
             setRequestProperty("Origin", "https://www.bilibili.com")
             setRequestProperty("Accept", "application/json, text/plain, */*")
             setRequestProperty("Accept-Encoding", "identity")
