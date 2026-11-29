@@ -436,9 +436,11 @@ class BiliRepository(
             if (!BiliMutationCookiePolicy.needsBuvid3(cookie)) return cookie
             val cachedBuvid3 = BiliVisitorCookieCache.buvid3
             if (!cachedBuvid3.isNullOrBlank()) {
-                return BiliMutationCookiePolicy.mergeVisitorCookies(
+                val enrichedCookie = BiliMutationCookiePolicy.mergeVisitorCookies(
                     cookie, cachedBuvid3, BiliVisitorCookieCache.buvid4
                 )
+                runCatching { cookieUpdater?.invoke(enrichedCookie) }
+                return enrichedCookie
             }
 
             val fingerprint = runCatching {
