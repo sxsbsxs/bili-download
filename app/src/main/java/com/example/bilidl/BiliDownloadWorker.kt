@@ -143,7 +143,8 @@ class BiliDownloadWorker(
                             .replace(Regex("\\d+%"), "")
                             .trim()
                         if (taskId.isNotBlank() &&
-                            (percent - lastPersistedPercent >= 3 ||
+                            (percent < lastPersistedPercent ||
+                                percent - lastPersistedPercent >= 3 ||
                                 stableStage != lastPersistedStage ||
                                 percent >= 100)
                         ) {

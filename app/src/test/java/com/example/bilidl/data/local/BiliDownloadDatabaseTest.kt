@@ -150,6 +150,26 @@ class BiliDownloadDatabaseTest {
     }
 
     @Test
+    fun progressSnapshotCanMoveBackWhenTheCdnRequiresAFullRestart() = runBlocking {
+        val taskId = "task-progress-restart"
+        database.downloadTaskDao().upsert(
+            task(taskId, status = DownloadTaskStatus.RUNNING).copy(progress = 72)
+        )
+
+        BiliDownloadTaskRepository(database).reportProgress(
+            taskId = taskId,
+            progress = 3,
+            stage = "正在重新下载",
+            detail = "CDN 不支持安全断点续传，已重新开始"
+        )
+
+        val stored = database.downloadTaskDao().getById(taskId)
+        assertEquals(3, stored?.progress)
+        assertEquals("正在重新下载", stored?.stage)
+        assertEquals("CDN 不支持安全断点续传，已重新开始", stored?.detail)
+    }
+
+    @Test
     fun clearingCompletedHistoryKeepsFailedAndActiveTasks() = runBlocking {
         database.downloadTaskDao().upsert(
             task("task-complete", status = DownloadTaskStatus.COMPLETED)

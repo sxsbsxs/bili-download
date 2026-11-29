@@ -110,7 +110,9 @@ class BiliDownloadTaskRepository internal constructor(
         database.withTransaction {
             val task = tasks.getById(taskId) ?: return@withTransaction
             if (task.status != DownloadTaskStatus.RUNNING) return@withTransaction
-            val nextProgress = progress.coerceIn(task.progress, 100)
+            // The effective percentage may move backwards when a CDN refuses
+            // verified range resume and the engine must restart a full GET.
+            val nextProgress = progress.coerceIn(0, 100)
             tasks.updateProgress(
                 taskId = taskId,
                 progress = nextProgress,
