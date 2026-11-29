@@ -411,7 +411,8 @@ data class BiliCommentPage(
 
 class BiliRepository(
     private val visitorIdProvider: () -> String = { BiliSpaceVisitorIdentity.getOrCreate() },
-    private val cookieProvider: () -> String? = { null }
+    private val cookieProvider: () -> String? = { null },
+    private val cookieUpdater: ((String) -> Unit)? = null
 ) {
     private val userAgent =
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
@@ -465,7 +466,11 @@ class BiliRepository(
 
             BiliVisitorCookieCache.buvid3 = buvid3
             BiliVisitorCookieCache.buvid4 = buvid4.takeIf { it.isNotBlank() }
-            return BiliMutationCookiePolicy.mergeVisitorCookies(cookie, buvid3, buvid4)
+            val enrichedCookie = BiliMutationCookiePolicy.mergeVisitorCookies(cookie, buvid3, buvid4)
+            // Upgrade older saved login records as well; persistence failures must not
+            // block the current interaction because this request already has the cookie.
+            runCatching { cookieUpdater?.invoke(enrichedCookie) }
+            return enrichedCookie
         }
     }
 
