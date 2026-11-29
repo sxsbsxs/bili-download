@@ -5,7 +5,7 @@
     android:id="@+id/home_swipe"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_dark">
+    android:background="@color/app_background">
     <androidx.core.widget.NestedScrollView
         android:id="@+id/home_scroll"
         android:layout_width="match_parent"
@@ -18,77 +18,113 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="@dimen/page_horizontal_padding"
-            android:paddingTop="8dp"
+            android:paddingTop="@dimen/page_top_padding"
             android:paddingEnd="@dimen/page_horizontal_padding"
-            android:paddingBottom="18dp">
+            android:paddingBottom="@dimen/space_6">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="发现"
+                style="@style/TextAppearance.BiliVdl.PageTitle" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_1"
+                android:text="发现想看的视频，粘贴链接也能快速打开"
+                style="@style/TextAppearance.BiliVdl.Secondary" />
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/home_search_entry"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="64dp"
+                android:layout_marginTop="@dimen/space_5"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="@color/surface_elevated"
+                app:cardBackgroundColor="@color/surface"
                 app:cardCornerRadius="@dimen/control_corner_radius"
                 app:cardElevation="0dp"
-                app:strokeColor="@color/surface_elevated"
-                app:strokeWidth="0dp">
+                app:strokeColor="@color/outline_subtle"
+                app:strokeWidth="1dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center_vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp">
+                    android:paddingStart="@dimen/space_4"
+                    android:paddingEnd="@dimen/space_4">
                     <ImageView
-                        android:layout_width="19dp"
-                        android:layout_height="19dp"
+                        android:layout_width="@dimen/icon_size"
+                        android:layout_height="@dimen/icon_size"
                         android:contentDescription="搜索"
                         android:src="@drawable/ic_search"
-                        android:tint="@color/brand" />
-                    <TextView
-                        android:layout_width="wrap_content"
+                        android:tint="@color/brand_dark" />
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="11dp"
-                        android:text="@string/home_search_hint"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:layout_marginStart="@dimen/space_3"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="搜索视频、UP 主或粘贴 B 站链接"
+                            style="@style/TextAppearance.BiliVdl.CardTitle" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="支持 BV 号、AV 号和分享链接"
+                            style="@style/TextAppearance.BiliVdl.Caption" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
-                android:text="@string/home_recommendations"
-                android:textColor="@color/text_primary"
-                android:textSize="19sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="@dimen/space_6"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/home_recommendations"
+                    style="@style/TextAppearance.BiliVdl.SectionTitle" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="下拉刷新"
+                    style="@style/TextAppearance.BiliVdl.Caption" />
+            </LinearLayout>
             <ProgressBar
                 android:id="@+id/home_progress"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="@dimen/space_5"
                 android:indeterminateTint="@color/brand"
                 android:visibility="gone" />
             <TextView
                 android:id="@+id/home_feed_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="@dimen/space_3"
+                android:background="@drawable/bg_empty_card"
                 android:gravity="center"
-                android:textColor="@color/text_secondary"
+                android:minHeight="104dp"
+                android:padding="@dimen/space_5"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/content_secondary"
                 android:textSize="12sp"
                 android:visibility="gone" />
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/home_recommendations"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_4"
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never"
-                android:paddingBottom="8dp" />
+                android:paddingBottom="@dimen/space_2" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

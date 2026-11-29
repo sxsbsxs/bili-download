@@ -1,16 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#FB7299</color>
-    <color name="brand_dark">#E85D87</color>
-    <color name="background_dark">#FFFFFF</color>
-    <color name="surface_dark">#FFFFFF</color>
-    <color name="surface_elevated">#F5F6F8</color>
-    <color name="text_primary">#181A1F</color>
-    <color name="text_secondary">#737985</color>
-    <color name="stroke_dark">#E6E8ED</color>
-    <color name="status_success">#27845D</color>
-    <color name="status_warning">#A96B17</color>
-    <color name="status_error">#C34661</color>
+    <color name="brand">#C43E72</color>
+    <color name="brand_dark">#A82E5C</color>
+    <color name="brand_tint">#FCEAF1</color>
+    <color name="app_background">#F6F7F9</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_raised">#F0F2F5</color>
+    <color name="content_primary">#181A1F</color>
+    <color name="content_secondary">#687180</color>
+    <color name="outline_subtle">#E4E7EC</color>
+    <color name="status_success">#187A54</color>
+    <color name="status_warning">#986018</color>
+    <color name="status_error">#B43B52</color>
+    <color name="background_dark">@color/app_background</color>
+    <color name="surface_dark">@color/surface</color>
+    <color name="surface_elevated">@color/surface_raised</color>
+    <color name="text_primary">@color/content_primary</color>
+    <color name="text_secondary">@color/content_secondary</color>
+    <color name="stroke_dark">@color/outline_subtle</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
 </resources>

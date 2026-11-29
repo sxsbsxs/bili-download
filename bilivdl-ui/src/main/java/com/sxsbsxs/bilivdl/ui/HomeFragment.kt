@@ -53,6 +53,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         videos.clear()
         adapter.submitList(emptyList())
         b.homeFeedStatus.visibility = View.GONE
+        b.homeFeedStatus.isClickable = false
+        b.homeFeedStatus.isFocusable = false
+        b.homeFeedStatus.setOnClickListener(null)
         b.homeSwipe.isRefreshing = true
         loadPage(1)
     }
@@ -75,10 +78,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     hasMore = result.size >= 20 && duplicatePages < 3
                     adapter.submitList(videos.toList())
                     if (videos.isEmpty()) {
-                        b.homeFeedStatus.text = "暂无推荐视频"
+                        b.homeFeedStatus.text = "暂时没有推荐视频 · 点击刷新"
                         b.homeFeedStatus.visibility = View.VISIBLE
+                        b.homeFeedStatus.isClickable = true
+                        b.homeFeedStatus.isFocusable = true
+                        b.homeFeedStatus.setOnClickListener { refresh() }
                     } else {
                         b.homeFeedStatus.visibility = View.GONE
+                        b.homeFeedStatus.isClickable = false
+                        b.homeFeedStatus.isFocusable = false
+                        b.homeFeedStatus.setOnClickListener(null)
                     }
                     b.homeRecommendations.post {
                         val live = binding ?: return@post
@@ -87,8 +96,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     }
                 },
                 onFailure = { error ->
-                    b.homeFeedStatus.text = "加载失败：" + (error.message ?: "网络异常")
+                    b.homeFeedStatus.text = "加载失败：" + (error.message ?: "网络异常") + "\n点击重试"
                     b.homeFeedStatus.visibility = View.VISIBLE
+                    b.homeFeedStatus.isClickable = true
+                    b.homeFeedStatus.isFocusable = true
+                    b.homeFeedStatus.setOnClickListener { refresh() }
                 }
             )
             b.homeProgress.visibility = View.GONE
