@@ -1970,7 +1970,8 @@ class MainActivity : ComponentActivity() {
             qualityId = spec.qualityId,
             audioOnly = spec.audioOnly,
             downloadDanmaku = spec.downloadDanmaku,
-            downloadSubtitles = spec.downloadSubtitles
+            downloadSubtitles = spec.downloadSubtitles,
+            downloadFolder = spec.destinationFolder
         )
         backgroundExecutor.execute {
             runCatching {
@@ -2100,7 +2101,7 @@ class MainActivity : ComponentActivity() {
                         downloadDanmaku = task.downloadDanmaku,
                         downloadSubtitles = task.downloadSubtitles,
                         destinationFolder = downloadSpecs[task.taskId]?.destinationFolder
-                            ?: BiliDownloadFolder.DEFAULT
+                            ?: BiliDownloadFolder.sanitize(task.downloadFolder)
                     )
                     downloadSpecs[task.taskId] = spec
                     if (!items.containsKey(task.taskId)) addDownload(task.taskId, task.title, null, task.coverUrl)
