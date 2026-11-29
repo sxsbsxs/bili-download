@@ -53,6 +53,13 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">14sp</item>
     </style>
+    <style name="BiliVdlButtonText" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/control_min_height</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/status_error</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <style name="BiliVdlChip" parent="Widget.Material3.Chip.Assist">
         <item name="chipBackgroundColor">@color/surface_raised</item>
         <item name="android:textColor">@color/content_primary</item>
