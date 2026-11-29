@@ -13,99 +13,154 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="@dimen/page_horizontal_padding"
-        android:paddingTop="20dp"
+        android:paddingTop="22dp"
         android:paddingEnd="@dimen/page_horizontal_padding"
-        android:paddingBottom="24dp">
+        android:paddingBottom="28dp">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="下载管理"
-            android:textColor="@color/text_primary"
-            android:textSize="25sp"
+            android:letterSpacing="0.12"
+            android:text="DOWNLOAD CENTER"
+            android:textColor="@color/brand_dark"
+            android:textSize="10sp"
             android:textStyle="bold" />
 
-        <com.google.android.material.card.MaterialCardView
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            app:cardBackgroundColor="@color/surface_dark"
-            app:cardCornerRadius="@dimen/card_corner_radius"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/stroke_dark"
-            app:strokeWidth="1dp">
+            android:layout_marginTop="4dp"
+            android:text="下载管理"
+            android:textColor="@color/text_primary"
+            android:textSize="27sp"
+            android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/download_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="正在读取下载任务…"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/download_stats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:orientation="horizontal" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/download_filter_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            app:chipSpacingHorizontal="7dp"
+            app:chipSpacingVertical="4dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/download_filter_all"
+                style="@style/BiliVdlChip"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="14dp">
+                android:checked="true"
+                android:text="全部"
+                app:checkable="true" />
 
-                <TextView
-                    android:id="@+id/download_summary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="正在读取下载任务…"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/download_filter_active"
+                style="@style/BiliVdlChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="进行中"
+                app:checkable="true" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+            <com.google.android.material.chip.Chip
+                android:id="@+id/download_filter_attention"
+                style="@style/BiliVdlChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="需处理"
+                app:checkable="true" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/clear_completed"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:minWidth="0dp"
-                        android:text="清理已完成"
-                        android:textAllCaps="false"
-                        android:textSize="11sp"
-                        app:backgroundTint="@color/surface_elevated"
-                        app:cornerRadius="11dp" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/download_filter_completed"
+                style="@style/BiliVdlChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="已完成"
+                app:checkable="true" />
+        </com.google.android.material.chip.ChipGroup>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/retry_failed"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginStart="7dp"
-                        android:layout_weight="1"
-                        android:minWidth="0dp"
-                        android:text="重试失败"
-                        android:textAllCaps="false"
-                        android:textSize="11sp"
-                        app:backgroundTint="@color/surface_elevated"
-                        app:cornerRadius="11dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="13dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/clear_history"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginStart="4dp"
-                        android:layout_weight="1"
-                        android:minWidth="0dp"
-                        android:text="清空历史"
-                        android:textAllCaps="false"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/clear_completed"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:text="清理已完成"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                app:backgroundTint="@color/surface_elevated"
+                app:cornerRadius="12dp"
+                app:insetBottom="0dp"
+                app:insetTop="0dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/retry_failed"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:text="重试失败"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                app:backgroundTint="@color/surface_elevated"
+                app:cornerRadius="12dp"
+                app:insetBottom="0dp"
+                app:insetTop="0dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/clear_history"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="3dp"
+                android:minWidth="0dp"
+                android:text="清空"
+                android:textAllCaps="false"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="下载任务"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/download_tasks"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
             android:background="@drawable/bg_empty_card"
             android:gravity="center"
-            android:minHeight="132dp"
-            android:padding="22dp"
+            android:minHeight="156dp"
+            android:padding="24dp"
             android:text="还没有下载任务"
             android:textColor="@color/text_secondary"
             android:textSize="13sp"
@@ -115,7 +170,6 @@
             android:id="@+id/download_task_controls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
             android:orientation="vertical" />
     </LinearLayout>
 </ScrollView>
