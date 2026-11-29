@@ -2293,11 +2293,13 @@ class MainActivity : ComponentActivity() {
     private var activeLoginSegment = -1
     private var currentQrBitmap: Bitmap? = null
     private var currentQrLoginUrl: String? = null
+    private var currentQrLoginKey: String? = null
 
     private fun onRequestQrCode() {
         val generation = ++qrLoginGeneration
         qrLoginActive = true
         currentQrLoginUrl = null
+        currentQrLoginKey = null
         qrLoginLinkTv.isEnabled = false
         qrLoginLinkTv.alpha = 0.55f
         qrIv.setImageDrawable(null)
@@ -2311,7 +2313,7 @@ class MainActivity : ComponentActivity() {
                 val bitmap = BiliQrLoginClient.renderQr(session.url)
                 runOnUiThread {
                     if (!isFinishing && generation == qrLoginGeneration && qrLoginActive) {
-                        showQrCode(bitmap, session.url)
+                        showQrCode(bitmap, session.url, session.key)
                         setQrStatus("请使用哔哩哔哩 App 扫描二维码")
                     }
                 }
@@ -2392,9 +2394,12 @@ class MainActivity : ComponentActivity() {
      * has claimed the official domain; the QR poller keeps running in background.
      */
     private fun openCurrentQrLoginLink() {
-        val url = currentQrLoginUrl
-        if (url.isNullOrBlank() || !BiliQrLoginProtocol.isTrustedQrLoginUrl(url)) {
-            toast("二维码链接已失效，请刷新二维码")
+        val url = BiliQrLoginProtocol.normalizeQrLoginUrl(
+            currentQrLoginUrl.orEmpty(),
+            currentQrLoginKey.orEmpty()
+        )
+        if (url == null) {
+            toast("二维码链接无效，请刷新二维码")
             return
         }
         runCatching {
@@ -3078,9 +3083,10 @@ class MainActivity : ComponentActivity() {
         refreshDownloadList()
     }
 
-    fun showQrCode(bmp: Bitmap, loginUrl: String) = runOnUiThread {
+    fun showQrCode(bmp: Bitmap, loginUrl: String, loginKey: String) = runOnUiThread {
         currentQrBitmap = bmp
         currentQrLoginUrl = loginUrl
+        currentQrLoginKey = loginKey
         qrLoginLinkTv.isEnabled = true
         qrLoginLinkTv.alpha = 1f
         qrIv.setImageBitmap(bmp)
@@ -3096,6 +3102,7 @@ class MainActivity : ComponentActivity() {
     fun showQrExpired() = runOnUiThread {
         currentQrBitmap = null
         currentQrLoginUrl = null
+        currentQrLoginKey = null
         qrLoginLinkTv.isEnabled = false
         qrLoginLinkTv.alpha = 0.55f
         qrOverlay.text = "二维码已过期\n点击刷新"
@@ -4617,6 +4624,7 @@ class MainActivity : ComponentActivity() {
     private fun refreshQr() {
         currentQrBitmap = null
         currentQrLoginUrl = null
+        currentQrLoginKey = null
         qrLoginLinkTv.isEnabled = false
         qrLoginLinkTv.alpha = 0.55f
         qrIv.setImageDrawable(null)
