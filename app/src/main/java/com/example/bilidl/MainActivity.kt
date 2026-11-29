@@ -2,6 +2,7 @@ package com.example.bilidl
 
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import com.sxsbsxs.bilivdl.ui.BiliVdlAccount
 import com.sxsbsxs.bilivdl.ui.BiliVdlDownloadTask
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiHost
@@ -482,30 +483,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun buildVideoDetailPage(video: BiliVideo, searchItem: BiliSearchVideo?): View {
-        val page = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#F5F6F8"))
-        }
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(4), dp(18), dp(4))
-            setBackgroundColor(Color.WHITE)
-        }
-        toolbar.addView(TextView(this).apply {
-            text = "‹"
-            textSize = 32f
-            gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#181A1F"))
-            setOnClickListener { closeVideoDetail() }
-        }, LinearLayout.LayoutParams(dp(44), dp(48)))
-        toolbar.addView(TextView(this).apply {
-            text = "视频详情"
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#181A1F"))
-        }, LinearLayout.LayoutParams(0, wrap, 1f))
-        page.addView(toolbar, LinearLayout.LayoutParams(match, dp(52)))
+        val page = BiliVdlUiKit.pageRoot(this)
+        page.addView(
+            BiliVdlUiKit.toolbar(
+                context = this,
+                title = "视频详情",
+                onBack = { closeVideoDetail() }
+            )
+        )
 
         val content = layoutInflater.inflate(
             com.sxsbsxs.bilivdl.ui.R.layout.activity_video_player,
@@ -6500,7 +6485,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         // QR authorization is the only sign-in route; the session is stored internally after approval.
         qrPanel = card()
         val qrBox = FrameLayout(this).apply {
-            background = shape(Color.WHITE, 16, Color.parseColor("#E6E8EE"))
+            background = shape(Color.WHITE, 16, BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(10), dp(10), dp(10), dp(10))
         }
         qrIv = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }

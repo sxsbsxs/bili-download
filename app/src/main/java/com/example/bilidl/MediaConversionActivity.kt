@@ -13,6 +13,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -55,43 +56,18 @@ class MediaConversionActivity : ComponentActivity() {
             finish()
             return
         }
-        window.statusBarColor = Color.rgb(247, 248, 250)
-        window.navigationBarColor = Color.WHITE
-        window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         setContentView(buildPage())
     }
 
     private fun buildPage(): View {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(247, 248, 250))
-        }
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(8))
-        }
-        bar.addView(TextView(this).apply {
-            text = "‹"
-            textSize = 32f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(38, 43, 52))
-            setOnClickListener { finish() }
-        }, LinearLayout.LayoutParams(dp(42), dp(46)))
-        bar.addView(TextView(this).apply {
-            text = "媒体转换"
-            textSize = 18f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(38, 43, 52))
-        })
-        root.addView(bar)
+        val root = BiliVdlUiKit.pageRoot(this)
+        root.addView(BiliVdlUiKit.toolbar(this, "媒体转换", onBack = { finish() }))
 
         root.addView(TextView(this).apply {
             text = sourceTitle
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(40, 45, 54))
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(dp(18), dp(8), dp(18), dp(4))
@@ -99,7 +75,7 @@ class MediaConversionActivity : ComponentActivity() {
         root.addView(TextView(this).apply {
             text = "选择一种无损处理方式。不会重新压缩，也不会改变原文件。"
             textSize = 12f
-            setTextColor(Color.rgb(121, 130, 144))
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), 0, dp(18), dp(16))
         })
 
@@ -134,7 +110,7 @@ class MediaConversionActivity : ComponentActivity() {
         status = TextView(this).apply {
             text = "选择输出格式后，再选择保存位置"
             textSize = 12f
-            setTextColor(Color.rgb(121, 130, 144))
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), dp(12), dp(18), dp(10))
         }
         root.addView(status)
@@ -150,7 +126,7 @@ class MediaConversionActivity : ComponentActivity() {
         root.addView(TextView(this).apply {
             text = "说明：这是重新封装/提取音轨，不是编码转码。若源文件编码或容器不受 Android 媒体封装器支持，会提示失败；不会损坏原文件。"
             textSize = 11f
-            setTextColor(Color.rgb(135, 142, 154))
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), dp(20), dp(18), dp(18))
         })
         return root
@@ -163,19 +139,19 @@ class MediaConversionActivity : ComponentActivity() {
     ): Pair<LinearLayout, TextView> {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(Color.WHITE, 14, Color.rgb(231, 234, 239))
+            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(14), dp(14), dp(14), dp(14))
         }
         card.addView(TextView(this).apply {
             text = title
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(40, 45, 54))
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
         })
         card.addView(TextView(this).apply {
             text = description
             textSize = 11f
-            setTextColor(Color.rgb(121, 130, 144))
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(0, dp(5), 0, dp(10))
         })
         val action = button("选择保存位置").apply { setOnClickListener { onClick() } }
@@ -260,8 +236,8 @@ class MediaConversionActivity : ComponentActivity() {
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = rounded(Color.rgb(226, 69, 117), 10, null)
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface))
+            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand), 10, null)
             isClickable = true
             isFocusable = true
         }

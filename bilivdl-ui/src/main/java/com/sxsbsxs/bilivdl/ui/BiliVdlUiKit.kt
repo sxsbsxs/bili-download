@@ -1,0 +1,117 @@
+package com.sxsbsxs.bilivdl.ui
+
+import android.content.Context
+import android.graphics.Typeface
+import android.view.MenuItem
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+
+/**
+ * Shared building blocks for screens implemented outside the fragment layouts.
+ * Keep page chrome and controls consistent without coupling business logic to XML.
+ */
+object BiliVdlUiKit {
+    fun color(context: Context, id: Int): Int = ContextCompat.getColor(context, id)
+
+    fun dp(context: Context, value: Int): Int =
+        (value * context.resources.displayMetrics.density + 0.5f).toInt()
+
+    fun pageRoot(context: Context): LinearLayout =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(color(context, R.color.app_background))
+        }
+
+    fun toolbar(
+        context: Context,
+        title: String,
+        onBack: () -> Unit,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null
+    ): MaterialToolbar = MaterialToolbar(context).apply {
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(context, 56)
+        )
+        setBackgroundColor(color(context, R.color.surface))
+        setTitleTextColor(color(context, R.color.content_primary))
+        this.title = title
+        navigationIcon = ContextCompat.getDrawable(context, R.drawable.ic_nav_back)
+            ?.mutate()
+            ?.apply { setTint(color(context, R.color.content_primary)) }
+        navigationContentDescription = "返回"
+        setNavigationOnClickListener { onBack() }
+        elevation = 0f
+        if (!actionLabel.isNullOrBlank() && onAction != null) {
+            menu.add(actionLabel).apply {
+                setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            }
+            setOnMenuItemClickListener {
+                onAction()
+                true
+            }
+        }
+    }
+
+    fun sectionTitle(context: Context, value: String): TextView =
+        TextView(context).apply {
+            text = value
+            setTextAppearance(context, R.style.BiliVdlSectionTitle)
+        }
+
+    fun bodyText(context: Context, value: String): TextView =
+        TextView(context).apply {
+            text = value
+            setTextAppearance(context, R.style.BiliVdlBody)
+        }
+
+    fun secondaryText(context: Context, value: String): TextView =
+        TextView(context).apply {
+            text = value
+            setTextAppearance(context, R.style.BiliVdlSecondary)
+        }
+
+    fun primaryButton(context: Context, value: String, onClick: () -> Unit): MaterialButton =
+        MaterialButton(context).apply {
+            text = value
+            isAllCaps = false
+            minHeight = dp(context, 48)
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = dp(context, 14)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                color(context, R.color.brand)
+            )
+            setTextColor(color(context, R.color.white))
+            setOnClickListener { onClick() }
+        }
+
+    fun outlinedButton(context: Context, value: String, onClick: () -> Unit): MaterialButton =
+        MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = value
+            isAllCaps = false
+            minHeight = dp(context, 48)
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = dp(context, 14)
+            strokeColor = android.content.res.ColorStateList.valueOf(
+                color(context, R.color.outline_subtle)
+            )
+            setTextColor(color(context, R.color.content_primary))
+            setOnClickListener { onClick() }
+        }
+
+    fun surfaceCard(context: Context, radiusDp: Int = 18): MaterialCardView =
+        MaterialCardView(context).apply {
+            radius = dp(context, radiusDp).toFloat()
+            cardElevation = 0f
+            setCardBackgroundColor(color(context, R.color.surface))
+            strokeWidth = dp(context, 1)
+            setStrokeColor(color(context, R.color.outline_subtle))
+        }
+}

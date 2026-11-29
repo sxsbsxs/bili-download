@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -65,35 +66,14 @@ class MediaInfoActivity : ComponentActivity() {
     }
 
     private fun buildPage(): android.view.View {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(247, 248, 250))
-        }
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(8))
-        }
-        top.addView(TextView(this).apply {
-            text = "‹"
-            textSize = 32f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(38, 43, 52))
-            setOnClickListener { finish() }
-        }, LinearLayout.LayoutParams(dp(42), dp(46)))
-        top.addView(TextView(this).apply {
-            text = "媒体信息"
-            textSize = 18f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(38, 43, 52))
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(top)
+        val root = BiliVdlUiKit.pageRoot(this)
+        root.addView(BiliVdlUiKit.toolbar(this, "媒体信息", onBack = { finish() }))
 
         val title = TextView(this).apply {
             text = mediaTitle
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(40, 45, 54))
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             setPadding(dp(18), dp(6), dp(18), dp(8))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -103,7 +83,7 @@ class MediaInfoActivity : ComponentActivity() {
         status = TextView(this).apply {
             text = "正在读取媒体轨道…"
             textSize = 12f
-            setTextColor(Color.rgb(123, 131, 145))
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), 0, dp(18), dp(10))
         }
         root.addView(status)
@@ -121,8 +101,8 @@ class MediaInfoActivity : ComponentActivity() {
             textSize = 14f
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            background = rounded(Color.rgb(226, 69, 117), 12)
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface))
+            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand), 12)
             isClickable = true
             isFocusable = true
             setOnClickListener { openPlayer() }
@@ -228,7 +208,7 @@ class MediaInfoActivity : ComponentActivity() {
             text = title
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(218, 62, 106))
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
             setPadding(dp(6), dp(12), dp(6), dp(6))
         })
     }
@@ -237,13 +217,13 @@ class MediaInfoActivity : ComponentActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = rounded(Color.WHITE, 10)
+            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface), 10)
             setPadding(dp(12), dp(11), dp(12), dp(11))
         }
         row.addView(TextView(this).apply {
             text = label
             textSize = 12f
-            setTextColor(Color.rgb(112, 120, 133))
+            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
         }, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(TextView(this).apply {
             text = value
