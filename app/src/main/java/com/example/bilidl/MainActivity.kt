@@ -292,9 +292,11 @@ class MainActivity : ComponentActivity() {
     private fun buildSearchCard(item: BiliSearchVideo): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = shape(Color.WHITE, 13)
+            background = rippleShape(Color.WHITE, 16, Color.parseColor("#E9ECF2"))
             clipToOutline = true
-            elevation = dp(1).toFloat()
+            elevation = 0f
+            isClickable = true
+            isFocusable = true
         }
         val imageFrame = FrameLayout(this)
         val cover = ImageView(this).apply {
@@ -307,8 +309,8 @@ class MainActivity : ComponentActivity() {
             text = item.duration.ifBlank { "--:--" }
             textSize = 10f
             setTextColor(Color.WHITE)
-            setPadding(dp(5), dp(2), dp(5), dp(2))
-            background = shape(Color.parseColor("#B8000000"), 5)
+            setPadding(dp(6), dp(3), dp(6), dp(3))
+            background = shape(Color.parseColor("#B8000000"), 6)
         }
         imageFrame.addView(duration, FrameLayout.LayoutParams(wrap, wrap, Gravity.END or Gravity.BOTTOM).apply {
             rightMargin = dp(6)
@@ -318,7 +320,7 @@ class MainActivity : ComponentActivity() {
 
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(9), dp(8), dp(9), dp(10))
+            setPadding(dp(12), dp(10), dp(12), dp(12))
         }
         body.addView(TextView(this).apply {
             text = item.title
