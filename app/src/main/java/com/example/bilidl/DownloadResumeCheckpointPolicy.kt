@@ -45,11 +45,16 @@ internal object DownloadResumeCheckpointPolicy {
             currentDetail.contains(" · ")
         return when {
             restoredProgress < 49 -> isTransferSample
-            audioOnly -> currentStage == "音频流" ||
-                (currentStage == "原始媒体流" && currentProgress >= restoredProgress)
-            else -> currentStage == "音频流" || currentStage == "并行媒体流" ||
-                ((currentStage == "视频流" || currentStage == "原始媒体流") &&
-                    currentProgress >= restoredProgress)
+            audioOnly -> currentStage == "音频流" || currentStage == "原始媒体流"
+            // A single-stream callback is emitted only after its CDN/range checkpoint
+            // has been resolved, so its first value is authoritative even after a
+            // legitimate full restart. Parallel DASH is gated by both stream snapshots.
+            else -> currentStage in setOf(
+                "视频流",
+                "音频流",
+                "原始媒体流",
+                "并行媒体流"
+            )
         }
     }
 
