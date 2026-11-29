@@ -1055,7 +1055,10 @@ class BiliRepository(
         val coverUrl = data.optString("pic").takeIf { it.startsWith("http") }
         val stat = data.optJSONObject("stat")
         val play = getPlayInfo(actualBvid, aid, cid, null)
-        val qualities = parseQualities(play)
+        val hasSessionCookie = SecureCookieStore.cookieValue(
+            cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
+        ).isNotBlank()
+        val qualities = parseQualities(play, allowAbove720 = hasSessionCookie)
         val reqUser = data.optJSONObject("req_user")
         val relationState = if (!cookieProvider().isNullOrBlank()) {
             runCatching { getVideoRelationState(aid) }.getOrNull()
@@ -2467,7 +2470,10 @@ class BiliRepository(
         return hasDashUrl || hasDirectUrl
     }
 
-    private fun parseQualities(play: JSONObject): List<BiliQuality> {
+    private fun parseQualities(
+        play: JSONObject,
+        allowAbove720: Boolean
+    ): List<BiliQuality> {
         val data = checkedData(play)
         val labels = linkedMapOf<Int, String>()
         val support = data.optJSONArray("support_formats") ?: JSONArray()
@@ -2511,7 +2517,8 @@ class BiliRepository(
         return BiliAvailableQualityPolicy.fromPlayableStreams(
             dashQualityIds = actualDashIds,
             directQualityId = directQuality,
-            labels = labels
+            labels = labels,
+            maxQualityId = if (allowAbove720) null else 64
         )
     }
 
