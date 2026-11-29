@@ -179,6 +179,32 @@ class BiliDownloadDatabaseTest {
     }
 
     @Test
+    fun pausingAndRetryingKeepsTheLastTransferStageForCheckpointValidation() = runBlocking {
+        val taskId = "task-stage-resume"
+        val repository = BiliDownloadTaskRepository(database)
+        database.downloadTaskDao().upsert(
+            task(taskId, status = DownloadTaskStatus.RUNNING).copy(
+                progress = 72,
+                stage = "音频流"
+            )
+        )
+
+        repository.markPaused(taskId, "用户暂停")
+
+        val paused = repository.getTask(taskId)
+        assertEquals(DownloadTaskStatus.PAUSED, paused?.status)
+        assertEquals(72, paused?.progress)
+        assertEquals("音频流", paused?.stage)
+
+        repository.retry(taskId)
+
+        val queued = repository.getTask(taskId)
+        assertEquals(DownloadTaskStatus.QUEUED, queued?.status)
+        assertEquals(72, queued?.progress)
+        assertEquals("音频流", queued?.stage)
+    }
+
+    @Test
     fun clearingCompletedHistoryKeepsFailedAndActiveTasks() = runBlocking {
         database.downloadTaskDao().upsert(
             task("task-complete", status = DownloadTaskStatus.COMPLETED)
