@@ -95,6 +95,14 @@ object BiliDownloadEngine {
         val videoTemp = File(workDir, prefix + "_video.m4s")
         val audioTemp = File(workDir, prefix + "_audio.m4s")
         val directTemp = File(workDir, prefix + "_direct")
+        val directSegments = source.directSegments.ifEmpty {
+            source.directUrls.takeIf { it.isNotEmpty() }?.let {
+                listOf(BiliDirectSegment(urls = it, lengthMs = 0L, sizeBytes = 0L, order = 1))
+            }.orEmpty()
+        }
+        val directSegmentTemps = directSegments.mapIndexed { index, _ ->
+            File(workDir, prefix + "_durl_${index.toString().padStart(3, '0')}.flv")
+        }
         try {
             if (source.videoUrls.isNotEmpty() || (audioOnly && source.audioUrls.isNotEmpty())) {
                 if (audioOnly) {
@@ -259,36 +267,90 @@ object BiliDownloadEngine {
                 )
                 }
             } else {
-                if (source.directUrls.size != 1) {
-                    throw IOException("B站仅返回多段旧式 FLV 流；为避免生成损坏文件，本版暂不拼接此格式")
-                }
-                if (audioOnly && source.format.contains("flv", true)) {
-                    throw IOException("当前 B站返回的是旧式 FLV 分段流，设备无法可靠地无损提取音频")
-                }
+                val segments = directSegments
+                if (segments.isEmpty()) throw IOException("B站没有返回可下载的直连分段")
+                val isFlv = source.format.contains("flv", true)
+                if (segments.size > 1) {
+                    if (audioOnly) throw IOException("多段旧式 FLV 暂不支持无损提取单独音频")
+                    if (!isFlv) {
+                        throw IOException("B站返回了多段非 FLV 直连流；当前尚未确认其分段容器边界，已停止以避免损坏文件")
+                    }
 
-                progress(2, if (audioOnly) "正在下载原始视频流以提取音频" else "正在下载视频")
-                val mediaPercent = AtomicInteger(0)
-                val mediaSpeed = AtomicReference("测速中")
-                fun reportMediaProgress() {
-                    progress(
-                        mediaPercent.get() * 78 / 100,
-                        (if (audioOnly) "原始媒体流" else "视频流") +
-                            " · ${mediaSpeed.get()}"
-                    )
-                }
-                downloadStream(
-                    source.directUrls,
-                    directTemp,
-                    cookie,
-                    concurrency,
-                    isCancelled,
-                    onSpeed = { speed ->
-                        mediaSpeed.set(speed)
+                    val alreadyMerged = directTemp.isFile && BiliFlvSegmentMerger.isValid(directTemp)
+                    if (!alreadyMerged) {
+                        directTemp.delete()
+                        val weights = segments.map { segment ->
+                            when {
+                                segment.sizeBytes > 0L -> segment.sizeBytes.toDouble()
+                                segment.lengthMs > 0L -> segment.lengthMs.toDouble()
+                                else -> 1.0
+                            }
+                        }
+                        val totalWeight = weights.sum().coerceAtLeast(1.0)
+                        var completedWeight = 0.0
+                        segments.forEachIndexed { index, segment ->
+                            if (isCancelled()) throw CancellationException("下载已取消")
+                            val target = directSegmentTemps[index]
+                            downloadStream(
+                                segment.urls,
+                                target,
+                                cookie,
+                                concurrency,
+                                isCancelled
+                            ) { value ->
+                                val combined = (completedWeight + weights[index] * value.coerceIn(0, 100) / 100.0) /
+                                    totalWeight
+                                progress(
+                                    (2 + combined * 86).toInt().coerceIn(2, 89),
+                                    "旧式视频分段 ${index + 1}/${segments.size}"
+                                )
+                            }
+                            completedWeight += weights[index]
+                        }
+
+                        val mergedSourceBytes = directSegmentTemps.sumOf { it.length() }
+                        DownloadStoragePolicy.ensureAvailable(workDir, mergedSourceBytes)
+                        progress(90, "正在合并旧式 FLV 分段")
+                        BiliFlvSegmentMerger.merge(
+                            segments.mapIndexed { index, segment ->
+                                BiliFlvSegmentInput(
+                                    file = directSegmentTemps[index],
+                                    declaredDurationMs = segment.lengthMs
+                                )
+                            },
+                            directTemp
+                        )
+                    }
+                } else {
+                    val directCandidates = segments.single().urls
+                    if (audioOnly && isFlv) {
+                        throw IOException("当前 B站返回的是旧式 FLV 分段流，设备无法可靠地无损提取音频")
+                    }
+
+                    progress(2, if (audioOnly) "正在下载原始视频流以提取音频" else "正在下载视频")
+                    val mediaPercent = AtomicInteger(0)
+                    val mediaSpeed = AtomicReference("测速中")
+                    fun reportMediaProgress() {
+                        progress(
+                            mediaPercent.get() * 78 / 100,
+                            (if (audioOnly) "原始媒体流" else "视频流") +
+                                " · ${mediaSpeed.get()}"
+                        )
+                    }
+                    downloadStream(
+                        directCandidates,
+                        directTemp,
+                        cookie,
+                        concurrency,
+                        isCancelled,
+                        onSpeed = { speed ->
+                            mediaSpeed.set(speed)
+                            reportMediaProgress()
+                        }
+                    ) { value ->
+                        mediaPercent.set(value)
                         reportMediaProgress()
                     }
-                ) { value ->
-                    mediaPercent.set(value)
-                    reportMediaProgress()
                 }
 
                 if (audioOnly) {
@@ -328,7 +390,9 @@ object BiliDownloadEngine {
                     val ext = if (source.format.contains("flv", true)) "flv" else "mp4"
                     val mime = if (ext == "flv") "video/x-flv" else "video/mp4"
                     if (ext == "flv") {
-                        FlvContainerValidator.validate(directTemp)
+                        if (!BiliFlvSegmentMerger.isValid(directTemp)) {
+                            throw IOException("FLV 文件结构校验失败")
+                        }
                     } else {
                         inspectMp4OrThrow(directTemp, "源 MP4")
                     }
@@ -364,6 +428,11 @@ object BiliDownloadEngine {
                 audioTemp.delete()
                 directTemp.delete()
                 finalTemp.delete()
+                directSegmentTemps.forEach { file ->
+                    file.delete()
+                    File(file.absolutePath + ".ranges").delete()
+                    File(file.absolutePath + ".meta").delete()
+                }
                 listOf(videoTemp, audioTemp, directTemp).forEach { file ->
                     File(file.absolutePath + ".ranges").delete()
                     File(file.absolutePath + ".meta").delete()

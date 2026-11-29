@@ -331,7 +331,8 @@ data class BiliPlaySource(
     val width: Int = 0,
     val height: Int = 0,
     val frameRate: String = "",
-    val qualityId: Int? = null
+    val qualityId: Int? = null,
+    val directSegments: List<BiliDirectSegment> = emptyList()
 )
 
 data class BiliSearchVideo(
@@ -1047,16 +1048,24 @@ class BiliRepository(
         }
 
         val durl = data.optJSONArray("durl") ?: JSONArray()
-        val direct = (0 until durl.length()).mapNotNull { durl.optJSONObject(it) }
-            .mapNotNull { it.optString("url").takeIf(String::isNotBlank) }
-        if (direct.isNotEmpty()) {
+        val directSegments = BiliDurlParser.parse(durl)
+        if (directSegments.isNotEmpty()) {
             if (videoChoice != null || audioChoice != null) {
                 throw IOException("该视频使用单流格式，无法应用 DASH 音视频规格选择；请重新选择自动规格")
             }
+            val returnedQuality = data.optInt("quality", 0)
+            if (!BiliDirectQualityPolicy.canUse(requestedQuality, returnedQuality)) {
+                throw IOException("B站返回的直连画质高于你的选择，已停止下载以避免超出画质限制")
+            }
             return BiliPlaySource(
-                emptyList(), emptyList(), direct,
-                data.optString("format", "mp4"), "video/mp4", "",
-                qualityId = data.optInt("quality").takeIf { it > 0 }
+                videoUrls = emptyList(),
+                audioUrls = emptyList(),
+                directUrls = directSegments.firstOrNull()?.urls.orEmpty(),
+                format = data.optString("format").ifBlank { "flv" },
+                videoMime = "video/mp4",
+                audioMime = "",
+                qualityId = returnedQuality.takeIf { it > 0 },
+                directSegments = directSegments
             )
         }
         throw IOException("B站没有返回可下载的音视频流；可能需要登录或该视频限制下载")
