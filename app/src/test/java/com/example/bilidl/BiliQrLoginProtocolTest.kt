@@ -1,10 +1,22 @@
 package com.example.bilidl
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BiliQrLoginProtocolTest {
+    @Test
+    fun onlyCurrentFirstPartyQrScanLinksAreAllowedToOpen() {
+        val valid = "https://passport.bilibili.com/h5-app/passport/login/scan?navhide=1&qrcode_key=abc123&from="
+        assertTrue(BiliQrLoginProtocol.isTrustedQrLoginUrl(valid))
+        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("http://passport.bilibili.com/h5-app/passport/login/scan?qrcode_key=abc123"))
+        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://passport.bilibili.com.evil.example/h5-app/passport/login/scan?qrcode_key=abc123"))
+        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://www.bilibili.com/video/BV1xx411c7mD?qrcode_key=abc123"))
+        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://passport.bilibili.com/h5-app/passport/login/scan"))
+    }
+
     @Test
     fun mapsBilibiliQrStates() {
         assertEquals(BiliQrLoginState.WAITING, BiliQrLoginProtocol.stateFor(86101))
