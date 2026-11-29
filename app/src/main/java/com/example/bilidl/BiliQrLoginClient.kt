@@ -11,6 +11,8 @@ import java.io.IOException
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 import java.net.URLEncoder
 
 internal data class BiliQrSession(
@@ -185,6 +187,40 @@ internal object BiliQrLoginClient {
 }
 
 internal object BiliQrLoginProtocol {
+    fun normalizeQrLoginUrl(value: String, expectedKey: String): String? {
+        if (expectedKey.isBlank()) return null
+        val raw = value.trim()
+        val queryStart = raw.indexOf('?')
+        if (queryStart <= 0) return null
+
+        val parsed = runCatching { URL(raw.substring(0, queryStart)) }.getOrNull()
+            ?: return null
+        if (!parsed.protocol.equals("https", ignoreCase = true)) return null
+        if (!parsed.host.equals("passport.bilibili.com", ignoreCase = true)) return null
+        if (parsed.path != "/h5-app/passport/login/scan") return null
+        if (parsed.userInfo != null || (parsed.port != -1 && parsed.port != 443)) return null
+
+        val rawQuery = raw.substring(queryStart + 1).substringBefore('#')
+        val parameters = rawQuery.split('&').mapNotNull { parameter ->
+            val equals = parameter.indexOf('=')
+            if (equals <= 0) return@mapNotNull null
+            val name = runCatching {
+                URLDecoder.decode(parameter.substring(0, equals).trim(), StandardCharsets.UTF_8).trim()
+            }.getOrNull().orEmpty()
+            val content = runCatching {
+                URLDecoder.decode(parameter.substring(equals + 1).trim(), StandardCharsets.UTF_8).trim()
+            }.getOrNull().orEmpty()
+            if (name.isBlank()) null else name to content
+        }
+        val keys = parameters.filter { it.first == "qrcode_key" }
+        if (keys.size != 1 || keys.single().second != expectedKey.trim()) return null
+
+        val normalizedQuery = parameters.joinToString("&") { (name, content) ->
+            "${URLEncoder.encode(name, StandardCharsets.UTF_8)}=${URLEncoder.encode(content, StandardCharsets.UTF_8)}"
+        }
+        return "https://passport.bilibili.com/h5-app/passport/login/scan?$normalizedQuery"
+    }
+
     fun stateFor(code: Int): BiliQrLoginState = when (code) {
         0 -> BiliQrLoginState.SUCCESS
         86101 -> BiliQrLoginState.WAITING
