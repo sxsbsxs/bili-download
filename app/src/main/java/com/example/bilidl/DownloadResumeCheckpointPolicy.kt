@@ -9,8 +9,6 @@ package com.example.bilidl
  * (including a legitimate CDN restart) become authoritative.
  */
 internal object DownloadResumeCheckpointPolicy {
-    private val transferStages = setOf("视频流", "音频流", "原始媒体流", "并行媒体流")
-
     fun normalizeStage(detail: String): String {
         val value = detail.trim()
         // Older versions stored the combined DASH detail itself as the Room stage.
@@ -40,22 +38,14 @@ internal object DownloadResumeCheckpointPolicy {
         }
 
         // Older task records may contain only "已暂停" or another lifecycle
-        // label because earlier versions overwrote the transfer stage.
-        val isTransferSample = currentStage in transferStages &&
-            currentDetail.contains(" · ")
-        return when {
-            restoredProgress < 49 -> isTransferSample
-            audioOnly -> currentStage == "音频流" || currentStage == "原始媒体流"
-            // A single-stream callback is emitted only after its CDN/range checkpoint
-            // has been resolved, so its first value is authoritative even after a
-            // legitimate full restart. Parallel DASH is gated by both stream snapshots.
-            else -> currentStage in setOf(
-                "视频流",
-                "音频流",
-                "原始媒体流",
-                "并行媒体流"
-            )
-        }
+        // label because earlier versions overwrote the transfer stage. For those
+        // records, the first recognized phase after restart is the first usable
+        // checkpoint, even when it is packaging FLV that was already downloaded.
+        val currentPhase = phase(currentStage) ?: return false
+        if (currentProgress !in 0..100) return false
+        // Audio-only work never has a two-track DASH phase; keep that impossible
+        // transition from validating a corrupted or mismatched task specification.
+        return !audioOnly || currentPhase != "transfer:dash"
     }
 
     private fun phase(stage: String): String? = when {
