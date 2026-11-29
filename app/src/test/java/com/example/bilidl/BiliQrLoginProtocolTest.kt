@@ -15,6 +15,7 @@ class BiliQrLoginProtocolTest {
         assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://passport.bilibili.com.evil.example/h5-app/passport/login/scan?qrcode_key=abc123"))
         assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://www.bilibili.com/video/BV1xx411c7mD?qrcode_key=abc123"))
         assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://passport.bilibili.com/h5-app/passport/login/scan"))
+        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https:/h5-app/passport/login/scan?qrcode_key=abc123"))
     }
 
     @Test
