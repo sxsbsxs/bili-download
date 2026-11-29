@@ -1620,7 +1620,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             key: String,
             title: String
         ): com.google.android.material.checkbox.MaterialCheckBox =
-            com.google.android.material.checkbox.MaterialCheckBox(this).apply {
+            com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
                 text = title
                 setTextColor(ink)
                 isChecked = prefs.getBoolean(key, true)
@@ -1805,7 +1805,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         orientation = LinearLayout.VERTICAL
                     }
                     val checks = folders.map { folder ->
-                        CheckBox(this).apply {
+                        com.google.android.material.checkbox.MaterialCheckBox(this).apply {
                             text = folder.title + "  ·  " + folder.mediaCount + " 个视频"
                             textSize = 13f
                             setTextColor(ink)
@@ -2918,7 +2918,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         content.addView(summary, LinearLayout.LayoutParams(match, wrap))
 
-        val selectAll = CheckBox(this).apply {
+        val selectAll = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "全选当前已加载的视频"
             textSize = 13f
             setTextColor(ink)
@@ -2926,7 +2926,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         content.addView(selectAll, LinearLayout.LayoutParams(match, wrap))
 
-        val includeAllPages = CheckBox(this).apply {
+        val includeAllPages = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "每个稿件同时下载全部分 P"
             textSize = 13f
             setTextColor(ink)
@@ -2983,7 +2983,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     orientation = LinearLayout.VERTICAL
                     setPadding(0, dp(5), 0, dp(5))
                 }
-                val check = CheckBox(this).apply {
+                val check = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
                     text = item.title
                     textSize = 13f
                     setTextColor(ink)
@@ -3220,30 +3220,28 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
 
         addSection("视频流 · 画质 / 编码 / 码率")
-        val videoSpinner = android.widget.Spinner(this)
         val videoLabels = options.videoChoices.map { it.label }.ifEmpty {
             listOf(if (options.direct) "B站直连媒体流" else "单流媒体（MP4）")
         }
-        videoSpinner.adapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            videoLabels
-        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-        videoSpinner.isEnabled = options.videoChoices.isNotEmpty()
-        content.addView(videoSpinner, LinearLayout.LayoutParams(match, dp(48)))
+        var selectedVideoIndex = 0
+        val videoChoiceButton = buildChoiceButton("视频流规格", videoLabels) {
+            selectedVideoIndex = it
+        }.apply {
+            isEnabled = options.videoChoices.isNotEmpty()
+        }
+        content.addView(videoChoiceButton, LinearLayout.LayoutParams(match, dp(48)))
 
         addSection("音频流 · 编码 / 码率")
-        val audioSpinner = android.widget.Spinner(this)
         val audioLabels = options.audioChoices.map { it.label }.ifEmpty {
             listOf("B站没有返回可用的 AAC 音频轨")
         }
-        audioSpinner.adapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            audioLabels
-        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-        audioSpinner.setSelection(0)
-        content.addView(audioSpinner, LinearLayout.LayoutParams(match, dp(48)))
+        var selectedAudioIndex = 0
+        val audioChoiceButton = buildChoiceButton("音频流规格", audioLabels) {
+            selectedAudioIndex = it
+        }.apply {
+            isEnabled = options.audioChoices.isNotEmpty()
+        }
+        content.addView(audioChoiceButton, LinearLayout.LayoutParams(match, dp(48)))
 
         val mediaGroup = android.widget.RadioGroup(this).apply {
             orientation = android.widget.RadioGroup.VERTICAL
@@ -3252,6 +3250,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             id = View.generateViewId()
             text = "视频 + 音频（合并 MP4）"
             textSize = 14f
+            buttonTintList = android.content.res.ColorStateList.valueOf(pink)
             isEnabled = !options.direct && options.videoChoices.isNotEmpty() &&
                 options.audioChoices.isNotEmpty()
         }
@@ -3259,12 +3258,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             id = View.generateViewId()
             text = if (options.direct) "保存 B站直连视频" else "仅视频（不合并音频）"
             textSize = 14f
+            buttonTintList = android.content.res.ColorStateList.valueOf(pink)
             isEnabled = options.direct || options.videoChoices.isNotEmpty()
         }
         val audioOption = android.widget.RadioButton(this).apply {
             id = View.generateViewId()
             text = "仅音频（M4A）"
             textSize = 14f
+            buttonTintList = android.content.res.ColorStateList.valueOf(pink)
             isEnabled = options.audioChoices.isNotEmpty()
         }
         mediaGroup.addView(combinedOption)
@@ -3283,24 +3284,24 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         fun updateStreamEnabledState() {
             val audioOnly = mediaGroup.checkedRadioButtonId == audioOption.id
             val videoOnly = mediaGroup.checkedRadioButtonId == videoOnlyOption.id
-            videoSpinner.isEnabled = !audioOnly && !options.direct && options.videoChoices.isNotEmpty()
-            audioSpinner.isEnabled = !videoOnly && options.audioChoices.isNotEmpty()
+            videoChoiceButton.isEnabled = !audioOnly && !options.direct && options.videoChoices.isNotEmpty()
+            audioChoiceButton.isEnabled = !videoOnly && options.audioChoices.isNotEmpty()
         }
         mediaGroup.setOnCheckedChangeListener { _, _ -> updateStreamEnabledState() }
         updateStreamEnabledState()
 
         addSection("附加文件 · 可多选")
-        val coverOption = android.widget.CheckBox(this).apply {
+        val coverOption = com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "视频封面（JPG）"
             isEnabled = !video.coverUrl.isNullOrBlank()
             textSize = 14f
         }
-        val danmakuOption = android.widget.CheckBox(this).apply {
+        val danmakuOption = com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "弹幕文件（XML）"
             isChecked = prefs.getBoolean("danmaku", false)
             textSize = 14f
         }
-        val subtitleOption = android.widget.CheckBox(this).apply {
+        val subtitleOption = com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "字幕文件（SRT）"
             isChecked = prefs.getBoolean("subtitles", false)
             textSize = 14f
@@ -3328,10 +3329,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 val videoOnly = mediaGroup.checkedRadioButtonId == videoOnlyOption.id
                 val includeAudio = !videoOnly
                 val videoChoice = if (!audioOnly && !options.direct) {
-                    options.videoChoices.getOrNull(videoSpinner.selectedItemPosition)
+                    options.videoChoices.getOrNull(selectedVideoIndex)
                 } else null
                 val audioChoice = if (includeAudio) {
-                    options.audioChoices.getOrNull(audioSpinner.selectedItemPosition)
+                    options.audioChoices.getOrNull(selectedAudioIndex)
                 } else null
                 if (audioOnly && audioChoice == null) {
                     toast("当前没有可用的 AAC 音频流")
@@ -4194,13 +4195,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 }, LinearLayout.LayoutParams(match, wrap))
             }
 
-            val videoToggle = CheckBox(this).apply {
+            val videoToggle = com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
                 text = "下载视频轨"
                 setTextColor(ink)
                 isEnabled = hasVideo
                 isChecked = hasVideo && !preferred.audioOnly
             }
-            val audioToggle = CheckBox(this).apply {
+            val audioToggle = com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
                 text = "下载音频轨"
                 setTextColor(ink)
                 isEnabled = hasAudio
@@ -4209,42 +4210,36 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             body.addView(videoToggle)
             body.addView(audioToggle)
 
-            val videoSpinner = android.widget.Spinner(this)
-            val audioSpinner = android.widget.Spinner(this)
+            var selectedVideoIndex = options.videoChoices.indexOfFirst {
+                it.id == preferred.videoStreamChoice?.id &&
+                    (preferred.videoStreamChoice?.let(it::sameCodecAs) == true)
+            }.coerceAtLeast(0)
+            var selectedAudioIndex = options.audioChoices.indexOfFirst {
+                it.id == preferred.audioStreamChoice?.id &&
+                    (preferred.audioStreamChoice?.let(it::sameCodecAs) == true)
+            }.coerceAtLeast(0)
+            val videoChoiceButton = buildChoiceButton(
+                "视频规格",
+                options.videoChoices.map { it.label },
+                selectedVideoIndex
+            ) { selectedVideoIndex = it }
+            val audioChoiceButton = buildChoiceButton(
+                "音频规格",
+                options.audioChoices.map { it.label },
+                selectedAudioIndex
+            ) { selectedAudioIndex = it }
             if (hasVideo) {
                 heading("视频规格 · 画质 / 编码 / 码率")
-                videoSpinner.adapter = android.widget.ArrayAdapter(
-                    this,
-                    android.R.layout.simple_spinner_item,
-                    options.videoChoices.map { it.label }
-                ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-                videoSpinner.setSelection(
-                    options.videoChoices.indexOfFirst {
-                        it.id == preferred.videoStreamChoice?.id &&
-                            (preferred.videoStreamChoice?.let(it::sameCodecAs) == true)
-                    }.coerceAtLeast(0)
-                )
-                body.addView(videoSpinner, LinearLayout.LayoutParams(match, dp(48)))
+                body.addView(videoChoiceButton, LinearLayout.LayoutParams(match, dp(48)))
             }
             if (hasAudio) {
                 heading("音频规格 · 编码 / 码率")
-                audioSpinner.adapter = android.widget.ArrayAdapter(
-                    this,
-                    android.R.layout.simple_spinner_item,
-                    options.audioChoices.map { it.label }
-                ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-                audioSpinner.setSelection(
-                    options.audioChoices.indexOfFirst {
-                        it.id == preferred.audioStreamChoice?.id &&
-                            (preferred.audioStreamChoice?.let(it::sameCodecAs) == true)
-                    }.coerceAtLeast(0)
-                )
-                body.addView(audioSpinner, LinearLayout.LayoutParams(match, dp(48)))
+                body.addView(audioChoiceButton, LinearLayout.LayoutParams(match, dp(48)))
             }
 
             fun updateSelectionControls() {
-                videoSpinner.isEnabled = hasVideo && videoToggle.isChecked
-                audioSpinner.isEnabled = hasAudio && audioToggle.isChecked
+                videoChoiceButton.isEnabled = hasVideo && videoToggle.isChecked
+                audioChoiceButton.isEnabled = hasAudio && audioToggle.isChecked
             }
             videoToggle.setOnCheckedChangeListener { _, _ -> updateSelectionControls() }
             audioToggle.setOnCheckedChangeListener { _, _ -> updateSelectionControls() }
@@ -4278,10 +4273,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         return@setOnClickListener
                     }
                     val selectedVideo = if (includeVideo) {
-                        options.videoChoices.getOrNull(videoSpinner.selectedItemPosition)
+                        options.videoChoices.getOrNull(selectedVideoIndex)
                     } else null
                     val selectedAudio = if (includeAudio) {
-                        options.audioChoices.getOrNull(audioSpinner.selectedItemPosition)
+                        options.audioChoices.getOrNull(selectedAudioIndex)
                     } else null
                     if ((includeVideo && selectedVideo == null) ||
                         (includeAudio && selectedAudio == null)
