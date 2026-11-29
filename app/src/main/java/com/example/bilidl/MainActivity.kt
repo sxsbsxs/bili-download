@@ -3253,6 +3253,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             options.audioChoices.isNotEmpty()
         val videoOnlyEnabled = options.direct || options.videoChoices.isNotEmpty()
         val audioOnlyEnabled = options.audioChoices.isNotEmpty()
+        lateinit var updateMediaOptionStyles: () -> Unit
+        lateinit var updateStreamEnabledState: () -> Unit
 
         fun createMediaOption(label: String, mode: Int, enabled: Boolean): MaterialButton =
             MaterialButton(
@@ -3286,7 +3288,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         )
         val audioOption = createMediaOption("仅音频  ·  M4A", 2, audioOnlyEnabled)
 
-        fun updateMediaOptionStyles() {
+        updateMediaOptionStyles = {
             fun style(button: MaterialButton, selected: Boolean, enabled: Boolean) {
                 button.backgroundTintList = android.content.res.ColorStateList.valueOf(
                     BiliVdlUiKit.color(
@@ -3329,7 +3331,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             topMargin = dp(6)
         })
 
-        fun updateStreamEnabledState() {
+        updateStreamEnabledState = {
             val audioOnly = selectedMediaMode == 2
             val videoOnly = selectedMediaMode == 1
             videoChoiceButton.isEnabled = !audioOnly && !options.direct && options.videoChoices.isNotEmpty()
