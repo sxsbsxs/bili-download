@@ -35,13 +35,6 @@ data class BiliAccountLibraryItem(
     val detail: String
 )
 
-data class BiliFavoriteFolder(
-    val id: Long,
-    val title: String,
-    val mediaCount: Int,
-    val coverUrl: String?
-)
-
 data class BiliHistoryCursorState(
     val max: Long = 0L,
     val viewAt: Long = 0L,
