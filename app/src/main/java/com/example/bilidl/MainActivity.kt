@@ -3392,10 +3392,10 @@ class MainActivity : ComponentActivity() {
         minHeight = dp(36)
         setPadding(dp(12), dp(7), dp(12), dp(7))
         if (filled) {
-            setTextColor(Color.WHITE)
+            setTextColor(ink)
             background = rippleShape(pink, 12)
         } else {
-            setTextColor(sub)
+            setTextColor(pinkText)
             background = rippleShape(field, 12)
         }
     }
@@ -3972,7 +3972,7 @@ class MainActivity : ComponentActivity() {
         r.selection.visibility = if (batchMode) View.VISIBLE else View.GONE
         val selected = item.id in selectedDownloadIds
         r.selection.text = if (selected) "✓" else "○"
-        r.selection.setTextColor(if (selected) Color.WHITE else pink)
+        r.selection.setTextColor(if (selected) ink else pinkText)
         r.selection.background = if (selected) shape(pink, 24) else null
         val c = item.cover
         if (c != null) {
