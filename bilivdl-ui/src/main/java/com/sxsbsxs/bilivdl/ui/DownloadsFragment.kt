@@ -4,21 +4,42 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.chip.Chip
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentDownloadBinding
 
 /** BiliVdl download-management presentation backed by the host WorkManager/Room queue. */
 class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private var binding: FragmentDownloadBinding? = null
-    private var lastRenderedTasks: List<BiliVdlDownloadTask>? = null
     private val handler = Handler(Looper.getMainLooper())
+    private var allTasks: List<BiliVdlDownloadTask> = emptyList()
+    private var selectedFilter = FILTER_ALL
+    private var renderedOrder: List<String> = emptyList()
+    private val taskCards = linkedMapOf<String, TaskCard>()
+    private var lastStats = ""
+
+    private data class TaskCard(
+        val root: MaterialCardView,
+        val title: TextView,
+        val quality: TextView,
+        val status: TextView,
+        val percent: TextView,
+        val progress: ProgressBar,
+        val detail: TextView,
+        val primary: MaterialButton,
+        val secondary: MaterialButton
+    )
+
     private val refreshRunnable = object : Runnable {
         override fun run() {
             refreshTasks()
@@ -32,46 +53,139 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding = FragmentDownloadBinding.bind(view)
-        binding?.clearCompleted?.setOnClickListener { host.clearCompletedDownloads() }
-        binding?.retryFailed?.setOnClickListener { host.retryFailedDownloads() }
-        binding?.clearHistory?.setOnClickListener { host.clearDownloadHistory() }
+        val b = FragmentDownloadBinding.bind(view)
+        binding = b
+        b.clearCompleted.setOnClickListener { host.clearCompletedDownloads() }
+        b.retryFailed.setOnClickListener { host.retryFailedDownloads() }
+        b.clearHistory.setOnClickListener { host.clearDownloadHistory() }
+        selectedFilter = FILTER_ALL
+        b.downloadFilterAll.isChecked = true
+        b.downloadFilterGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            selectedFilter = when (checkedIds.firstOrNull()) {
+                b.downloadFilterActive.id -> FILTER_ACTIVE
+                b.downloadFilterAttention.id -> FILTER_ATTENTION
+                b.downloadFilterCompleted.id -> FILTER_COMPLETED
+                else -> FILTER_ALL
+            }
+            renderVisibleTasks()
+        }
         refreshTasks()
         handler.postDelayed(refreshRunnable, 1000L)
     }
 
     private fun refreshTasks() {
-        val b = binding ?: return
+        if (binding == null) return
         host.loadDownloadTasks { tasks ->
-            val current = binding ?: return@loadDownloadTasks
-            if (lastRenderedTasks == tasks) return@loadDownloadTasks
-            lastRenderedTasks = tasks.toList()
-            current.downloadTaskControls.removeAllViews()
-            if (tasks.isEmpty()) {
-                current.downloadSummary.text = "共 0 个任务"
-                current.downloadTasks.visibility = View.VISIBLE
-                current.downloadTasks.text =
-                    "还没有下载任务\n打开首页视频，在播放页点击“下载”即可添加任务"
-                return@loadDownloadTasks
-            }
-
-            val downloading = tasks.count { it.status == "downloading" }
-            val completed = tasks.count { it.status == "completed" }
-            val failed = tasks.count { it.status == "failed" }
-            current.downloadSummary.text = "共 " + tasks.size +
-                " 个任务   ·   下载中 " + downloading +
-                "   ·   已完成 " + completed +
-                "   ·   失败 " + failed
-            current.downloadTasks.visibility = View.GONE
-            tasks.asReversed().forEach { task -> addTaskControls(task) }
+            if (binding == null) return@loadDownloadTasks
+            allTasks = tasks.toList()
+            updateSummaryAndStats()
+            renderVisibleTasks()
         }
     }
 
-    private fun addTaskControls(task: BiliVdlDownloadTask) {
+    private fun updateSummaryAndStats() {
         val b = binding ?: return
+        val active = allTasks.count { it.status == "downloading" || it.status == "queued" }
+        val completed = allTasks.count { it.status == "completed" }
+        val attention = allTasks.count { it.status == "failed" || it.status == "paused" }
+        b.downloadSummary.text = "共 " + allTasks.size + " 个任务  ·  " + active + " 个进行中"
+
+        val statsKey = "$active:$completed:$attention"
+        if (lastStats != statsKey) {
+            lastStats = statsKey
+            b.downloadStats.removeAllViews()
+            addStat(b.downloadStats, "进行中", active, R.color.brand)
+            addStat(b.downloadStats, "已完成", completed, R.color.status_success)
+            addStat(b.downloadStats, "需处理", attention, R.color.status_warning)
+        }
+
+        b.downloadFilterAll.text = "全部 " + allTasks.size
+        b.downloadFilterActive.text = "进行中 " + active
+        b.downloadFilterAttention.text = "需处理 " + attention
+        b.downloadFilterCompleted.text = "已完成 " + completed
+    }
+
+    private fun addStat(parent: LinearLayout, label: String, count: Int, accent: Int) {
         val context = requireContext()
         val card = MaterialCardView(context).apply {
-            radius = dp(15).toFloat()
+            radius = dp(14).toFloat()
+            cardElevation = 0f
+            setCardBackgroundColor(context.getColor(R.color.surface_elevated))
+            strokeWidth = 0
+            layoutParams = LinearLayout.LayoutParams(0, dp(74), 1f).apply {
+                if (parent.childCount > 0) marginStart = dp(8)
+            }
+        }
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(8), dp(8), dp(8))
+        }
+        content.addView(TextView(context).apply {
+            text = count.toString()
+            textSize = 21f
+            includeFontPadding = false
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(context.getColor(accent))
+        })
+        content.addView(TextView(context).apply {
+            text = label
+            textSize = 11f
+            setPadding(0, dp(3), 0, 0)
+            setTextColor(context.getColor(R.color.text_secondary))
+        })
+        card.addView(content)
+        parent.addView(card)
+    }
+
+    private fun renderVisibleTasks() {
+        val b = binding ?: return
+        val filtered = allTasks.asReversed().filter { task ->
+            when (selectedFilter) {
+                FILTER_ACTIVE -> task.status == "downloading" || task.status == "queued"
+                FILTER_ATTENTION -> task.status == "failed" || task.status == "paused"
+                FILTER_COMPLETED -> task.status == "completed"
+                else -> true
+            }
+        }
+
+        val liveIds = allTasks.mapTo(hashSetOf()) { it.id }
+        taskCards.keys.filterNot { it in liveIds }.forEach { id -> taskCards.remove(id) }
+        val nextOrder = filtered.map { it.id }
+        if (renderedOrder != nextOrder) {
+            val scrollY = b.root.scrollY
+            b.downloadTaskControls.removeAllViews()
+            filtered.forEach { task ->
+                val card = taskCards.getOrPut(task.id) { createTaskCard(task.id) }
+                b.downloadTaskControls.addView(card.root)
+            }
+            renderedOrder = nextOrder
+            b.root.post { b.root.scrollTo(0, scrollY) }
+        }
+
+        if (filtered.isEmpty()) {
+            b.downloadTasks.visibility = View.VISIBLE
+            b.downloadTasks.text = when {
+                allTasks.isEmpty() ->
+                    "还没有下载任务\n\n打开首页视频，在播放页选择画质后点击下载"
+                selectedFilter == FILTER_ACTIVE -> "当前没有进行中的任务"
+                selectedFilter == FILTER_ATTENTION -> "没有需要处理的任务"
+                selectedFilter == FILTER_COMPLETED -> "还没有已完成的下载"
+                else -> "没有符合条件的任务"
+            }
+        } else {
+            b.downloadTasks.visibility = View.GONE
+        }
+
+        filtered.forEach { task ->
+            taskCards[task.id]?.let { bindTaskCard(it, task) }
+        }
+    }
+
+    private fun createTaskCard(taskId: String): TaskCard {
+        val context = requireContext()
+        val root = MaterialCardView(context).apply {
+            radius = dp(16).toFloat()
             cardElevation = 0f
             setCardBackgroundColor(context.getColor(R.color.surface_dark))
             strokeWidth = dp(1)
@@ -79,138 +193,203 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(10) }
+            ).apply { bottomMargin = dp(11) }
         }
-
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(13), dp(14), dp(12))
+            setPadding(dp(15), dp(14), dp(15), dp(13))
         }
 
         val heading = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        heading.addView(TextView(context).apply {
-            text = task.title
+        val title = TextView(context).apply {
             textSize = 14f
             maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setTextColor(context.getColor(R.color.text_primary))
+            ellipsize = TextUtils.TruncateAt.END
             typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(context.getColor(R.color.text_primary))
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        heading.addView(TextView(context).apply {
-            text = task.quality
-            textSize = 10f
-            setTextColor(context.getColor(R.color.brand))
-            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+        val quality = TextView(context).apply {
+            textSize = 11f
+            setTextColor(context.getColor(R.color.brand_dark))
+            setPadding(dp(9), dp(5), dp(9), dp(5))
             background = context.getDrawable(R.drawable.bg_search_button)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { marginStart = dp(8) }
-        })
+        }
+        heading.addView(title)
+        heading.addView(quality)
         content.addView(heading)
 
-        val statusLabel = when (task.status) {
-            "downloading" -> "正在下载 · ${task.progress.coerceIn(0, 100)}%"
-            "completed" -> "已完成"
-            "failed" -> "下载失败 · " + task.detail.ifBlank { "可重试" }
-            "paused" -> "已暂停"
-            "queued" -> "等待下载"
-            "cancelled" -> "已取消"
-            else -> task.detail.ifBlank { "正在等待处理" }
+        val statusRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, dp(8))
         }
-        content.addView(TextView(context).apply {
-            text = statusLabel
-            textSize = 11f
-            setTextColor(
-                context.getColor(
-                    if (task.status == "failed") R.color.brand else R.color.text_secondary
-                )
-            )
-            setPadding(0, dp(7), 0, dp(5))
-        })
+        val status = TextView(context).apply {
+            textSize = 12f
+            setTextColor(context.getColor(R.color.text_secondary))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val percent = TextView(context).apply {
+            textSize = 12f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(context.getColor(R.color.brand_dark))
+        }
+        statusRow.addView(status)
+        statusRow.addView(percent)
+        content.addView(statusRow)
 
-        if (task.status in setOf("downloading", "queued", "paused")) {
-            val detail = task.detail.trim()
-            if (detail.isNotEmpty() && detail != "等待下载") {
-                content.addView(TextView(context).apply {
-                    text = detail
-                    textSize = 12f
-                    maxLines = 2
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    setTextColor(context.getColor(R.color.text_secondary))
-                    setPadding(0, 0, 0, dp(8))
-                })
-            }
-            content.addView(ProgressBar(
-                context,
-                null,
-                android.R.attr.progressBarStyleHorizontal
-            ).apply {
-                max = 100
-                progress = task.progress.coerceIn(0, 100)
-                val isPostProcessing = detail.contains("封装") ||
-                    detail.contains("合并") ||
-                    detail.contains("校验") ||
-                    detail.contains("保存") ||
-                    detail.contains("获取弹幕") ||
-                    detail.contains("获取字幕")
-                isIndeterminate = task.status == "downloading" && isPostProcessing
-                progressTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
-                progressBackgroundTintList =
-                    ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(5)
-                ).apply { bottomMargin = dp(8) }
-            })
+        val progress = ProgressBar(
+            context,
+            null,
+            android.R.attr.progressBarStyleHorizontal
+        ).apply {
+            max = 100
+            progressTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
+            progressBackgroundTintList =
+                ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
+            this.progress = 0
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(6)
+            ).apply { bottomMargin = dp(8) }
         }
+        content.addView(progress)
+
+        val detail = TextView(context).apply {
+            textSize = 11f
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setTextColor(context.getColor(R.color.text_secondary))
+            setPadding(0, dp(1), 0, dp(8))
+        }
+        content.addView(detail)
 
         val actions = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        fun action(label: String, primary: Boolean = false, click: () -> Unit) {
-            actions.addView(MaterialButton(context).apply {
-                text = label
-                isAllCaps = false
-                textSize = 11f
-                insetTop = 0
-                insetBottom = 0
-                minHeight = dp(36)
-                if (primary) {
-                    backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
-                    setTextColor(context.getColor(R.color.white))
-                } else {
-                    backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
-                    setTextColor(context.getColor(R.color.text_secondary))
-                    strokeWidth = dp(1)
-                    strokeColor = ColorStateList.valueOf(context.getColor(R.color.stroke_dark))
-                }
-                setOnClickListener { click(); refreshTasks() }
-                layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    dp(36),
-                    1f
-                ).apply { marginEnd = dp(6) }
-            })
+        val primary = createActionButton("暂停", true)
+        val secondary = createActionButton("取消任务", false)
+        actions.addView(primary, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            marginEnd = dp(8)
+        })
+        actions.addView(secondary, LinearLayout.LayoutParams(0, dp(44), 1f))
+        content.addView(actions)
+        root.addView(content)
+
+        primary.setOnClickListener {
+            val current = allTasks.firstOrNull { it.id == taskId } ?: return@setOnClickListener
+            when (current.status) {
+                "downloading", "queued" -> host.pauseDownload(taskId)
+                "paused", "failed" -> host.resumeDownload(taskId)
+            }
         }
-        when (task.status) {
-            "downloading", "queued" -> action("暂停", primary = true) { host.pauseDownload(task.id) }
-            "paused", "failed" -> action("继续", primary = true) { host.resumeDownload(task.id) }
+        secondary.setOnClickListener {
+            val current = allTasks.firstOrNull { it.id == taskId } ?: return@setOnClickListener
+            when (current.status) {
+                "completed", "failed", "cancelled" -> host.deleteDownload(taskId, false)
+                else -> host.cancelDownload(taskId)
+            }
         }
-        if (task.status in setOf("downloading", "queued", "paused", "failed")) {
-            action("取消") { host.cancelDownload(task.id) }
+        return TaskCard(root, title, quality, status, percent, progress, detail, primary, secondary)
+    }
+
+    private fun bindTaskCard(card: TaskCard, task: BiliVdlDownloadTask) {
+        val context = requireContext()
+        card.title.text = task.title
+        card.quality.text = task.quality
+        val progress = task.progress.coerceIn(0, 100)
+        val statusPair = when (task.status) {
+            "downloading" -> "正在下载" to R.color.brand_dark
+            "queued" -> "等待下载" to R.color.status_warning
+            "paused" -> "已暂停" to R.color.status_warning
+            "failed" -> "下载失败" to R.color.status_error
+            "completed" -> "已完成" to R.color.status_success
+            "cancelled" -> "已取消" to R.color.text_secondary
+            else -> "等待处理" to R.color.text_secondary
         }
-        if (task.status in setOf("completed", "failed", "cancelled")) {
-            action("删除") { host.deleteDownload(task.id, false) }
+        card.status.text = statusPair.first
+        card.status.setTextColor(context.getColor(statusPair.second))
+        card.percent.text = when (task.status) {
+            "completed" -> "100%"
+            "downloading", "paused", "failed" -> "$progress%"
+            else -> ""
         }
-        if (actions.childCount > 0) content.addView(actions)
-        card.addView(content)
-        b.downloadTaskControls.addView(card)
+        card.progress.progress = progress
+        val detailText = task.detail
+        val isPostProcessing = detailText.contains("封装") ||
+            detailText.contains("合并") ||
+            detailText.contains("校验") ||
+            detailText.contains("保存") ||
+            detailText.contains("获取弹幕") ||
+            detailText.contains("获取字幕")
+        card.progress.isIndeterminate = task.status == "downloading" && isPostProcessing
+        card.progress.visibility = if (
+            task.status in setOf("downloading", "queued", "paused", "failed")
+        ) View.VISIBLE else View.GONE
+
+        card.detail.text = when {
+            task.detail.isNotBlank() -> task.detail
+            task.status == "paused" -> "已保留可用的下载断点，继续时会自动恢复"
+            task.status == "failed" -> "下载没有完成，可以重试"
+            task.status == "queued" -> "任务将在网络条件满足后开始"
+            task.status == "completed" -> ""
+            else -> "正在准备下载资源"
+        }
+        card.detail.visibility = if (card.detail.text.isNullOrBlank()) View.GONE else View.VISIBLE
+
+        val hasPrimary = task.status in setOf("downloading", "queued", "paused", "failed")
+        val hasSecondary = task.status in setOf(
+            "downloading", "queued", "paused", "failed", "completed", "cancelled"
+        )
+        card.primary.visibility = if (hasPrimary) View.VISIBLE else View.GONE
+        card.primary.text = when (task.status) {
+            "downloading", "queued" -> "暂停"
+            "paused", "failed" -> "继续下载"
+            else -> ""
+        }
+        card.secondary.visibility = if (hasSecondary) View.VISIBLE else View.GONE
+        card.secondary.text = when (task.status) {
+            "completed", "failed", "cancelled" -> "删除记录"
+            else -> "取消任务"
+        }
+        // Give a single visible action the full row width instead of leaving it half-width.
+        val primaryParams = card.primary.layoutParams as LinearLayout.LayoutParams
+        val secondaryParams = card.secondary.layoutParams as LinearLayout.LayoutParams
+        primaryParams.width = if (hasSecondary) 0 else ViewGroup.LayoutParams.MATCH_PARENT
+        primaryParams.weight = if (hasSecondary) 1f else 0f
+        secondaryParams.width = if (hasPrimary) 0 else ViewGroup.LayoutParams.MATCH_PARENT
+        secondaryParams.weight = if (hasPrimary) 1f else 0f
+        card.primary.layoutParams = primaryParams
+        card.secondary.layoutParams = secondaryParams
+        card.root.contentDescription = task.title + "，" + statusPair.first + "，" + progress + "%"
+    }
+
+    private fun createActionButton(label: String, primary: Boolean): MaterialButton {
+        val context = requireContext()
+        return MaterialButton(context).apply {
+            text = label
+            isAllCaps = false
+            textSize = 12f
+            minHeight = dp(44)
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = dp(12)
+            if (primary) {
+                backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
+                setTextColor(context.getColor(R.color.white))
+            } else {
+                backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
+                setTextColor(context.getColor(R.color.text_primary))
+            }
+        }
     }
 
     private fun dp(value: Int): Int =
@@ -219,7 +398,17 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     override fun onDestroyView() {
         handler.removeCallbacks(refreshRunnable)
         binding = null
-        lastRenderedTasks = null
+        allTasks = emptyList()
+        taskCards.clear()
+        renderedOrder = emptyList()
+        lastStats = ""
         super.onDestroyView()
+    }
+
+    private companion object {
+        const val FILTER_ALL = 0
+        const val FILTER_ACTIVE = 1
+        const val FILTER_ATTENTION = 2
+        const val FILTER_COMPLETED = 3
     }
 }

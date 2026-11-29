@@ -8,6 +8,9 @@
     <color name="text_primary">#181A1F</color>
     <color name="text_secondary">#737985</color>
     <color name="stroke_dark">#E6E8ED</color>
+    <color name="status_success">#27845D</color>
+    <color name="status_warning">#A96B17</color>
+    <color name="status_error">#C34661</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
 </resources>
