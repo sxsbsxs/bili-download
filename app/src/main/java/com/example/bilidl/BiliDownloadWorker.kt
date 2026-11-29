@@ -14,13 +14,9 @@ import com.example.bilidl.data.local.entity.DownloadResourceEntity
 import com.example.bilidl.data.local.entity.DownloadTaskEntity
 import com.example.bilidl.data.local.entity.DownloadTaskStatus
 import com.example.bilidl.data.repository.BiliDownloadTaskRepository
-import android.util.Log
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 class BiliDownloadWorker(
@@ -41,9 +37,13 @@ class BiliDownloadWorker(
             val audioOnly = inputData.getBoolean(KEY_AUDIO_ONLY, false)
             val downloadDanmaku = inputData.getBoolean(KEY_DOWNLOAD_DANMAKU, false)
             val downloadSubtitles = inputData.getBoolean(KEY_DOWNLOAD_SUBTITLES, false)
+            val downloadCover = inputData.getBoolean(KEY_DOWNLOAD_COVER, false)
+            val videoChoice = BiliStreamChoice.fromStorage(inputData.getString(KEY_VIDEO_CHOICE))
+            val audioChoice = BiliStreamChoice.fromStorage(inputData.getString(KEY_AUDIO_CHOICE))
+            val includeAudio = inputData.getBoolean(KEY_INCLUDE_AUDIO, true)
+            val coverUrl = inputData.getString(KEY_COVER_URL)?.takeIf { it.isNotBlank() }
             val durationSeconds = inputData.getInt(KEY_DURATION, 0)
             val page = inputData.getInt(KEY_PAGE, 1)
-            val partName = inputData.getString(KEY_PART_NAME).orEmpty()
             val transferId = inputData.getString(KEY_TASK_ID).orEmpty()
             val concurrency = inputData.getInt(KEY_CONCURRENT, 2)
             if (taskId.isBlank()) {
@@ -60,11 +60,15 @@ class BiliDownloadWorker(
                     title = title,
                     uploader = "",
                     durationSeconds = durationSeconds,
-                    coverUrl = null,
+                    coverUrl = coverUrl,
                     qualityId = quality,
                     audioOnly = audioOnly,
                     downloadDanmaku = downloadDanmaku,
-                    downloadSubtitles = downloadSubtitles
+                    downloadSubtitles = downloadSubtitles,
+                    downloadCover = downloadCover,
+                    videoStreamChoice = videoChoice?.toStorage(),
+                    audioStreamChoice = audioChoice?.toStorage(),
+                    includeAudio = includeAudio
                 )
             )
             if (cid <= 0L || (bvid.isNullOrBlank() && aid <= 0L)) {
@@ -77,6 +81,8 @@ class BiliDownloadWorker(
                 taskRepository.markQueued(taskId, "任务已重新加入队列", countAttempt = true)
             }
             taskRepository.markRunning(taskId)
+            setProgress(workDataOf(KEY_PROGRESS to 0, KEY_DETAIL to "正在准备下载"))
+            setForeground(foregroundInfo(0, "正在准备下载"))
 
             val video = BiliVideo(
                 bvid = bvid,
@@ -86,63 +92,62 @@ class BiliDownloadWorker(
                 title = title,
                 uploader = "",
                 durationSeconds = durationSeconds,
-                coverUrl = null,
+                coverUrl = coverUrl,
                 cover = null,
-                qualities = emptyList(),
-                pages = listOf(
-                    BiliPage(
-                        pageNumber = page,
-                        cid = cid,
-                        part = partName,
-                        durationSeconds = durationSeconds
-                    )
-                )
+                qualities = emptyList()
             )
-            val progressPolicy = DownloadProgressPolicy()
-            val saved = coroutineScope {
-                // The transfer callback is synchronous. A conflated channel keeps only the
-                // latest snapshot, so slow database writes never block network range workers.
-                val progressUpdates = Channel<Pair<Int, String>>(Channel.CONFLATED)
-                val progressWriter = launch(Dispatchers.IO) {
-                    for ((percent, detail) in progressUpdates) {
-                        try {
-                            taskRepository.reportProgress(taskId, percent, detail, detail)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (error: Exception) {
-                            // Task history is best-effort; it must not stop a valid media transfer.
-                            Log.w(TAG, "Unable to persist download progress for $taskId", error)
+            var lastReportedPercent = -1
+            var lastReportedDetail = ""
+            var lastPersistedPercent = -3
+            var lastPersistedStage = ""
+            val progressLock = Any()
+            val saved = BiliDownloadEngine.download(
+                applicationContext,
+                video,
+                quality,
+                audioOnly,
+                transferId.ifBlank { id.toString() },
+                concurrency,
+                SecureCookieStore.loadCookieHeader(applicationContext)
+                    ?: SecureCookieStore.load(applicationContext),
+                downloadDanmaku = downloadDanmaku,
+                downloadSubtitles = downloadSubtitles,
+                downloadCover = downloadCover,
+                videoChoice = videoChoice,
+                audioChoice = audioChoice,
+                includeAudio = includeAudio,
+                isCancelled = { isStopped }
+            ) { percent, detail ->
+                synchronized(progressLock) {
+                    // The range engine reports each buffer write; update WorkManager
+                    // only when the visible percentage or stage actually changes.
+                    if (percent != lastReportedPercent || detail != lastReportedDetail) {
+                        lastReportedPercent = percent
+                        lastReportedDetail = detail
+                        val progressData = workDataOf(KEY_PROGRESS to percent, KEY_DETAIL to detail)
+                        setProgressAsync(progressData)
+                        setForegroundAsync(foregroundInfo(percent, detail))
+
+                        // Persist only meaningful progress changes. The byte-level range
+                        // callback can be very chatty; Room stores snapshots, not each buffer.
+                        // The live WorkManager detail includes a rolling MiB/s sample.
+                        // Persist only the stable stage/percentage to Room so speed refreshes
+                        // do not cause a database write every sampling interval.
+                        val stableStage = detail.substringBefore(" · ")
+                            .replace(Regex("\\d+%"), "")
+                            .trim()
+                        if (taskId.isNotBlank() &&
+                            (percent - lastPersistedPercent >= 3 ||
+                                stableStage != lastPersistedStage ||
+                                percent >= 100)
+                        ) {
+                            runBlocking(Dispatchers.IO) {
+                                taskRepository.reportProgress(taskId, percent, detail, detail)
+                            }
+                            lastPersistedPercent = percent
+                            lastPersistedStage = stableStage
                         }
                     }
-                }
-                try {
-                    BiliDownloadEngine.download(
-                        applicationContext,
-                        video,
-                        quality,
-                        audioOnly,
-                        transferId.ifBlank { id.toString() },
-                        concurrency,
-                        SecureCookieStore.load(applicationContext),
-                        downloadDanmaku = downloadDanmaku,
-                        downloadSubtitles = downloadSubtitles,
-                        isCancelled = { isStopped }
-                    ) { percent, detail ->
-                        synchronized(progressPolicy) {
-                            val decision = progressPolicy.evaluate(percent, detail)
-                            if (decision.publishWorkProgress) {
-                                val progressData = workDataOf(KEY_PROGRESS to percent, KEY_DETAIL to detail)
-                                setProgressAsync(progressData)
-                                setForegroundAsync(foregroundInfo(percent, detail))
-                            }
-                            if (decision.persistSnapshot) {
-                                progressUpdates.trySend(percent to detail)
-                            }
-                        }
-                    }
-                } finally {
-                    progressUpdates.close()
-                    progressWriter.join()
                 }
             }
             if (taskId.isNotBlank()) {
@@ -201,9 +206,9 @@ class BiliDownloadWorker(
                 Result.retry()
             } else {
                 if (taskId.isNotBlank()) {
-                    taskRepository.markFailed(taskId, failureMessage(error))
+                    taskRepository.markFailed(taskId, error.message ?: "下载失败")
                 }
-                Result.failure(workDataOf(KEY_ERROR to failureMessage(error)))
+                Result.failure(workDataOf(KEY_ERROR to (error.message ?: "下载失败")))
             }
         }
     }
@@ -220,7 +225,7 @@ class BiliDownloadWorker(
         }
         val isComplete = progress != null && progress >= 100
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.ic_stat_download)
             .setContentTitle(if (isComplete) "BiliDl 下载完成" else "BiliDl 正在下载")
             .setContentText(detail.ifBlank { inputData.getString(KEY_TITLE).orEmpty() })
             .setOngoing(!isComplete)
@@ -238,33 +243,7 @@ class BiliDownloadWorker(
         }
     }
 
-    private fun failureMessage(error: Exception): String {
-        // Preserve the useful response details instead of replacing every 403
-        // with the same generic sentence. BiliHttpException stores the operation,
-        // CDN host and a short response excerpt, never the signed media URL.
-        val transportDetails = (
-            listOfNotNull(error.message) +
-                generateSequence(error.cause) { it.cause }
-                    .filterIsInstance<BiliHttpException>()
-                    .map { it.message.orEmpty() }
-                    .toList()
-            ).map { it.replace(Regex("\\s+"), " ").take(240) }
-            .distinct()
-            .joinToString("；")
-            .take(420)
-
-        return when (BiliDownloadRetryPolicy.httpStatus(error)) {
-            403 -> "HTTP 403：B站 CDN 拒绝访问。应用已尝试备用地址并刷新视频链接。" +
-                "请查看失败详情中的 CDN 主机和响应信息；这可能是 CDN 风控、节点限制或请求范围策略。" +
-                if (transportDetails.isBlank()) "" else " 详情：$transportDetails"
-            404 -> "HTTP 404：B站视频地址已失效或资源不可用，请重新解析后下载。"
-            429 -> "HTTP 429：B站请求过于频繁，请稍后再试。"
-            else -> error.message ?: "下载失败"
-        }
-    }
-
     companion object {
-        private const val TAG = "BiliDownloadWorker"
         const val KEY_TASK_ID = "task_id"
         const val KEY_BVID = "bvid"
         const val KEY_AID = "aid"
@@ -274,9 +253,13 @@ class BiliDownloadWorker(
         const val KEY_AUDIO_ONLY = "audio_only"
         const val KEY_DOWNLOAD_DANMAKU = "download_danmaku"
         const val KEY_DOWNLOAD_SUBTITLES = "download_subtitles"
+        const val KEY_DOWNLOAD_COVER = "download_cover"
+        const val KEY_VIDEO_CHOICE = "video_stream_choice"
+        const val KEY_AUDIO_CHOICE = "audio_stream_choice"
+        const val KEY_INCLUDE_AUDIO = "include_audio"
+        const val KEY_COVER_URL = "cover_url"
         const val KEY_DURATION = "duration_seconds"
         const val KEY_PAGE = "page_number"
-        const val KEY_PART_NAME = "part_name"
         const val KEY_CONTENT_FILES = "content_files"
         const val KEY_CONTENT_WARNINGS = "content_warnings"
         const val KEY_CONCURRENT = "concurrent"

@@ -38,37 +38,30 @@ class BiliLinkParserTest {
     }
 
     @Test
-    fun extractsMultipleUrlsAndDeduplicatesInOriginalOrder() {
+    fun parsesUploaderSpaceLinks() {
         assertEquals(
-            listOf(
-                "https://www.bilibili.com/video/BV1xx411c7mD",
-                "https://b23.tv/AbCd12"
-            ),
-            BiliLinkParser.extractAll(
-                "复制链接 https://www.bilibili.com/video/BV1xx411c7mD。\n" +
-                    "https://b23.tv/AbCd12\n" +
-                    "https://www.bilibili.com/video/BV1xx411c7mD"
+            BiliLinkTarget.Uploader(123456L),
+            BiliLinkParser.parseTarget("https://space.bilibili.com/123456")
+        )
+        assertEquals(
+            BiliLinkTarget.Uploader(123456L),
+            BiliLinkParser.parseTarget("复制打开 https://space.bilibili.com/123456/upload/video")
+        )
+    }
+
+    @Test
+    fun parsesSeasonAndSeriesCollectionLinks() {
+        assertEquals(
+            BiliLinkTarget.Collection(123456L, 7890L, false),
+            BiliLinkParser.parseTarget(
+                "https://space.bilibili.com/123456/channel/collectiondetail?sid=7890"
             )
         )
-    }
-
-    @Test
-    fun extractsMixedBareIdsInOriginalOrder() {
         assertEquals(
-            listOf(
-                "https://www.bilibili.com/bangumi/play/ep12345",
-                "https://www.bilibili.com/video/BV1xx411c7mD",
-                "https://www.bilibili.com/video/av170001"
-            ),
-            BiliLinkParser.extractAll("ep12345\nBV1xx411c7mD\nav170001")
-        )
-    }
-
-    @Test
-    fun rejectsForeignOnlyBatchLinks() {
-        assertEquals(
-            emptyList<String>(),
-            BiliLinkParser.extractAll("https://example.com/BV1xx411c7mD")
+            BiliLinkTarget.Collection(123456L, 7891L, true),
+            BiliLinkParser.parseTarget(
+                "https://space.bilibili.com/123456/lists/7891?type=series"
+            )
         )
     }
 

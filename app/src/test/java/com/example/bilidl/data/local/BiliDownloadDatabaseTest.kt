@@ -8,6 +8,7 @@ import com.example.bilidl.data.local.entity.DownloadResourceType
 import com.example.bilidl.data.local.entity.DownloadTaskEntity
 import com.example.bilidl.data.local.entity.DownloadTaskEventEntity
 import com.example.bilidl.data.local.entity.DownloadTaskStatus
+import com.example.bilidl.data.repository.BiliDownloadTaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -135,6 +136,20 @@ class BiliDownloadDatabaseTest {
     }
 
     @Test
+    fun startingANewAttemptResetsStaleProgressBeforeRestoringRangeCheckpoint() = runBlocking {
+        val taskId = "task-resume-progress"
+        database.downloadTaskDao().upsert(
+            task(taskId, status = DownloadTaskStatus.QUEUED).copy(progress = 72)
+        )
+
+        BiliDownloadTaskRepository(database).markRunning(taskId)
+
+        val stored = database.downloadTaskDao().getById(taskId)
+        assertEquals(DownloadTaskStatus.RUNNING, stored?.status)
+        assertEquals(0, stored?.progress)
+    }
+
+    @Test
     fun clearingCompletedHistoryKeepsFailedAndActiveTasks() = runBlocking {
         database.downloadTaskDao().upsert(
             task("task-complete", status = DownloadTaskStatus.COMPLETED)
@@ -151,6 +166,17 @@ class BiliDownloadDatabaseTest {
         assertEquals(null, database.downloadTaskDao().getById("task-complete"))
         assertEquals(DownloadTaskStatus.FAILED, database.downloadTaskDao().getById("task-failed")?.status)
         assertEquals(DownloadTaskStatus.RUNNING, database.downloadTaskDao().getById("task-running")?.status)
+    }
+
+    @Test
+    fun videoOnlySelectionIsDurableAndLegacyTasksDefaultToAudio() = runBlocking {
+        val videoOnlyId = "task-video-only"
+        val legacyId = "task-legacy-audio-default"
+        database.downloadTaskDao().upsert(task(videoOnlyId).copy(includeAudio = false))
+        database.downloadTaskDao().upsert(task(legacyId))
+
+        assertEquals(false, database.downloadTaskDao().getById(videoOnlyId)?.includeAudio)
+        assertEquals(true, database.downloadTaskDao().getById(legacyId)?.includeAudio)
     }
 
     private fun task(
