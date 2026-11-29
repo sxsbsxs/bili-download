@@ -20,14 +20,18 @@ internal object BiliPlayUrlRequestPolicy {
         if (!bvid.isNullOrBlank()) {
             parameters["bvid"] = bvid
         } else {
-            parameters["avid"] = aid.toString()
+            parameters["aid"] = aid.toString()
         }
         parameters["cid"] = cid.toString()
-        // A no-quality probe must ask for the 1080P preview tier; a qn=0
-        // request can negotiate a lower anonymous default before try_look is applied.
-        val requestedQuality = if (!hasSessionCookie && quality <= 0) 80 else quality
-        parameters["qn"] = requestedQuality.toString()
+        // Anonymous discovery is deliberately capped at the ordinary 720P tier.
+        // The API response still decides whether that stream is actually available.
+        val requestedQuality = if (!hasSessionCookie && quality <= 0) 64 else quality
+        if (requestedQuality > 0) parameters["qn"] = requestedQuality.toString()
         parameters["fnval"] = fnval
+        parameters["fnver"] = "0"
+        parameters["force_host"] = "2"
+        parameters["otype"] = "json"
+        parameters["type"] = ""
         // Keep the DASH request on the desktop/web player path. The HTML5
         // platform negotiates MP4-only playback and is not our DASH pipeline.
         parameters["platform"] = "pc"
@@ -53,7 +57,7 @@ internal object BiliPlayUrlRequestPolicy {
      * Returned order is highest-to-lowest and never invents a quality label.
      */
     fun qualityFallbacks(requestedQuality: Int): List<Int> {
-        val requested = requestedQuality.takeIf { it > 0 } ?: 80
+        val requested = requestedQuality.takeIf { it > 0 } ?: 64
         val lowerTiers = listOf(127, 126, 125, 120, 116, 112, 80, 74, 64, 32, 16, 6)
         return (listOf(requested) + lowerTiers.filter { it < requested }).distinct()
     }
