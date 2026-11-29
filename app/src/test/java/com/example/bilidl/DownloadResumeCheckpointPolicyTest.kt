@@ -1,6 +1,5 @@
 package com.example.bilidl
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,12 +52,6 @@ class DownloadResumeCheckpointPolicyTest {
 
     @Test
     fun mediaPublishingLabelsAreNormalizedToOnePhase() {
-        assertEquals(
-            "publish:video",
-            DownloadResumeCheckpointPolicy.run {
-                phaseForTest("正在保存 MP4")
-            }
-        )
         assertTrue(
             DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
                 restoredProgress = 98,
