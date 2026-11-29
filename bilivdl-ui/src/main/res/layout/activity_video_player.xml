@@ -239,6 +239,16 @@
                     app:iconTint="@color/brand" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/danmaku_settings_button"
+                    style="@style/BiliVdlButtonTextNeutral"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/control_min_height"
+                    android:layout_marginStart="2dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="弹幕设置" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/more_actions"
                     style="@style/BiliVdlButtonTextNeutral"
                     android:layout_width="wrap_content"
