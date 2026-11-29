@@ -2382,6 +2382,41 @@ class MainActivity : ComponentActivity() {
         qrLoginGeneration++
     }
 
+    private fun startBiliWebLogin() {
+        stopQrLogin()
+        setQrStatus("正在打开 B 站官方网页登录…")
+        runCatching {
+            webLoginLauncher.launch(Intent(this, BiliWebLoginActivity::class.java))
+        }.onFailure { error ->
+            toast(error.message ?: "无法打开网页登录页")
+            refreshQr()
+        }
+    }
+
+    private fun verifyAndSaveWebLoginCookie(cookieHeader: String) {
+        setQrStatus("网页登录已完成，正在验证账号…")
+        backgroundExecutor.execute {
+            try {
+                val (name, vip) = BiliRepository().verifyCookie(cookieHeader)
+                // Save only after the /nav account verification succeeds.
+                SecureCookieStore.save(this, cookieHeader)
+                runOnUiThread {
+                    if (!isFinishing) loginSuccess(name, null, vip)
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    if (!isFinishing) {
+                        setQrStatus(
+                            error.message ?: "网页登录验证失败，请重新登录",
+                            true
+                        )
+                        toast("网页登录验证失败，请重试")
+                    }
+                }
+            }
+        }
+    }
+
     private fun onCookieLogin(cookie: String) {
         backgroundExecutor.execute {
             try {
@@ -3240,6 +3275,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var pathTv: TextView
     private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
     private var notificationSwitch: Switch? = null
+    private lateinit var webLoginLauncher: ActivityResultLauncher<Intent>
 
     // 登录页
     private lateinit var loginPage: View
@@ -3423,6 +3459,25 @@ class MainActivity : ComponentActivity() {
             } else {
                 prefs.edit().putBoolean("notify", false).apply()
                 toast("未授予通知权限，下载完成时不会提醒")
+            }
+        }
+        webLoginLauncher = registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+            if (result.resultCode == RESULT_OK) {
+                val cookie = result.data
+                    ?.getStringExtra(BiliWebLoginActivity.EXTRA_COOKIE_HEADER)
+                    .orEmpty()
+                if (cookie.isNotBlank()) {
+                    verifyAndSaveWebLoginCookie(cookie)
+                } else {
+                    setQrStatus("网页登录未返回有效凭据，请重试", true)
+                    toast("未获取到 B 站登录凭据")
+                    if (loginPage.visibility == View.VISIBLE && !loggedIn) refreshQr()
+                }
+            } else if (loginPage.visibility == View.VISIBLE && !loggedIn) {
+                // The WebView route was cancelled; restore the QR route automatically.
+                refreshQr()
             }
         }
         window.statusBarColor = bg
@@ -4400,6 +4455,9 @@ class MainActivity : ComponentActivity() {
         val saveQrButton = pillButton("保存二维码到相册", true)
         saveQrButton.setOnClickListener { saveQrToPictures() }
         qrPanel.addView(saveQrButton, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(8) })
+        val webLoginButton = pillButton("账号密码登录（B站网页）", false)
+        webLoginButton.setOnClickListener { startBiliWebLogin() }
+        qrPanel.addView(webLoginButton, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(8) })
         qrPanel.addView(TextView(this).apply {
             text = "只有一台手机？先保存二维码，再切到哔哩哔哩 App → 扫一扫 → 相册选择刚保存的图片。授权成功后会自动返回并继续当前操作。"
             textSize = 12f
