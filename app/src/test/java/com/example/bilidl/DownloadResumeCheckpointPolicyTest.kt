@@ -32,14 +32,14 @@ class DownloadResumeCheckpointPolicyTest {
     fun dualStreamCheckpointWaitsForBothValidatedInitialSnapshots() {
         val previouslyStoredLegacyStage =
             "视频 71% · 4.2 MB/s  |  音频 73% · 3.8 MB/s"
-        assertTrue(
+        assertFalse(
             DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
                 restoredProgress = 67,
                 restoredStage = previouslyStoredLegacyStage,
                 audioOnly = false,
                 currentProgress = 67,
                 currentDetail = "正在校验双流断点 · 视频 74%  |  音频 0%"
-            ).not()
+            )
         )
         assertTrue(
             DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
