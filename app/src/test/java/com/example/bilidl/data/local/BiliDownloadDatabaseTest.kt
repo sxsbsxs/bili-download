@@ -117,6 +117,20 @@ class BiliDownloadDatabaseTest {
     }
 
     @Test
+    fun destinationFolderSurvivesTaskRegistrationPauseAndRetry() = runBlocking {
+        val repository = BiliDownloadTaskRepository(database)
+        val taskId = "task-folder"
+        repository.registerTask(task(taskId).copy(downloadFolder = "My Videos"))
+
+        repository.markPaused(taskId, "用户暂停")
+        repository.retry(taskId)
+
+        val restored = repository.getTask(taskId)
+        assertEquals("My Videos", restored?.downloadFolder)
+        assertEquals(DownloadTaskStatus.QUEUED, restored?.status)
+    }
+
+    @Test
     fun progressSnapshotAndStatusCountsAreDurable() = runBlocking {
         val taskId = "task-progress"
         database.downloadTaskDao().upsert(task(taskId, status = DownloadTaskStatus.RUNNING))
