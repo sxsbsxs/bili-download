@@ -3801,12 +3801,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun openCurrentQrLoginLink() {
-        val url = BiliQrLoginProtocol.normalizeQrLoginUrl(
-            currentQrLoginUrl.orEmpty(),
-            currentQrLoginKey.orEmpty()
-        )
+        val currentUrl = currentQrLoginUrl
+        val currentKey = currentQrLoginKey
+        if (currentUrl.isNullOrBlank() || currentKey.isNullOrBlank()) {
+            toast("二维码正在刷新或已过期，请等新二维码显示后再打开")
+            return
+        }
+        val url = BiliQrLoginProtocol.normalizeQrLoginUrl(currentUrl, currentKey)
         if (url == null) {
-            toast("二维码链接无效，请刷新二维码")
+            toast("二维码入口暂不支持，请刷新二维码")
             return
         }
         val uri = Uri.parse(url)
@@ -4492,6 +4495,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     fun showQrExpired() = runOnUiThread {
+        // Never leave an expired QR URL active behind the refresh overlay.
+        currentQrLoginUrl = null
+        currentQrLoginKey = null
+        qrLoginLinkTv.isEnabled = true
+        qrLoginLinkTv.alpha = 0.72f
         qrOverlay.text = "二维码已过期\n点击刷新"
         qrOverlay.visibility = View.VISIBLE
         setQrStatus("二维码已过期，请刷新", true)
@@ -6526,8 +6534,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setTextColor(pink)
             gravity = Gravity.CENTER
             paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
-            isEnabled = false
-            alpha = 0.55f
+            isEnabled = true
+            alpha = 0.72f
             setPadding(0, dp(8), 0, dp(2))
             setOnClickListener { openCurrentQrLoginLink() }
         }
@@ -6568,8 +6576,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun refreshQr() {
         currentQrLoginUrl = null
         currentQrLoginKey = null
-        qrLoginLinkTv.isEnabled = false
-        qrLoginLinkTv.alpha = 0.55f
+        // Keep the link tappable while loading so it can explain that the new
+        // session is not ready yet instead of silently ignoring the tap.
+        qrLoginLinkTv.isEnabled = true
+        qrLoginLinkTv.alpha = 0.72f
         qrIv.setImageDrawable(null)
         qrOverlay.text = "加载中…"
         qrOverlay.visibility = View.VISIBLE
