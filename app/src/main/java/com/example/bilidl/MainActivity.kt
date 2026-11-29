@@ -2292,10 +2292,14 @@ class MainActivity : ComponentActivity() {
     @Volatile private var qrLoginActive = false
     private var activeLoginSegment = -1
     private var currentQrBitmap: Bitmap? = null
+    private var currentQrLoginUrl: String? = null
 
     private fun onRequestQrCode() {
         val generation = ++qrLoginGeneration
         qrLoginActive = true
+        currentQrLoginUrl = null
+        qrLoginLinkTv.isEnabled = false
+        qrLoginLinkTv.alpha = 0.55f
         qrIv.setImageDrawable(null)
         qrOverlay.text = "正在申请二维码…"
         qrOverlay.visibility = View.VISIBLE
@@ -2307,7 +2311,7 @@ class MainActivity : ComponentActivity() {
                 val bitmap = BiliQrLoginClient.renderQr(session.url)
                 runOnUiThread {
                     if (!isFinishing && generation == qrLoginGeneration && qrLoginActive) {
-                        showQrCode(bitmap)
+                        showQrCode(bitmap, session.url)
                         setQrStatus("请使用哔哩哔哩 App 扫描二维码")
                     }
                 }
@@ -2380,6 +2384,28 @@ class MainActivity : ComponentActivity() {
     private fun stopQrLogin() {
         qrLoginActive = false
         qrLoginGeneration++
+    }
+
+    /**
+     * Open the same one-time URL encoded in the visible QR code.
+     * Android will dispatch the HTTPS App Link to Bilibili when its client
+     * has claimed the official domain; the QR poller keeps running in background.
+     */
+    private fun openCurrentQrLoginLink() {
+        val url = currentQrLoginUrl
+        if (url.isNullOrBlank() || !BiliQrLoginProtocol.isTrustedQrLoginUrl(url)) {
+            toast("二维码链接已失效，请刷新二维码")
+            return
+        }
+        runCatching {
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                }
+            )
+        }.onFailure {
+            toast("无法打开 B 站登录链接，请确认已安装哔哩哔哩 App")
+        }
     }
 
     private fun startBiliWebLogin() {
@@ -3052,8 +3078,11 @@ class MainActivity : ComponentActivity() {
         refreshDownloadList()
     }
 
-    fun showQrCode(bmp: Bitmap) = runOnUiThread {
+    fun showQrCode(bmp: Bitmap, loginUrl: String) = runOnUiThread {
         currentQrBitmap = bmp
+        currentQrLoginUrl = loginUrl
+        qrLoginLinkTv.isEnabled = true
+        qrLoginLinkTv.alpha = 1f
         qrIv.setImageBitmap(bmp)
         qrOverlay.visibility = View.GONE
         setQrStatus("请使用哔哩哔哩 App 扫码")
@@ -3066,6 +3095,9 @@ class MainActivity : ComponentActivity() {
 
     fun showQrExpired() = runOnUiThread {
         currentQrBitmap = null
+        currentQrLoginUrl = null
+        qrLoginLinkTv.isEnabled = false
+        qrLoginLinkTv.alpha = 0.55f
         qrOverlay.text = "二维码已过期\n点击刷新"
         qrOverlay.visibility = View.VISIBLE
         setQrStatus("二维码已过期，请刷新", true)
@@ -3285,6 +3317,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var qrIv: ImageView
     private lateinit var qrOverlay: TextView
     private lateinit var qrStatusTv: TextView
+    private lateinit var qrLoginLinkTv: TextView
     private lateinit var cookieInput: EditText
     private lateinit var cookieBtn: Button
     private lateinit var cookieErrTv: TextView
@@ -4449,15 +4482,26 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER
         }
         qrPanel.addView(qrStatusTv, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(16) })
+        qrLoginLinkTv = TextView(this).apply {
+            text = "也可以点击这里，直接打开哔哩哔哩 App 登录"
+            textSize = 12f
+            setTextColor(pink)
+            gravity = Gravity.CENTER
+            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+            isEnabled = false
+            alpha = 0.55f
+            setPadding(0, dp(8), 0, dp(2))
+            setOnClickListener { openCurrentQrLoginLink() }
+        }
+        qrPanel.addView(qrLoginLinkTv, LinearLayout.LayoutParams(match, wrap).apply {
+            topMargin = dp(2)
+        })
         val refreshBtn = pillButton("刷新二维码", false)
         refreshBtn.setOnClickListener { refreshQr() }
         qrPanel.addView(refreshBtn, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(14) })
         val saveQrButton = pillButton("保存二维码到相册", true)
         saveQrButton.setOnClickListener { saveQrToPictures() }
         qrPanel.addView(saveQrButton, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(8) })
-        val webLoginButton = pillButton("账号密码登录（B站网页）", false)
-        webLoginButton.setOnClickListener { startBiliWebLogin() }
-        qrPanel.addView(webLoginButton, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(8) })
         qrPanel.addView(TextView(this).apply {
             text = "只有一台手机？先保存二维码，再切到哔哩哔哩 App → 扫一扫 → 相册选择刚保存的图片。授权成功后会自动返回并继续当前操作。"
             textSize = 12f
@@ -4572,6 +4616,9 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshQr() {
         currentQrBitmap = null
+        currentQrLoginUrl = null
+        qrLoginLinkTv.isEnabled = false
+        qrLoginLinkTv.alpha = 0.55f
         qrIv.setImageDrawable(null)
         qrOverlay.text = "加载中…"
         qrOverlay.visibility = View.VISIBLE
