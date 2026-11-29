@@ -316,6 +316,15 @@ data class BiliArchivePage(
     val hasMore: Boolean get() = page.toLong() * pageSize < total && videos.isNotEmpty()
 }
 
+data class BiliCreatorCollection(
+    val id: Long,
+    val title: String,
+    val description: String,
+    val coverUrl: String?,
+    val videoCount: Long,
+    val isSeries: Boolean
+)
+
 data class BiliUserSpaceVideoPage(
     val videos: List<BiliSearchVideo>,
     val page: Int,
@@ -586,6 +595,209 @@ class BiliRepository(
         }.distinctBy { it.bvid }
     }
 
+
+    fun getUploaderVideos(mid: Long, page: Int = 1, pageSize: Int = 30): BiliArchivePage {
+        require(mid > 0L) { "UP 主 UID 无效" }
+        val currentPage = page.coerceAtLeast(1)
+        val size = pageSize.coerceIn(1, 50)
+        val referer = "https://space.bilibili.com/$mid/upload/video"
+        val parameters = linkedMapOf(
+            "mid" to mid.toString(),
+            "pn" to currentPage.toString(),
+            "ps" to size.toString(),
+            "order" to "pubdate",
+            "tid" to "0",
+            "keyword" to "",
+            "platform" to "web",
+            "web_location" to "1550101",
+            "order_avoided" to "true"
+        )
+
+        val wbiResult = runCatching {
+            val root = requestJson(
+                "https://api.bilibili.com/x/space/wbi/arc/search?" + signWbi(parameters),
+                referer = referer
+            )
+            val data = checkedData(root)
+            val list = data.optJSONObject("list")
+                ?: throw IOException("B站没有返回 UP 主投稿列表")
+            val pageInfo = data.optJSONObject("page") ?: list.optJSONObject("page")
+            val videos = parseVideoItems(list.optJSONArray("vlist") ?: JSONArray())
+            createArchivePage(
+                videos = videos,
+                pageInfo = pageInfo,
+                requestedPage = currentPage,
+                requestedPageSize = size
+            )
+        }
+        if (wbiResult.isSuccess) return wbiResult.getOrThrow()
+
+        val wbiError = wbiResult.exceptionOrNull() ?: IOException("UP 主投稿请求失败")
+        if (!BiliUploaderApiPolicy.shouldFallbackFromWbi(wbiError.message.orEmpty())) {
+            throw wbiError
+        }
+
+        // Public fallback avoids the WBI space-search route when it is rate-limited.
+        // It keeps the same pagination contract and still parses each BV separately
+        // before queueing, so per-video qualities are not guessed from list metadata.
+        val fallbackParameters = linkedMapOf(
+            "mid" to mid.toString(),
+            "keywords" to "",
+            "ps" to size.toString(),
+            "pn" to currentPage.toString(),
+            "orderby" to "pubdate"
+        )
+        val fallbackQuery = fallbackParameters.entries.joinToString("&") {
+            encode(it.key) + "=" + encode(it.value)
+        }
+        val fallbackRoot = requestJson(
+            "https://api.bilibili.com/x/series/recArchivesByKeywords?$fallbackQuery",
+            referer = referer
+        )
+        val fallbackData = checkedData(fallbackRoot)
+        val fallbackVideos = parseVideoItems(
+            fallbackData.optJSONArray("archives") ?: JSONArray()
+        )
+        return createArchivePage(
+            videos = fallbackVideos,
+            pageInfo = fallbackData.optJSONObject("page"),
+            requestedPage = currentPage,
+            requestedPageSize = size
+        )
+    }
+
+    private fun createArchivePage(
+        videos: List<BiliSearchVideo>,
+        pageInfo: JSONObject?,
+        requestedPage: Int,
+        requestedPageSize: Int,
+        fallbackTotal: Long? = null
+    ): BiliArchivePage = BiliArchivePagination.create(
+        videos = videos,
+        requestedPage = requestedPage,
+        requestedPageSize = requestedPageSize,
+        serverPageValues = listOf(
+            pageInfo?.optInt("pn", 0) ?: 0,
+            pageInfo?.optInt("num", 0) ?: 0,
+            pageInfo?.optInt("page_num", 0) ?: 0
+        ),
+        serverPageSizeValues = listOf(
+            pageInfo?.optInt("ps", 0) ?: 0,
+            pageInfo?.optInt("size", 0) ?: 0,
+            pageInfo?.optInt("page_size", 0) ?: 0
+        ),
+        serverTotalValues = listOf(
+            pageInfo?.optLong("count", 0L) ?: 0L,
+            pageInfo?.optLong("total", 0L) ?: 0L
+        ),
+        fallbackTotal = fallbackTotal
+    )
+
+    /**
+     * Lists both Season (合集) and Series (视频列表) owned by a creator.
+     * These public metadata endpoints accept a normal browser User-Agent and Referer.
+     */
+    fun getUploaderCollections(mid: Long, page: Int = 1, pageSize: Int = 20): List<BiliCreatorCollection> {
+        require(mid > 0L) { "UP 主 UID 无效" }
+        val currentPage = page.coerceAtLeast(1)
+        val size = pageSize.coerceIn(1, 50)
+        val parameters = linkedMapOf(
+            "mid" to mid.toString(),
+            "page_num" to currentPage.toString(),
+            "page_size" to size.toString()
+        )
+        val root = requestJson(
+            "https://api.bilibili.com/x/polymer/web-space/seasons_series_list?" +
+                parameters.entries.joinToString("&") { encode(it.key) + "=" + encode(it.value) },
+            referer = "https://space.bilibili.com/$mid/lists"
+        )
+        val items = checkedData(root).optJSONObject("items_lists")
+            ?: throw IOException("B站没有返回 UP 主合集列表")
+        val result = ArrayList<BiliCreatorCollection>()
+        fun append(itemsArray: JSONArray?, isSeries: Boolean) {
+            for (index in 0 until (itemsArray?.length() ?: 0)) {
+                val row = itemsArray?.optJSONObject(index) ?: continue
+                val meta = row.optJSONObject("meta") ?: row
+                val id = if (isSeries) {
+                    meta.optLong("series_id", row.optLong("series_id"))
+                } else {
+                    meta.optLong("season_id", row.optLong("season_id"))
+                }
+                if (id <= 0L) continue
+                result += BiliCreatorCollection(
+                    id = id,
+                    title = meta.optString("name").ifBlank {
+                        if (isSeries) "视频列表 $id" else "合集 $id"
+                    },
+                    description = meta.optString("description"),
+                    coverUrl = meta.optString("cover").takeIf { it.startsWith("http") || it.startsWith("//") }
+                        ?.let { if (it.startsWith("//")) "https:$it" else it },
+                    videoCount = meta.optLong("total", row.optLong("total")),
+                    isSeries = isSeries
+                )
+            }
+        }
+        append(items.optJSONArray("seasons_list"), false)
+        append(items.optJSONArray("series_list"), true)
+        if (result.isEmpty()) {
+            throw IOException("这个 UP 主暂时没有公开的合集或视频列表")
+        }
+        return result.distinctBy { it.id to it.isSeries }
+    }
+
+    /**
+     * Loads one page of a creator's Season collection or Series playlist.
+     */
+    fun getCollectionVideos(
+        mid: Long,
+        collectionId: Long,
+        isSeries: Boolean,
+        page: Int = 1,
+        pageSize: Int = 30
+    ): BiliArchivePage {
+        require(mid > 0L && collectionId > 0L) { "合集或 UP 主编号无效" }
+        val currentPage = page.coerceAtLeast(1)
+        val size = pageSize.coerceIn(1, 100)
+        val endpoint: String
+        val query: Map<String, String>
+        if (isSeries) {
+            endpoint = "https://api.bilibili.com/x/series/archives"
+            query = linkedMapOf(
+                "mid" to mid.toString(),
+                "series_id" to collectionId.toString(),
+                "only_normal" to "true",
+                "sort" to "desc",
+                "pn" to currentPage.toString(),
+                "ps" to size.toString()
+            )
+        } else {
+            endpoint = "https://api.bilibili.com/x/polymer/web-space/seasons_archives_list"
+            query = linkedMapOf(
+                "mid" to mid.toString(),
+                "season_id" to collectionId.toString(),
+                "sort_reverse" to "false",
+                "page_num" to currentPage.toString(),
+                "page_size" to size.toString()
+            )
+        }
+        val queryString = query.entries.joinToString("&") {
+            encode(it.key) + "=" + encode(it.value)
+        }
+        val data = checkedData(
+            requestJson(
+                "$endpoint?$queryString",
+                referer = "https://space.bilibili.com/$mid/lists"
+            )
+        )
+        val videos = parseVideoItems(data.optJSONArray("archives") ?: JSONArray())
+        return createArchivePage(
+            videos = videos,
+            pageInfo = data.optJSONObject("page"),
+            requestedPage = currentPage,
+            requestedPageSize = size,
+            fallbackTotal = data.optJSONArray("aids")?.length()?.toLong()
+        )
+    }
 
     private fun cookieValue(rawCookie: String?, name: String): String? =
         rawCookie?.split(';')

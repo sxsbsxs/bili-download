@@ -42,6 +42,17 @@ internal class RetryableDownloadException(
 ) : IOException(message, cause)
 
 internal object BiliDownloadRetryPolicy {
+    /** Returns the first HTTP status found while walking a wrapped exception chain. */
+    fun httpStatus(error: Throwable): Int? {
+        val visited = HashSet<Throwable>()
+        var current: Throwable? = error
+        while (current != null && visited.add(current)) {
+            if (current is BiliHttpException) return current.statusCode
+            current = current.cause
+        }
+        return null
+    }
+
     fun isRetryable(error: Throwable): Boolean {
         val visited = HashSet<Throwable>()
         var current: Throwable? = error
