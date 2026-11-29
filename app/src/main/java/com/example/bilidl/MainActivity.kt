@@ -463,7 +463,7 @@ class MainActivity : ComponentActivity() {
             text = "BiliDl"
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(pink)
+            setTextColor(pinkText)
         })
         page.addView(toolbar, LinearLayout.LayoutParams(match, dp(56)))
 
@@ -697,7 +697,7 @@ class MainActivity : ComponentActivity() {
             info.addView(TextView(this).apply {
                 text = "标签  ·  " + tags.joinToString("   ") { "#" + it }
                 textSize = 12f
-                setTextColor(pink)
+                setTextColor(pinkText)
                 setPadding(0, dp(12), 0, 0)
                 setOnClickListener {
                     val firstTag = tags.firstOrNull()
@@ -724,7 +724,7 @@ class MainActivity : ComponentActivity() {
             text = qualityLabelForSelection(video) + "  ▾"
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(pink)
+            setTextColor(pinkText)
         }
         detailQualityLabel = qualityLabel
         qualityRow.addView(qualityLabel)
@@ -986,7 +986,7 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     parsedVideo = video.copy(userLiked = true)
                     detailLikeButton.text = "已点赞"
-                    detailLikeButton.setTextColor(Color.WHITE)
+                    detailLikeButton.setTextColor(ink)
                     detailLikeButton.background = rippleShape(pink, 18)
                     toast("一键三连成功")
                 }
@@ -1188,7 +1188,7 @@ class MainActivity : ComponentActivity() {
             text = "加载更多评论"
             textSize = 12f
             gravity = Gravity.CENTER
-            setTextColor(pink)
+            setTextColor(pinkText)
             setPadding(dp(10), dp(12), dp(10), dp(8))
             visibility = View.GONE
             setOnClickListener {
@@ -1418,7 +1418,7 @@ class MainActivity : ComponentActivity() {
             text = "加载回复"
             textSize = 12f
             gravity = Gravity.CENTER
-            setTextColor(pink)
+            setTextColor(pinkText)
             setPadding(0, dp(10), 0, dp(8))
         }
         body.addView(more)
@@ -3172,6 +3172,7 @@ class MainActivity : ComponentActivity() {
 
     // ---------------- 颜色与常量 ----------------
     private val pink = Color.parseColor("#FB7299")
+    private val pinkText = Color.parseColor("#C13E65")
     private val pinkLight = Color.parseColor("#FF9DB6")
     private val ink = Color.parseColor("#1F2329")
     private val sub = Color.parseColor("#8B93A1")
@@ -3375,10 +3376,10 @@ class MainActivity : ComponentActivity() {
         stateListAnimator = null
         minHeight = dp(44)
         if (filled) {
-            setTextColor(Color.WHITE)
+            setTextColor(ink)
             background = rippleShape(pink, 14)
         } else {
-            setTextColor(pink)
+            setTextColor(pinkText)
             background = rippleShape(Color.WHITE, 14, Color.parseColor("#F4A7BD"))
         }
     }
@@ -3464,7 +3465,7 @@ class MainActivity : ComponentActivity() {
     private fun styleSegs(tvs: List<TextView>, selected: Int) {
         tvs.forEachIndexed { i, t ->
             if (i == selected) {
-                t.background = shape(pink, 10); t.setTextColor(Color.WHITE)
+                t.background = shape(pink, 10); t.setTextColor(ink)
             } else {
                 t.background = null; t.setTextColor(sub)
             }
@@ -3625,8 +3626,8 @@ class MainActivity : ComponentActivity() {
         pages.forEachIndexed { idx, p -> p.visibility = if (idx == i) View.VISIBLE else View.GONE }
         for (k in 0 until 3) {
             val on = k == i
-            tabIcon[k].imageTintList = ColorStateList.valueOf(if (on) pink else sub)
-            tabText[k].setTextColor(if (on) pink else sub)
+            tabIcon[k].imageTintList = ColorStateList.valueOf(if (on) pinkText else sub)
+            tabText[k].setTextColor(if (on) pinkText else sub)
             tabText[k].typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
     }
@@ -3756,7 +3757,7 @@ class MainActivity : ComponentActivity() {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(pink)
+            setTextColor(pinkText)
             background = shape(Color.WHITE, 14)
             setPadding(dp(16), dp(13), dp(16), dp(13))
             visibility = View.GONE
@@ -3915,7 +3916,7 @@ class MainActivity : ComponentActivity() {
             text = "○"
             textSize = 21f
             gravity = Gravity.CENTER
-            setTextColor(pink)
+            setTextColor(pinkText)
             visibility = View.GONE
             minWidth = dp(28)
         }
@@ -4340,13 +4341,13 @@ class MainActivity : ComponentActivity() {
         // 账号卡片
         avatarIv = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = circle(pinkLight)
+            background = circle(pink)
             clipToOutline = true
         }
         avatarTv = TextView(this).apply {
             textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
+            setTextColor(ink)
             gravity = Gravity.CENTER
         }
         val avatar = FrameLayout(this)
@@ -4511,7 +4512,7 @@ class MainActivity : ComponentActivity() {
         qrLoginLinkTv = TextView(this).apply {
             text = "也可以点击这里，直接打开哔哩哔哩 App 登录"
             textSize = 12f
-            setTextColor(pink)
+            setTextColor(pinkText)
             gravity = Gravity.CENTER
             paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
             isEnabled = false
