@@ -128,7 +128,7 @@
                 android:layout_marginEnd="5dp"
                 android:text="个人内容"
                 android:textAllCaps="false"
-                style="@style/BiliVdlSecondary" />
+                    android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/setting_search_page"
@@ -139,7 +139,7 @@
                 android:layout_marginStart="5dp"
                 android:text="站内搜索"
                 android:textAllCaps="false"
-                style="@style/BiliVdlSecondary" />
+                    android:textSize="12sp" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -150,7 +150,7 @@
             android:layout_marginTop="8dp"
             android:text="本地资源中心 · 播放 / 信息 / 转换"
             android:textAllCaps="false"
-            style="@style/BiliVdlSecondary" />
+                    android:textSize="12sp" />
 
         <TextView
             android:layout_width="match_parent"
@@ -210,7 +210,7 @@
                         android:minWidth="88dp"
                         android:text="自动"
                         android:textAllCaps="false"
-                        style="@style/BiliVdlSecondary" />
+                    android:textSize="12sp" />
                 </LinearLayout>
 
                 <View
@@ -253,7 +253,7 @@
                         android:minWidth="88dp"
                         android:text="2 连接"
                         android:textAllCaps="false"
-                        style="@style/BiliVdlSecondary" />
+                    android:textSize="12sp" />
                 </LinearLayout>
 
                 <View
@@ -296,7 +296,7 @@
                         android:minWidth="116dp"
                         android:text="自动兼容"
                         android:textAllCaps="false"
-                        style="@style/BiliVdlSecondary" />
+                    android:textSize="12sp" />
                 </LinearLayout>
 
                 <View
@@ -552,7 +552,7 @@
                     android:layout_height="42dp"
                     android:text="清理缓存"
                     android:textAllCaps="false"
-                    style="@style/BiliVdlSecondary" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
