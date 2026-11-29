@@ -7,6 +7,17 @@ import java.net.SocketTimeoutException
 
 class BiliDownloadRetryPolicyTest {
     @Test
+    fun fallsBackToSequentialWhenCdnRejectsRangeRequests() {
+        assertTrue(BiliDownloadRetryPolicy.shouldFallbackToSequential(400))
+        assertTrue(BiliDownloadRetryPolicy.shouldFallbackToSequential(403))
+        assertTrue(BiliDownloadRetryPolicy.shouldFallbackToSequential(405))
+        assertTrue(BiliDownloadRetryPolicy.shouldFallbackToSequential(416))
+        assertTrue(BiliDownloadRetryPolicy.shouldFallbackToSequential(501))
+        assertFalse(BiliDownloadRetryPolicy.shouldFallbackToSequential(404))
+        assertFalse(BiliDownloadRetryPolicy.shouldFallbackToSequential(429))
+    }
+
+    @Test
     fun retriesTransientHttpResponses() {
         assertTrue(BiliDownloadRetryPolicy.isRetryable(BiliHttpException(429, "CDN")))
         assertTrue(BiliDownloadRetryPolicy.isRetryable(BiliHttpException(503, "CDN")))
