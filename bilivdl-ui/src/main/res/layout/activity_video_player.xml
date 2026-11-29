@@ -12,6 +12,7 @@
         android:orientation="vertical">
 
         <FrameLayout
+            android:id="@+id/player_video_container"
             android:layout_width="match_parent"
             android:layout_height="232dp"
             android:background="@color/black">
@@ -206,15 +207,14 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/part_button"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/BiliVdlButtonTextNeutral"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginTop="2dp"
                 android:minWidth="0dp"
-                android:paddingHorizontal="10dp"
+                android:paddingHorizontal="12dp"
                 android:text="全部分P"
                 android:textAllCaps="false"
-                android:textColor="@color/brand_dark"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -226,14 +226,12 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/danmaku_button"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/BiliVdlButtonTextNeutral"
                     android:layout_width="wrap_content"
-                    android:layout_height="38dp"
+                    android:layout_height="@dimen/control_min_height"
                     android:minWidth="0dp"
                     android:paddingHorizontal="10dp"
                     android:text="弹幕：开"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_secondary"
                     app:icon="@drawable/ic_action_danmaku"
                     app:iconGravity="textStart"
                     app:iconPadding="5dp"
@@ -242,15 +240,13 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/more_actions"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/BiliVdlButtonTextNeutral"
                     android:layout_width="wrap_content"
-                    android:layout_height="38dp"
+                    android:layout_height="@dimen/control_min_height"
                     android:layout_marginStart="4dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="10dp"
                     android:text="更多"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_secondary"
                     app:icon="@drawable/ic_action_more"
                     app:iconGravity="textStart"
                     app:iconPadding="5dp"
@@ -260,11 +256,9 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
+                android:layout_marginTop="@dimen/space_5"
                 android:text="视频互动"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                style="@style/BiliVdlSectionTitle" />
 
             <HorizontalScrollView
                 android:layout_width="match_parent"
@@ -280,14 +274,12 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_like"
-                        style="@style/Widget.Material3.Button.TextButton"
+                        style="@style/BiliVdlButtonTextNeutral"
                         android:layout_width="wrap_content"
-                        android:layout_height="40dp"
+                        android:layout_height="@dimen/control_min_height"
                         android:minWidth="0dp"
                         android:paddingHorizontal="10dp"
                         android:text="点赞"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_primary"
                         app:icon="@drawable/ic_action_like"
                         app:iconGravity="textStart"
                         app:iconPadding="5dp"
@@ -296,15 +288,13 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_coin"
-                        style="@style/Widget.Material3.Button.TextButton"
+                        style="@style/BiliVdlButtonTextNeutral"
                         android:layout_width="wrap_content"
-                        android:layout_height="40dp"
+                        android:layout_height="@dimen/control_min_height"
                         android:layout_marginStart="2dp"
                         android:minWidth="0dp"
                         android:paddingHorizontal="10dp"
                         android:text="投币"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_primary"
                         app:icon="@drawable/ic_action_coin"
                         app:iconGravity="textStart"
                         app:iconPadding="5dp"
@@ -313,15 +303,13 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_favorite"
-                        style="@style/Widget.Material3.Button.TextButton"
+                        style="@style/BiliVdlButtonTextNeutral"
                         android:layout_width="wrap_content"
-                        android:layout_height="40dp"
+                        android:layout_height="@dimen/control_min_height"
                         android:layout_marginStart="2dp"
                         android:minWidth="0dp"
                         android:paddingHorizontal="10dp"
                         android:text="收藏"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_primary"
                         app:icon="@drawable/ic_action_favorite"
                         app:iconGravity="textStart"
                         app:iconPadding="5dp"
@@ -330,15 +318,13 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_triple"
-                        style="@style/Widget.Material3.Button.TextButton"
+                        style="@style/BiliVdlButtonTextNeutral"
                         android:layout_width="wrap_content"
-                        android:layout_height="40dp"
+                        android:layout_height="@dimen/control_min_height"
                         android:layout_marginStart="2dp"
                         android:minWidth="0dp"
                         android:paddingHorizontal="10dp"
                         android:text="三连"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_primary"
                         app:icon="@drawable/ic_action_triple"
                         app:iconGravity="textStart"
                         app:iconPadding="5dp"
@@ -347,15 +333,13 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_share"
-                        style="@style/Widget.Material3.Button.TextButton"
+                        style="@style/BiliVdlButtonTextNeutral"
                         android:layout_width="wrap_content"
-                        android:layout_height="40dp"
+                        android:layout_height="@dimen/control_min_height"
                         android:layout_marginStart="2dp"
                         android:minWidth="0dp"
                         android:paddingHorizontal="10dp"
                         android:text="分享"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_primary"
                         app:icon="@drawable/ic_action_share"
                         app:iconGravity="textStart"
                         app:iconPadding="5dp"
@@ -365,12 +349,12 @@
             </HorizontalScrollView>
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/danmaku_send"
+                style="@style/BiliVdlButtonPrimary"
+                    android:id="@+id/danmaku_send"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:layout_marginTop="6dp"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginTop="@dimen/space_2"
                 android:text="发送弹幕"
-                android:textAllCaps="false"
                 app:cornerRadius="12dp" />
 
             <TextView
@@ -405,16 +389,14 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="评论区"
-                    android:textColor="@color/text_primary"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    style="@style/BiliVdlSectionTitle" />
 
                 <com.google.android.material.button.MaterialButton
+                    style="@style/BiliVdlButtonOutlined"
                     android:id="@+id/comment_sort"
                     android:layout_width="wrap_content"
-                    android:layout_height="38dp"
+                    android:layout_height="@dimen/control_min_height"
                     android:text="按热度"
-                    android:textAllCaps="false"
                     app:cornerRadius="12dp" />
             </LinearLayout>
 
@@ -445,11 +427,11 @@
                     android:textColorHint="@color/text_secondary" />
 
                 <com.google.android.material.button.MaterialButton
+                    style="@style/BiliVdlButtonPrimary"
                     android:id="@+id/comment_send"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="@dimen/control_min_height"
                     android:text="发送"
-                    android:textAllCaps="false"
                     app:cornerRadius="12dp" />
             </LinearLayout>
 
