@@ -81,6 +81,7 @@ class BiliDownloadWorker(
             val persistedTask = taskRepository.getTask(taskId)
             val persistedStatus = persistedTask?.status
             val restoredProgress = persistedTask?.progress?.coerceIn(0, 99) ?: 0
+            val restoredStage = persistedTask?.stage.orEmpty()
             if (persistedStatus == DownloadTaskStatus.FAILED || persistedStatus == DownloadTaskStatus.PAUSED) {
                 taskRepository.markQueued(taskId, "任务已重新加入队列", countAttempt = true)
             }
@@ -108,8 +109,8 @@ class BiliDownloadWorker(
             var lastReportedPercent = -1
             var lastReportedDetail = ""
             var lastPersistedPercent = restoredProgress
-            var lastPersistedStage = if (restoredProgress > 0) "正在恢复下载" else ""
-            var transferProgressValidated = false
+            var lastPersistedStage = "正在下载"
+            var progressCheckpointValidated = restoredProgress == 0
             val progressLock = Any()
             val saved = BiliDownloadEngine.download(
                 applicationContext,
