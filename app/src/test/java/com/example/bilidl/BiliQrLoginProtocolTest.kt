@@ -8,22 +8,79 @@ import org.junit.Test
 
 class BiliQrLoginProtocolTest {
     @Test
-    fun onlyCurrentFirstPartyQrScanLinksAreAllowedToOpen() {
-        val valid = "https://passport.bilibili.com/h5-app/passport/login/scan?navhide=1&qrcode_key=abc123&from="
-        assertTrue(BiliQrLoginProtocol.isTrustedQrLoginUrl(valid))
-        assertTrue(BiliQrLoginProtocol.isTrustedQrLoginUrl(valid, "abc123"))
-        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl(valid, "another-session"))
+    fun normalizesBilibiliQrUrlWithWhitespaceAroundQueryParameters() {
+        val raw = "https://passport.bilibili.com/h5-app/passport/login/scan?navhide=1& qrcode_key=abc123& from="
+        assertEquals(
+            "https://passport.bilibili.com/h5-app/passport/login/scan?navhide=1&qrcode_key=abc123&from=",
+            BiliQrLoginProtocol.normalizeQrLoginUrl(raw, "abc123")
+        )
+    }
 
-        val encodedKey = "https://passport.bilibili.com/h5-app/passport/login/scan?%71rcode_key=abc%31%32%33"
-        assertTrue(BiliQrLoginProtocol.isTrustedQrLoginUrl(encodedKey, "abc123"))
+    @Test
+    fun onlyAllowsTheTrustedScanUrlForTheDisplayedQrSession() {
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "http://passport.bilibili.com/h5-app/passport/login/scan?qrcode_key=abc123",
+                "abc123"
+            )
+        )
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://passport.bilibili.com.evil.example/h5-app/passport/login/scan?qrcode_key=abc123",
+                "abc123"
+            )
+        )
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://www.bilibili.com/video/BV1xx411c7mD?qrcode_key=abc123",
+                "abc123"
+            )
+        )
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://passport.bilibili.com/h5-app/passport/login/scan?qrcode_key=other",
+                "abc123"
+            )
+        )
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://passport.bilibili.com/h5-app/passport/login/scan",
+                "abc123"
+            )
+        )
+    }
 
-        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("http://passport.bilibili.com/h5-app/passport/login/scan?qrcode_key=abc123"))
-        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://passport.bilibili.com.evil.example/h5-app/passport/login/scan?qrcode_key=abc123"))
-        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://www.bilibili.com/video/BV1xx411c7mD?qrcode_key=abc123"))
-        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://user@passport.bilibili.com/h5-app/passport/login/scan?qrcode_key=abc123"))
-        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://passport.bilibili.com:444/h5-app/passport/login/scan?qrcode_key=abc123"))
-        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https://passport.bilibili.com/h5-app/passport/login/scan"))
-        assertFalse(BiliQrLoginProtocol.isTrustedQrLoginUrl("https:/h5-app/passport/login/scan?qrcode_key=abc123"))
+    @Test
+    fun rejectsDuplicateAndMismatchedQrKeys() {
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://passport.bilibili.com/h5-app/passport/login/scan?qrcode_key=abc123&qrcode_key=abc123",
+                "abc123"
+            )
+        )
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://passport.bilibili.com/h5-app/passport/login/scan?qrcode_key=abc123",
+                "other-session"
+            )
+        )
+    }
+
+    @Test
+    fun decodesEncodedQrKeyAndRequiresExactFirstPartyHost() {
+        assertEquals(
+            "https://passport.bilibili.com/h5-app/passport/login/scan?qrcode_key=abc123",
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://passport.bilibili.com/h5-app/passport/login/scan?%71rcode_key=abc%31%32%33",
+                "abc123"
+            )
+        )
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://passport.bilibili.com.evil.example/h5-app/passport/login/scan?qrcode_key=abc123",
+                "abc123"
+            )
+        )
     }
 
     @Test

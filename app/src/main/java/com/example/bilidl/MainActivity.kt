@@ -2394,15 +2394,12 @@ class MainActivity : ComponentActivity() {
      * has claimed the official domain; the QR poller keeps running in background.
      */
     private fun openCurrentQrLoginLink() {
-        val url = currentQrLoginUrl
-        val qrKey = currentQrLoginKey
-        if (url.isNullOrBlank() || qrKey.isNullOrBlank()) {
-            toast("二维码正在生成，请稍后再试")
-            return
-        }
-        if (!BiliQrLoginProtocol.isTrustedQrLoginUrl(url, qrKey)) {
-            setQrStatus("登录链接无法识别，请直接扫描上方二维码", true)
-            toast("登录链接无法识别，请直接扫描上方二维码")
+        val url = BiliQrLoginProtocol.normalizeQrLoginUrl(
+            currentQrLoginUrl.orEmpty(),
+            currentQrLoginKey.orEmpty()
+        )
+        if (url == null) {
+            toast("二维码链接无效，请刷新二维码")
             return
         }
         runCatching {
