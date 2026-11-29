@@ -82,5 +82,6 @@ data class BiliVdlSettings(
     val downloadSubtitles: Boolean,
     val audioOnly: Boolean,
     val downloadPath: String,
-    val batchQualityMismatchIndex: Int = 0
+    val batchQualityMismatchIndex: Int = 0,
+    val notifyCompletion: Boolean = false
 )

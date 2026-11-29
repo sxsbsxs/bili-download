@@ -4791,10 +4791,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private var detailSearchItem: BiliSearchVideo? = null
     private var detailDanmakuVisible = true
     private var commentsLoading = false
-    private var detailPlaybackNeedsLogin = false
-    private var detailCommentsNeedsLogin = false
-    private var detailDanmakuNeedsLogin = false
-    private var pendingReplyRetry: (() -> Unit)? = null
     private var commentsPage = 1
     private var commentsHasMore = false
     private var commentsTotalCount = 0L
@@ -4932,9 +4928,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private lateinit var accountBtn: TextView
     private lateinit var setQualityTv: TextView
     private lateinit var pathTv: TextView
-    private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
     private var notificationSwitch: Switch? = null
-    private lateinit var webLoginLauncher: ActivityResultLauncher<Intent>
 
     // 登录页
     private lateinit var loginPage: View
@@ -5432,7 +5426,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             downloadPath = prefs.getString("download_tree_label", "Download/BiliDl")
                 ?.takeIf { it.isNotBlank() } ?: "Download/BiliDl",
             batchQualityMismatchIndex = prefs.getInt("batch_quality_mismatch", 0)
-                .coerceIn(0, BatchQualityMismatchMode.values().lastIndex)
+                .coerceIn(0, BatchQualityMismatchMode.values().lastIndex),
+            notifyCompletion = prefs.getBoolean("notify", false)
         )
         runOnUiThread { callback(settings) }
     }
@@ -5450,6 +5445,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 prefs.edit()
                     .putInt("batch_quality_mismatch", index.coerceIn(0, BatchQualityMismatchMode.values().lastIndex))
                     .apply()
+            }
+            "notify" -> {
+                val enabled = value as? Boolean ?: return
+                if (
+                    enabled &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    return
+                }
+                prefs.edit().putBoolean("notify", enabled).apply()
             }
             "wifi_only", "danmaku", "subtitles", "audio_only" -> {
                 val enabled = value as? Boolean ?: return
@@ -5706,11 +5716,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         notificationPermissionLauncher = registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { granted ->
-            if (granted) toast("已开启下载完成通知")
-            else {
-                prefs.edit().putBoolean("notify", false).apply()
+            prefs.edit().putBoolean("notify", granted).apply()
+            if (granted) {
+                notificationSwitch?.isChecked = true
+                toast("已开启下载完成通知")
+            } else {
                 toast("未授予通知权限，下载完成时不会提醒")
             }
+            refreshVisibleProfileSettings()
         }
         webLoginLauncher = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()

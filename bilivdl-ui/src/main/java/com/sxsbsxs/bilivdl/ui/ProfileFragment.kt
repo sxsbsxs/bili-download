@@ -75,6 +75,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var currentBatchMismatchIndex = 0
 
     private fun bindSwitches() {
+        binding?.settingNotify?.setOnCheckedChangeListener { _, checked ->
+            host.updateSetting("notify", checked)
+        }
         binding?.settingWifiOnly?.setOnCheckedChangeListener { _, checked ->
             host.updateSetting("wifi_only", checked)
         }
@@ -120,10 +123,12 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             b.settingDownloadPath.text = settings.downloadPath
 
             // Prevent loading stored values from firing preference writes.
+            b.settingNotify.setOnCheckedChangeListener(null)
             b.settingWifiOnly.setOnCheckedChangeListener(null)
             b.settingDanmaku.setOnCheckedChangeListener(null)
             b.settingSubtitles.setOnCheckedChangeListener(null)
             b.settingAudioOnly.setOnCheckedChangeListener(null)
+            b.settingNotify.isChecked = settings.notifyCompletion
             b.settingWifiOnly.isChecked = settings.wifiOnly
             b.settingDanmaku.isChecked = settings.downloadDanmaku
             b.settingSubtitles.isChecked = settings.downloadSubtitles
