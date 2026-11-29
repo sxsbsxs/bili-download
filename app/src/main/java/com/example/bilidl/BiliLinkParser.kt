@@ -14,16 +14,16 @@ sealed class BiliLinkTarget {
  */
 object BiliLinkParser {
     private val acceptedUrl = Regex(
-        """https?://(?:(?:www|m|space)\\.)?bilibili\\.com/[^\\s<>\\"']+|https?://b23\\.tv/[^\\s<>\\"']+""",
+        """https?://(?:(?:www|m|space)\.)?bilibili\.com/[^\s<>"']+|https?://b23\.tv/[^\s<>"']+""",
         RegexOption.IGNORE_CASE
     )
-    private val anyUrl = Regex("""https?://[^\\s<>\\"']+""", RegexOption.IGNORE_CASE)
-    private val bvidPattern = Regex("""\\bBV[0-9A-Za-z]{10}\\b""", RegexOption.IGNORE_CASE)
-    private val avidPattern = Regex("""\\bav\\d+\\b""", RegexOption.IGNORE_CASE)
-    private val epPattern = Regex("""\\bep\\d+\\b""", RegexOption.IGNORE_CASE)
-    private val ssPattern = Regex("""\\bss\\d+\\b""", RegexOption.IGNORE_CASE)
+    private val anyUrl = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
+    private val bvidPattern = Regex("""\bBV[0-9A-Za-z]{10}\b""", RegexOption.IGNORE_CASE)
+    private val avidPattern = Regex("""\bav\d+\b""", RegexOption.IGNORE_CASE)
+    private val epPattern = Regex("""\bep\d+\b""", RegexOption.IGNORE_CASE)
+    private val ssPattern = Regex("""\bss\d+\b""", RegexOption.IGNORE_CASE)
     private val spacePattern = Regex(
-        """^https?://space\\.bilibili\\.com/(\\d+)(?:/([^?#]*))?(?:\\?([^#]*))?""",
+        """^https?://space\.bilibili\.com/(\d+)(?:/([^?#]*))?(?:\?([^#]*))?""",
         RegexOption.IGNORE_CASE
     )
 
@@ -42,8 +42,9 @@ object BiliLinkParser {
                 val seriesId = query["series_id"]?.toLongOrNull()
                 val seasonId = query["season_id"]?.toLongOrNull()
                 val queryId = seriesId ?: seasonId ?: query["sid"]?.toLongOrNull()
-                val pathCollectionId = Regex("""(?:^|/)(?:lists|channel/collectiondetail|channel/seriesdetail)/(\\d+)""")
-                    .find(path)?.groupValues?.get(1)?.toLongOrNull()
+                val pathCollectionId = Regex(
+                    """(?:^|/)(?:lists/|list/)(\d+)(?:/|$)"""
+                ).find(path)?.groupValues?.get(1)?.toLongOrNull()
                 val collectionId = queryId ?: pathCollectionId
                 if (collectionId != null && collectionId > 0L) {
                     val isSeries = query["type"].equals("series", true) ||
