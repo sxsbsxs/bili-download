@@ -247,31 +247,26 @@ class BiliRepository(
         requestedPage: Int,
         requestedPageSize: Int,
         fallbackTotal: Long? = null
-    ): BiliArchivePage {
-        // Bilibili occasionally silently downgrades ps (for example 30 -> 10).
-        // Trust the effective values returned by the endpoint to avoid skipping pages.
-        val effectivePage = sequenceOf(
+    ): BiliArchivePage = BiliArchivePagination.create(
+        videos = videos,
+        requestedPage = requestedPage,
+        requestedPageSize = requestedPageSize,
+        serverPageValues = listOf(
             pageInfo?.optInt("pn", 0) ?: 0,
             pageInfo?.optInt("num", 0) ?: 0,
             pageInfo?.optInt("page_num", 0) ?: 0
-        ).firstOrNull { it > 0 } ?: requestedPage
-        val effectivePageSize = sequenceOf(
+        ),
+        serverPageSizeValues = listOf(
             pageInfo?.optInt("ps", 0) ?: 0,
             pageInfo?.optInt("size", 0) ?: 0,
             pageInfo?.optInt("page_size", 0) ?: 0
-        ).firstOrNull { it > 0 } ?: requestedPageSize
-        val total = sequenceOf(
+        ),
+        serverTotalValues = listOf(
             pageInfo?.optLong("count", 0L) ?: 0L,
-            pageInfo?.optLong("total", 0L) ?: 0L,
-            fallbackTotal ?: 0L
-        ).firstOrNull { it > 0L } ?: videos.size.toLong()
-        return BiliArchivePage(
-            videos = videos,
-            page = effectivePage,
-            pageSize = effectivePageSize,
-            total = total
-        )
-    }
+            pageInfo?.optLong("total", 0L) ?: 0L
+        ),
+        fallbackTotal = fallbackTotal
+    )
 
     /**
      * Lists both Season (合集) and Series (视频列表) owned by a creator.
