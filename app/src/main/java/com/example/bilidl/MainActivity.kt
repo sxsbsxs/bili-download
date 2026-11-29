@@ -3439,7 +3439,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED ->
                 setDownloadState(id, ST_WAITING, "等待下载")
             WorkInfo.State.RUNNING -> {
-                val progress = info.progress.getInt(BiliDownloadWorker.KEY_PROGRESS, 0)
+                val reportedProgress = info.progress.getInt(BiliDownloadWorker.KEY_PROGRESS, -1)
+                val progress = if (reportedProgress >= 0) {
+                    reportedProgress
+                } else {
+                    items[id]?.progress ?: 0
+                }
                 val detail = info.progress.getString(BiliDownloadWorker.KEY_DETAIL).orEmpty()
                 updateDownload(id, progress, detail)
             }
@@ -3453,8 +3458,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 info.outputData.getString(BiliDownloadWorker.KEY_ERROR) ?: "下载失败"
             )
             WorkInfo.State.CANCELLED -> {
-                persistTaskPause(id, "已取消 · 可继续下载")
-                setDownloadState(id, ST_PAUSED, "已取消 · 可继续下载")
+                persistTaskPause(id, "已暂停，可继续下载")
+                setDownloadState(id, ST_PAUSED)
             }
         }
     }
@@ -3550,6 +3555,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     )
                     downloadSpecs[task.taskId] = spec
                     if (!items.containsKey(task.taskId)) addDownload(task.taskId, task.title, null)
+                    // Room is the durable source of truth. Restore both progress and
+                    // the last transfer phase before WorkManager emits its first update.
+                    items[task.taskId]?.apply {
+                        progress = task.progress.coerceIn(0, 100)
+                        info = when (task.status) {
+                            DownloadTaskStatus.FAILED ->
+                                task.errorMessage?.takeIf { it.isNotBlank() } ?: task.detail
+                            DownloadTaskStatus.PAUSED ->
+                                task.stage.takeIf { it.isNotBlank() && it != "已暂停" } ?: task.detail
+                            else -> task.stage.takeIf { it.isNotBlank() } ?: task.detail
+                        }
+                    }
                     when (task.status) {
                         DownloadTaskStatus.QUEUED, DownloadTaskStatus.RUNNING -> {
                             when (shouldRequeue) {
@@ -3558,7 +3575,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 DownloadTaskRecoveryAction.RESTORE_TERMINAL_STATE -> Unit
                             }
                         }
-                        DownloadTaskStatus.PAUSED -> setDownloadState(task.taskId, ST_PAUSED, task.detail)
+                        DownloadTaskStatus.PAUSED -> setDownloadState(task.taskId, ST_PAUSED)
                         DownloadTaskStatus.FAILED -> failDownload(task.taskId, task.errorMessage ?: task.detail)
                         DownloadTaskStatus.COMPLETED -> {
                             task.outputUri?.let { savedFileUris[task.taskId] = Uri.parse(it) }
@@ -3575,8 +3592,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun onPauseClicked(id: String) {
         workManager.cancelUniqueWork("bilidl_" + id)
-        persistTaskPause(id, "已取消，可重新下载")
-        setDownloadState(id, ST_PAUSED, "已取消，可重新下载")
+        persistTaskPause(id, "已暂停，可继续下载")
+        // Keep the last transfer detail visible; the card already has a separate
+        // paused status label and the saved phase is needed when the task resumes.
+        setDownloadState(id, ST_PAUSED)
     }
 
     private fun onResumeClicked(id: String) {
