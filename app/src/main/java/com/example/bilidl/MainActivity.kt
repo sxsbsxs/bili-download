@@ -1070,6 +1070,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 loadSaved = { networkPrefs.getString("buvid", null) },
                 save = { value -> networkPrefs.edit().putString("buvid", value).apply() }
             )
+        },
+        cookieUpdater = { updatedCookie ->
+            SecureCookieStore.save(this, updatedCookie)
         }
     )
 
