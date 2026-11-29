@@ -20,6 +20,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.concurrent.ThreadLocalRandom
 
 internal class BiliSessionExpiredException(message: String) : IOException(message)
 
@@ -416,6 +417,53 @@ class BiliRepository(
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     private var mixinKeyCache: String? = null
     private var mixinKeyExpiresAt = 0L
+
+    private fun mutationCookieHeader(): String {
+        val cookie = cookieHeader(cookieProvider())
+            ?: throw IOException("请先登录 B 站账号")
+        if (!BiliMutationCookiePolicy.needsBuvid3(cookie)) return cookie
+
+        synchronized(BiliVisitorCookieCache.lock) {
+            if (!BiliMutationCookiePolicy.needsBuvid3(cookie)) return cookie
+            val cachedBuvid3 = BiliVisitorCookieCache.buvid3
+            if (!cachedBuvid3.isNullOrBlank()) {
+                return BiliMutationCookiePolicy.mergeVisitorCookies(
+                    cookie, cachedBuvid3, BiliVisitorCookieCache.buvid4
+                )
+            }
+
+            val fingerprint = runCatching {
+                checkedData(
+                    requestJson(
+                        "https://api.bilibili.com/x/frontend/finger/spi",
+                        cookieOverride = cookie,
+                        referer = "https://www.bilibili.com/"
+                    )
+                )
+            }.getOrNull()
+            var buvid3 = fingerprint?.optString("b_3").orEmpty()
+            val buvid4 = fingerprint?.optString("b_4").orEmpty()
+
+            if (buvid3.isBlank()) {
+                buvid3 = runCatching {
+                    checkedData(
+                        requestJson(
+                            "https://api.bilibili.com/x/web-frontend/getbuvid",
+                            cookieOverride = cookie,
+                            referer = "https://www.bilibili.com/"
+                        )
+                    ).optString("buvid")
+                }.getOrDefault("")
+            }
+            if (buvid3.isBlank()) {
+                throw IOException("B站没有返回设备访客标识（buvid3），互动操作暂不可用，请检查网络后重试")
+            }
+
+            BiliVisitorCookieCache.buvid3 = buvid3
+            BiliVisitorCookieCache.buvid4 = buvid4.takeIf { it.isNotBlank() }
+            return BiliMutationCookiePolicy.mergeVisitorCookies(cookie, buvid3, buvid4)
+        }
+    }
 
     fun verifyCookie(rawCookie: String): Pair<String, Boolean> {
         val profile = getAccountProfile(rawCookie)
@@ -1874,8 +1922,10 @@ class BiliRepository(
                 "progress" to progressMs.coerceAtLeast(0L).toString(),
                 "color" to color.toString(),
                 "fontsize" to fontSize.coerceIn(18, 36).toString(),
+                "pool" to "0",
                 "mode" to mode.toString(),
-                "rnd" to System.currentTimeMillis().toString(),
+                "rnd" to ThreadLocalRandom.current()
+                    .nextLong(1_000_000_000_000_000L, 10_000_000_000_000_000L).toString(),
                 "csrf" to csrf,
                 "csrf_token" to csrf
             )
@@ -2295,8 +2345,10 @@ class BiliRepository(
     }
 
     private fun requestFormJson(url: String, form: Map<String, String>): JSONObject {
-        val cookie = cookieHeader(cookieProvider())
-            ?: throw IOException("请先登录 B 站账号")
+        // Web like/coin endpoints check buvid3 in addition to SESSDATA + bili_jct.
+        // QR-login cookies do not always include visitor identifiers, so bootstrap
+        // them before every mutation path (danmaku, like, coin, favorite, etc.).
+        val cookie = mutationCookieHeader()
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 15_000
