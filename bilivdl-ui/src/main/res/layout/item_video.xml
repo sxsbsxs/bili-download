@@ -59,7 +59,7 @@
                 android:minHeight="38dp"
                 android:maxLines="2"
                 android:ellipsize="end"
-                style="@style/TextAppearance.BiliVdl.CardTitle" />
+                style="@style/BiliVdlCardTitle" />
             <LinearLayout
                 android:id="@+id/video_author_row"
                 android:layout_width="match_parent"
@@ -82,7 +82,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    style="@style/TextAppearance.BiliVdl.Caption" />
+                    style="@style/BiliVdlCaption" />
             </LinearLayout>
             <TextView
                 android:id="@+id/video_meta"
@@ -91,7 +91,7 @@
                 android:layout_marginTop="2dp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                style="@style/TextAppearance.BiliVdl.Caption" />
+                style="@style/BiliVdlCaption" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
