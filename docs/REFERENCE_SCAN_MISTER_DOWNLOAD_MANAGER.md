@@ -1,6 +1,6 @@
 # Mister Download Manager 参考扫描与 BiliDl 技术决策
 
-审查日期：2026-11-28  
+审查日期：2026-11-28
 审查对象：`anefzaoui/misterdownloadmanager` 主仓库、`crates/engine`、`docs/bench/run5/REPORT.md`、README、许可证。
 
 ## 结论
