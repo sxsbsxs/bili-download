@@ -752,9 +752,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         speedButton.setOnClickListener {
             val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
             val labels = speeds.map { it.toString() + "x" }.toTypedArray()
-            AlertDialog.Builder(this)
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle("播放速度")
-                .setSingleChoiceItems(labels, speeds.indexOf(currentPlayer?.playbackParameters?.speed ?: 1f).coerceAtLeast(0)) { dialog, which ->
+                .setItems(labels.mapIndexed { index, label ->
+                    if (index == speeds.indexOf(currentPlayer?.playbackParameters?.speed ?: 1f).coerceAtLeast(0)) "✓  $label" else label
+                }.toTypedArray()) { dialog, which ->
                     val speed = speeds[which]
                     currentPlayer?.playbackParameters = PlaybackParameters(speed)
                     speedButton.text = "倍速 " + speed + "x"
@@ -792,6 +794,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             showDanmakuDisplaySettings()
             true
         }
+
+        content.findViewById<MaterialButton>(
+            com.sxsbsxs.bilivdl.ui.R.id.danmaku_settings_button
+        ).setOnClickListener { showDanmakuDisplaySettings() }
 
         content.findViewById<MaterialButton>(
             com.sxsbsxs.bilivdl.ui.R.id.more_actions
@@ -1299,17 +1305,69 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun requireInteractionLogin(): Boolean {
-        if (!loggedIn) {
-            toast("请先登录 B 站账号")
+        // Avoid a startup race where the account screen has not completed its
+        // asynchronous nav check although a valid QR-login cookie is already stored.
+        val cookie = SecureCookieStore.loadCookieHeader(this).orEmpty()
+        if (!BiliQrLoginProtocol.hasInteractiveCredentials(cookie)) {
+            loggedIn = false
+            toast(
+                if (SecureCookieStore.cookieValue(cookie, "SESSDATA").isNotBlank()) {
+                    "当前授权缺少 bili_jct，请重新扫码登录后参与互动"
+                } else {
+                    "投币、点赞和发送弹幕需要先授权 B 站账号"
+                }
+            )
             showLogin()
             return false
         }
-        if (SecureCookieStore.csrf(this).isNullOrBlank()) {
-            toast("当前登录凭据缺少 bili_jct，请重新扫码登录后再互动")
-            showLogin()
-            return false
+        loggedIn = true
+        if (currentUserMid <= 0L) {
+            currentUserMid = SecureCookieStore.cookieValue(cookie, "DedeUserID")
+                .toLongOrNull() ?: 0L
         }
         return true
+    }
+
+    private fun buildChoiceButton(
+        title: String,
+        options: List<String>,
+        initialIndex: Int = 0,
+        onSelected: (Int) -> Unit
+    ): MaterialButton {
+        val selected = initialIndex.coerceIn(0, (options.size - 1).coerceAtLeast(0))
+        return MaterialButton(
+            this,
+            null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle
+        ).apply {
+            text = options.getOrNull(selected).orEmpty()
+            isAllCaps = false
+            minHeight = dp(48)
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = dp(12)
+            strokeColor = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+            )
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface)
+            )
+            setTextColor(ink)
+            setOnClickListener {
+                if (options.isEmpty()) return@setOnClickListener
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this@MainActivity)
+                    .setTitle(title)
+                    .setItems(options.toTypedArray()) { dialog, which ->
+                        if (which in options.indices) {
+                            text = options[which]
+                            onSelected(which)
+                        }
+                        dialog.dismiss()
+                    }
+                    .setNegativeButton("取消", null)
+                    .show()
+            }
+        }
     }
 
     private fun loadVideoDanmaku(video: BiliVideo) {
@@ -1381,12 +1439,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             background = shape(field, 12)
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
-        val modeSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                listOf("滚动弹幕", "顶部弹幕", "底部弹幕")
-            )
+        val modeOptions = listOf("滚动弹幕", "顶部弹幕", "底部弹幕")
+        var selectedModeIndex = 0
+        val modeButton = buildChoiceButton("显示方式", modeOptions) {
+            selectedModeIndex = it
         }
         val colorChoices = listOf(
             "#FFFFFF" to 0xFFFFFF,
@@ -1405,19 +1461,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             "#9B9B9B" to 0x9B9B9B
         )
         val fontSizes = listOf(25, 18)
-        val fontSizeSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                listOf("默认字号（25）", "小号（18）")
-            )
+        val fontSizeOptions = listOf("默认字号（25）", "小号（18）")
+        var selectedFontSizeIndex = 0
+        val fontSizeButton = buildChoiceButton("字体大小", fontSizeOptions) {
+            selectedFontSizeIndex = it
         }
-        val colorSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                colorChoices.map { it.first }
-            )
+        val colorOptions = colorChoices.map { it.first }
+        var selectedColorIndex = 0
+        val colorButton = buildChoiceButton("弹幕颜色", colorOptions) {
+            selectedColorIndex = it
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1429,23 +1481,23 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 setTextColor(sub)
                 setPadding(0, dp(12), 0, dp(2))
             })
-            addView(modeSpinner, LinearLayout.LayoutParams(match, dp(48)))
+            addView(modeButton, LinearLayout.LayoutParams(match, dp(48)))
             addView(TextView(this@MainActivity).apply {
                 text = "弹幕颜色"
                 textSize = 12f
                 setTextColor(sub)
                 setPadding(0, dp(8), 0, dp(2))
             })
-            addView(colorSpinner, LinearLayout.LayoutParams(match, dp(48)))
+            addView(colorButton, LinearLayout.LayoutParams(match, dp(48)))
             addView(TextView(this@MainActivity).apply {
                 text = "字体大小"
                 textSize = 12f
                 setTextColor(sub)
                 setPadding(0, dp(8), 0, dp(2))
             })
-            addView(fontSizeSpinner, LinearLayout.LayoutParams(match, dp(48)))
+            addView(fontSizeButton, LinearLayout.LayoutParams(match, dp(48)))
         }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("发送弹幕")
             .setView(content)
             .setNegativeButton("取消", null)
@@ -1459,11 +1511,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     return@setOnClickListener
                 }
                 val modes = listOf(1, 5, 4)
-                val selectedMode = modes.getOrElse(modeSpinner.selectedItemPosition) { 1 }
-                val selectedColor = colorChoices.getOrElse(colorSpinner.selectedItemPosition) {
+                val selectedMode = modes.getOrElse(selectedModeIndex) { 1 }
+                val selectedColor = colorChoices.getOrElse(selectedColorIndex) {
                     colorChoices.first()
                 }.second
-                val selectedFontSize = fontSizes.getOrElse(fontSizeSpinner.selectedItemPosition) { 25 }
+                val selectedFontSize = fontSizes.getOrElse(selectedFontSizeIndex) { 25 }
                 val progressMs = currentPlayer?.currentPosition ?: 0L
                 setBusy(dialog.getButton(AlertDialog.BUTTON_POSITIVE), true)
                 backgroundExecutor.execute {
@@ -1564,8 +1616,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val opacitySlider = addSlider("不透明度", opacityProgress, 100) { "$it%" }
         val speedSlider = addSlider("弹幕速度", speedProgress, 19) { "${(0.1f + it / 10f).toString().take(3)} 倍" }
 
-        fun settingCheck(key: String, title: String): CheckBox =
-            CheckBox(this).apply {
+        fun settingCheck(
+            key: String,
+            title: String
+        ): com.google.android.material.checkbox.MaterialCheckBox =
+            com.google.android.material.checkbox.MaterialCheckBox(this).apply {
                 text = title
                 setTextColor(ink)
                 isChecked = prefs.getBoolean(key, true)
@@ -1581,7 +1636,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         content.addView(bottom)
         content.addView(advanced)
 
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("弹幕显示设置")
             .setView(scroll)
             .setNegativeButton("取消", null)
@@ -1676,7 +1731,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         } else {
             arrayOf("投 1 个币", "投 2 个币")
         }
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("给 UP 主投币")
             .setItems(options) { _, index ->
                 val coins = index + 1
@@ -4431,9 +4486,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         val labels = video.qualities.map { it.label }.toTypedArray()
         val selected = video.qualities.indexOfFirst { it.id == selectedQualityId }.coerceAtLeast(0)
-        AlertDialog.Builder(this)
-            .setTitle("选择当前视频可用画质")
-            .setSingleChoiceItems(labels, selected) { dialog, which ->
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("当前视频实际可用画质")
+            .setItems(labels.mapIndexed { index, label ->
+                if (index == selected) "✓  $label" else label
+            }.toTypedArray()) { dialog, which ->
                 selectedQualityId = video.qualities[which].id
                 homeQualityTv.text = video.qualities[which].label + "  ›"
                 detailQualityLabel?.text = video.qualities[which].label + "  ▾"
@@ -5157,14 +5214,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun navigateToDiscover() {
-        supportFragmentManager.beginTransaction()
-            .setReorderingAllowed(true)
-            .replace(
-                com.sxsbsxs.bilivdl.ui.R.id.fragment_container,
-                DiscoverFragment()
-            )
-            .addToBackStack("bilivdl-discover")
-            .commit()
+        val current = supportFragmentManager.findFragmentById(
+            com.sxsbsxs.bilivdl.ui.R.id.fragment_container
+        )
+        if (current?.tag != "bilivdl-home") {
+            selectTab(0)
+            supportFragmentManager.executePendingTransactions()
+        }
+        (supportFragmentManager.findFragmentByTag("bilivdl-home") as? HomeFragment)
+            ?.expandSearch()
     }
 
     override fun loadDownloadTasks(callback: (List<BiliVdlDownloadTask>) -> Unit) {
@@ -5355,7 +5413,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun openSearchPage() {
-        startActivity(Intent(this, SearchActivity::class.java))
+        navigateToDiscover()
     }
 
     override fun openLocalResourceCenter() {
@@ -5657,6 +5715,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         when {
             loginPage.visibility == View.VISIBLE -> hideLogin()
             detailPage != null -> closeVideoDetail()
+            (supportFragmentManager.findFragmentByTag("bilivdl-home") as? HomeFragment)
+                ?.collapseSearchIfExpanded() == true -> Unit
             supportFragmentManager.backStackEntryCount > 0 -> supportFragmentManager.popBackStack()
             else -> super.onBackPressed()
         }
@@ -5743,9 +5803,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun pickOption(title: String, key: String, options: Array<String>, def: Int, after: () -> Unit) {
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(title)
-            .setSingleChoiceItems(options, prefs.getInt(key, def)) { d, which ->
+            .setItems(options.mapIndexed { index, value ->
+                if (index == prefs.getInt(key, def)) "✓  $value" else value
+            }.toTypedArray()) { d, which ->
                 prefs.edit().putInt(key, which).apply()
                 onSettingChanged(key, which)
                 after()
