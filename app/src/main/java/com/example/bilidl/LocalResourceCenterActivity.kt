@@ -107,9 +107,9 @@ class LocalResourceCenterActivity : ComponentActivity() {
         filters.forEachIndexed { index, view ->
             val selected = filter == index
             view.background = rounded(
-                if (selected) Color.rgb(255, 235, 242) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (selected) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 9,
-                if (selected) Color.rgb(255, 205, 221) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                if (selected) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
             view.setTextColor(if (selected) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             view.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -160,7 +160,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
-            background = rounded(Color.rgb(255, 239, 245), 10, null)
+            background = rounded(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint), 10, null)
         }
         top.addView(icon, LinearLayout.LayoutParams(dp(38), dp(38)))
         val copy = LinearLayout(this).apply {
@@ -178,7 +178,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
         copy.addView(TextView(this).apply {
             text = resource.mimeType + " · " + BiliDownloadEngine.formatSize(resource.sizeBytes)
             textSize = 10f
-            setTextColor(Color.rgb(125, 133, 146))
+            setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(0, dp(3), 0, 0)
         })
         top.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
@@ -292,9 +292,9 @@ class LocalResourceCenterActivity : ComponentActivity() {
             text = label
             textSize = 12f
             gravity = Gravity.CENTER
-            setTextColor(if (destructive) Color.rgb(202, 61, 84) else Color.rgb(78, 88, 103))
+            setTextColor(if (destructive) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.status_error) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             background = rounded(
-                if (destructive) Color.rgb(255, 242, 244) else Color.rgb(245, 247, 249),
+                if (destructive) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.status_error_tint) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised),
                 9,
                 null
             )

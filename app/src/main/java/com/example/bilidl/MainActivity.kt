@@ -4533,14 +4533,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     // ================================================================
 
     // ---------------- 颜色与常量 ----------------
-    private val pink = Color.parseColor("#FB7299")
-    private val pinkLight = Color.parseColor("#FF9DB6")
-    private val ink = Color.parseColor("#1F2329")
-    private val sub = Color.parseColor("#8B93A1")
-    private val bg = Color.parseColor("#F5F6FA")
-    private val field = Color.parseColor("#F1F2F6")
-    private val ok = Color.parseColor("#2DB36B")
-    private val err = Color.parseColor("#E5484D")
+    private val pink = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand)
+    private val ink = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary)
+    private val sub = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary)
+    private val bg = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.app_background)
+    private val field = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface_raised)
+    private val ok = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.status_success)
+    private val err = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.status_error)
     private val match = ViewGroup.LayoutParams.MATCH_PARENT
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
 
@@ -4756,27 +4755,40 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = shape(Color.WHITE, 20)
+        background = shape(
+            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+            20,
+            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+        )
         setPadding(dp(18), dp(18), dp(18), dp(18))
-        elevation = dp(2).toFloat()
+        elevation = 0f
     }
 
     private fun sideMargins(top: Int = 16) = LinearLayout.LayoutParams(match, wrap).apply {
         topMargin = dp(top); leftMargin = dp(16); rightMargin = dp(16)
     }
 
-    private fun pillButton(label: String, filled: Boolean) = Button(this).apply {
+    private fun pillButton(label: String, filled: Boolean) = MaterialButton(this).apply {
         text = label
         isAllCaps = false
-        textSize = 15f
+        textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
+        minHeight = dp(48)
+        insetTop = 0
+        insetBottom = 0
+        cornerRadius = dp(24)
         stateListAnimator = null
         if (filled) {
+            backgroundTintList = ColorStateList.valueOf(pink)
             setTextColor(Color.WHITE)
-            background = rippleShape(pink, 24)
+            strokeWidth = 0
         } else {
+            backgroundTintList = ColorStateList.valueOf(field)
             setTextColor(pink)
-            background = rippleShape(Color.WHITE, 24, pink)
+            strokeWidth = dp(1)
+            strokeColor = ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+            )
         }
     }
 
@@ -4810,34 +4822,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 setId(1, android.R.id.progress)
             }
         }
-
-    private fun header(title: String, subtitle: String, bottom: Int): LinearLayout {
-        val h = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(26), dp(24), dp(bottom))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, intArrayOf(pink, pinkLight)
-            ).apply {
-                val r = dp(32).toFloat()
-                cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
-            }
-        }
-        h.addView(TextView(this).apply {
-            text = title
-            textSize = 26f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-        })
-        if (subtitle.isNotEmpty()) {
-            h.addView(TextView(this).apply {
-                text = subtitle
-                textSize = 13f
-                setTextColor(Color.parseColor("#CCFFFFFF"))
-                setPadding(0, dp(6), 0, 0)
-            })
-        }
-        return h
-    }
 
     private fun buildSegmented(
         labels: List<String>, onSelect: (Int) -> Unit
@@ -6472,15 +6456,19 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(col, match, wrap)
 
-        val h = header("登录哔哩哔哩", "授权后尝试获取账号可访问的画质", 56)
-        h.addView(TextView(this).apply {
-            text = "←  返回"
-            textSize = 15f
-            setTextColor(Color.WHITE)
-            setPadding(0, 0, dp(16), dp(14))
-            setOnClickListener { hideLogin() }
-        }, 0)
-        col.addView(h, match, wrap)
+        col.addView(
+            BiliVdlUiKit.toolbar(this, "登录哔哩哔哩", onBack = { hideLogin() })
+        )
+        val loginIntro = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(4))
+        }
+        loginIntro.addView(BiliVdlUiKit.sectionTitle(this, "扫码授权"))
+        loginIntro.addView(
+            BiliVdlUiKit.secondaryText(this, "使用 B 站 App 扫码确认，授权后尝试获取账号可访问的画质")
+                .apply { setPadding(0, dp(4), 0, 0) }
+        )
+        col.addView(loginIntro, match, wrap)
 
         // QR authorization is the only sign-in route; the session is stored internally after approval.
         qrPanel = card()

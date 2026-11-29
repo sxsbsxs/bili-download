@@ -228,7 +228,7 @@ class MediaInfoActivity : ComponentActivity() {
         row.addView(TextView(this).apply {
             text = value
             textSize = 12f
-            setTextColor(Color.rgb(42, 47, 56))
+            setTextColor(BiliVdlUiKit.color(this@MediaInfoActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             gravity = Gravity.END
         }, LinearLayout.LayoutParams(0, -2, 1f))
         rows.addView(row, LinearLayout.LayoutParams(-1, -2).apply {

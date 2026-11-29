@@ -12,6 +12,7 @@
     <color name="status_success">#6DC69C</color>
     <color name="status_warning">#E8B65D</color>
     <color name="status_error">#FF8C9C</color>
+    <color name="status_error_tint">#46232B</color>
     <color name="background_dark">@color/app_background</color>
     <color name="surface_dark">@color/surface</color>
     <color name="surface_elevated">@color/surface_raised</color>

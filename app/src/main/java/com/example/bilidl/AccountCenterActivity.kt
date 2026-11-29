@@ -202,7 +202,7 @@ class AccountCenterActivity : ComponentActivity() {
             text = "分区：全部  ▾"
             textSize = 11f
             gravity = Gravity.CENTER_VERTICAL
-            setTextColor(Color.rgb(90, 99, 113))
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             background = rounded(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 9, BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(11), 0, dp(11), 0)
             setOnClickListener { showSubmissionPartitionPicker() }
@@ -216,7 +216,7 @@ class AccountCenterActivity : ComponentActivity() {
         folderBackButton = TextView(this).apply {
             text = "‹  返回收藏夹"
             textSize = 12f
-            setTextColor(Color.rgb(218, 63, 106))
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
             setPadding(dp(18), dp(4), dp(18), dp(8))
             visibility = android.view.View.GONE
             setOnClickListener {
@@ -232,7 +232,7 @@ class AccountCenterActivity : ComponentActivity() {
         statusText = TextView(this).apply {
             text = "正在连接 B站…"
             textSize = 12f
-            setTextColor(Color.rgb(122, 131, 145))
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), dp(4), dp(18), dp(8))
         }
         root.addView(statusText)
@@ -254,7 +254,7 @@ class AccountCenterActivity : ComponentActivity() {
         }
         selectionCountText = TextView(this).apply {
             textSize = 12f
-            setTextColor(Color.rgb(76, 85, 99))
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
         }
         selectionFooter.addView(selectionCountText, LinearLayout.LayoutParams(0, -2, 1f))
         selectionFooter.addView(actionButton("批量下载", false).apply {
@@ -303,9 +303,9 @@ class AccountCenterActivity : ComponentActivity() {
         submissionOrderButtons.forEachIndexed { index, button ->
             val selected = BiliSubmissionOrder.values()[index] == submissionOrder
             button.background = rounded(
-                if (selected) Color.rgb(255, 235, 242) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 8,
-                if (selected) Color.rgb(255, 205, 221) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
             button.setTextColor(
                 if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary)
@@ -446,7 +446,7 @@ class AccountCenterActivity : ComponentActivity() {
         }
         val cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = rounded(Color.rgb(237, 239, 243), 8, null)
+            background = rounded(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised), 8, null)
         }
         row.addView(cover, LinearLayout.LayoutParams(dp(68), dp(60)))
         val copy = LinearLayout(this).apply {
@@ -457,19 +457,19 @@ class AccountCenterActivity : ComponentActivity() {
             text = folder.title
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(42, 47, 56))
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
         })
         copy.addView(TextView(this).apply {
             text = folder.mediaCount.toString() + " 个内容"
             textSize = 11f
-            setTextColor(Color.rgb(123, 131, 144))
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(0, dp(4), 0, 0)
         })
         row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(TextView(this).apply {
             text = "›"
             textSize = 24f
-            setTextColor(Color.rgb(140, 147, 158))
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
         })
         contentList.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(8)
@@ -482,9 +482,9 @@ class AccountCenterActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = rounded(
-                if (item.url in selectedUrls) Color.rgb(255, 246, 249) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (item.url in selectedUrls) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 13,
-                if (item.url in selectedUrls) Color.rgb(255, 204, 220) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                if (item.url in selectedUrls) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
             setPadding(dp(10), dp(10), dp(10), dp(10))
             isClickable = true
@@ -505,7 +505,7 @@ class AccountCenterActivity : ComponentActivity() {
         }
         val cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = rounded(Color.rgb(237, 239, 243), 8, null)
+            background = rounded(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised), 8, null)
         }
         row.addView(cover, LinearLayout.LayoutParams(dp(104), dp(74)))
         val copy = LinearLayout(this).apply {
@@ -517,14 +517,14 @@ class AccountCenterActivity : ComponentActivity() {
             text = item.title
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(42, 47, 56))
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         })
         copy.addView(TextView(this).apply {
             text = item.author
             textSize = 11f
-            setTextColor(Color.rgb(116, 125, 139))
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(0, dp(4), 0, 0)
@@ -544,7 +544,7 @@ class AccountCenterActivity : ComponentActivity() {
             text = if (item.url in selectedUrls) "✓" else "○"
             textSize = 17f
             gravity = Gravity.CENTER
-            setTextColor(if (item.url in selectedUrls) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(218, 69, 113))
+            setTextColor(if (item.url in selectedUrls) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
             background = if (item.url in selectedUrls) rounded(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 16, null) else null
             tag = "selection"
             setOnClickListener { toggleSelection(item.url) }
@@ -593,12 +593,12 @@ class AccountCenterActivity : ComponentActivity() {
             val indicator = row.getChildAt(row.childCount - 1) as? TextView ?: continue
             val selected = url in selectedUrls
             indicator.text = if (selected) "✓" else "○"
-            indicator.setTextColor(if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(218, 69, 113))
+            indicator.setTextColor(if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
             indicator.background = if (selected) rounded(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 16, null) else null
             row.background = rounded(
-                if (selected) Color.rgb(255, 246, 249) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 13,
-                if (selected) Color.rgb(255, 204, 220) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
         }
     }
@@ -617,9 +617,9 @@ class AccountCenterActivity : ComponentActivity() {
         sectionButtons.forEachIndexed { index, button ->
             val selected = BiliAccountSection.values()[index] == section
             button.background = rounded(
-                if (selected) Color.rgb(255, 235, 242) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 9,
-                if (selected) Color.rgb(255, 205, 221) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
             button.setTextColor(if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             button.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -644,11 +644,11 @@ class AccountCenterActivity : ComponentActivity() {
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(if (primary) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(92, 101, 115))
+            setTextColor(if (primary) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             background = rounded(
                 if (primary) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 12,
-                if (primary) null else Color.rgb(224, 228, 235)
+                if (primary) null else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
             isClickable = true
             isFocusable = true

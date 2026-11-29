@@ -111,7 +111,7 @@ class SearchActivity : ComponentActivity() {
         statusText = TextView(this).apply {
             text = "搜索视频、番剧和影视；长按结果或点圆圈可多选"
             textSize = 12f
-            setTextColor(Color.rgb(125, 133, 146))
+            setTextColor(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), dp(5), dp(18), dp(10))
         }
         root.addView(statusText)
@@ -136,7 +136,7 @@ class SearchActivity : ComponentActivity() {
         }
         selectionCountText = TextView(this).apply {
             textSize = 12f
-            setTextColor(Color.rgb(76, 85, 99))
+            setTextColor(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
         }
         selectionFooter.addView(selectionCountText, LinearLayout.LayoutParams(0, -2, 1f))
         selectionFooter.addView(actionButton("批量下载", true).apply {
@@ -164,11 +164,11 @@ class SearchActivity : ComponentActivity() {
         categoryButtons.forEachIndexed { index, button ->
             val selected = BiliSearchCategory.values()[index] == category
             button.background = rounded(
-                if (selected) Color.rgb(255, 235, 242) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (selected) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 10,
-                if (selected) Color.rgb(255, 205, 221) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                if (selected) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
-            button.setTextColor(if (selected) Color.rgb(222, 54, 108) else Color.rgb(93, 102, 116))
+            button.setTextColor(if (selected) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             button.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
     }
@@ -228,9 +228,9 @@ class SearchActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = rounded(
-                if (item.url in selectedUrls) Color.rgb(255, 246, 249) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (item.url in selectedUrls) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 14,
-                if (item.url in selectedUrls) Color.rgb(255, 204, 220) else Color.rgb(232, 235, 240)
+                if (item.url in selectedUrls) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
             setPadding(dp(10), dp(10), dp(10), dp(10))
             isClickable = true
@@ -252,7 +252,7 @@ class SearchActivity : ComponentActivity() {
 
         val image = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = rounded(Color.rgb(238, 240, 244), 9, null)
+            background = rounded(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised), 9, null)
             contentDescription = "视频封面"
         }
         row.addView(image, LinearLayout.LayoutParams(dp(112), dp(78)))
@@ -283,7 +283,7 @@ class SearchActivity : ComponentActivity() {
             info.addView(TextView(this).apply {
                 text = item.detail
                 textSize = 10f
-                setTextColor(Color.rgb(135, 142, 153))
+                setTextColor(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(-1, -2).apply {
@@ -295,7 +295,7 @@ class SearchActivity : ComponentActivity() {
             text = if (item.url in selectedUrls) "✓" else "○"
             textSize = 17f
             gravity = Gravity.CENTER
-            setTextColor(if (item.url in selectedUrls) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(218, 69, 113))
+            setTextColor(if (item.url in selectedUrls) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
             background = if (item.url in selectedUrls) rounded(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 16, null) else null
             tag = "selection"
             setOnClickListener { toggleSelection(item.url) }
@@ -342,12 +342,12 @@ class SearchActivity : ComponentActivity() {
             val indicator = row.getChildAt(row.childCount - 1) as? TextView ?: continue
             val selected = url in selectedUrls
             indicator.text = if (selected) "✓" else "○"
-            indicator.setTextColor(if (selected) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(218, 69, 113))
+            indicator.setTextColor(if (selected) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
             indicator.background = if (selected) rounded(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 16, null) else null
             row.background = rounded(
-                if (selected) Color.rgb(255, 246, 249) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (selected) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 14,
-                if (selected) Color.rgb(255, 204, 220) else Color.rgb(232, 235, 240)
+                if (selected) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
         }
     }
@@ -367,11 +367,11 @@ class SearchActivity : ComponentActivity() {
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(if (primary) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(92, 101, 115))
+            setTextColor(if (primary) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             background = rounded(
                 if (primary) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 12,
-                if (primary) null else Color.rgb(224, 228, 235)
+                if (primary) null else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
             isClickable = true
             isFocusable = true
