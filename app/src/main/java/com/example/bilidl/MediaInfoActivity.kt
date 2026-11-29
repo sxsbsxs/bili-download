@@ -96,17 +96,7 @@ class MediaInfoActivity : ComponentActivity() {
         scroll.addView(rows, android.view.ViewGroup.LayoutParams(-1, -2))
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        playButton = TextView(this).apply {
-            text = "在播放器中打开"
-            textSize = 14f
-            gravity = Gravity.CENTER
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(BiliVdlUiKit.color(this@MediaInfoActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
-            background = rounded(BiliVdlUiKit.color(this@MediaInfoActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 12)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { openPlayer() }
-        }
+        playButton = BiliVdlUiKit.primaryButton(this, "在播放器中打开") { openPlayer() }
         root.addView(playButton, LinearLayout.LayoutParams(-1, dp(48)).apply {
             leftMargin = dp(16); rightMargin = dp(16); bottomMargin = dp(14)
         })

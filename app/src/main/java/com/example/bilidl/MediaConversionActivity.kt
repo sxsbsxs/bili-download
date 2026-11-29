@@ -231,17 +231,7 @@ class MediaConversionActivity : ComponentActivity() {
     }
 
     private fun button(label: String): TextView =
-        TextView(this).apply {
-            text = label
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
-            background = rounded(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 10, null)
-            minHeight = dp(48)
-            isClickable = true
-            isFocusable = true
-        }
+        BiliVdlUiKit.primaryButton(this, label) { }
 
     private fun rounded(color: Int, radius: Int, stroke: Int?): android.graphics.drawable.Drawable =
         android.graphics.drawable.GradientDrawable().apply {

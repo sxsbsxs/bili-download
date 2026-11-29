@@ -127,8 +127,7 @@
                 android:layout_weight="1"
                 android:layout_marginEnd="5dp"
                 android:text="个人内容"
-                android:textAllCaps="false"
-                    android:textSize="12sp" />
+                android:textAllCaps="false" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/setting_search_page"
@@ -138,8 +137,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="5dp"
                 android:text="站内搜索"
-                android:textAllCaps="false"
-                    android:textSize="12sp" />
+                android:textAllCaps="false" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -149,8 +147,7 @@
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
             android:text="本地资源中心 · 播放 / 信息 / 转换"
-            android:textAllCaps="false"
-                    android:textSize="12sp" />
+            android:textAllCaps="false" />
 
         <TextView
             android:layout_width="match_parent"
@@ -209,8 +206,7 @@
                         android:layout_height="@dimen/control_min_height"
                         android:minWidth="88dp"
                         android:text="自动"
-                        android:textAllCaps="false"
-                    android:textSize="12sp" />
+                        android:textAllCaps="false" />
                 </LinearLayout>
 
                 <View
@@ -252,8 +248,7 @@
                         android:layout_height="@dimen/control_min_height"
                         android:minWidth="88dp"
                         android:text="2 连接"
-                        android:textAllCaps="false"
-                    android:textSize="12sp" />
+                        android:textAllCaps="false" />
                 </LinearLayout>
 
                 <View
@@ -295,8 +290,7 @@
                         android:layout_height="@dimen/control_min_height"
                         android:minWidth="116dp"
                         android:text="自动兼容"
-                        android:textAllCaps="false"
-                    android:textSize="12sp" />
+                        android:textAllCaps="false" />
                 </LinearLayout>
 
                 <View
@@ -551,8 +545,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/control_min_height"
                     android:text="清理缓存"
-                    android:textAllCaps="false"
-                    android:textSize="12sp" />
+                    android:textAllCaps="false" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

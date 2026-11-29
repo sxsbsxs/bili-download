@@ -362,20 +362,10 @@ class SearchActivity : ComponentActivity() {
     }
 
     private fun actionButton(label: String, primary: Boolean): TextView =
-        TextView(this).apply {
-            text = label
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(if (primary) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
-            background = rounded(
-                if (primary) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
-                12,
-                if (primary) null else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
-            )
-            minHeight = dp(48)
-            isClickable = true
-            isFocusable = true
+        if (primary) {
+            BiliVdlUiKit.primaryButton(this, label) { }
+        } else {
+            BiliVdlUiKit.outlinedButton(this, label) { }
         }
 
     private fun rounded(color: Int, radius: Int, stroke: Int?): android.graphics.drawable.Drawable =

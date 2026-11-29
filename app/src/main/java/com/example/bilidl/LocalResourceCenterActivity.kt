@@ -287,21 +287,31 @@ class LocalResourceCenterActivity : ComponentActivity() {
             .show()
     }
 
-    private fun action(label: String, destructive: Boolean = false, onClick: () -> Unit): TextView =
-        TextView(this).apply {
-            text = label
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setTextColor(if (destructive) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.status_error) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
-            background = rounded(
-                if (destructive) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.status_error_tint) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised),
-                9,
-                null
-            )
-            isClickable = true
-            isFocusable = true
+    private fun action(label: String, destructive: Boolean = false, onClick: () -> Unit): TextView {
+        val button = if (destructive) {
+            TextView(this).apply {
+                text = label
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.status_error))
+                background = rounded(
+                    BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.status_error_tint),
+                    9,
+                    BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.status_error)
+                )
+                minHeight = dp(48)
+                isClickable = true
+                isFocusable = true
+            }
+        } else {
+            BiliVdlUiKit.outlinedButton(this, label) { }
+        }
+        return button.apply {
+            minHeight = dp(48)
             setOnClickListener { onClick() }
         }
+    }
 
     private fun rounded(color: Int, radius: Int, stroke: Int?): android.graphics.drawable.Drawable =
         android.graphics.drawable.GradientDrawable().apply {
