@@ -304,6 +304,15 @@ data class BiliUserSpaceProfile(
     val isSelf: Boolean = false
 )
 
+data class BiliArchivePage(
+    val videos: List<BiliSearchVideo>,
+    val page: Int,
+    val pageSize: Int,
+    val total: Long
+) {
+    val hasMore: Boolean get() = page.toLong() * pageSize < total && videos.isNotEmpty()
+}
+
 data class BiliUserSpaceVideoPage(
     val videos: List<BiliSearchVideo>,
     val page: Int,
