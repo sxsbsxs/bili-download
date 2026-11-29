@@ -29,3 +29,14 @@ internal object BiliMutationCookiePolicy {
         return values.entries.joinToString("; ") { (name, value) -> "$name=$value" }
     }
 }
+
+/** Process-wide cache so repeated like/coin requests do not re-bootstrap visitor identity. */
+internal object BiliVisitorCookieCache {
+    val lock = Any()
+
+    @Volatile
+    var buvid3: String? = null
+
+    @Volatile
+    var buvid4: String? = null
+}
