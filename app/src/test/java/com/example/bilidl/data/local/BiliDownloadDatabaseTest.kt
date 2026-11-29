@@ -154,7 +154,10 @@ class BiliDownloadDatabaseTest {
         val taskId = "task-resume-progress"
         val repository = BiliDownloadTaskRepository(database)
         database.downloadTaskDao().upsert(
-            task(taskId, status = DownloadTaskStatus.QUEUED).copy(progress = 72)
+            task(taskId, status = DownloadTaskStatus.QUEUED).copy(
+                progress = 72,
+                stage = "音频流"
+            )
         )
 
         repository.markRunning(taskId)
@@ -162,6 +165,7 @@ class BiliDownloadDatabaseTest {
         val starting = repository.getTask(taskId)
         assertEquals(DownloadTaskStatus.RUNNING, starting?.status)
         assertEquals(72, starting?.progress)
+        assertEquals("音频流", starting?.stage)
 
         // A normal progress sample may not move a task backwards.
         repository.reportProgress(taskId, 8, "视频流", "接收数据")
