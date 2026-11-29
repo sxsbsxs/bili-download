@@ -245,7 +245,8 @@ class BiliRepository(
         videos: List<BiliSearchVideo>,
         pageInfo: JSONObject?,
         requestedPage: Int,
-        requestedPageSize: Int
+        requestedPageSize: Int,
+        fallbackTotal: Long? = null
     ): BiliArchivePage {
         // Bilibili occasionally silently downgrades ps (for example 30 -> 10).
         // Trust the effective values returned by the endpoint to avoid skipping pages.
@@ -261,7 +262,8 @@ class BiliRepository(
         ).firstOrNull { it > 0 } ?: requestedPageSize
         val total = sequenceOf(
             pageInfo?.optLong("count", 0L) ?: 0L,
-            pageInfo?.optLong("total", 0L) ?: 0L
+            pageInfo?.optLong("total", 0L) ?: 0L,
+            fallbackTotal ?: 0L
         ).firstOrNull { it > 0L } ?: videos.size.toLong()
         return BiliArchivePage(
             videos = videos,
@@ -368,12 +370,13 @@ class BiliRepository(
             )
         )
         val videos = parseVideoItems(data.optJSONArray("archives") ?: JSONArray())
-        val pageInfo = data.optJSONObject("page")
-        val total = pageInfo?.optLong("count")
-            ?: pageInfo?.optLong("total")
-            ?: data.optJSONArray("aids")?.length()?.toLong()
-            ?: videos.size.toLong()
-        return BiliArchivePage(videos, currentPage, size, total)
+        return createArchivePage(
+            videos = videos,
+            pageInfo = data.optJSONObject("page"),
+            requestedPage = currentPage,
+            requestedPageSize = size,
+            fallbackTotal = data.optJSONArray("aids")?.length()?.toLong()
+        )
     }
 
     /**
