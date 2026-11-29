@@ -457,6 +457,7 @@ internal object SegmentedHttpDownloader {
                 FileOutputStream(target, false).buffered().use { output ->
                     val buffer = ByteArray(BUFFER_SIZE)
                     var lastPercent = -1
+                    var lastProgressMillis = -1L
                     while (true) {
                         if (isCancelled()) throw CancellationException("下载已取消")
                         val count = input.read(buffer)
@@ -468,8 +469,15 @@ internal object SegmentedHttpDownloader {
                         } else {
                             0
                         }
-                        if (percent != lastPercent || total <= 0L) {
+                        val now = System.nanoTime() / 1_000_000L
+                        if (
+                            percent != lastPercent ||
+                            total <= 0L ||
+                            lastProgressMillis < 0L ||
+                            now - lastProgressMillis >= 500L
+                        ) {
                             lastPercent = percent
+                            lastProgressMillis = now
                             onProgress(percent, copied, total)
                         }
                     }
