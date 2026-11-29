@@ -5423,8 +5423,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             downloadDanmaku = prefs.getBoolean("danmaku", false),
             downloadSubtitles = prefs.getBoolean("subtitles", false),
             audioOnly = prefs.getBoolean("audio_only", false),
-            downloadPath = prefs.getString("download_tree_label", "Download/BiliDl")
-                ?.takeIf { it.isNotBlank() } ?: "Download/BiliDl",
+            downloadPath = downloadFolderLabel().removeSuffix("  ›"),
             batchQualityMismatchIndex = prefs.getInt("batch_quality_mismatch", 0)
                 .coerceIn(0, BatchQualityMismatchMode.values().lastIndex),
             notifyCompletion = prefs.getBoolean("notify", false)
