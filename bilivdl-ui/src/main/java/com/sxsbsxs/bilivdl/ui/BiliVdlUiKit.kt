@@ -41,18 +41,20 @@ object BiliVdlUiKit {
         title: String,
         onBack: () -> Unit,
         actionLabel: String? = null,
-        onAction: (() -> Unit)? = null
+        onAction: (() -> Unit)? = null,
+        dark: Boolean = false
     ): MaterialToolbar = MaterialToolbar(context).apply {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             dp(context, 56)
         )
-        setBackgroundColor(color(context, R.color.surface))
-        setTitleTextColor(color(context, R.color.content_primary))
+        setBackgroundColor(color(context, if (dark) R.color.black else R.color.surface))
+        val foregroundColor = color(context, if (dark) R.color.white else R.color.content_primary)
+        setTitleTextColor(foregroundColor)
         this.title = title
         navigationIcon = ContextCompat.getDrawable(context, R.drawable.ic_nav_back)
             ?.mutate()
-            ?.apply { setTint(color(context, R.color.content_primary)) }
+            ?.apply { setTint(foregroundColor) }
         navigationContentDescription = "返回"
         setNavigationOnClickListener { onBack() }
         elevation = 0f

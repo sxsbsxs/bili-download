@@ -3,18 +3,19 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_dark"
+    android:background="@color/app_background"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/user_space_toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/surface_dark"
-        app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/text_primary"
+        android:background="@color/surface"
+        app:navigationIcon="@drawable/ic_nav_back"
+        app:navigationIconTint="@color/content_primary"
         app:title="UP 主主页"
-        app:titleTextColor="@color/text_primary" />
+        app:titleTextColor="@color/content_primary"
+        app:titleTextAppearance="@style/BiliVdlSectionTitle" />
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/user_space_refresh"
@@ -39,10 +40,10 @@
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/surface_dark"
+                    app:cardBackgroundColor="@color/surface"
                     app:cardCornerRadius="@dimen/card_corner_radius"
                     app:cardElevation="0dp"
-                    app:strokeColor="@color/stroke_dark"
+                    app:strokeColor="@color/outline_subtle"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -79,9 +80,7 @@
                                     android:ellipsize="end"
                                     android:maxLines="2"
                                     android:text="正在加载…"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="19sp"
-                                    android:textStyle="bold" />
+                                    style="@style/BiliVdlSectionTitle" />
 
                                 <TextView
                                     android:id="@+id/user_space_badges"
@@ -108,8 +107,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="14dp"
                             android:lineSpacingExtra="2dp"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            style="@style/BiliVdlSecondary" />
 
                         <View
                             android:layout_width="match_parent"
@@ -161,23 +159,14 @@
                             android:layout_height="42dp"
                             android:layout_marginTop="12dp"
                             android:text="关注"
-                            android:textAllCaps="false"
-                            android:textSize="13sp"
-                            app:backgroundTint="@color/brand"
-                            app:cornerRadius="18dp" />
+                            style="@style/BiliVdlButtonPrimary" />
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/user_space_batch_button"
                             android:layout_width="match_parent"
                             android:layout_height="42dp"
                             android:layout_marginTop="8dp"
                             android:text="投稿 / 合集批量下载"
-                            android:textAllCaps="false"
-                            android:textSize="13sp"
-                            android:textColor="@color/brand"
-                            app:backgroundTint="@color/surface_dark"
-                            app:cornerRadius="18dp"
-                            app:strokeColor="@color/brand"
-                            app:strokeWidth="1dp" />
+                            style="@style/BiliVdlButtonOutlined" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

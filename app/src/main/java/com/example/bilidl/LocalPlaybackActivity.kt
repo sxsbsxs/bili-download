@@ -25,6 +25,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
+import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import java.util.Locale
 
 /** Built-in audio/video playback with shared MediaPlayer speed, seek and PiP controls. */
@@ -158,10 +159,10 @@ class LocalPlaybackActivity : ComponentActivity() {
             gravity = Gravity.END
             setTextColor(Color.LTGRAY)
         }
-        playButton = Button(this).apply {
-            text = "正在加载…"
+        playButton = BiliVdlUiKit.primaryButton(this, "正在加载…") {
+            togglePlayback()
+        }.apply {
             isEnabled = false
-            setOnClickListener { togglePlayback() }
         }
         controls.addView(progressBar, LinearLayout.LayoutParams(-1, -2))
         controls.addView(durationText, LinearLayout.LayoutParams(-1, -2))
@@ -196,7 +197,7 @@ class LocalPlaybackActivity : ComponentActivity() {
             text = title
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(37, 42, 51))
+            setTextColor(BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             gravity = Gravity.CENTER
             maxLines = 2
         }, LinearLayout.LayoutParams(-1, -2))
@@ -205,16 +206,16 @@ class LocalPlaybackActivity : ComponentActivity() {
             text = "00:00 / 00:00"
             textSize = 12f
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(112, 120, 133))
+            setTextColor(BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
         }
         body.addView(progressBar, LinearLayout.LayoutParams(-1, -2).apply {
             topMargin = dp(24)
         })
         body.addView(durationText, LinearLayout.LayoutParams(-1, -2))
-        playButton = Button(this).apply {
-            text = "正在加载…"
+        playButton = BiliVdlUiKit.primaryButton(this, "正在加载…") {
+            togglePlayback()
+        }.apply {
             isEnabled = false
-            setOnClickListener { togglePlayback() }
         }
         body.addView(playButton, LinearLayout.LayoutParams(dp(160), dp(48)).apply {
             topMargin = dp(20)
@@ -224,39 +225,33 @@ class LocalPlaybackActivity : ComponentActivity() {
         return root
     }
 
-    private fun buildToolbar(title: String, dark: Boolean): View =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(6), dp(16), dp(6))
-            setBackgroundColor(if (dark) Color.rgb(18, 20, 24) else BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
-            addView(TextView(this@LocalPlaybackActivity).apply {
-                text = "‹"
-                textSize = 32f
-                gravity = Gravity.CENTER
-                setTextColor(if (dark) Color.WHITE else BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
-                setOnClickListener { finish() }
-            }, LinearLayout.LayoutParams(dp(42), dp(48)))
-            addView(TextView(this@LocalPlaybackActivity).apply {
-                text = title
-                textSize = 15f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (dark) Color.WHITE else Color.rgb(38, 43, 52))
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            speedLabel = TextView(this@LocalPlaybackActivity).apply {
-                text = PlaybackSpeedPolicy.label(playbackSpeed)
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setTextColor(if (dark) Color.WHITE else Color.rgb(38, 43, 52))
-                setPadding(dp(10), dp(8), dp(4), dp(8))
-                setOnClickListener { showPlaybackSpeedMenu(this) }
-                contentDescription = "播放速度"
-            }
-            addView(speedLabel, LinearLayout.LayoutParams(dp(54), dp(44)))
+    private fun buildToolbar(title: String, dark: Boolean): View {
+        val toolbar = BiliVdlUiKit.toolbar(
+            context = this,
+            title = title,
+            onBack = { finish() },
+            dark = dark
+        )
+        speedLabel = TextView(this).apply {
+            text = PlaybackSpeedPolicy.label(playbackSpeed)
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(
+                if (dark) Color.WHITE
+                else BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary)
+            )
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            minWidth = dp(54)
+            setOnClickListener { showPlaybackSpeedMenu(this) }
+            contentDescription = "播放速度"
         }
+        toolbar.menu.add("").apply {
+            setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+            actionView = speedLabel
+        }
+        return toolbar
+    }
 
     private fun createVideoPlayer(uri: Uri, holder: SurfaceHolder) {
         val player = MediaPlayer()

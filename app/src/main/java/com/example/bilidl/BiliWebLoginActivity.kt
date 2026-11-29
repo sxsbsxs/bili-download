@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 
 /**
  * Bilibili-hosted account login. The Activity returns a cookie header only after
@@ -37,41 +38,22 @@ class BiliWebLoginActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.WHITE
-        window.navigationBarColor = Color.WHITE
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
-        }
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), 0, dp(16), 0)
-        }
-        toolbar.addView(TextView(this).apply {
-            text = "‹"
-            textSize = 32f
-            gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#1F2329"))
-            setOnClickListener { finish() }
-        }, LinearLayout.LayoutParams(dp(42), dp(54)))
-        toolbar.addView(TextView(this).apply {
-            text = "B站账号登录"
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#1F2329"))
-        }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        root.addView(toolbar, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            dp(54)
-        ))
+        val root = BiliVdlUiKit.pageRoot(this)
+        root.addView(
+            BiliVdlUiKit.toolbar(
+                context = this,
+                title = "B站账号登录",
+                onBack = {
+                    if (::webView.isInitialized && webView.canGoBack()) webView.goBack()
+                    else finish()
+                }
+            )
+        )
 
         status = TextView(this).apply {
             text = "正在打开 B 站官方登录页面…"
             textSize = 12f
-            setTextColor(Color.parseColor("#697386"))
+            setTextColor(BiliVdlUiKit.color(this@BiliWebLoginActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(16), dp(8), dp(16), dp(8))
         }
         root.addView(status, LinearLayout.LayoutParams(
@@ -93,7 +75,7 @@ class BiliWebLoginActivity : ComponentActivity() {
         ))
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(BiliVdlUiKit.color(this@BiliWebLoginActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true

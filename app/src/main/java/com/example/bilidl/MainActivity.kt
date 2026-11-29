@@ -6447,6 +6447,30 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     // ================= 登录页 =================
+    private fun header(title: String, subtitle: String, bottom: Int): LinearLayout {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(22), dp(20), dp(bottom))
+            background = shape(pink, 20)
+            elevation = 0f
+        }
+        panel.addView(TextView(this).apply {
+            text = title
+            textSize = 22f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+        })
+        if (subtitle.isNotBlank()) {
+            panel.addView(TextView(this).apply {
+                text = subtitle
+                textSize = 13f
+                setTextColor(Color.argb(220, 255, 255, 255))
+                setPadding(0, dp(6), 0, 0)
+            })
+        }
+        return panel
+    }
+
     private fun buildLogin(): View {
         val page = ScrollView(this).apply {
             setBackgroundColor(bg)
