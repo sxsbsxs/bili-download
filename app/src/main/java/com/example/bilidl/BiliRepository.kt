@@ -1926,8 +1926,7 @@ class BiliRepository(
                 "mode" to mode.toString(),
                 "rnd" to ThreadLocalRandom.current()
                     .nextLong(1_000_000_000_000_000L, 10_000_000_000_000_000L).toString(),
-                "csrf" to csrf,
-                "csrf_token" to csrf
+                "csrf" to csrf
             )
         )
         ensureMutationSuccess(root, "弹幕发送失败")
@@ -1940,9 +1939,7 @@ class BiliRepository(
             mapOf(
                 "aid" to aid.toString(),
                 "like" to if (liked) "1" else "2",
-                "dislike" to "0",
-                "csrf" to csrf,
-                "csrf_token" to csrf
+                "csrf" to csrf
             )
         )
         ensureMutationSuccess(root, if (liked) "点赞失败" else "取消点赞失败")
@@ -1952,7 +1949,7 @@ class BiliRepository(
         val csrf = requireCsrf()
         val root = requestFormJson(
             "https://api.bilibili.com/x/web-interface/archive/like/triple",
-            mapOf("aid" to aid.toString(), "csrf" to csrf, "csrf_token" to csrf)
+            mapOf("aid" to aid.toString(), "csrf" to csrf)
         )
         ensureMutationSuccess(root, "一键三连失败")
     }
@@ -1965,9 +1962,7 @@ class BiliRepository(
                 "aid" to aid.toString(),
                 "multiply" to count.coerceIn(1, 2).toString(),
                 "select_like" to if (alsoLike) "1" else "0",
-                "cross_domain" to "true",
-                "csrf" to csrf,
-                "csrf_token" to csrf
+                "csrf" to csrf
             )
         )
         ensureMutationSuccess(root, "投币失败")
