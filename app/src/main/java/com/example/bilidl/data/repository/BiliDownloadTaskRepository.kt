@@ -84,7 +84,8 @@ class BiliDownloadTaskRepository internal constructor(
         taskId: String,
         detail: String,
         countAttempt: Boolean = false,
-        resetProgress: Boolean = false
+        resetProgress: Boolean = false,
+        preserveStage: Boolean = false
     ) {
         transition(
             taskId = taskId,
@@ -92,7 +93,8 @@ class BiliDownloadTaskRepository internal constructor(
             stage = "等待下载",
             detail = detail,
             countAttempt = countAttempt,
-            resetProgress = resetProgress
+            resetProgress = resetProgress,
+            preserveStage = preserveStage
         )
     }
 
@@ -188,7 +190,8 @@ class BiliDownloadTaskRepository internal constructor(
             targetStatus = DownloadTaskStatus.FAILED,
             stage = "下载失败",
             detail = message.take(1000),
-            errorMessage = message.take(2000)
+            errorMessage = message.take(2000),
+            preserveStage = true
         )
     }
 
@@ -197,7 +200,8 @@ class BiliDownloadTaskRepository internal constructor(
             taskId = taskId,
             targetStatus = DownloadTaskStatus.PAUSED,
             stage = "已暂停",
-            detail = reason.take(1000)
+            detail = reason.take(1000),
+            preserveStage = true
         )
     }
 
@@ -213,7 +217,8 @@ class BiliDownloadTaskRepository internal constructor(
                 targetStatus = DownloadTaskStatus.QUEUED,
                 stage = "等待重试",
                 detail = "已重新加入下载队列",
-                countAttempt = true
+                countAttempt = true,
+                preserveStage = true
             )
         }
     }
@@ -243,7 +248,8 @@ class BiliDownloadTaskRepository internal constructor(
         detail: String,
         countAttempt: Boolean = false,
         resetProgress: Boolean = false,
-        errorMessage: String? = null
+        errorMessage: String? = null,
+        preserveStage: Boolean = false
     ) {
         database.withTransaction {
             val current = tasks.getById(taskId) ?: return@withTransaction
@@ -254,7 +260,8 @@ class BiliDownloadTaskRepository internal constructor(
                 detail = detail,
                 countAttempt = countAttempt,
                 resetProgress = resetProgress,
-                errorMessage = errorMessage
+                errorMessage = errorMessage,
+                preserveStage = preserveStage
             )
         }
     }
@@ -266,14 +273,15 @@ class BiliDownloadTaskRepository internal constructor(
         detail: String,
         countAttempt: Boolean = false,
         resetProgress: Boolean = false,
-        errorMessage: String? = null
+        errorMessage: String? = null,
+        preserveStage: Boolean = false
     ) {
         if (!DownloadTaskStatus.canTransition(current.status, targetStatus)) return
         val now = System.currentTimeMillis()
         val next = current.copy(
             status = targetStatus,
             progress = if (resetProgress) 0 else current.progress,
-            stage = stage.take(120),
+            stage = if (preserveStage) current.stage else stage.take(120),
             detail = detail.take(1000),
             updatedAt = now,
             errorMessage = errorMessage,
