@@ -1863,7 +1863,10 @@ class BiliRepository(
     fun getVideoRelationState(aid: Long): BiliVideoRelationState {
         require(aid > 0L) { "视频 AV 号无效" }
         val data = checkedData(
-            requestJson("https://api.bilibili.com/x/web-interface/archive/relation?aid=$aid")
+            requestJson(
+                "https://api.bilibili.com/x/web-interface/archive/relation?aid=$aid",
+                cookieOverride = mutationCookieHeader()
+            )
         )
         fun flag(name: String): Boolean = when (val value = data.opt(name)) {
             is Boolean -> value
