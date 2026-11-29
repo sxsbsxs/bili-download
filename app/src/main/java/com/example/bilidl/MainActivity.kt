@@ -500,21 +500,35 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         page.addView(content, LinearLayout.LayoutParams(match, 0, 1f))
 
         // Keep the playback viewport close to 16:9 across phones, foldables and tablets.
-        content.findViewById<FrameLayout>(
+        // Recompute on width changes so unfolding or rotating the device keeps the player balanced.
+        val videoContainer = content.findViewById<FrameLayout>(
             com.sxsbsxs.bilivdl.ui.R.id.player_video_container
-        ).post {
-            val videoContainer = content.findViewById<FrameLayout>(
-                com.sxsbsxs.bilivdl.ui.R.id.player_video_container
-            )
-            val availableWidth = videoContainer.width
-            if (availableWidth > 0) {
-                val targetHeight = (availableWidth * 9f / 16f).toInt()
-                    .coerceIn(dp(180), dp(320))
-                videoContainer.layoutParams = videoContainer.layoutParams.apply {
-                    height = targetHeight
+        )
+        videoContainer.addOnLayoutChangeListener(
+            object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(
+                    view: View,
+                    left: Int,
+                    top: Int,
+                    right: Int,
+                    bottom: Int,
+                    oldLeft: Int,
+                    oldTop: Int,
+                    oldRight: Int,
+                    oldBottom: Int
+                ) {
+                    val availableWidth = right - left
+                    if (availableWidth <= 0) return
+                    val targetHeight = (availableWidth * 9f / 16f).toInt()
+                        .coerceIn(dp(180), dp(320))
+                    val params = view.layoutParams ?: return
+                    if (params.height != targetHeight) {
+                        params.height = targetHeight
+                        view.layoutParams = params
+                    }
                 }
             }
-        }
+        )
 
         val playerView = content.findViewById<PlayerView>(
             com.sxsbsxs.bilivdl.ui.R.id.player_view
