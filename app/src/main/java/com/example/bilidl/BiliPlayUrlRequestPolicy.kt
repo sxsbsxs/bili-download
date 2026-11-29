@@ -23,10 +23,11 @@ internal object BiliPlayUrlRequestPolicy {
             parameters["avid"] = aid.toString()
         }
         parameters["cid"] = cid.toString()
-        // Anonymous discovery is deliberately capped at the ordinary 720P tier.
-        // The API response still decides whether that stream is actually available.
+        // Keep the anonymous playurl request aligned with the quality menu ceiling.
+        // Bilibili qn=80 is standard 1080P; the response must still contain a real stream.
         val requestedQuality = if (!hasSessionCookie) {
-            if (quality <= 0) 64 else quality.coerceAtMost(64)
+            if (quality <= 0) BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID
+            else quality.coerceAtMost(BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID)
         } else {
             quality
         }
@@ -61,7 +62,8 @@ internal object BiliPlayUrlRequestPolicy {
      * Returned order is highest-to-lowest and never invents a quality label.
      */
     fun qualityFallbacks(requestedQuality: Int): List<Int> {
-        val requested = requestedQuality.takeIf { it > 0 } ?: 64
+        val requested = requestedQuality.takeIf { it > 0 }
+            ?: BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID
         val lowerTiers = listOf(127, 126, 125, 120, 116, 112, 80, 74, 64, 32, 16, 6)
         return (listOf(requested) + lowerTiers.filter { it < requested }).distinct()
     }
