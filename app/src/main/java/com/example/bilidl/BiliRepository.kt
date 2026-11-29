@@ -1121,7 +1121,7 @@ class BiliRepository(
         val hasSessionCookie = SecureCookieStore.cookieValue(
             cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
         ).isNotBlank()
-        val qualities = parseQualities(play, allowAbove720 = hasSessionCookie)
+        val qualities = parseQualities(play, hasSessionCookie = hasSessionCookie)
         val reqUser = data.optJSONObject("req_user")
         val relationState = if (!cookieProvider().isNullOrBlank()) {
             runCatching { getVideoRelationState(aid) }.getOrNull()
@@ -1180,7 +1180,7 @@ class BiliRepository(
             selected.optInt("duration"), coverUrl, null,
             parseQualities(
                 play,
-                allowAbove720 = SecureCookieStore.cookieValue(
+                hasSessionCookie = SecureCookieStore.cookieValue(
                     cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
                 ).isNotBlank()
             )
@@ -1217,7 +1217,7 @@ class BiliRepository(
         val hasSessionCookie = SecureCookieStore.cookieValue(
             cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
         ).isNotBlank()
-        val maxQualityId = if (hasSessionCookie) null else 64
+        val maxQualityId = BiliAvailableQualityPolicy.maxQualityId(hasSessionCookie)
         val videoChoices = (0 until videos.length()).mapNotNull { index ->
             val item = videos.optJSONObject(index) ?: return@mapNotNull null
             val id = item.optInt("id")
@@ -1666,10 +1666,11 @@ class BiliRepository(
             val hasSessionCookie = SecureCookieStore.cookieValue(
                 cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
             ).isNotBlank()
+            val maxQualityId = BiliAvailableQualityPolicy.maxQualityId(hasSessionCookie)
             val videoCandidates = (0 until videos.length()).mapNotNull { index ->
                 val item = videos.optJSONObject(index) ?: return@mapNotNull null
                 val id = item.optInt("id")
-                if (id <= 0 || (!hasSessionCookie && id > 64) ||
+                if (id <= 0 || (maxQualityId != null && id > maxQualityId) ||
                     streamUrls(item).isEmpty()
                 ) return@mapNotNull null
                 item
@@ -2572,7 +2573,7 @@ class BiliRepository(
 
     private fun parseQualities(
         play: JSONObject,
-        allowAbove720: Boolean
+        hasSessionCookie: Boolean
     ): List<BiliQuality> {
         val data = checkedData(play)
         val labels = linkedMapOf<Int, String>()
@@ -2618,7 +2619,7 @@ class BiliRepository(
             dashQualityIds = actualDashIds,
             directQualityId = directQuality,
             labels = labels,
-            maxQualityId = if (allowAbove720) null else 64
+            maxQualityId = BiliAvailableQualityPolicy.maxQualityId(hasSessionCookie)
         )
     }
 
