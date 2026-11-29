@@ -25,7 +25,11 @@ internal object BiliPlayUrlRequestPolicy {
         parameters["cid"] = cid.toString()
         // Anonymous discovery is deliberately capped at the ordinary 720P tier.
         // The API response still decides whether that stream is actually available.
-        val requestedQuality = if (!hasSessionCookie && quality <= 0) 64 else quality
+        val requestedQuality = if (!hasSessionCookie) {
+            if (quality <= 0) 64 else quality.coerceAtMost(64)
+        } else {
+            quality
+        }
         if (requestedQuality > 0) parameters["qn"] = requestedQuality.toString()
         parameters["fnval"] = fnval
         parameters["fnver"] = "0"
