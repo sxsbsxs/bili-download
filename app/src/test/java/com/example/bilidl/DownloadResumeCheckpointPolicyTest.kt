@@ -127,14 +127,14 @@ class DownloadResumeCheckpointPolicyTest {
     }
 
     @Test
-    fun legacyPausedRecordsFallBackToTheFirstRealTransferSample() {
+    fun legacyPausedRecordsWaitUntilARecognizedPipelinePhase() {
         assertFalse(
             DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
                 restoredProgress = 32,
                 restoredStage = "已暂停",
                 audioOnly = false,
                 currentProgress = 30,
-                currentDetail = "正在封装 MP4"
+                currentDetail = "正在准备下载"
             )
         )
         assertTrue(
