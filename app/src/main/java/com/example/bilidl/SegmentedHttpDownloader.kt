@@ -360,7 +360,6 @@ internal object SegmentedHttpDownloader {
         val total = probe.totalBytes
         val inFlightBytes = AtomicLong(0L)
         val lock = Any()
-        var completedSinceCheckpoint = 0
         val resumedPercent = ((completedBytes.get() * 100L) / total)
             .toInt()
             .coerceIn(0, 99)
@@ -390,19 +389,16 @@ internal object SegmentedHttpDownloader {
                             onTransferStats = onTransferStats
                         )
                         synchronized(lock) {
-                            completed[index] = true
-                            completedSinceCheckpoint++
-                            // Persist checkpoints in small batches to avoid syncing after
-                            // every range. Uncheckpointed ranges are safely retried on resume.
-                            if (completedSinceCheckpoint >= 4) {
-                                if (!writer.sync()) {
-                                    throw IOException("分段写入同步失败")
-                                }
-                                mapFile.writeText(
-                                    completed.joinToString("") { if (it) "1" else "0" }
-                                )
-                                completedSinceCheckpoint = 0
+                            // A completed range is reusable only after its bytes are durable.
+                            // Persist every range so pausing a short download never loses
+                            // all progress just because fewer than four chunks finished.
+                            if (!writer.sync()) {
+                                throw IOException("分段写入同步失败")
                             }
+                            completed[index] = true
+                            mapFile.writeText(
+                                completed.joinToString("") { if (it) "1" else "0" }
+                            )
                         }
                     }
                 }
@@ -552,19 +548,24 @@ internal object SegmentedHttpDownloader {
         onProgress: (Int) -> Unit,
         onTransferStats: (Long, Long) -> Unit
     ) {
+        val staging = File(target.absolutePath + ".sequential")
         var lastError: Exception? = null
         for (attempt in 0 until MAX_SEQUENTIAL_ATTEMPTS) {
-            target.delete()
-            File(target.absolutePath + ".ranges").delete()
-            File(target.absolutePath + ".meta").delete()
+            if (isCancelled()) throw CancellationException("下载已取消")
+            // Never truncate the previous partial file until the full GET succeeds.
+            staging.delete()
             try {
-                downloadSequential(url, target, cookie, isCancelled, onProgress, onTransferStats)
+                downloadSequential(url, staging, cookie, isCancelled, onProgress, onTransferStats)
+                promoteCompletedFile(staging, target)
+                File(target.absolutePath + ".ranges").delete()
+                File(target.absolutePath + ".meta").delete()
                 return
             } catch (cancelled: CancellationException) {
+                // Leave the incomplete staging response separate from the last target.
                 throw cancelled
             } catch (error: Exception) {
                 lastError = error
-                target.delete()
+                staging.delete()
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_SEQUENTIAL_ATTEMPTS)) {
                     throw error
                 }
@@ -572,6 +573,28 @@ internal object SegmentedHttpDownloader {
             }
         }
         throw lastError ?: IOException("顺序下载失败")
+    }
+
+    private fun promoteCompletedFile(staging: File, target: File) {
+        if (!staging.isFile || staging.length() <= 0L) {
+            throw IOException("顺序下载的临时文件为空")
+        }
+        try {
+            java.nio.file.Files.move(
+                staging.toPath(),
+                target.toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+            java.nio.file.Files.move(
+                staging.toPath(),
+                target.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+        } catch (error: Exception) {
+            throw IOException("无法安全替换已下载文件", error)
+        }
     }
 
     private fun downloadSequential(

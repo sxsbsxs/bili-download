@@ -134,6 +134,17 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         })
 
         if (task.status in setOf("downloading", "queued", "paused")) {
+            val detail = task.detail.trim()
+            if (detail.isNotEmpty() && detail != "等待下载") {
+                content.addView(TextView(context).apply {
+                    text = detail
+                    textSize = 12f
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextColor(context.getColor(R.color.text_secondary))
+                    setPadding(0, 0, 0, dp(8))
+                })
+            }
             content.addView(ProgressBar(
                 context,
                 null,
@@ -141,6 +152,13 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             ).apply {
                 max = 100
                 progress = task.progress.coerceIn(0, 100)
+                val isPostProcessing = detail.contains("封装") ||
+                    detail.contains("合并") ||
+                    detail.contains("校验") ||
+                    detail.contains("保存") ||
+                    detail.contains("获取弹幕") ||
+                    detail.contains("获取字幕")
+                isIndeterminate = task.status == "downloading" && isPostProcessing
                 progressTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
                 progressBackgroundTintList =
                     ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
@@ -155,7 +173,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        fun action(label: String, click: () -> Unit) {
+        fun action(label: String, primary: Boolean = false, click: () -> Unit) {
             actions.addView(MaterialButton(context).apply {
                 text = label
                 isAllCaps = false
@@ -163,6 +181,15 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
                 insetTop = 0
                 insetBottom = 0
                 minHeight = dp(36)
+                if (primary) {
+                    backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
+                    setTextColor(context.getColor(R.color.white))
+                } else {
+                    backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
+                    setTextColor(context.getColor(R.color.text_secondary))
+                    strokeWidth = dp(1)
+                    strokeColor = ColorStateList.valueOf(context.getColor(R.color.stroke_dark))
+                }
                 setOnClickListener { click(); refreshTasks() }
                 layoutParams = LinearLayout.LayoutParams(
                     0,
@@ -172,8 +199,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             })
         }
         when (task.status) {
-            "downloading", "queued" -> action("暂停") { host.pauseDownload(task.id) }
-            "paused", "failed" -> action("继续") { host.resumeDownload(task.id) }
+            "downloading", "queued" -> action("暂停", primary = true) { host.pauseDownload(task.id) }
+            "paused", "failed" -> action("继续", primary = true) { host.resumeDownload(task.id) }
         }
         if (task.status in setOf("downloading", "queued", "paused", "failed")) {
             action("取消") { host.cancelDownload(task.id) }

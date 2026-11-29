@@ -136,7 +136,7 @@ class BiliDownloadDatabaseTest {
     }
 
     @Test
-    fun startingANewAttemptResetsStaleProgressBeforeRestoringRangeCheckpoint() = runBlocking {
+    fun startingANewAttemptPreservesSavedRangeCheckpointProgress() = runBlocking {
         val taskId = "task-resume-progress"
         database.downloadTaskDao().upsert(
             task(taskId, status = DownloadTaskStatus.QUEUED).copy(progress = 72)
@@ -146,7 +146,7 @@ class BiliDownloadDatabaseTest {
 
         val stored = database.downloadTaskDao().getById(taskId)
         assertEquals(DownloadTaskStatus.RUNNING, stored?.status)
-        assertEquals(0, stored?.progress)
+        assertEquals(72, stored?.progress)
     }
 
     @Test

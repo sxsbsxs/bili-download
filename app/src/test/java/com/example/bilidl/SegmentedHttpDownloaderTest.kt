@@ -74,6 +74,87 @@ class SegmentedHttpDownloaderTest {
     }
 
     @Test
+    fun persistsEachFinishedRangeBeforeTheNextRangeStarts() = runBlocking {
+        val bytes = payload(CHUNK_SIZE + 21_777)
+        LocalRangeServer(payload = bytes).use { server ->
+            val target = File(temporaryFolder.root, "per-range-checkpoint.bin")
+            try {
+                SegmentedHttpDownloader.download(
+                    urls = listOf(server.url),
+                    target = target,
+                    cookie = null,
+                    concurrency = 1,
+                    isCancelled = {
+                        server.ranges.count { it != "bytes=0-0" } >= 2
+                    },
+                    onProgress = { _ -> },
+                    writerFactory = TestFileWriterFactory
+                )
+                throw AssertionError("Expected cancellation after the first completed range")
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                // Expected.
+            }
+
+            assertEquals("10", File(target.absolutePath + ".ranges").readText())
+
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 1,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+
+            assertArrayEquals(bytes, target.readBytes())
+            assertEquals(1, server.ranges.count { it == "bytes=0-${CHUNK_SIZE - 1}" })
+        }
+    }
+
+    @Test
+    fun sequentialPauseDoesNotOverwriteExistingTargetAndRetryCompletesSafely() = runBlocking {
+        val bytes = payload(768 * 1024)
+        val original = "previous partial download".toByteArray()
+        LocalRangeServer(payload = bytes, ignoreRanges = true).use { server ->
+            val target = File(temporaryFolder.root, "sequential-preserved.bin")
+            target.writeBytes(original)
+            val staging = File(target.absolutePath + ".sequential")
+
+            try {
+                SegmentedHttpDownloader.download(
+                    urls = listOf(server.url),
+                    target = target,
+                    cookie = null,
+                    concurrency = 1,
+                    isCancelled = { staging.isFile && staging.length() > 0L },
+                    onProgress = { _ -> },
+                    writerFactory = TestFileWriterFactory
+                )
+                throw AssertionError("Expected cancellation during the full GET")
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                // Expected.
+            }
+
+            assertArrayEquals(original, target.readBytes())
+            assertTrue(staging.isFile)
+
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 1,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+
+            assertArrayEquals(bytes, target.readBytes())
+            assertFalse(staging.exists())
+        }
+    }
+
+    @Test
     fun changedEtagInvalidatesOldCheckpointAndRedownloadsEveryChunk() = runBlocking {
         val bytes = payload(CHUNK_SIZE + 4_321)
         LocalRangeServer(payload = bytes, etag = "\"new-representation\"").use { server ->

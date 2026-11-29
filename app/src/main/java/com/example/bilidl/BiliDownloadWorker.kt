@@ -80,9 +80,15 @@ class BiliDownloadWorker(
             if (persistedStatus == DownloadTaskStatus.FAILED || persistedStatus == DownloadTaskStatus.PAUSED) {
                 taskRepository.markQueued(taskId, "任务已重新加入队列", countAttempt = true)
             }
+            val restoredProgress = taskRepository.getTask(taskId)?.progress?.coerceIn(0, 99) ?: 0
             taskRepository.markRunning(taskId)
-            setProgress(workDataOf(KEY_PROGRESS to 0, KEY_DETAIL to "正在准备下载"))
-            setForeground(foregroundInfo(0, "正在准备下载"))
+            val initialDetail = if (restoredProgress > 0) {
+                "正在恢复已保存的下载进度 · $restoredProgress%"
+            } else {
+                "正在准备下载"
+            }
+            setProgress(workDataOf(KEY_PROGRESS to restoredProgress, KEY_DETAIL to initialDetail))
+            setForeground(foregroundInfo(restoredProgress, initialDetail))
 
             val video = BiliVideo(
                 bvid = bvid,

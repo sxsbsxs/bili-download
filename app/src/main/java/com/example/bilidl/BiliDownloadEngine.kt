@@ -131,7 +131,8 @@ object BiliDownloadEngine {
                         reportAudioProgress()
                     }
                     progress(84, "正在封装 M4A")
-                    muxAudioToM4a(audioTemp, audioOutputTemp)
+                    muxAudioToM4a(audioTemp, audioOutputTemp, isCancelled)
+                    progress(98, "正在保存 M4A")
                     val saved = publishFile(
                         context,
                         audioOutputTemp,
@@ -240,8 +241,17 @@ object BiliDownloadEngine {
                             reportVideoProgress()
                         }
                     }
-                    progress(95, "正在封装 MP4")
-                    muxToMp4(videoTemp, audioTemp.takeIf { it.exists() }, finalTemp)
+                    progress(93, "正在封装 MP4")
+                    muxToMp4(
+                        videoTemp,
+                        audioTemp.takeIf { it.exists() },
+                        finalTemp,
+                        isCancelled = isCancelled,
+                        onProgress = { value ->
+                            progress(value, "正在封装 MP4 · 媒体样本处理 ${value - 93}/4")
+                        }
+                    )
+                    progress(98, "正在保存 MP4")
                     val saved = publishFile(context, finalTemp, video.title, "mp4", "video/mp4")
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
@@ -318,7 +328,11 @@ object BiliDownloadEngine {
                                     declaredDurationMs = segment.lengthMs
                                 )
                             },
-                            directTemp
+                            directTemp,
+                            isCancelled = isCancelled,
+                            onProgress = { value ->
+                                progress(90 + value * 7 / 100, "正在合并旧式 FLV 分段 · $value%")
+                            }
                         )
                     }
                 } else {
@@ -356,7 +370,8 @@ object BiliDownloadEngine {
                 if (audioOnly) {
                     inspectMp4OrThrow(directTemp, "源 MP4")
                     progress(84, "正在提取并封装 AAC 音频")
-                    muxAudioToM4a(directTemp, audioOutputTemp)
+                    muxAudioToM4a(directTemp, audioOutputTemp, isCancelled)
+                    progress(98, "正在保存 M4A")
                     val saved = publishFile(
                         context,
                         audioOutputTemp,
@@ -396,6 +411,7 @@ object BiliDownloadEngine {
                     } else {
                         inspectMp4OrThrow(directTemp, "源 MP4")
                     }
+                    progress(98, "正在保存视频文件")
                     val saved = publishFile(context, directTemp, video.title, ext, mime)
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
@@ -436,6 +452,10 @@ object BiliDownloadEngine {
                 listOf(videoTemp, audioTemp, directTemp).forEach { file ->
                     File(file.absolutePath + ".ranges").delete()
                     File(file.absolutePath + ".meta").delete()
+                    File(file.absolutePath + ".sequential").delete()
+                }
+                directSegmentTemps.forEach { file ->
+                    File(file.absolutePath + ".sequential").delete()
                 }
             } else {
                 // The main media is published before optional sidecars are fetched.
@@ -513,7 +533,7 @@ object BiliDownloadEngine {
 
         if (downloadDanmaku) {
             try {
-                progress(96, "正在获取弹幕")
+                progress(99, "正在获取弹幕")
                 val requestedSegments = (
                     (video.durationSeconds.coerceAtLeast(1) + DANMAKU_SEGMENT_SECONDS - 1) /
                         DANMAKU_SEGMENT_SECONDS
@@ -580,7 +600,7 @@ object BiliDownloadEngine {
 
         if (downloadSubtitles) {
             try {
-                progress(98, "正在获取字幕")
+                progress(99, "正在获取字幕")
                 if (isCancelled()) throw CancellationException("下载已取消")
                 val allTracks = repository.getSubtitleTracks(video)
                 val tracks = allTracks.take(MAX_SUBTITLE_TRACKS)
@@ -676,11 +696,18 @@ object BiliDownloadEngine {
         )
     }
 
-    private fun muxToMp4(videoFile: File, audioFile: File?, output: File) {
+    private fun muxToMp4(
+        videoFile: File,
+        audioFile: File?,
+        output: File,
+        isCancelled: () -> Boolean,
+        onProgress: (Int) -> Unit
+    ) {
         val videoExtractor = MediaExtractor()
         val audioExtractor = if (audioFile != null) MediaExtractor() else null
         var muxer: MediaMuxer? = null
         try {
+            if (isCancelled()) throw CancellationException("下载已暂停")
             videoExtractor.setDataSource(videoFile.absolutePath)
             val videoTrack = findTrack(videoExtractor, "video/")
                 ?: throw IOException("视频流格式无法由当前 Android 设备读取")
@@ -691,17 +718,30 @@ object BiliDownloadEngine {
                     ?: throw IOException("音频流格式无法由当前 Android 设备读取")
             }
 
+            val videoFormat = videoExtractor.getTrackFormat(videoTrack)
+            val audioFormat = if (audioTrack >= 0 && audioExtractor != null) {
+                audioExtractor.getTrackFormat(audioTrack)
+            } else {
+                null
+            }
+            val videoDuration = runCatching { videoFormat.getLong(MediaFormat.KEY_DURATION) }
+                .getOrDefault(0L)
+            val audioDuration = audioFormat?.let {
+                runCatching { it.getLong(MediaFormat.KEY_DURATION) }.getOrDefault(0L)
+            } ?: 0L
+            val totalDurationUs = maxOf(videoDuration, audioDuration).coerceAtLeast(0L)
+
             muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            val outVideo = muxer.addTrack(videoExtractor.getTrackFormat(videoTrack))
-            val outAudio = if (audioTrack >= 0 && audioExtractor != null) {
-                muxer.addTrack(audioExtractor.getTrackFormat(audioTrack))
+            val outVideo = muxer.addTrack(videoFormat)
+            val outAudio = if (audioTrack >= 0 && audioExtractor != null && audioFormat != null) {
+                muxer.addTrack(audioFormat)
             } else {
                 -1
             }
             muxer.start()
-            val videoBuffer = sampleBuffer(videoExtractor.getTrackFormat(videoTrack))
-            val audioBuffer = if (audioTrack >= 0 && audioExtractor != null) {
-                sampleBuffer(audioExtractor.getTrackFormat(audioTrack))
+            val videoBuffer = sampleBuffer(videoFormat)
+            val audioBuffer = if (audioTrack >= 0 && audioFormat != null) {
+                sampleBuffer(audioFormat)
             } else {
                 null
             }
@@ -712,10 +752,18 @@ object BiliDownloadEngine {
                 audioExtractor = audioExtractor?.takeIf { audioTrack >= 0 },
                 audioBuffer = audioBuffer,
                 audioOutputTrack = outAudio,
-                muxer = muxer
+                muxer = muxer,
+                totalDurationUs = totalDurationUs,
+                isCancelled = isCancelled,
+                onProgress = onProgress
             )
+            if (isCancelled()) throw CancellationException("下载已暂停")
             muxer.stop()
             inspectMp4OrThrow(output, "MP4")
+            onProgress(97)
+        } catch (cancelled: CancellationException) {
+            output.delete()
+            throw cancelled
         } catch (error: Exception) {
             output.delete()
             if (error is IOException) throw error
@@ -731,7 +779,11 @@ object BiliDownloadEngine {
      * Package the AAC DASH track into a standalone M4A container. The downloaded
      * .m4s is only a transport fragment; it must not be published by renaming it.
      */
-    private fun muxAudioToM4a(audioFile: File, output: File) {
+    private fun muxAudioToM4a(
+        audioFile: File,
+        output: File,
+        isCancelled: () -> Boolean
+    ) {
         val extractor = MediaExtractor()
         var muxer: MediaMuxer? = null
         try {
@@ -753,14 +805,19 @@ object BiliDownloadEngine {
             val buffer = sampleBuffer(format)
             var sample = readNextSample(extractor, buffer)
             while (sample != null) {
+                if (isCancelled()) throw CancellationException("下载已暂停")
                 muxer.writeSampleData(outputTrack, buffer, sample)
                 extractor.advance()
                 sample = readNextSample(extractor, buffer)
             }
+            if (isCancelled()) throw CancellationException("下载已暂停")
             muxer.stop()
 
             inspectMp4OrThrow(output, "M4A")
             if (output.length() <= 0L) throw IOException("生成的 M4A 文件为空")
+        } catch (cancelled: CancellationException) {
+            output.delete()
+            throw cancelled
         } catch (error: Exception) {
             output.delete()
             if (error is IOException) throw error
@@ -839,8 +896,26 @@ object BiliDownloadEngine {
         audioExtractor: MediaExtractor?,
         audioBuffer: java.nio.ByteBuffer?,
         audioOutputTrack: Int,
-        muxer: MediaMuxer
+        muxer: MediaMuxer,
+        totalDurationUs: Long,
+        isCancelled: () -> Boolean,
+        onProgress: (Int) -> Unit
     ) {
+        var lastProgress = -1
+        fun report(sampleTimeUs: Long) {
+            val percent = if (totalDurationUs > 0L) {
+                (sampleTimeUs.coerceAtLeast(0L) * 100L / totalDurationUs)
+                    .toInt().coerceIn(0, 100)
+            } else {
+                0
+            }
+            val stage = 94 + percent * 3 / 100
+            if (stage > lastProgress) {
+                lastProgress = stage
+                onProgress(stage)
+            }
+        }
+
         var videoSample = readNextSample(videoExtractor, videoBuffer)
         var audioSample = if (audioExtractor != null && audioBuffer != null) {
             readNextSample(audioExtractor, audioBuffer)
@@ -849,6 +924,12 @@ object BiliDownloadEngine {
         }
 
         while (videoSample != null || audioSample != null) {
+            if (isCancelled()) throw CancellationException("下载已暂停")
+            val nextTime = minOf(
+                videoSample?.presentationTimeUs ?: Long.MAX_VALUE,
+                audioSample?.presentationTimeUs ?: Long.MAX_VALUE
+            )
+            report(nextTime)
             val writeVideo = audioSample == null ||
                 (videoSample != null &&
                     videoSample.presentationTimeUs <= audioSample.presentationTimeUs)
@@ -867,6 +948,7 @@ object BiliDownloadEngine {
                 audioSample = readNextSample(extractor, buffer)
             }
         }
+        onProgress(97)
     }
 
     private fun publishFile(
