@@ -101,16 +101,22 @@ class BiliDownloadTaskRepository internal constructor(
             taskId = taskId,
             targetStatus = DownloadTaskStatus.RUNNING,
             stage = "正在下载",
-            detail = "后台任务已启动",
-            resetProgress = true
+            detail = "后台任务已启动"
         )
     }
 
-    suspend fun reportProgress(taskId: String, progress: Int, stage: String, detail: String) {
+    suspend fun reportProgress(
+        taskId: String,
+        progress: Int,
+        stage: String,
+        detail: String,
+        allowRegression: Boolean = false
+    ) {
         database.withTransaction {
             val task = tasks.getById(taskId) ?: return@withTransaction
             if (task.status != DownloadTaskStatus.RUNNING) return@withTransaction
-            val nextProgress = progress.coerceIn(task.progress, 100)
+            val boundedProgress = progress.coerceIn(0, 100)
+            val nextProgress = if (allowRegression) boundedProgress else boundedProgress.coerceAtLeast(task.progress)
             tasks.updateProgress(
                 taskId = taskId,
                 progress = nextProgress,
