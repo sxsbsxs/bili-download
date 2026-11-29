@@ -77,6 +77,105 @@
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/home_search_panel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_3"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="@dimen/control_corner_radius"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/outline_subtle"
+                app:strokeWidth="1dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_3">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="站内搜索"
+                            style="@style/BiliVdlSectionTitle" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/home_search_close"
+                            style="@style/BiliVdlButtonTextNeutral"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:minWidth="0dp"
+                            android:text="收起" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/home_search_input_layout"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:hint="关键词、BV 号或粘贴链接"
+                            app:boxBackgroundColor="@color/surface_raised"
+                            app:boxBackgroundMode="filled"
+                            app:boxCornerRadiusBottomEnd="@dimen/control_corner_radius"
+                            app:boxCornerRadiusBottomStart="@dimen/control_corner_radius"
+                            app:boxCornerRadiusTopEnd="@dimen/control_corner_radius"
+                            app:boxCornerRadiusTopStart="@dimen/control_corner_radius"
+                            app:hintTextColor="@color/content_secondary">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/home_search_input"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:imeOptions="actionSearch"
+                                android:inputType="text"
+                                android:maxLines="1"
+                                android:singleLine="true"
+                                android:textColor="@color/content_primary"
+                                android:textColorHint="@color/content_secondary" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/home_search_button"
+                            style="@style/BiliVdlButtonPrimary"
+                            android:layout_width="76dp"
+                            android:layout_height="@dimen/control_min_height"
+                            android:layout_marginStart="@dimen/space_2"
+                            android:text="搜索" />
+                    </LinearLayout>
+                    <ProgressBar
+                        android:id="@+id/home_search_progress"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:indeterminateTint="@color/brand"
+                        android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/home_search_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:accessibilityLiveRegion="polite"
+                        android:text="输入关键词或粘贴 B 站视频链接"
+                        style="@style/BiliVdlSecondary" />
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/home_search_results"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:nestedScrollingEnabled="false"
+                        android:overScrollMode="never"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
