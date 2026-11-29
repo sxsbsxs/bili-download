@@ -770,6 +770,13 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
+    private fun recoverInteractionLogin(error: Throwable): Boolean {
+        if (!BiliApiErrors.requiresLogin(error.message.orEmpty())) return false
+        toast("B站登录凭据已失效，请重新扫码授权后重试")
+        showLogin()
+        return true
+    }
+
     private fun loadVideoDanmaku(video: BiliVideo) {
         val requestToken = ++danmakuRequestToken
         detailDanmakuOverlay?.clear()
@@ -923,7 +930,7 @@ class MainActivity : ComponentActivity() {
                     } catch (error: Exception) {
                         runOnUiThread {
                             setBusy(dialog.getButton(AlertDialog.BUTTON_POSITIVE), false)
-                            toast(error.message ?: "弹幕发送失败")
+                            if (!recoverInteractionLogin(error)) toast(error.message ?: "弹幕发送失败")
                         }
                     }
                 }
@@ -948,7 +955,9 @@ class MainActivity : ComponentActivity() {
                     toast(if (targetLiked) "点赞成功" else "已取消点赞")
                 }
             } catch (error: Exception) {
-                runOnUiThread { toast(error.message ?: "点赞失败") }
+                runOnUiThread {
+                    if (!recoverInteractionLogin(error)) toast(error.message ?: "点赞失败")
+                }
             }
         }
     }
@@ -966,7 +975,9 @@ class MainActivity : ComponentActivity() {
                     toast("一键三连成功")
                 }
             } catch (error: Exception) {
-                runOnUiThread { toast(error.message ?: "一键三连失败") }
+                runOnUiThread {
+                    if (!recoverInteractionLogin(error)) toast(error.message ?: "一键三连失败")
+                }
             }
         }
     }
@@ -997,7 +1008,9 @@ class MainActivity : ComponentActivity() {
                             toast("投币成功")
                         }
                     } catch (error: Exception) {
-                        runOnUiThread { toast(error.message ?: "投币失败") }
+                        runOnUiThread {
+                            if (!recoverInteractionLogin(error)) toast(error.message ?: "投币失败")
+                        }
                     }
                 }
             }
@@ -1100,7 +1113,9 @@ class MainActivity : ComponentActivity() {
                                 } catch (error: Exception) {
                                     runOnUiThread {
                                         setBusy(saveButton, false)
-                                        toast(error.message ?: "收藏夹更新失败")
+                                        if (!recoverInteractionLogin(error)) {
+                                            toast(error.message ?: "收藏夹更新失败")
+                                        }
                                     }
                                 }
                             }
@@ -1109,7 +1124,9 @@ class MainActivity : ComponentActivity() {
                     dialog.show()
                 }
             } catch (error: Exception) {
-                runOnUiThread { toast(error.message ?: "读取收藏夹失败") }
+                runOnUiThread {
+                    if (!recoverInteractionLogin(error)) toast(error.message ?: "读取收藏夹失败")
+                }
             }
         }
     }
@@ -1203,7 +1220,7 @@ class MainActivity : ComponentActivity() {
             } catch (error: Exception) {
                 runOnUiThread {
                     setBusy(detailCommentSend, false)
-                    toast(error.message ?: "评论发送失败")
+                    if (!recoverInteractionLogin(error)) toast(error.message ?: "评论发送失败")
                 }
             }
         }
@@ -1496,8 +1513,23 @@ class MainActivity : ComponentActivity() {
                             loading = false
                             hasMore = true
                             render()
-                            more.text = "加载失败，点击重试"
-                            if (replyItems.isEmpty()) toast(error.message ?: "回复加载失败")
+                            val loginRequired = BiliApiErrors.requiresLogin(error.message.orEmpty())
+                            more.text = if (loginRequired) {
+                                "回复需要登录 · 点击扫码登录"
+                            } else {
+                                "加载失败，点击重试"
+                            }
+                            more.setOnClickListener {
+                                if (loginRequired) {
+                                    pendingReplyRetry = { loadReplies(true) }
+                                    showLogin()
+                                } else {
+                                    loadReplies(false)
+                                }
+                            }
+                            if (replyItems.isEmpty() && !loginRequired) {
+                                toast(error.message ?: "回复加载失败")
+                            }
                         }
                     }
                 }
@@ -1541,13 +1573,16 @@ class MainActivity : ComponentActivity() {
                 } catch (error: Exception) {
                     runOnUiThread {
                         setBusy(send, false)
-                        toast(error.message ?: "回复发送失败")
+                        if (!recoverInteractionLogin(error)) toast(error.message ?: "回复发送失败")
                     }
                 }
             }
         }
         dialog.setOnShowListener {
             dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.92f).toInt(), wrap)
+        }
+        dialog.setOnDismissListener {
+            pendingReplyRetry = null
         }
         dialog.show()
         loadReplies(true)
@@ -1560,7 +1595,9 @@ class MainActivity : ComponentActivity() {
                 repositoryWithSavedCookie().likeVideoComment(video.aid, comment.id, !comment.likedByMe)
                 runOnUiThread { loadVideoComments(video, true) }
             } catch (error: Exception) {
-                runOnUiThread { toast(error.message ?: "评论点赞失败") }
+                runOnUiThread {
+                    if (!recoverInteractionLogin(error)) toast(error.message ?: "评论点赞失败")
+                }
             }
         }
     }
@@ -2623,6 +2660,10 @@ class MainActivity : ComponentActivity() {
             .map { it.id }
         blockedTasks.forEach(::onResumeClicked)
 
+        val replyRetry = pendingReplyRetry
+        pendingReplyRetry = null
+        replyRetry?.invoke()
+
         val activeVideo = parsedVideo
         if (detailPage != null && activeVideo != null) {
             if (detailPlaybackNeedsLogin) {
@@ -2699,6 +2740,7 @@ class MainActivity : ComponentActivity() {
     private var detailPlaybackNeedsLogin = false
     private var detailCommentsNeedsLogin = false
     private var detailDanmakuNeedsLogin = false
+    private var pendingReplyRetry: (() -> Unit)? = null
     private var commentsPage = 1
     private var commentsHasMore = false
     private var commentsTotalCount = 0L
