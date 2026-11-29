@@ -146,6 +146,10 @@ internal object BiliQrLoginClient {
             setRequestProperty("Origin", "https://www.bilibili.com")
             setRequestProperty("Accept", "application/json, text/plain, */*")
             setRequestProperty("Accept-Encoding", "identity")
+            // A refresh must always obtain a fresh QR session, never a cached
+            // generate/poll response from an intermediary.
+            setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0")
+            setRequestProperty("Pragma", "no-cache")
         }
         try {
             val status = connection.responseCode
@@ -178,7 +182,9 @@ internal object BiliQrLoginProtocol {
         val uri = runCatching { URI(value) }.getOrNull() ?: return false
         if (!uri.scheme.equals("https", ignoreCase = true)) return false
         if (uri.host?.equals("passport.bilibili.com", ignoreCase = true) != true) return false
-        if (uri.path != "/h5-app/passport/login/scan") return false
+        // The URL is returned directly by Bilibili's QR generate endpoint.
+        // Do not hard-code its presentation path: Bilibili may change the H5
+        // route while keeping the same one-time qrcode_key contract.
         return uri.rawQuery.orEmpty().split("&").any { parameter ->
             parameter.substringBefore("=") == "qrcode_key" &&
                 parameter.substringAfter("=", "").isNotBlank()
