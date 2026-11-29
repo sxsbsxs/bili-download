@@ -53,6 +53,19 @@ class DownloadResumeCheckpointPolicyTest {
     }
 
     @Test
+    fun legacyPausedFlvTaskCanValidateAtItsFirstMergePhase() {
+        assertTrue(
+            DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
+                restoredProgress = 94,
+                restoredStage = "已暂停",
+                audioOnly = false,
+                currentProgress = 90,
+                currentDetail = "正在合并旧式 FLV 分段 · 0%"
+            )
+        )
+    }
+
+    @Test
     fun legacyPausedSingleStreamCanAdoptARealCdnRestartPercentage() {
         assertTrue(
             DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
