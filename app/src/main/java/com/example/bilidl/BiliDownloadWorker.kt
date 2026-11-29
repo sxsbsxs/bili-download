@@ -78,13 +78,20 @@ class BiliDownloadWorker(
                 return Result.failure(workDataOf(KEY_ERROR to "下载参数无效"))
             }
 
-            val persistedStatus = taskRepository.getTask(taskId)?.status
+            val persistedTask = taskRepository.getTask(taskId)
+            val persistedStatus = persistedTask?.status
+            val restoredProgress = persistedTask?.progress?.coerceIn(0, 99) ?: 0
             if (persistedStatus == DownloadTaskStatus.FAILED || persistedStatus == DownloadTaskStatus.PAUSED) {
                 taskRepository.markQueued(taskId, "任务已重新加入队列", countAttempt = true)
             }
             taskRepository.markRunning(taskId)
-            setProgress(workDataOf(KEY_PROGRESS to 0, KEY_DETAIL to "正在准备下载"))
-            setForeground(foregroundInfo(0, "正在准备下载"))
+            val initialDetail = if (restoredProgress > 0) {
+                "正在恢复下载 · ${restoredProgress}%"
+            } else {
+                "正在准备下载"
+            }
+            setProgress(workDataOf(KEY_PROGRESS to restoredProgress, KEY_DETAIL to initialDetail))
+            setForeground(foregroundInfo(restoredProgress, initialDetail))
 
             val video = BiliVideo(
                 bvid = bvid,
@@ -100,8 +107,9 @@ class BiliDownloadWorker(
             )
             var lastReportedPercent = -1
             var lastReportedDetail = ""
-            var lastPersistedPercent = -3
-            var lastPersistedStage = ""
+            var lastPersistedPercent = restoredProgress
+            var lastPersistedStage = if (restoredProgress > 0) "正在恢复下载" else ""
+            var transferProgressValidated = false
             val progressLock = Any()
             val saved = BiliDownloadEngine.download(
                 applicationContext,
@@ -125,19 +133,43 @@ class BiliDownloadWorker(
                         lastReportedPercent = percent
                         lastReportedDetail = detail
                         val stage = detail.substringBefore(" · ")
-                        val progressData = workDataOf(KEY_PROGRESS to percent, KEY_DETAIL to detail)
+                        val isTransferSample = detail.startsWith("视频流 · ") ||
+                            detail.startsWith("音频流 · ") ||
+                            detail.startsWith("原始媒体流 · ")
+                        val allowRegression = isTransferSample && !transferProgressValidated
+                        if (isTransferSample) transferProgressValidated = true
+
+                        // Keep the saved percentage visible during metadata/probe setup.
+                        // The first real transfer callback is emitted only after the range
+                        // checkpoint has been checked, so it may truthfully move backwards
+                        // when the CDN representation changed and old chunks are unusable.
+                        val visibleProgress = if (!transferProgressValidated && percent < restoredProgress) {
+                            restoredProgress
+                        } else {
+                            percent
+                        }
+                        val progressData = workDataOf(KEY_PROGRESS to visibleProgress, KEY_DETAIL to detail)
                         setProgressAsync(progressData)
-                        setForegroundAsync(foregroundInfo(percent, detail))
+                        setForegroundAsync(foregroundInfo(visibleProgress, detail))
 
                         // Speed can change several times per second. Persist the stable
                         // stage and meaningful percentage changes, not every speed sample.
                         if (taskId.isNotBlank() &&
-                            (percent - lastPersistedPercent >= 3 || stage != lastPersistedStage || percent >= 100)
+                            (visibleProgress - lastPersistedPercent >= 3 ||
+                                stage != lastPersistedStage ||
+                                allowRegression ||
+                                visibleProgress >= 100)
                         ) {
                             runBlocking(Dispatchers.IO) {
-                                taskRepository.reportProgress(taskId, percent, stage, detail)
+                                taskRepository.reportProgress(
+                                    taskId,
+                                    visibleProgress,
+                                    stage,
+                                    detail,
+                                    allowRegression = allowRegression
+                                )
                             }
-                            lastPersistedPercent = percent
+                            lastPersistedPercent = visibleProgress
                             lastPersistedStage = stage
                         }
                     }
