@@ -150,12 +150,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             input.requestFocus()
             return
         }
-        val directTarget = normalizeBiliInput(query)
-        if (directTarget != null) {
-            onParseClicked(directTarget)
-            return
+        when (val target = BiliLinkParser.parseTarget(query)) {
+            is BiliLinkTarget.Video -> onParseClicked(target.url)
+            is BiliLinkTarget.Uploader -> showUploaderActions(target.mid, "UP 主")
+            is BiliLinkTarget.Collection -> showCollectionBatchPicker(
+                target.mid,
+                BiliCreatorCollection(
+                    id = target.id,
+                    title = if (target.isSeries) "系列 ${target.id}" else "合集 ${target.id}",
+                    description = "",
+                    coverUrl = null,
+                    videoCount = 0L,
+                    isSeries = target.isSeries
+                )
+            )
+            null -> startVideoSearch(query, true)
         }
-        startVideoSearch(query, true)
     }
 
     private fun loadHomeFeed(reset: Boolean) {
@@ -2711,6 +2721,363 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
     }
 
+    private fun showUploaderActions(mid: Long, uploader: String) {
+        if (mid <= 0L) {
+            toast("没有获取到 UP 主 UID")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(uploader.ifBlank { "UP 主" })
+            .setItems(arrayOf("投稿视频 · 多选批量下载", "合集 / 系列 · 多选批量下载")) { _, which ->
+                if (which == 0) showUploaderBatchPicker(mid, uploader)
+                else showUploaderCollections(mid, uploader)
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showUploaderBatchPicker(mid: Long, uploader: String) {
+        toast("正在读取 UP 主投稿…")
+        backgroundExecutor.execute {
+            try {
+                val repository = BiliRepository {
+                    SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
+                }
+                val firstPage = repository.getUploaderVideos(mid, page = 1, pageSize = 30)
+                runOnUiThread {
+                    if (!isFinishing) {
+                        showArchiveSelectionDialog(
+                            title = (uploader.ifBlank { "UP 主" }) + " · 投稿视频",
+                            firstPage = firstPage,
+                            loadPage = { page -> repository.getUploaderVideos(mid, page, 30) }
+                        )
+                    }
+                }
+            } catch (error: Exception) {
+                runOnUiThread { toast(error.message ?: "读取 UP 主投稿失败") }
+            }
+        }
+    }
+
+    private fun showUploaderCollections(mid: Long, uploader: String) {
+        toast("正在读取 UP 主合集与系列…")
+        backgroundExecutor.execute {
+            try {
+                val collections = BiliRepository {
+                    SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
+                }.getUploaderCollections(mid, page = 1, pageSize = 50)
+                runOnUiThread {
+                    if (isFinishing) return@runOnUiThread
+                    val labels = collections.map { item ->
+                        val type = if (item.isSeries) "系列" else "合集"
+                        "$type · ${item.title} · ${item.videoCount} 个视频"
+                    }.toTypedArray()
+                    AlertDialog.Builder(this)
+                        .setTitle((uploader.ifBlank { "UP 主" }) + " · 选择合集")
+                        .setItems(labels) { _, which ->
+                            showCollectionBatchPicker(mid, collections[which])
+                        }
+                        .setNegativeButton("取消", null)
+                        .show()
+                }
+            } catch (error: Exception) {
+                runOnUiThread { toast(error.message ?: "读取 UP 主合集失败") }
+            }
+        }
+    }
+
+    private fun showCollectionBatchPicker(mid: Long, collection: BiliCreatorCollection) {
+        toast("正在读取「${collection.title}」…")
+        backgroundExecutor.execute {
+            try {
+                val repository = BiliRepository {
+                    SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
+                }
+                val firstPage = repository.getCollectionVideos(
+                    mid = mid,
+                    collectionId = collection.id,
+                    isSeries = collection.isSeries,
+                    page = 1,
+                    pageSize = 30
+                )
+                runOnUiThread {
+                    if (!isFinishing) {
+                        showArchiveSelectionDialog(
+                            title = (if (collection.isSeries) "系列 · " else "合集 · ") + collection.title,
+                            firstPage = firstPage,
+                            loadPage = { page ->
+                                repository.getCollectionVideos(
+                                    mid = mid,
+                                    collectionId = collection.id,
+                                    isSeries = collection.isSeries,
+                                    page = page,
+                                    pageSize = 30
+                                )
+                            }
+                        )
+                    }
+                }
+            } catch (error: Exception) {
+                runOnUiThread { toast(error.message ?: "读取合集视频失败") }
+            }
+        }
+    }
+
+    private fun showArchiveSelectionDialog(
+        title: String,
+        firstPage: BiliArchivePage,
+        loadPage: (Int) -> BiliArchivePage
+    ) {
+        val videos = ArrayList(firstPage.videos.distinctBy { it.bvid })
+        val selectedIds = LinkedHashSet<String>()
+        var currentPage = firstPage.page
+        var totalCount = firstPage.total
+        var hasMore = firstPage.hasMore
+        var loadingMore = false
+        var updatingSelection = false
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(10))
+        }
+        val summary = TextView(this).apply {
+            textSize = 12f
+            setTextColor(sub)
+            setPadding(0, 0, 0, dp(8))
+        }
+        content.addView(summary, LinearLayout.LayoutParams(match, wrap))
+
+        val selectAll = CheckBox(this).apply {
+            text = "全选当前已加载的视频"
+            textSize = 13f
+            setTextColor(ink)
+            minHeight = dp(44)
+        }
+        content.addView(selectAll, LinearLayout.LayoutParams(match, wrap))
+
+        val includeAllPages = CheckBox(this).apply {
+            text = "每个稿件同时下载全部分 P"
+            textSize = 13f
+            setTextColor(ink)
+            minHeight = dp(44)
+            isChecked = false
+        }
+        content.addView(includeAllPages, LinearLayout.LayoutParams(match, wrap))
+
+        val listScroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = true
+        }
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        listScroll.addView(list, LinearLayout.LayoutParams(match, wrap))
+        content.addView(listScroll, LinearLayout.LayoutParams(match, 0, 1f).apply {
+            topMargin = dp(4)
+            bottomMargin = dp(8)
+        })
+
+        val loadMoreButton = chip("加载更多", false)
+        content.addView(loadMoreButton, LinearLayout.LayoutParams(match, dp(44)))
+        val addButton = pillButton("加入下载（0）", true)
+        content.addView(addButton, LinearLayout.LayoutParams(match, dp(48)).apply {
+            topMargin = dp(8)
+        })
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(content)
+            .setNegativeButton("取消", null)
+            .create()
+
+        fun updateSelectionSummary() {
+            summary.text = "已加载 ${videos.size} 项" +
+                (if (totalCount > 0L) " / $totalCount" else "") +
+                "    ·    已选 ${selectedIds.size} 项"
+            addButton.text = "加入下载（${selectedIds.size}）"
+            updatingSelection = true
+            selectAll.isChecked = videos.isNotEmpty() && videos.all { it.bvid in selectedIds }
+            selectAll.isEnabled = videos.isNotEmpty()
+            updatingSelection = false
+            loadMoreButton.visibility =
+                if (hasMore && videos.size < 500) View.VISIBLE else View.GONE
+            loadMoreButton.text = if (loadingMore) "正在加载…" else "加载更多"
+            loadMoreButton.isEnabled = !loadingMore
+        }
+
+        fun renderVideoRows() {
+            list.removeAllViews()
+            updatingSelection = true
+            videos.forEachIndexed { index, item ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(0, dp(5), 0, dp(5))
+                }
+                val check = CheckBox(this).apply {
+                    text = item.title
+                    textSize = 13f
+                    setTextColor(ink)
+                    minHeight = dp(44)
+                    isChecked = item.bvid in selectedIds
+                    setOnCheckedChangeListener { _, checked ->
+                        if (checked) selectedIds.add(item.bvid) else selectedIds.remove(item.bvid)
+                        updateSelectionSummary()
+                    }
+                }
+                row.addView(check, LinearLayout.LayoutParams(match, wrap))
+                row.addView(TextView(this).apply {
+                    text = item.author + "  ·  " + item.duration + "  ·  " + formatCount(item.viewCount) + " 播放"
+                    textSize = 11f
+                    setTextColor(sub)
+                    setPadding(dp(34), 0, 0, dp(2))
+                }, LinearLayout.LayoutParams(match, wrap))
+                list.addView(row, LinearLayout.LayoutParams(match, wrap))
+                if (index < videos.lastIndex) {
+                    list.addView(View(this).apply { setBackgroundColor(field) },
+                        LinearLayout.LayoutParams(match, dp(1)))
+                }
+            }
+            updatingSelection = false
+            updateSelectionSummary()
+        }
+
+        selectAll.setOnCheckedChangeListener { _, checked ->
+            if (updatingSelection) return@setOnCheckedChangeListener
+            if (checked) videos.forEach { selectedIds.add(it.bvid) }
+            else videos.forEach { selectedIds.remove(it.bvid) }
+            renderVideoRows()
+        }
+
+        loadMoreButton.setOnClickListener {
+            if (loadingMore || !hasMore || videos.size >= 500) return@setOnClickListener
+            loadingMore = true
+            updateSelectionSummary()
+            backgroundExecutor.execute {
+                val next = runCatching { loadPage(currentPage + 1) }
+                runOnUiThread {
+                    if (!dialog.isShowing) return@runOnUiThread
+                    loadingMore = false
+                    next.onSuccess { result ->
+                        val known = videos.mapTo(HashSet()) { it.bvid }
+                        val additions = result.videos.filter { known.add(it.bvid) }
+                        videos.addAll(additions)
+                        currentPage = result.page
+                        totalCount = maxOf(totalCount, result.total)
+                        hasMore = result.hasMore && videos.size < 500
+                        renderVideoRows()
+                        if (additions.isEmpty() && hasMore) {
+                            loadMoreButton.text = "本页没有新视频 · 继续加载"
+                        }
+                    }.onFailure { error ->
+                        updateSelectionSummary()
+                        toast(error.message ?: "加载下一页失败")
+                    }
+                }
+            }
+        }
+
+        addButton.setOnClickListener {
+            val selected = videos.filter { it.bvid in selectedIds }
+            if (selected.isEmpty()) {
+                toast("请先选择要下载的视频")
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            enqueueArchiveBatch(selected, includeAllPages.isChecked, title)
+        }
+
+        renderVideoRows()
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.94f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.82f).toInt()
+        )
+    }
+
+    private fun enqueueArchiveBatch(
+        selectedVideos: List<BiliSearchVideo>,
+        includeAllPages: Boolean,
+        batchTitle: String
+    ) {
+        if (selectedVideos.isEmpty()) return
+        val audioOnly = prefs.getBoolean("audio_only", false)
+        val downloadDanmaku = prefs.getBoolean("danmaku", false)
+        val downloadSubtitles = prefs.getBoolean("subtitles", false)
+        toast("正在逐条解析所选视频并准备下载…")
+        backgroundExecutor.execute {
+            val repository = BiliRepository {
+                SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
+            }
+            val prepared = ArrayList<DownloadSpec>()
+            var skipped = 0
+            selectedVideos.distinctBy { it.bvid }.forEachIndexed { videoIndex, item ->
+                try {
+                    val identity = item.bvid.ifBlank { "av${item.aid}" }
+                    val detail = repository.inspect("https://www.bilibili.com/video/$identity")
+                    val pages = if (includeAllPages) detail.pages.sortedBy { it.pageNumber } else emptyList()
+                    if (pages.isEmpty()) {
+                        prepared += DownloadSpec(
+                            video = detail,
+                            qualityId = preferredQualityId(detail.qualities),
+                            audioOnly = audioOnly,
+                            downloadDanmaku = downloadDanmaku,
+                            downloadSubtitles = downloadSubtitles,
+
+                        )
+                    } else {
+                        pages.forEach { page ->
+                            val partVideo = if (page.cid == detail.cid) {
+                                detail
+                            } else {
+                                repository.inspect(pageUrl(detail, page))
+                            }
+                            prepared += DownloadSpec(
+                                video = partVideo,
+                                qualityId = preferredQualityId(partVideo.qualities),
+                                audioOnly = audioOnly,
+                                downloadDanmaku = downloadDanmaku,
+                                downloadSubtitles = downloadSubtitles,
+
+                            )
+                        }
+                    }
+                } catch (_: Exception) {
+                    skipped++
+                }
+                if ((videoIndex + 1) % 10 == 0 || videoIndex == selectedVideos.lastIndex) {
+                    runOnUiThread {
+                        if (!isFinishing) {
+                            say("正在解析批量任务：${videoIndex + 1}/${selectedVideos.size}", sub)
+                        }
+                    }
+                }
+            }
+
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                val batchId = System.currentTimeMillis()
+                prepared.forEachIndexed { index, spec ->
+                    val id = "bili_batch_${batchId}_${spec.video.aid}_${spec.video.page}_$index"
+                    downloadSpecs[id] = spec
+                    persistDownloadSpec(id, spec)
+                    addDownload(id, spec.video.title, spec.video.cover)
+                    enqueueDownload(id, spec)
+                }
+                say("", sub)
+                if (prepared.isNotEmpty()) selectTab(1)
+                val message = buildString {
+                    append("「")
+                    append(batchTitle)
+                    append("」已加入 ")
+                    append(prepared.size)
+                    append(" 个下载任务")
+                    if (skipped > 0) append("；有 $skipped 个稿件解析失败")
+                }
+                toast(message)
+            }
+        }
+    }
+
+
     private fun formatCount(value: Long): String {
         val count = value.coerceAtLeast(0L)
         return when {
@@ -4570,9 +4937,37 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         page: Int,
         callback: (Result<List<BiliVdlVideo>>) -> Unit
     ) {
+        when (val target = BiliLinkParser.parseTarget(query)) {
+            is BiliLinkTarget.Uploader -> {
+                runOnUiThread {
+                    openUserSpace(target.mid)
+                    callback(Result.success(emptyList()))
+                }
+                return
+            }
+            is BiliLinkTarget.Collection -> {
+                runOnUiThread {
+                    showCollectionBatchPicker(
+                        target.mid,
+                        BiliCreatorCollection(
+                            id = target.id,
+                            title = if (target.isSeries) "系列 ${target.id}" else "合集 ${target.id}",
+                            description = "",
+                            coverUrl = null,
+                            videoCount = 0L,
+                            isSeries = target.isSeries
+                        )
+                    )
+                    callback(Result.success(emptyList()))
+                }
+                return
+            }
+            else -> Unit
+        }
+        val normalized = (BiliLinkParser.parseTarget(query) as? BiliLinkTarget.Video)?.url
+            ?: normalizeBiliInput(query)
         backgroundExecutor.execute {
             val result = runCatching {
-                val normalized = normalizeBiliInput(query)
                 if (normalized != null) {
                     val video = repositoryWithSavedCookie().inspect(normalized)
                     listOf(
@@ -4613,6 +5008,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     override fun openVideo(video: BiliVdlVideo) {
         val identity = video.bvid.takeIf { it.isNotBlank() } ?: ("av" + video.aid)
         onParseClicked("https://www.bilibili.com/video/" + identity)
+    }
+
+    override fun openUploaderActions(mid: Long, uploader: String) {
+        showUploaderActions(mid, uploader)
     }
 
     override fun openUserSpace(mid: Long) {

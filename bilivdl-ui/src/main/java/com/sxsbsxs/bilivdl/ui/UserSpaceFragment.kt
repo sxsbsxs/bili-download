@@ -45,6 +45,11 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
             parentFragmentManager.popBackStack()
         }
         b.userSpaceFollowButton.setOnClickListener { onFollowClicked() }
+        b.userSpaceBatchButton.isEnabled = false
+        b.userSpaceBatchButton.setOnClickListener {
+            val profile = currentProfile ?: return@setOnClickListener
+            host.openUploaderActions(profile.mid, profile.name)
+        }
         b.userSpaceRefresh.setOnRefreshListener { refresh() }
         b.userSpaceRefresh.setOnChildScrollUpCallback { _, _ ->
             b.userSpaceVideos.canScrollVertically(-1)
@@ -120,6 +125,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         val b = binding ?: return
         currentProfile = profile
         profileAvatarUrl = profile.avatarUrl
+        b.userSpaceBatchButton.isEnabled = true
         b.userSpaceName.text = profile.name
         b.userSpaceAvatar.contentDescription = "${profile.name} 的头像"
         b.userSpaceMid.text = "UID  ${profile.mid}  ·  LV${profile.level.coerceIn(0, 6)}"
