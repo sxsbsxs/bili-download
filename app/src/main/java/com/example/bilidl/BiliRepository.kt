@@ -175,6 +175,7 @@ class BiliRepository(
         require(mid > 0L) { "UP 主 UID 无效" }
         val currentPage = page.coerceAtLeast(1)
         val size = pageSize.coerceIn(1, 50)
+        val referer = "https://space.bilibili.com/$mid/upload/video"
         val parameters = linkedMapOf(
             "mid" to mid.toString(),
             "pn" to currentPage.toString(),
@@ -186,17 +187,88 @@ class BiliRepository(
             "web_location" to "1550101",
             "order_avoided" to "true"
         )
-        val root = requestJson(
-            "https://api.bilibili.com/x/space/wbi/arc/search?" + signWbi(parameters),
-            referer = "https://space.bilibili.com/$mid/upload/video"
+
+        val wbiResult = runCatching {
+            val root = requestJson(
+                "https://api.bilibili.com/x/space/wbi/arc/search?" + signWbi(parameters),
+                referer = referer
+            )
+            val data = checkedData(root)
+            val list = data.optJSONObject("list")
+                ?: throw IOException("B站没有返回 UP 主投稿列表")
+            val pageInfo = data.optJSONObject("page") ?: list.optJSONObject("page")
+            val videos = parseVideoItems(list.optJSONArray("vlist") ?: JSONArray())
+            createArchivePage(
+                videos = videos,
+                pageInfo = pageInfo,
+                requestedPage = currentPage,
+                requestedPageSize = size
+            )
+        }
+        if (wbiResult.isSuccess) return wbiResult.getOrThrow()
+
+        val wbiError = wbiResult.exceptionOrNull() ?: IOException("UP 主投稿请求失败")
+        if (!BiliUploaderApiPolicy.shouldFallbackFromWbi(wbiError.message.orEmpty())) {
+            throw wbiError
+        }
+
+        // Public fallback avoids the WBI space-search route when it is rate-limited.
+        // It keeps the same pagination contract and still parses each BV separately
+        // before queueing, so per-video qualities are not guessed from list metadata.
+        val fallbackParameters = linkedMapOf(
+            "mid" to mid.toString(),
+            "keywords" to "",
+            "ps" to size.toString(),
+            "pn" to currentPage.toString(),
+            "orderby" to "pubdate"
         )
-        val data = checkedData(root)
-        val list = data.optJSONObject("list") ?: throw IOException("B站没有返回 UP 主投稿列表")
-        val videos = parseVideoItems(list.optJSONArray("vlist") ?: JSONArray())
-        val total = data.optJSONObject("page")?.optLong("count")
-            ?: list.optJSONObject("page")?.optLong("count")
-            ?: videos.size.toLong()
-        return BiliArchivePage(videos, currentPage, size, total)
+        val fallbackQuery = fallbackParameters.entries.joinToString("&") {
+            encode(it.key) + "=" + encode(it.value)
+        }
+        val fallbackRoot = requestJson(
+            "https://api.bilibili.com/x/series/recArchivesByKeywords?$fallbackQuery",
+            referer = referer
+        )
+        val fallbackData = checkedData(fallbackRoot)
+        val fallbackVideos = parseVideoItems(
+            fallbackData.optJSONArray("archives") ?: JSONArray()
+        )
+        return createArchivePage(
+            videos = fallbackVideos,
+            pageInfo = fallbackData.optJSONObject("page"),
+            requestedPage = currentPage,
+            requestedPageSize = size
+        )
+    }
+
+    private fun createArchivePage(
+        videos: List<BiliSearchVideo>,
+        pageInfo: JSONObject?,
+        requestedPage: Int,
+        requestedPageSize: Int
+    ): BiliArchivePage {
+        // Bilibili occasionally silently downgrades ps (for example 30 -> 10).
+        // Trust the effective values returned by the endpoint to avoid skipping pages.
+        val effectivePage = sequenceOf(
+            pageInfo?.optInt("pn", 0) ?: 0,
+            pageInfo?.optInt("num", 0) ?: 0,
+            pageInfo?.optInt("page_num", 0) ?: 0
+        ).firstOrNull { it > 0 } ?: requestedPage
+        val effectivePageSize = sequenceOf(
+            pageInfo?.optInt("ps", 0) ?: 0,
+            pageInfo?.optInt("size", 0) ?: 0,
+            pageInfo?.optInt("page_size", 0) ?: 0
+        ).firstOrNull { it > 0 } ?: requestedPageSize
+        val total = sequenceOf(
+            pageInfo?.optLong("count", 0L) ?: 0L,
+            pageInfo?.optLong("total", 0L) ?: 0L
+        ).firstOrNull { it > 0L } ?: videos.size.toLong()
+        return BiliArchivePage(
+            videos = videos,
+            page = effectivePage,
+            pageSize = effectivePageSize,
+            total = total
+        )
     }
 
     /**
