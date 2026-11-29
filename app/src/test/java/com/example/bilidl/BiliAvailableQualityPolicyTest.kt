@@ -27,6 +27,29 @@ class BiliAvailableQualityPolicyTest {
     }
 
     @Test
+    fun anonymousQualityMenuNeverExceeds720pEvenIfDASHIncludesHigherRenditions() {
+        val actual = BiliAvailableQualityPolicy.fromPlayableStreams(
+            dashQualityIds = listOf(80, 74, 64, 32, 16),
+            directQualityId = null,
+            labels = mapOf(80 to "1080P", 74 to "720P 60帧", 64 to "720P", 32 to "480P"),
+            maxQualityId = 64
+        )
+
+        assertEquals(listOf(BiliQuality(64, "720P"), BiliQuality(32, "480P"), BiliQuality(16, "360P")), actual)
+    }
+
+    @Test
+    fun authenticatedQualityMenuCanShowAllActuallyReturnedRenditions() {
+        val actual = BiliAvailableQualityPolicy.fromPlayableStreams(
+            dashQualityIds = listOf(80, 64, 32),
+            directQualityId = null,
+            labels = mapOf(80 to "1080P", 64 to "720P", 32 to "480P")
+        )
+
+        assertEquals(listOf(BiliQuality(80, "1080P"), BiliQuality(64, "720P"), BiliQuality(32, "480P")), actual)
+    }
+
+    @Test
     fun noPlayableRepresentationMeansNoQualityOptions() {
         val actual = BiliAvailableQualityPolicy.fromPlayableStreams(
             dashQualityIds = emptyList(),
