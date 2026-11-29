@@ -1,0 +1,38 @@
+package com.example.bilidl
+
+/**
+ * Builds the quality menu from concrete playable representations, not from
+ * Bilibili's broader account/codec capability list.
+ */
+internal object BiliAvailableQualityPolicy {
+    fun fromPlayableStreams(
+        dashQualityIds: List<Int>,
+        directQualityId: Int?,
+        labels: Map<Int, String>
+    ): List<BiliQuality> {
+        val actualIds = if (dashQualityIds.any { it > 0 }) {
+            dashQualityIds
+        } else {
+            listOfNotNull(directQualityId?.takeIf { it > 0 })
+        }
+        return actualIds.distinct().sortedDescending().map { id ->
+            BiliQuality(id, labels[id]?.takeIf { it.isNotBlank() } ?: qualityLabel(id))
+        }
+    }
+
+    private fun qualityLabel(id: Int): String = when (id) {
+        127 -> "8K"
+        126 -> "杜比视界"
+        125 -> "HDR"
+        120 -> "4K"
+        116 -> "1080P 60帧"
+        112 -> "1080P+"
+        80 -> "1080P"
+        74 -> "720P 60帧"
+        64 -> "720P"
+        32 -> "480P"
+        16 -> "360P"
+        6 -> "240P"
+        else -> "画质 $id"
+    }
+}
