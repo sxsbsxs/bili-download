@@ -7,6 +7,7 @@ import com.example.bilidl.data.local.entity.DownloadResourceEntity
 import com.example.bilidl.data.local.entity.DownloadTaskEntity
 import com.example.bilidl.data.local.entity.DownloadTaskEventEntity
 import com.example.bilidl.data.local.entity.DownloadTaskStatus
+import com.example.bilidl.data.local.entity.DownloadResourceEntity
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -45,7 +46,16 @@ class BiliDownloadTaskRepository internal constructor(
     suspend fun getResources(taskId: String): List<DownloadResourceEntity> =
         resources.getByTask(taskId)
 
-    suspend fun registerTask(task: DownloadTaskEntity) {
+    suspend fun getAllResources(): List<DownloadResourceEntity> =
+        resources.getAll()
+
+    suspend fun deleteResource(resourceId: String) =
+        resources.deleteById(resourceId)
+
+    suspend fun registerTask(
+        task: DownloadTaskEntity,
+        preferIncomingSpec: Boolean = false
+    ) {
         database.withTransaction {
             val existing = tasks.getById(task.taskId)
             if (existing == null) {
@@ -61,19 +71,10 @@ class BiliDownloadTaskRepository internal constructor(
                 )
             } else {
                 tasks.upsert(
-                    task.copy(
-                        createdAt = existing.createdAt,
-                        status = existing.status,
-                        progress = existing.progress,
-                        stage = existing.stage,
-                        detail = existing.detail,
-                        completedAt = existing.completedAt,
-                        outputUri = existing.outputUri,
-                        outputName = existing.outputName,
-                        outputMimeType = existing.outputMimeType,
-                        outputSizeBytes = existing.outputSizeBytes,
-                        errorMessage = existing.errorMessage,
-                        attemptCount = existing.attemptCount
+                    DownloadTaskSpecMergePolicy.merge(
+                        existing = existing,
+                        incoming = task,
+                        preferIncomingSpec = preferIncomingSpec
                     )
                 )
             }

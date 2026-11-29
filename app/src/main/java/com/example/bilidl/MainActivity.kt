@@ -3349,7 +3349,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 val bitmap = BiliQrLoginClient.renderQr(session.url)
                 runOnUiThread {
                     if (!isFinishing && generation == qrLoginGeneration && qrLoginActive) {
-                        showQrCode(bitmap)
+                        showQrCode(bitmap, session.url, session.key)
                         setQrStatus("请使用哔哩哔哩 App 扫描二维码")
                     }
                 }
