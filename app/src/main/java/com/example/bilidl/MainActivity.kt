@@ -1070,11 +1070,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 loadSaved = { networkPrefs.getString("buvid", null) },
                 save = { value -> networkPrefs.edit().putString("buvid", value).apply() }
             )
-        },
-        cookieUpdater = { updatedCookie ->
-            SecureCookieStore.save(this, updatedCookie)
         }
-    )
+    ).apply {
+        setCookieUpdater { updatedCookie ->
+            SecureCookieStore.save(this@MainActivity, updatedCookie)
+        }
+    }
 
     private fun handleInteractionFailure(error: Throwable, fallback: String) {
         runOnUiThread {
