@@ -10,6 +10,7 @@ import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
 
@@ -169,6 +170,21 @@ internal object BiliQrLoginClient {
 }
 
 internal object BiliQrLoginProtocol {
+    /**
+     * The small login link below the QR image must open only the exact
+     * first-party QR scan URL returned by Bilibili's QR generate endpoint.
+     */
+    fun isTrustedQrLoginUrl(value: String): Boolean {
+        val uri = runCatching { URI(value) }.getOrNull() ?: return false
+        if (!uri.scheme.equals("https", ignoreCase = true)) return false
+        if (uri.host?.equals("passport.bilibili.com", ignoreCase = true) != true) return false
+        if (uri.path != "/h5-app/passport/login/scan") return false
+        return uri.rawQuery.orEmpty().split("&").any { parameter ->
+            parameter.substringBefore("=") == "qrcode_key" &&
+                parameter.substringAfter("=", "").isNotBlank()
+        }
+    }
+
     fun stateFor(code: Int): BiliQrLoginState = when (code) {
         0 -> BiliQrLoginState.SUCCESS
         86101 -> BiliQrLoginState.WAITING
