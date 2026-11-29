@@ -152,7 +152,7 @@ class BiliDownloadWorker(
                                 percent >= 100)
                         ) {
                             runBlocking(Dispatchers.IO) {
-                                taskRepository.reportProgress(taskId, percent, detail, detail)
+                                taskRepository.reportProgress(taskId, percent, stableStage, detail)
                             }
                             lastPersistedPercent = percent
                             lastPersistedStage = stableStage

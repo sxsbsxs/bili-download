@@ -133,6 +133,17 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             setPadding(0, dp(7), 0, dp(5))
         })
 
+        if (task.status == "downloading" && task.detail.isNotBlank()) {
+            content.addView(TextView(context).apply {
+                text = task.detail
+                textSize = 10f
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(context.getColor(R.color.text_secondary))
+                setPadding(0, 0, 0, dp(6))
+            })
+        }
+
         if (task.status in setOf("downloading", "queued", "paused")) {
             content.addView(ProgressBar(
                 context,
