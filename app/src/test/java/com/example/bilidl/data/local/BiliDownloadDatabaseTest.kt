@@ -150,23 +150,65 @@ class BiliDownloadDatabaseTest {
     }
 
     @Test
-    fun progressSnapshotCanMoveBackWhenTheCdnRequiresAFullRestart() = runBlocking {
+    fun progressOnlyRegressesAfterTheResumeCheckpointHasBeenValidated() = runBlocking {
         val taskId = "task-progress-restart"
+        val repository = BiliDownloadTaskRepository(database)
         database.downloadTaskDao().upsert(
             task(taskId, status = DownloadTaskStatus.RUNNING).copy(progress = 72)
         )
 
-        BiliDownloadTaskRepository(database).reportProgress(
+        repository.reportProgress(
             taskId = taskId,
             progress = 3,
-            stage = "正在重新下载",
-            detail = "CDN 不支持安全断点续传，已重新开始"
+            stage = "视频流",
+            detail = "重新开始接收视频流"
+        )
+        assertEquals(72, repository.getTask(taskId)?.progress)
+
+        repository.reportProgress(
+            taskId = taskId,
+            progress = 3,
+            stage = "视频流",
+            detail = "CDN 不支持安全断点续传，已重新开始",
+            allowRegression = true
         )
 
-        val stored = database.downloadTaskDao().getById(taskId)
+        val stored = repository.getTask(taskId)
         assertEquals(3, stored?.progress)
-        assertEquals("正在重新下载", stored?.stage)
+        assertEquals("视频流", stored?.stage)
         assertEquals("CDN 不支持安全断点续传，已重新开始", stored?.detail)
+    }
+
+    @Test
+    fun pausingAndRetryingKeepsTheLastTransferStageForResume() = runBlocking {
+        val taskId = "task-stage-resume"
+        val repository = BiliDownloadTaskRepository(database)
+        database.downloadTaskDao().upsert(
+            task(taskId, status = DownloadTaskStatus.RUNNING).copy(
+                progress = 72,
+                stage = "音频流"
+            )
+        )
+
+        repository.markPaused(taskId, "用户暂停")
+
+        val paused = repository.getTask(taskId)
+        assertEquals(DownloadTaskStatus.PAUSED, paused?.status)
+        assertEquals(72, paused?.progress)
+        assertEquals("音频流", paused?.stage)
+
+        repository.retry(taskId)
+
+        val queued = repository.getTask(taskId)
+        assertEquals(DownloadTaskStatus.QUEUED, queued?.status)
+        assertEquals(72, queued?.progress)
+        assertEquals("音频流", queued?.stage)
+
+        repository.markRunning(taskId)
+        val running = repository.getTask(taskId)
+        assertEquals(DownloadTaskStatus.RUNNING, running?.status)
+        assertEquals(72, running?.progress)
+        assertEquals("音频流", running?.stage)
     }
 
     @Test
