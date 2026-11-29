@@ -68,7 +68,7 @@
                 android:layout_height="wrap_content"
                 android:checked="true"
                 android:text="全部"
-                app:checkable="true" />
+                android:checkable="true" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/download_filter_active"
@@ -76,7 +76,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="进行中"
-                app:checkable="true" />
+                android:checkable="true" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/download_filter_attention"
@@ -84,7 +84,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="需处理"
-                app:checkable="true" />
+                android:checkable="true" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/download_filter_completed"
@@ -92,7 +92,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="已完成"
-                app:checkable="true" />
+                android:checkable="true" />
         </com.google.android.material.chip.ChipGroup>
 
         <LinearLayout
@@ -113,8 +113,8 @@
                 android:textSize="12sp"
                 app:backgroundTint="@color/surface_elevated"
                 app:cornerRadius="12dp"
-                app:insetBottom="0dp"
-                app:insetTop="0dp" />
+                android:insetBottom="0dp"
+                android:insetTop="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/retry_failed"
@@ -128,8 +128,8 @@
                 android:textSize="12sp"
                 app:backgroundTint="@color/surface_elevated"
                 app:cornerRadius="12dp"
-                app:insetBottom="0dp"
-                app:insetTop="0dp" />
+                android:insetBottom="0dp"
+                android:insetTop="0dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/clear_history"

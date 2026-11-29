@@ -337,7 +337,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
         card.detail.text = when {
             task.detail.isNotBlank() -> task.detail
-            task.status == "paused" -> "已保留可用的下载断点，继续时会自动恢复"
+            task.status == "paused" -> "暂停状态已保存；继续时优先恢复可用断点，不支持安全续传的源会重新下载必要数据"
             task.status == "failed" -> "下载没有完成，可以重试"
             task.status == "queued" -> "任务将在网络条件满足后开始"
             task.status == "completed" -> ""
