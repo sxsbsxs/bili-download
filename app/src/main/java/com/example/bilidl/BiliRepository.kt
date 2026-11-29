@@ -1600,7 +1600,17 @@ class BiliRepository(
         if (dash != null) {
             val videos = dash.optJSONArray("video") ?: JSONArray()
             val audios = dash.optJSONArray("audio") ?: JSONArray()
-            val videoCandidates = (0 until videos.length()).mapNotNull { videos.optJSONObject(it) }
+            val hasSessionCookie = SecureCookieStore.cookieValue(
+                cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
+            ).isNotBlank()
+            val videoCandidates = (0 until videos.length()).mapNotNull { index ->
+                val item = videos.optJSONObject(index) ?: return@mapNotNull null
+                val id = item.optInt("id")
+                if (id <= 0 || (!hasSessionCookie && id > 64) ||
+                    streamUrls(item).isEmpty()
+                ) return@mapNotNull null
+                item
+            }
             val selectedIndex = if (audioOnly) {
                 -1
             } else {
@@ -1627,7 +1637,11 @@ class BiliRepository(
                         ).sameCodecAs(videoChoice)
                 } ?: throw IOException("所选视频流已变化，请重新打开下载选项并选择规格")
             }
-            val audioCandidates = (0 until audios.length()).mapNotNull { audios.optJSONObject(it) }
+            val audioCandidates = (0 until audios.length()).mapNotNull { index ->
+                val item = audios.optJSONObject(index) ?: return@mapNotNull null
+                if (streamUrls(item).isEmpty()) return@mapNotNull null
+                item
+            }
             val compatibleAudio = audioCandidates.filter {
                 it.optString("codecs").contains("mp4a", ignoreCase = true)
             }
