@@ -7,7 +7,7 @@ import org.junit.Test
 
 class BiliPlayUrlRequestPolicyTest {
     @Test
-    fun anonymousPlayurlRequestsIncludeTryLookBeforeWbiSigning() {
+    fun anonymousPlayurlRequestsIncludeTryLookAndRequest1080pBeforeWbiSigning() {
         val parameters = BiliPlayUrlRequestPolicy.createParameters(
             bvid = "BV1xx411c7mD",
             aid = 1L,
@@ -17,7 +17,7 @@ class BiliPlayUrlRequestPolicyTest {
         )
 
         assertEquals("1", parameters["try_look"])
-        assertEquals("64", parameters["qn"])
+        assertEquals("80", parameters["qn"])
         assertEquals("4048", parameters["fnval"])
         assertEquals("0", parameters["fnver"])
         assertEquals("pc", parameters["platform"])
@@ -26,7 +26,7 @@ class BiliPlayUrlRequestPolicyTest {
     }
 
     @Test
-    fun anonymousQualityDiscoveryRequestsThe720pPreviewTier() {
+    fun anonymousQualityDiscoveryRequestsThe1080pPreviewTier() {
         val parameters = BiliPlayUrlRequestPolicy.createParameters(
             bvid = "BV1xx411c7mD",
             aid = 1L,
@@ -35,8 +35,21 @@ class BiliPlayUrlRequestPolicyTest {
             hasSessionCookie = false
         )
 
-        assertEquals("64", parameters["qn"])
+        assertEquals("80", parameters["qn"])
         assertEquals("1", parameters["try_look"])
+    }
+
+    @Test
+    fun anonymousRequestedQualityIsClampedAt1080p() {
+        val parameters = BiliPlayUrlRequestPolicy.createParameters(
+            bvid = "BV1xx411c7mD",
+            aid = 1L,
+            cid = 100L,
+            quality = 120,
+            hasSessionCookie = false
+        )
+
+        assertEquals("80", parameters["qn"])
     }
 
     @Test
@@ -67,7 +80,7 @@ class BiliPlayUrlRequestPolicyTest {
 
         assertEquals("0", parameters["fnval"])
         assertEquals("pc", parameters["platform"])
-        assertEquals("64", parameters["qn"])
+        assertEquals("80", parameters["qn"])
         assertEquals("1", parameters["try_look"])
     }
 
@@ -83,7 +96,7 @@ class BiliPlayUrlRequestPolicyTest {
     fun loginGatedQualityFallsBackThroughLowerSupportedTiers() {
         assertEquals(listOf(80, 74, 64, 32, 16, 6), BiliPlayUrlRequestPolicy.qualityFallbacks(80))
         assertEquals(listOf(32, 16, 6), BiliPlayUrlRequestPolicy.qualityFallbacks(32))
-        assertEquals(listOf(64, 32, 16, 6), BiliPlayUrlRequestPolicy.qualityFallbacks(0))
+        assertEquals(listOf(80, 74, 64, 32, 16, 6), BiliPlayUrlRequestPolicy.qualityFallbacks(0))
     }
 
     @Test
