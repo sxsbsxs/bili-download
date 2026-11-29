@@ -2375,14 +2375,51 @@ class BiliRepository(
     }
 
     private fun getPlayInfo(bvid: String?, aid: Long, cid: Long, quality: Int?): JSONObject {
-        // First mirror Bilimiao2's public HTTP playurl request. It uses the aid/cid
-        // pair and does not require WBI signing when Bilibili returns a public stream.
+        val playbackCookie = cookieProvider()
+        val normalizedCookie = cookieHeader(playbackCookie)
+        // Anonymous visitor cookies (buvid3/buvid4) are not an authenticated
+        // session. try_look must remain enabled until a real SESSDATA exists.
+        val hasSessionCookie = SecureCookieStore.cookieValue(
+            normalizedCookie.orEmpty(), "SESSDATA"
+        ).isNotBlank()
+        val playbackReferer = BiliPlayUrlPolicy.videoReferer(aid)
+
+        // Prefer the current WBI endpoint. The legacy endpoint can return a
+        // playable 480P/360P stream without exposing the guest 720P preview,
+        // so returning its first response would prematurely hide better streams.
+        val parameters = BiliPlayUrlRequestPolicy.createParameters(
+            bvid = bvid,
+            aid = aid,
+            cid = cid,
+            quality = quality ?: 0,
+            hasSessionCookie = hasSessionCookie
+        ).apply {
+            put("fourk", "1")
+            put("web_location", "1315873")
+        }
+        val signedAttempt = runCatching {
+            val signedQuery = signWbi(parameters)
+            requestJson(
+                "https://api.bilibili.com/x/player/wbi/playurl?" + signedQuery,
+                cookieOverride = playbackCookie,
+                referer = playbackReferer,
+                requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT
+            )
+        }
+        val signedResponse = signedAttempt.getOrNull()
+        if (signedResponse != null && hasPlayablePlayInfo(signedResponse)) {
+            return signedResponse
+        }
+        val signedFailure = signedAttempt.exceptionOrNull()?.message
+            ?: signedResponse?.let(::describePlayUrlFailure)
+            ?: "WBI 播放接口没有返回响应"
+
+        // Keep the legacy endpoint as a compatibility fallback only. It is
+        // intentionally not used to decide which qualities are advertised.
         val publicParameters = BiliPlayUrlPolicy.publicPlayUrlParameters(aid, cid, quality)
         val publicQuery = publicParameters.entries.joinToString("&") {
             encode(it.key) + "=" + encode(it.value)
         }
-        val playbackCookie = cookieProvider()
-        val playbackReferer = BiliPlayUrlPolicy.videoReferer(aid)
         val publicAttempt = runCatching {
             requestJson(
                 "https://api.bilibili.com/x/player/playurl?" + publicQuery,
@@ -2397,51 +2434,10 @@ class BiliRepository(
         }
         val publicFailure = publicAttempt.exceptionOrNull()?.message
             ?: publicResponse?.let(::describePlayUrlFailure)
-            ?: "普通播放接口没有返回响应"
-
-        // Fall back to WBI. For anonymous requests try_look=1 may expose additional
-        // ordinary-user formats; authenticated requests omit it. Neither path
-        // bypasses premium-only restrictions.
-        val parameters = linkedMapOf<String, String>()
-        if (!bvid.isNullOrBlank()) parameters["bvid"] = bvid else parameters["aid"] = aid.toString()
-        parameters["cid"] = cid.toString()
-        quality?.let { parameters["qn"] = it.toString() }
-        parameters["fnval"] = "4048"
-        parameters["fnver"] = "0"
-        parameters["force_host"] = "2"
-        parameters["fourk"] = "1"
-        parameters["otype"] = "json"
-        parameters["type"] = ""
-        parameters["web_location"] = "1315873"
-        BiliPlayUrlPolicy.applyTryLook(
-            parameters,
-            hasSessionCookie = !cookieHeader(cookieProvider()).isNullOrBlank()
-        )
-        val signedQuery = try {
-            signWbi(parameters)
-        } catch (error: Exception) {
-            throw IOException(
-                "B站普通播放接口未返回可播放流（" + publicFailure +
-                    "）；生成备用 WBI 签名失败：" + (error.message ?: "未知错误"),
-                error
-            )
-        }
-        val fallbackAttempt = runCatching {
-            requestJson(
-                "https://api.bilibili.com/x/player/wbi/playurl?" + signedQuery,
-                cookieOverride = playbackCookie,
-                referer = playbackReferer,
-                requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT
-            )
-        }
-        val fallback = fallbackAttempt.getOrNull()
-        if (fallback != null && hasPlayablePlayInfo(fallback)) return fallback
-        val fallbackFailure = fallbackAttempt.exceptionOrNull()?.message
-            ?: fallback?.let(::describePlayUrlFailure)
-            ?: "WBI 备用接口没有返回响应"
+            ?: "旧版播放接口没有返回响应"
         throw IOException(
-            "B站播放地址获取失败。普通接口：" + publicFailure +
-                "；WBI 备用接口：" + fallbackFailure
+            "B站播放地址获取失败。WBI 接口：" + signedFailure +
+                "；兼容接口：" + publicFailure
         )
     }
 
@@ -2482,14 +2478,21 @@ class BiliRepository(
             if (id > 0) labels.putIfAbsent(id, label)
         }
 
-        if (labels.isEmpty()) {
-            val dash = data.optJSONObject("dash")?.optJSONArray("video") ?: JSONArray()
-            for (i in 0 until dash.length()) {
-                val id = dash.optJSONObject(i)?.optInt("id") ?: continue
-                labels[id] = qualityLabel(id)
-            }
+        // accept_quality/support_formats describe what the account or endpoint
+        // may accept; they do not prove that this response contains that stream.
+        // Only list representations actually returned by DASH or durl.
+        val dash = data.optJSONObject("dash")?.optJSONArray("video") ?: JSONArray()
+        val actualDashIds = (0 until dash.length()).mapNotNull { index ->
+            dash.optJSONObject(index)?.optInt("id")?.takeIf { it > 0 }
         }
-        return labels.map { BiliQuality(it.key, it.value) }.sortedByDescending { it.id }
+        val directQuality = if ((data.optJSONArray("durl")?.length() ?: 0) > 0) {
+            data.optInt("quality").takeIf { it > 0 }
+        } else null
+        return BiliAvailableQualityPolicy.fromPlayableStreams(
+            dashQualityIds = actualDashIds,
+            directQualityId = directQuality,
+            labels = labels
+        )
     }
 
     private fun qualityLabel(id: Int): String = when (id) {
