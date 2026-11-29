@@ -23,6 +23,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import java.io.File
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
@@ -37,6 +38,7 @@ import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Build
+import android.provider.MediaStore
 import android.util.LruCache
 import android.content.Intent
 import android.net.Uri
@@ -119,16 +121,26 @@ class MainActivity : ComponentActivity() {
     private fun runHomeSearch() {
         val query = input.text.toString().trim()
         if (query.isBlank()) {
-            say("输入视频标题、UP主或关键词开始搜索", sub)
+            say("输入 BV / 视频链接、UP 主空间或关键词开始搜索", sub)
             input.requestFocus()
             return
         }
-        val directTarget = normalizeBiliInput(query)
-        if (directTarget != null) {
-            onParseClicked(directTarget)
-            return
+        when (val target = BiliLinkParser.parseTarget(query)) {
+            is BiliLinkTarget.Video -> onParseClicked(target.url)
+            is BiliLinkTarget.Uploader -> showUploaderActions(target.mid, "UP 主")
+            is BiliLinkTarget.Collection -> showCollectionBatchPicker(
+                target.mid,
+                BiliCreatorCollection(
+                    id = target.id,
+                    title = if (target.isSeries) "系列 ${target.id}" else "合集 ${target.id}",
+                    description = "",
+                    coverUrl = null,
+                    videoCount = 0L,
+                    isSeries = target.isSeries
+                )
+            )
+            null -> startVideoSearch(query, true)
         }
-        startVideoSearch(query, true)
     }
 
     private fun loadHomeFeed(reset: Boolean) {
@@ -516,10 +528,14 @@ class MainActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(match, wrap))
 
         val author = TextView(this).apply {
-            text = "UP主  ·  " + video.uploader
+            text = "UP主  ·  " + video.uploader + if (video.ownerMid > 0L) "  ·  查看投稿与合集 ›" else ""
             textSize = 13f
-            setTextColor(sub)
+            setTextColor(if (video.ownerMid > 0L) pink else sub)
             setPadding(0, dp(9), 0, 0)
+            isClickable = video.ownerMid > 0L
+            if (video.ownerMid > 0L) {
+                setOnClickListener { showUploaderActions(video.ownerMid, video.uploader) }
+            }
         }
         info.addView(author, LinearLayout.LayoutParams(match, wrap))
         val identityText = buildString {
@@ -3023,33 +3039,7 @@ class MainActivity : ComponentActivity() {
      * - b23.tv 短链接（由后端负责跟随重定向）
      * - BV、av、番剧 ep / ss 编号
      */
-    private fun normalizeBiliInput(raw: String): String? {
-        val text = raw.trim()
-        if (text.isEmpty()) return null
-
-        val urlPattern = Regex(
-            """https?://(?:(?:www|m)\.)?(?:bilibili\.com|b23\.tv)/[^\s<>"']+""",
-            RegexOption.IGNORE_CASE
-        )
-        val foundUrl = urlPattern.find(text)?.value
-            ?.trimEnd('.', ',', ';', '，', '。', ')', '）', ']', '】')
-        if (!foundUrl.isNullOrBlank()) return foundUrl
-
-        val bvid = Regex("""\bBV[0-9A-Za-z]{10}\b""", RegexOption.IGNORE_CASE)
-            .find(text)?.value
-        if (bvid != null) return "https://www.bilibili.com/video/$bvid"
-
-        val avid = Regex("""\bav\d+\b""", RegexOption.IGNORE_CASE).find(text)?.value
-        if (avid != null) return "https://www.bilibili.com/video/$avid"
-
-        val episode = Regex("""\bep\d+\b""", RegexOption.IGNORE_CASE).find(text)?.value
-        if (episode != null) return "https://www.bilibili.com/bangumi/play/$episode"
-
-        val season = Regex("""\bss\d+\b""", RegexOption.IGNORE_CASE).find(text)?.value
-        if (season != null) return "https://www.bilibili.com/bangumi/play/$season"
-
-        return null
-    }
+    private fun normalizeBiliInput(raw: String): String? = BiliLinkParser.normalize(raw)
 
     // ---------------- 生命周期 ----------------
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -3238,7 +3228,7 @@ class MainActivity : ComponentActivity() {
             textSize = 11f
             setTextColor(sub)
         }, LinearLayout.LayoutParams(0, wrap, 1f))
-        (loginTip as LinearLayout).addView(chip("账号登录", true).apply {
+        (loginTip as LinearLayout).addView(chip("一键扫码登录", true).apply {
             setOnClickListener { showLogin() }
         })
         col.addView(loginTip, sideMargins(12))
