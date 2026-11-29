@@ -318,14 +318,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun buildSearchCard(item: BiliSearchVideo): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = shape(Color.WHITE, 13)
+            background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 13, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             clipToOutline = true
             elevation = dp(1).toFloat()
         }
         val imageFrame = FrameLayout(this)
         val cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = shape(Color.parseColor("#E8EAF0"), 0)
+            background = shape(field, 0)
             tag = item.coverUrl
         }
         imageFrame.addView(cover, FrameLayout.LayoutParams(match, dp(100)))
@@ -362,7 +362,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         val authorAvatar = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = circle(Color.parseColor("#FFEAF0"))
+            background = circle(pinkLight)
         }
         Glide.with(this).clear(authorAvatar)
         val authorAvatarUrl = item.authorAvatarUrl?.trim().orEmpty()
@@ -666,7 +666,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             val pageCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = rippleShape(if (currentPage) Color.parseColor("#FFF0F5") else field, 12)
+                background = rippleShape(if (currentPage) pinkLight else field, 12)
                 setPadding(dp(12), dp(7), dp(12), dp(7))
                 isClickable = true
                 isFocusable = true
@@ -1974,7 +1974,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         val avatar = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = circle(Color.parseColor("#FFEAF0"))
+            background = circle(pinkLight)
             contentDescription = if (userMid > 0L) "查看 $name 的主页" else "$name 的头像"
             setOnClickListener { if (userMid > 0L) openProfile() }
             isClickable = userMid > 0L
@@ -4860,7 +4860,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     ): Pair<LinearLayout, List<TextView>> {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = shape(Color.WHITE, 26)
+            background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 26, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             elevation = dp(4).toFloat()
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
@@ -5657,7 +5657,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun buildNavBar(): View {
         val navBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
             elevation = dp(8).toFloat()
         }
         val names = listOf("首页", "下载", "设置")
@@ -5840,7 +5840,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(pink)
-            background = shape(Color.WHITE, 14)
+            background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(16), dp(13), dp(16), dp(13))
             visibility = View.GONE
             isClickable = false
@@ -5928,7 +5928,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
             setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = shape(Color.WHITE, 14)
+            background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
         }
         batchCountTv = TextView(this).apply {
             text = "已选 0 项"
@@ -5952,7 +5952,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setTextColor(ink)
             textSize = 14f
             isSingleLine = true
-            background = shape(Color.WHITE, 14, Color.parseColor("#E8EAF0"))
+            background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(14), dp(12), dp(14), dp(12))
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -5994,7 +5994,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = shape(Color.parseColor("#E8EAF0"), 12)
+            background = shape(field, 12)
             clipToOutline = true
         }
         val selection = TextView(this).apply {
@@ -6317,8 +6317,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val sw = Switch(this)
         sw.isChecked = prefs.getBoolean(key, def)
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-        sw.thumbTintList = ColorStateList(states, intArrayOf(pink, Color.parseColor("#BFC5D0")))
-        sw.trackTintList = ColorStateList(states, intArrayOf(Color.parseColor("#FDB9CC"), Color.parseColor("#E3E6EC")))
+        sw.thumbTintList = ColorStateList(states, intArrayOf(pink, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)))
+        sw.trackTintList = ColorStateList(states, intArrayOf(pinkLight, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)))
         sw.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(key, checked).apply()
             onSettingChanged(key, checked)
@@ -6337,13 +6337,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         })
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = shape(Color.WHITE, 20)
+            background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 20, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             clipToOutline = true
             elevation = dp(2).toFloat()
         }
         rowViews.forEachIndexed { i, r ->
             if (i > 0) {
-                val line = View(this).apply { setBackgroundColor(Color.parseColor("#F0F1F4")) }
+                val line = View(this).apply { setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)) }
                 box.addView(line, LinearLayout.LayoutParams(match, dp(1)).apply { leftMargin = dp(18) })
             }
             box.addView(r, match, wrap)
