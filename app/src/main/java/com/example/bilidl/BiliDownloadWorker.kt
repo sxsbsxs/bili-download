@@ -76,14 +76,23 @@ class BiliDownloadWorker(
                 return Result.failure(workDataOf(KEY_ERROR to "下载参数无效"))
             }
 
-            val persistedStatus = taskRepository.getTask(taskId)?.status
+            val persistedTask = taskRepository.getTask(taskId)
+            val persistedStatus = persistedTask?.status
+            val restoredProgress = persistedTask?.progress?.coerceIn(0, 99) ?: 0
+            val restoredStage = DownloadResumeCheckpointPolicy.normalizeStage(
+                persistedTask?.stage.orEmpty()
+            )
             if (persistedStatus == DownloadTaskStatus.FAILED || persistedStatus == DownloadTaskStatus.PAUSED) {
-                taskRepository.markQueued(taskId, "任务已重新加入队列", countAttempt = true)
+                taskRepository.markQueued(
+                    taskId,
+                    "任务已重新加入队列",
+                    countAttempt = true,
+                    preserveStage = true
+                )
             }
-            val restoredProgress = taskRepository.getTask(taskId)?.progress?.coerceIn(0, 99) ?: 0
             taskRepository.markRunning(taskId)
             val initialDetail = if (restoredProgress > 0) {
-                "正在恢复已保存的下载进度 · $restoredProgress%"
+                "正在恢复下载断点 · $restoredProgress%"
             } else {
                 "正在准备下载"
             }
@@ -104,8 +113,9 @@ class BiliDownloadWorker(
             )
             var lastReportedPercent = -1
             var lastReportedDetail = ""
-            var lastPersistedPercent = -3
-            var lastPersistedStage = ""
+            var lastPersistedPercent = restoredProgress
+            var lastPersistedStage = restoredStage
+            var progressCheckpointValidated = restoredProgress == 0
             val progressLock = Any()
             val saved = BiliDownloadEngine.download(
                 applicationContext,
@@ -130,29 +140,54 @@ class BiliDownloadWorker(
                     if (percent != lastReportedPercent || detail != lastReportedDetail) {
                         lastReportedPercent = percent
                         lastReportedDetail = detail
-                        val progressData = workDataOf(KEY_PROGRESS to percent, KEY_DETAIL to detail)
-                        setProgressAsync(progressData)
-                        setForegroundAsync(foregroundInfo(percent, detail))
+                        val stage = DownloadResumeCheckpointPolicy.normalizeStage(detail)
+                        val validatesSavedProgress = !progressCheckpointValidated &&
+                            DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
+                                restoredProgress = restoredProgress,
+                                restoredStage = restoredStage,
+                                audioOnly = audioOnly,
+                                currentProgress = percent,
+                                currentDetail = detail
+                            )
+                        if (validatesSavedProgress) progressCheckpointValidated = true
 
-                        // Persist only meaningful progress changes. The byte-level range
-                        // callback can be very chatty; Room stores snapshots, not each buffer.
-                        // The live WorkManager detail includes a rolling MiB/s sample.
-                        // Persist only the stable stage/percentage to Room so speed refreshes
-                        // do not cause a database write every sampling interval.
-                        val stableStage = detail.substringBefore(" · ")
-                            .replace(Regex("\\d+%"), "")
-                            .trim()
-                        if (taskId.isNotBlank() &&
-                            (percent < lastPersistedPercent ||
-                                percent - lastPersistedPercent >= 3 ||
-                                stableStage != lastPersistedStage ||
-                                percent >= 100)
+                        // Until the saved phase is reached, keep the last durable
+                        // percentage visible. The first callback in that phase is
+                        // authoritative: it may continue the range checkpoint or
+                        // legitimately report a lower value after a CDN restart.
+                        val waitingForCheckpoint = !progressCheckpointValidated
+                        val visibleProgress = if (waitingForCheckpoint) restoredProgress else percent
+                        val visibleDetail = if (waitingForCheckpoint) {
+                            "正在校验下载断点 · $restoredProgress%"
+                        } else {
+                            detail
+                        }
+                        val progressData = workDataOf(
+                            KEY_PROGRESS to visibleProgress,
+                            KEY_DETAIL to visibleDetail
+                        )
+                        setProgressAsync(progressData)
+                        setForegroundAsync(foregroundInfo(visibleProgress, visibleDetail))
+
+                        // Persist only meaningful progress changes. Speed samples are
+                        // published live, while Room stores a stable stage and percentage.
+                        if (!waitingForCheckpoint && taskId.isNotBlank() &&
+                            (validatesSavedProgress ||
+                                visibleProgress - lastPersistedPercent >= 3 ||
+                                stage != lastPersistedStage ||
+                                visibleProgress >= 100)
                         ) {
                             runBlocking(Dispatchers.IO) {
-                                taskRepository.reportProgress(taskId, percent, detail, detail)
+                                taskRepository.reportProgress(
+                                    taskId = taskId,
+                                    progress = visibleProgress,
+                                    stage = stage,
+                                    detail = detail,
+                                    allowRegression = validatesSavedProgress
+                                )
                             }
-                            lastPersistedPercent = percent
-                            lastPersistedStage = stableStage
+                            lastPersistedPercent = visibleProgress
+                            lastPersistedStage = stage
                         }
                     }
                 }
@@ -208,7 +243,12 @@ class BiliDownloadWorker(
         } catch (error: Exception) {
             if (BiliDownloadRetryPolicy.shouldRetry(error, runAttemptCount, MAX_WORK_RETRIES)) {
                 if (taskId.isNotBlank()) {
-                    taskRepository.markQueued(taskId, "网络暂时不可用，等待自动重试", countAttempt = true)
+                    taskRepository.markQueued(
+                        taskId,
+                        "网络暂时不可用，等待自动重试",
+                        countAttempt = true,
+                        preserveStage = true
+                    )
                 }
                 Result.retry()
             } else {
