@@ -144,7 +144,6 @@ object BiliDownloadEngine {
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
                         downloadCover = downloadCover,
-                        destinationFolder = destinationFolder,
                         isCancelled = isCancelled,
                         onPublished = { publishedUris.add(it) },
                         progress = progress
@@ -250,7 +249,6 @@ object BiliDownloadEngine {
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
                         downloadCover = downloadCover,
-                        destinationFolder = destinationFolder,
                         isCancelled = isCancelled,
                         onPublished = { publishedUris.add(it) },
                         progress = progress
@@ -320,7 +318,6 @@ object BiliDownloadEngine {
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
                         downloadCover = downloadCover,
-                        destinationFolder = destinationFolder,
                         isCancelled = isCancelled,
                         onPublished = { publishedUris.add(it) },
                         progress = progress
@@ -353,7 +350,6 @@ object BiliDownloadEngine {
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
                         downloadCover = downloadCover,
-                        destinationFolder = destinationFolder,
                         isCancelled = isCancelled,
                         onPublished = { publishedUris.add(it) },
                         progress = progress
@@ -401,7 +397,6 @@ object BiliDownloadEngine {
         downloadDanmaku: Boolean,
         downloadSubtitles: Boolean,
         downloadCover: Boolean,
-        destinationFolder: String = BiliDownloadFolder.DEFAULT,
         isCancelled: () -> Boolean,
         onPublished: (Uri) -> Unit,
         progress: (Int, String) -> Unit
