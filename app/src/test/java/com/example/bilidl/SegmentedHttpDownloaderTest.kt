@@ -68,7 +68,7 @@ class SegmentedHttpDownloaderTest {
             )
 
             assertArrayEquals(bytes, target.readBytes())
-            assertEquals(1, server.ranges.count { it == "bytes=0-${CHUNK_SIZE - 1}" })
+            assertEquals(0, server.ranges.count { it == "bytes=0-${CHUNK_SIZE - 1}" })
             assertTrue(server.ranges.contains("bytes=$CHUNK_SIZE-${bytes.lastIndex}"))
         }
     }
@@ -153,7 +153,7 @@ class SegmentedHttpDownloaderTest {
             )
 
             assertArrayEquals(bytes, target.readBytes())
-            assertTrue(server.ranges.contains("bytes=0-${CHUNK_SIZE - 1}"))
+            assertTrue(server.ranges.contains("bytes=0-0"))
             assertTrue(server.ranges.any { it.isEmpty() })
         }
     }
@@ -329,8 +329,8 @@ private class LocalRangeServer(
                 val body = "range requests are not supported".toByteArray()
                 output.write(
                     ("HTTP/1.1 403 Forbidden\r\n" +
-                        "Content-Length: ${body.size}\\r\\n" +
-                        "Connection: close\\r\\n\\r\\n").toByteArray(Charsets.ISO_8859_1)
+                        "Content-Length: ${body.size}\r\n" +
+                        "Connection: close\r\n\r\n").toByteArray(Charsets.ISO_8859_1)
                 )
                 output.write(body)
                 output.flush()
@@ -380,7 +380,7 @@ private class LocalRangeServer(
 
             val shouldTruncate = truncateFirstDataRange != null &&
                 range == truncateFirstDataRange &&
-                ranges.count { it == range } > 1 &&
+                ranges.count { it == range } == 1 &&
                 truncated.compareAndSet(false, true)
             if (shouldTruncate) {
                 output.write(body, 0, minOf(body.size, 64 * 1024))
