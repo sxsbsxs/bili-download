@@ -29,6 +29,43 @@ class DownloadResumeCheckpointPolicyTest {
     }
 
     @Test
+    fun dualStreamCheckpointWaitsForBothValidatedInitialSnapshots() {
+        val previouslyStoredLegacyStage =
+            "视频 71% · 4.2 MB/s  |  音频 73% · 3.8 MB/s"
+        assertTrue(
+            DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
+                restoredProgress = 67,
+                restoredStage = previouslyStoredLegacyStage,
+                audioOnly = false,
+                currentProgress = 67,
+                currentDetail = "正在校验双流断点 · 视频 74%  |  音频 0%"
+            ).not()
+        )
+        assertTrue(
+            DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
+                restoredProgress = 67,
+                restoredStage = previouslyStoredLegacyStage,
+                audioOnly = false,
+                currentProgress = 72,
+                currentDetail = "并行媒体流 · 视频 80% · 4.1 MB/s  |  音频 76% · 3.9 MB/s"
+            )
+        )
+    }
+
+    @Test
+    fun legacyPausedDualStreamTaskCanValidateAfterBothSnapshotsArrive() {
+        assertTrue(
+            DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
+                restoredProgress = 72,
+                restoredStage = "已暂停",
+                audioOnly = false,
+                currentProgress = 70,
+                currentDetail = "并行媒体流 · 视频 80% · 4.1 MB/s  |  音频 76% · 3.9 MB/s"
+            )
+        )
+    }
+
+    @Test
     fun packagingCheckpointMatchesTheSamePackagingPhase() {
         assertFalse(
             DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
