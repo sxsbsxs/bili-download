@@ -114,7 +114,7 @@ class BiliDownloadWorker(
             var lastReportedPercent = -1
             var lastReportedDetail = ""
             var lastPersistedPercent = restoredProgress
-            var lastPersistedStage = "正在下载"
+            var lastPersistedStage = restoredStage
             var progressCheckpointValidated = restoredProgress == 0
             val progressLock = Any()
             val saved = BiliDownloadEngine.download(
