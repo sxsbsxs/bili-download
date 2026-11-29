@@ -2016,7 +2016,12 @@ class MainActivity : ComponentActivity() {
             WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED ->
                 setDownloadState(id, ST_WAITING, "等待下载")
             WorkInfo.State.RUNNING -> {
-                val progress = info.progress.getInt(BiliDownloadWorker.KEY_PROGRESS, 0)
+                val reportedProgress = info.progress.getInt(BiliDownloadWorker.KEY_PROGRESS, -1)
+                val progress = if (reportedProgress >= 0) {
+                    reportedProgress
+                } else {
+                    items[id]?.progress ?: 0
+                }
                 val detail = info.progress.getString(BiliDownloadWorker.KEY_DETAIL).orEmpty()
                 updateDownload(id, progress, detail)
             }
@@ -4311,13 +4316,13 @@ class MainActivity : ComponentActivity() {
         })
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = shape(Color.WHITE, 20)
+            background = shape(Color.WHITE, 16, Color.parseColor("#E9ECF2"))
             clipToOutline = true
-            elevation = dp(2).toFloat()
+            elevation = 0f
         }
         rowViews.forEachIndexed { i, r ->
             if (i > 0) {
-                val line = View(this).apply { setBackgroundColor(Color.parseColor("#F0F1F4")) }
+                val line = View(this).apply { setBackgroundColor(Color.parseColor("#EEF0F4")) }
                 box.addView(line, LinearLayout.LayoutParams(match, dp(1)).apply { leftMargin = dp(18) })
             }
             box.addView(r, match, wrap)
