@@ -29,31 +29,80 @@ abstract class BiliDownloadDatabase : RoomDatabase() {
 
     companion object {
         /**
-         * Version 1 existed before both per-task output folders and optional cover
-         * export. Version 2 is already used by main and has downloadFolder.
+         * The feature branches briefly shipped two different schema-v2 layouts:
+         * main had downloadFolder, while the UI branch had downloadCover.
+         * Check actual columns before altering so either installation can upgrade.
          */
+        private fun hasColumn(database: SupportSQLiteDatabase, columnName: String): Boolean {
+            var found = false
+            database.query("PRAGMA table_info(download_tasks)").use { cursor ->
+                val nameIndex = cursor.getColumnIndexOrThrow("name")
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameIndex) == columnName) {
+                        found = true
+                        break
+                    }
+                }
+            }
+            return found
+        }
+
+        private fun ensureColumn(
+            database: SupportSQLiteDatabase,
+            columnName: String,
+            alterSql: String
+        ) {
+            if (!hasColumn(database, columnName)) {
+                database.execSQL(alterSql)
+            }
+        }
+
         private val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL(
+                ensureColumn(
+                    database,
+                    "downloadFolder",
                     "ALTER TABLE download_tasks ADD COLUMN downloadFolder TEXT NOT NULL DEFAULT 'BiliDl'"
+                )
+                ensureColumn(
+                    database,
+                    "downloadCover",
+                    "ALTER TABLE download_tasks ADD COLUMN downloadCover INTEGER NOT NULL DEFAULT 0"
                 )
             }
         }
 
         private val MIGRATION_2_3: Migration = object : Migration(2, 3) {
             override fun migrate(database: SupportSQLiteDatabase) {
-                // main's schema v2 already includes downloadFolder but not downloadCover.
-                database.execSQL(
+                // Add whichever of the two v2-branch-specific columns is missing.
+                ensureColumn(
+                    database,
+                    "downloadFolder",
+                    "ALTER TABLE download_tasks ADD COLUMN downloadFolder TEXT NOT NULL DEFAULT 'BiliDl'"
+                )
+                ensureColumn(
+                    database,
+                    "downloadCover",
                     "ALTER TABLE download_tasks ADD COLUMN downloadCover INTEGER NOT NULL DEFAULT 0"
                 )
-                database.execSQL("ALTER TABLE download_tasks ADD COLUMN videoStreamChoice TEXT")
-                database.execSQL("ALTER TABLE download_tasks ADD COLUMN audioStreamChoice TEXT")
+                ensureColumn(
+                    database,
+                    "videoStreamChoice",
+                    "ALTER TABLE download_tasks ADD COLUMN videoStreamChoice TEXT"
+                )
+                ensureColumn(
+                    database,
+                    "audioStreamChoice",
+                    "ALTER TABLE download_tasks ADD COLUMN audioStreamChoice TEXT"
+                )
             }
         }
 
         private val MIGRATION_3_4: Migration = object : Migration(3, 4) {
             override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL(
+                ensureColumn(
+                    database,
+                    "includeAudio",
                     "ALTER TABLE download_tasks ADD COLUMN includeAudio INTEGER NOT NULL DEFAULT 1"
                 )
             }
