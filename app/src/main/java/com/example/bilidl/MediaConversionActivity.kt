@@ -119,7 +119,7 @@ class MediaConversionActivity : ComponentActivity() {
             visibility = View.GONE
             setOnClickListener { openCompletedResult() }
         }
-        root.addView(openResultButton, LinearLayout.LayoutParams(-1, dp(46)).apply {
+        root.addView(openResultButton, LinearLayout.LayoutParams(-1, dp(48)).apply {
             leftMargin = dp(16); rightMargin = dp(16); topMargin = dp(8)
         })
 
@@ -155,7 +155,7 @@ class MediaConversionActivity : ComponentActivity() {
             setPadding(0, dp(5), 0, dp(10))
         })
         val action = button("选择保存位置").apply { setOnClickListener { onClick() } }
-        card.addView(action, LinearLayout.LayoutParams(-1, dp(40)))
+        card.addView(action, LinearLayout.LayoutParams(-1, dp(48)))
         return card to action
     }
 
@@ -238,6 +238,7 @@ class MediaConversionActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
             background = rounded(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 10, null)
+            minHeight = dp(48)
             isClickable = true
             isFocusable = true
         }

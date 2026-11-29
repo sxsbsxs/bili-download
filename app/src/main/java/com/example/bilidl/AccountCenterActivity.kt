@@ -129,7 +129,7 @@ class AccountCenterActivity : ComponentActivity() {
                     }
                 }
             }.also { button ->
-                sectionRow.addView(button, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                sectionRow.addView(button, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                     if (index > 0) leftMargin = dp(4)
                 })
             }
@@ -163,13 +163,13 @@ class AccountCenterActivity : ComponentActivity() {
         }
         submissionSearchRow.addView(
             submissionKeywordInput,
-            LinearLayout.LayoutParams(0, dp(42), 1f)
+            LinearLayout.LayoutParams(0, dp(48), 1f)
         )
         submissionSearchRow.addView(
             actionButton("搜索", false).apply {
                 setOnClickListener { runSubmissionSearch() }
             },
-            LinearLayout.LayoutParams(dp(66), dp(42)).apply { leftMargin = dp(7) }
+            LinearLayout.LayoutParams(dp(66), dp(48)).apply { leftMargin = dp(7) }
         )
         submissionControls.addView(submissionSearchRow)
 
@@ -209,7 +209,7 @@ class AccountCenterActivity : ComponentActivity() {
         }
         submissionControls.addView(
             submissionPartitionButton,
-            LinearLayout.LayoutParams(-1, dp(36))
+            LinearLayout.LayoutParams(-1, dp(48))
         )
         root.addView(submissionControls)
 
@@ -259,7 +259,7 @@ class AccountCenterActivity : ComponentActivity() {
         selectionFooter.addView(selectionCountText, LinearLayout.LayoutParams(0, -2, 1f))
         selectionFooter.addView(actionButton("批量下载", false).apply {
             setOnClickListener { submitBatchSelection() }
-        }, LinearLayout.LayoutParams(dp(108), dp(40)))
+        }, LinearLayout.LayoutParams(dp(108), dp(48)))
         root.addView(selectionFooter, LinearLayout.LayoutParams(-1, dp(56)).apply {
             leftMargin = dp(16); rightMargin = dp(16); bottomMargin = dp(8)
         })
@@ -268,7 +268,7 @@ class AccountCenterActivity : ComponentActivity() {
             visibility = android.view.View.GONE
             setOnClickListener { loadContent(reset = false) }
         }
-        root.addView(loadMoreButton, LinearLayout.LayoutParams(-1, dp(46)).apply {
+        root.addView(loadMoreButton, LinearLayout.LayoutParams(-1, dp(48)).apply {
             leftMargin = dp(16); rightMargin = dp(16)
             topMargin = dp(4); bottomMargin = dp(12)
         })
@@ -650,6 +650,7 @@ class AccountCenterActivity : ComponentActivity() {
                 12,
                 if (primary) null else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
+            minHeight = dp(48)
             isClickable = true
             isFocusable = true
         }

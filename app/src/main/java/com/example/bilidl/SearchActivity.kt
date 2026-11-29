@@ -74,10 +74,10 @@ class SearchActivity : ComponentActivity() {
                 } else false
             }
         }
-        searchRow.addView(keywordInput, LinearLayout.LayoutParams(0, dp(46), 1f))
+        searchRow.addView(keywordInput, LinearLayout.LayoutParams(0, dp(48), 1f))
         val searchButton = actionButton("搜索", true)
         searchButton.setOnClickListener { startSearch(clear = true) }
-        searchRow.addView(searchButton, LinearLayout.LayoutParams(dp(68), dp(46)).apply {
+        searchRow.addView(searchButton, LinearLayout.LayoutParams(dp(68), dp(48)).apply {
             leftMargin = dp(8)
         })
         root.addView(searchRow)
@@ -101,7 +101,7 @@ class SearchActivity : ComponentActivity() {
                     }
                 }
             }.also { button ->
-                categoryRow.addView(button, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                categoryRow.addView(button, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                     if (index > 0) leftMargin = dp(6)
                 })
             }
@@ -141,7 +141,7 @@ class SearchActivity : ComponentActivity() {
         selectionFooter.addView(selectionCountText, LinearLayout.LayoutParams(0, -2, 1f))
         selectionFooter.addView(actionButton("批量下载", true).apply {
             setOnClickListener { submitBatchSelection() }
-        }, LinearLayout.LayoutParams(dp(108), dp(40)))
+        }, LinearLayout.LayoutParams(dp(108), dp(48)))
         root.addView(selectionFooter, LinearLayout.LayoutParams(-1, dp(56)).apply {
             leftMargin = dp(16); rightMargin = dp(16); bottomMargin = dp(8)
         })
@@ -150,7 +150,7 @@ class SearchActivity : ComponentActivity() {
             visibility = android.view.View.GONE
             setOnClickListener { startSearch(clear = false) }
         }
-        root.addView(loadMoreButton, LinearLayout.LayoutParams(-1, dp(46)).apply {
+        root.addView(loadMoreButton, LinearLayout.LayoutParams(-1, dp(48)).apply {
             leftMargin = dp(16)
             rightMargin = dp(16)
             bottomMargin = dp(12)
@@ -373,6 +373,7 @@ class SearchActivity : ComponentActivity() {
                 12,
                 if (primary) null else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
+            minHeight = dp(48)
             isClickable = true
             isFocusable = true
         }

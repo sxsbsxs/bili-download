@@ -107,7 +107,7 @@ class MediaInfoActivity : ComponentActivity() {
             isFocusable = true
             setOnClickListener { openPlayer() }
         }
-        root.addView(playButton, LinearLayout.LayoutParams(-1, dp(46)).apply {
+        root.addView(playButton, LinearLayout.LayoutParams(-1, dp(48)).apply {
             leftMargin = dp(16); rightMargin = dp(16); bottomMargin = dp(14)
         })
         return root

@@ -187,9 +187,9 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         val root = MaterialCardView(context).apply {
             radius = dp(16).toFloat()
             cardElevation = 0f
-            setCardBackgroundColor(context.getColor(R.color.surface_dark))
+            setCardBackgroundColor(context.getColor(R.color.surface))
             strokeWidth = dp(1)
-            setStrokeColor(context.getColor(R.color.stroke_dark))
+            setStrokeColor(context.getColor(R.color.outline_subtle))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -277,10 +277,10 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         val primary = createActionButton("暂停", true)
         val secondary = createActionButton("取消任务", false)
-        actions.addView(primary, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+        actions.addView(primary, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginEnd = dp(8)
         })
-        actions.addView(secondary, LinearLayout.LayoutParams(0, dp(44), 1f))
+        actions.addView(secondary, LinearLayout.LayoutParams(0, dp(48), 1f))
         content.addView(actions)
         root.addView(content)
 
@@ -378,16 +378,18 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             text = label
             isAllCaps = false
             textSize = 12f
-            minHeight = dp(44)
+            minHeight = dp(48)
             insetTop = 0
             insetBottom = 0
-            cornerRadius = dp(12)
+            cornerRadius = dp(14)
             if (primary) {
                 backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
                 setTextColor(context.getColor(R.color.white))
             } else {
-                backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
-                setTextColor(context.getColor(R.color.text_primary))
+                backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.surface))
+                strokeColor = ColorStateList.valueOf(context.getColor(R.color.outline_subtle))
+                strokeWidth = dp(1)
+                setTextColor(context.getColor(R.color.content_primary))
             }
         }
     }

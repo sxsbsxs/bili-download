@@ -59,7 +59,7 @@
                 <TextView
                     android:id="@+id/tab_details"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="@dimen/control_min_height"
                     android:layout_weight="1"
                     android:background="?attr/selectableItemBackground"
                     android:gravity="center"
@@ -69,7 +69,7 @@
                 <TextView
                     android:id="@+id/tab_comments"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="@dimen/control_min_height"
                     android:layout_weight="1"
                     android:background="?attr/selectableItemBackground"
                     android:gravity="center"
@@ -104,7 +104,7 @@
                 <ImageView
                     android:id="@+id/owner_avatar"
                     android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_height="@dimen/control_min_height"
                     android:contentDescription="UP主头像"
                     android:scaleType="centerCrop" />
                 <TextView
@@ -183,7 +183,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/quality_button"
                     android:layout_width="0dp"
-                    android:layout_height="46dp"
+                    android:layout_height="@dimen/control_min_height"
                     android:layout_weight="1"
                     android:text="画质"
                     style="@style/BiliVdlButtonOutlined" />
@@ -191,7 +191,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/playback_speed_button"
                     android:layout_width="wrap_content"
-                    android:layout_height="46dp"
+                    android:layout_height="@dimen/control_min_height"
                     android:layout_marginStart="8dp"
                     android:text="倍速 1.0x"
                     style="@style/BiliVdlButtonOutlined" />
@@ -199,7 +199,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/player_download"
                     android:layout_width="wrap_content"
-                    android:layout_height="46dp"
+                    android:layout_height="@dimen/control_min_height"
                     android:layout_marginStart="8dp"
                     android:text="下载"
                     style="@style/BiliVdlButtonPrimary" />

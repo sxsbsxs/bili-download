@@ -77,7 +77,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
                     refresh()
                 }
             }.also { view ->
-                filterRow.addView(view, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                filterRow.addView(view, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                     if (index > 0) leftMargin = dp(5)
                 })
             }
@@ -189,18 +189,18 @@ class LocalResourceCenterActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         if (resource.resourceType == DownloadResourceType.MEDIA) {
-            actions.addView(action("信息") { showMediaInfo(resource) }, LinearLayout.LayoutParams(0, dp(38), 1f))
-            actions.addView(action("播放") { playResource(resource) }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+            actions.addView(action("信息") { showMediaInfo(resource) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+            actions.addView(action("播放") { playResource(resource) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 leftMargin = dp(6)
             })
-            actions.addView(action("转换") { openConversion(resource) }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+            actions.addView(action("转换") { openConversion(resource) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                 leftMargin = dp(6)
             })
         }
-        actions.addView(action("导出") { exportResource(resource) }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+        actions.addView(action("导出") { exportResource(resource) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             leftMargin = dp(6)
         })
-        actions.addView(action("删除", true) { confirmDelete(resource) }, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+        actions.addView(action("删除", true) { confirmDelete(resource) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             leftMargin = dp(6)
         })
         card.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
