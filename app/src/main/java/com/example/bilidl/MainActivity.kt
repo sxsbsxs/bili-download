@@ -2487,13 +2487,19 @@ class MainActivity : ComponentActivity() {
         val labels = pages.map { page ->
             "P" + page.pageNumber + " · " + page.part + " · " + formatDuration(page.durationSeconds)
         }.toTypedArray()
+        val selected = BooleanArray(pages.size)
 
         AlertDialog.Builder(this)
-            .setTitle("选择视频分P")
-            .setItems(labels) { _, which ->
-                onParseClicked(pageUrl(video, pages[which]))
+            .setTitle("选择要下载的分 P（支持多选）")
+            .setMultiChoiceItems(labels, selected) { _, which, checked ->
+                selected[which] = checked
             }
-            .setNeutralButton("下载全部 " + pages.size + " P") { _, _ ->
+            .setPositiveButton("下载已选") { _, _ ->
+                val chosen = pages.filterIndexed { index, _ -> selected[index] }
+                if (chosen.isEmpty()) toast("请先勾选要下载的分 P")
+                else downloadAllPages(video, chosen)
+            }
+            .setNeutralButton("全部下载 " + pages.size + " P") { _, _ ->
                 downloadAllPages(video, pages)
             }
             .setNegativeButton("取消", null)
