@@ -3243,51 +3243,99 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         content.addView(audioChoiceButton, LinearLayout.LayoutParams(match, dp(48)))
 
-        val mediaGroup = android.widget.RadioGroup(this).apply {
-            orientation = android.widget.RadioGroup.VERTICAL
+        var selectedMediaMode = when {
+            prefs.getBoolean("audio_only", false) && options.audioChoices.isNotEmpty() -> 2
+            !options.direct && options.videoChoices.isNotEmpty() && options.audioChoices.isNotEmpty() -> 0
+            options.direct || options.videoChoices.isNotEmpty() -> 1
+            else -> 2
         }
-        val combinedOption = android.widget.RadioButton(this).apply {
-            id = View.generateViewId()
-            text = "视频 + 音频（合并 MP4）"
-            textSize = 14f
-            buttonTintList = android.content.res.ColorStateList.valueOf(pink)
-            isEnabled = !options.direct && options.videoChoices.isNotEmpty() &&
-                options.audioChoices.isNotEmpty()
+        val combineEnabled = !options.direct && options.videoChoices.isNotEmpty() &&
+            options.audioChoices.isNotEmpty()
+        val videoOnlyEnabled = options.direct || options.videoChoices.isNotEmpty()
+        val audioOnlyEnabled = options.audioChoices.isNotEmpty()
+
+        fun createMediaOption(label: String, mode: Int, enabled: Boolean): MaterialButton =
+            MaterialButton(
+                this,
+                null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle
+            ).apply {
+                text = label
+                isAllCaps = false
+                isEnabled = enabled
+                minHeight = dp(50)
+                insetTop = 0
+                insetBottom = 0
+                cornerRadius = dp(14)
+                strokeWidth = dp(1)
+                setPadding(dp(16), dp(8), dp(16), dp(8))
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setOnClickListener {
+                    if (!enabled) return@setOnClickListener
+                    selectedMediaMode = mode
+                    updateMediaOptionStyles()
+                    updateStreamEnabledState()
+                }
+            }
+
+        val combinedOption = createMediaOption("视频 + 音频  ·  合并 MP4", 0, combineEnabled)
+        val videoOnlyOption = createMediaOption(
+            if (options.direct) "保存 B 站直连视频" else "仅视频  ·  不合并音频",
+            1,
+            videoOnlyEnabled
+        )
+        val audioOption = createMediaOption("仅音频  ·  M4A", 2, audioOnlyEnabled)
+
+        fun updateMediaOptionStyles() {
+            fun style(button: MaterialButton, selected: Boolean, enabled: Boolean) {
+                button.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                    BiliVdlUiKit.color(
+                        this@MainActivity,
+                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.brand_tint
+                        else com.sxsbsxs.bilivdl.ui.R.color.surface
+                    )
+                )
+                button.strokeColor = android.content.res.ColorStateList.valueOf(
+                    BiliVdlUiKit.color(
+                        this@MainActivity,
+                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.brand
+                        else com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
+                    )
+                )
+                button.setTextColor(
+                    BiliVdlUiKit.color(
+                        this@MainActivity,
+                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.brand_dark
+                        else com.sxsbsxs.bilivdl.ui.R.color.content_primary
+                    )
+                )
+                button.alpha = if (enabled) 1f else 0.45f
+                button.text = (if (selected) "✓  " else "    ") + button.text.toString()
+                    .removePrefix("✓  ")
+                    .trim()
+            }
+            style(combinedOption, selectedMediaMode == 0, combineEnabled)
+            style(videoOnlyOption, selectedMediaMode == 1, videoOnlyEnabled)
+            style(audioOption, selectedMediaMode == 2, audioOnlyEnabled)
         }
-        val videoOnlyOption = android.widget.RadioButton(this).apply {
-            id = View.generateViewId()
-            text = if (options.direct) "保存 B站直连视频" else "仅视频（不合并音频）"
-            textSize = 14f
-            buttonTintList = android.content.res.ColorStateList.valueOf(pink)
-            isEnabled = options.direct || options.videoChoices.isNotEmpty()
-        }
-        val audioOption = android.widget.RadioButton(this).apply {
-            id = View.generateViewId()
-            text = "仅音频（M4A）"
-            textSize = 14f
-            buttonTintList = android.content.res.ColorStateList.valueOf(pink)
-            isEnabled = options.audioChoices.isNotEmpty()
-        }
-        mediaGroup.addView(combinedOption)
-        mediaGroup.addView(videoOnlyOption)
-        mediaGroup.addView(audioOption)
-        val preferAudioOnly = prefs.getBoolean("audio_only", false) && audioOption.isEnabled
-        val defaultMediaOption = when {
-            preferAudioOnly -> audioOption.id
-            combinedOption.isEnabled -> combinedOption.id
-            videoOnlyOption.isEnabled -> videoOnlyOption.id
-            else -> audioOption.id
-        }
-        mediaGroup.check(defaultMediaOption)
-        content.addView(mediaGroup, LinearLayout.LayoutParams(match, wrap))
+
+        content.addView(combinedOption, LinearLayout.LayoutParams(match, dp(50)).apply {
+            topMargin = dp(6)
+        })
+        content.addView(videoOnlyOption, LinearLayout.LayoutParams(match, dp(50)).apply {
+            topMargin = dp(6)
+        })
+        content.addView(audioOption, LinearLayout.LayoutParams(match, dp(50)).apply {
+            topMargin = dp(6)
+        })
 
         fun updateStreamEnabledState() {
-            val audioOnly = mediaGroup.checkedRadioButtonId == audioOption.id
-            val videoOnly = mediaGroup.checkedRadioButtonId == videoOnlyOption.id
+            val audioOnly = selectedMediaMode == 2
+            val videoOnly = selectedMediaMode == 1
             videoChoiceButton.isEnabled = !audioOnly && !options.direct && options.videoChoices.isNotEmpty()
             audioChoiceButton.isEnabled = !videoOnly && options.audioChoices.isNotEmpty()
         }
-        mediaGroup.setOnCheckedChangeListener { _, _ -> updateStreamEnabledState() }
+        updateMediaOptionStyles()
         updateStreamEnabledState()
 
         addSection("附加文件 · 可多选")
@@ -3325,8 +3373,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .setView(content)
             .setNegativeButton("取消", null)
             .setPositiveButton("加入下载") { _, _ ->
-                val audioOnly = mediaGroup.checkedRadioButtonId == audioOption.id
-                val videoOnly = mediaGroup.checkedRadioButtonId == videoOnlyOption.id
+                val audioOnly = selectedMediaMode == 2
+                val videoOnly = selectedMediaMode == 1
                 val includeAudio = !videoOnly
                 val videoChoice = if (!audioOnly && !options.direct) {
                     options.videoChoices.getOrNull(selectedVideoIndex)
