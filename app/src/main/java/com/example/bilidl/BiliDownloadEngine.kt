@@ -142,7 +142,9 @@ object BiliDownloadEngine {
                         audioOutputTemp,
                         video.title,
                         "m4a",
-                        "audio/mp4"
+                        "audio/mp4",
+                        isCancelled = isCancelled,
+                        onCopyProgress = { value -> progress(96, "正在保存音频 · " + value + "%") }
                     )
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
@@ -393,7 +395,9 @@ object BiliDownloadEngine {
                         audioOutputTemp,
                         video.title,
                         "m4a",
-                        "audio/mp4"
+                        "audio/mp4",
+                        isCancelled = isCancelled,
+                        onCopyProgress = { value -> progress(96, "正在保存音频 · " + value + "%") }
                     )
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
@@ -427,7 +431,15 @@ object BiliDownloadEngine {
                     } else {
                         inspectMp4OrThrow(directTemp, "源 MP4")
                     }
-                    val saved = publishFile(context, directTemp, video.title, ext, mime)
+                    val saved = publishFile(
+                        context,
+                        directTemp,
+                        video.title,
+                        ext,
+                        mime,
+                        isCancelled = isCancelled,
+                        onCopyProgress = { value -> progress(96, "正在保存视频 · " + value + "%") }
+                    )
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
                         context = context,
