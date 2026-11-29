@@ -1,13 +1,16 @@
 package com.sxsbsxs.bilivdl.ui
 
+import android.content.Context
 import android.os.Bundle
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentHomeBinding
 
-/** Original BiliVdl feed flow, displayed as a Bilibili-style poster grid. */
+/** Home feed with search expanded in-place so search never destroys feed context. */
 class HomeFragment : Fragment(R.layout.fragment_home) {
     private var binding: FragmentHomeBinding? = null
     private var page = 0
@@ -15,8 +18,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var hasMore = true
     private var duplicatePages = 0
     private var requestToken = 0
+    private var searchRequestToken = 0
+    private var searching = false
     private val videos = mutableListOf<BiliVdlVideo>()
     private lateinit var adapter: VideoAdapter
+    private lateinit var searchAdapter: VideoAdapter
 
     private val host: BiliVdlUiHost
         get() = requireActivity() as? BiliVdlUiHost
@@ -27,10 +33,27 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val b = FragmentHomeBinding.bind(view)
         binding = b
         adapter = VideoAdapter(host::openVideo, host::openUserSpace)
-        b.homeRecommendations.layoutManager = GridLayoutManager(requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext()))
+        searchAdapter = VideoAdapter(host::openVideo, host::openUserSpace)
+        b.homeRecommendations.layoutManager = GridLayoutManager(
+            requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext())
+        )
         b.homeRecommendations.adapter = adapter
         b.homeRecommendations.isNestedScrollingEnabled = false
-        b.homeSearchEntry.setOnClickListener { host.navigateToDiscover() }
+        b.homeSearchResults.layoutManager = GridLayoutManager(
+            requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext())
+        )
+        b.homeSearchResults.adapter = searchAdapter
+        b.homeSearchResults.isNestedScrollingEnabled = false
+
+        b.homeSearchEntry.setOnClickListener { expandSearch() }
+        b.homeSearchClose.setOnClickListener { collapseSearch() }
+        b.homeSearchButton.setOnClickListener { submitSearch() }
+        b.homeSearchInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                submitSearch()
+                true
+            } else false
+        }
         b.homeSwipe.setOnRefreshListener { refresh() }
         b.homeScroll.setOnScrollChangeListener(
             NestedScrollView.OnScrollChangeListener { scroll, _, y, _, _ ->
@@ -41,6 +64,77 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         )
         refresh()
+    }
+
+    /** Open the search panel without replacing this fragment or clearing the feed. */
+    fun expandSearch() {
+        val b = binding ?: return
+        b.homeSearchPanel.visibility = View.VISIBLE
+        b.homeSearchInput.requestFocus()
+        b.homeScroll.post { b.homeScroll.smoothScrollTo(0, b.homeSearchPanel.top) }
+        b.homeSearchInput.post {
+            val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            manager?.showSoftInput(b.homeSearchInput, InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    /** Returns true when Back was consumed by collapsing the inline search panel. */
+    fun collapseSearchIfExpanded(): Boolean {
+        val b = binding ?: return false
+        if (b.homeSearchPanel.visibility != View.VISIBLE) return false
+        collapseSearch()
+        return true
+    }
+
+    private fun collapseSearch() {
+        val b = binding ?: return
+        val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        manager?.hideSoftInputFromWindow(b.homeSearchInput.windowToken, 0)
+        b.homeSearchInput.clearFocus()
+        b.homeSearchPanel.visibility = View.GONE
+        b.homeSearchInputLayout.error = null
+    }
+
+    private fun submitSearch() {
+        val b = binding ?: return
+        val query = b.homeSearchInput.text?.toString()?.trim().orEmpty()
+        if (query.isBlank()) {
+            b.homeSearchInputLayout.error = "请输入关键词或视频链接"
+            b.homeSearchInput.requestFocus()
+            return
+        }
+        if (searching) return
+        b.homeSearchInputLayout.error = null
+        val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        manager?.hideSoftInputFromWindow(b.homeSearchInput.windowToken, 0)
+        searching = true
+        val token = ++searchRequestToken
+        b.homeSearchProgress.visibility = View.VISIBLE
+        b.homeSearchButton.isEnabled = false
+        b.homeSearchStatus.text = "正在搜索…"
+        b.homeSearchResults.visibility = View.GONE
+        host.searchVideos(query, 1) { outcome ->
+            val live = binding ?: return@searchVideos
+            if (!isAdded || token != searchRequestToken) return@searchVideos
+            outcome.fold(
+                onSuccess = { results ->
+                    searchAdapter.submitList(results)
+                    live.homeSearchResults.visibility = if (results.isEmpty()) View.GONE else View.VISIBLE
+                    live.homeSearchStatus.text = when {
+                        results.isEmpty() && query.contains("bilibili", ignoreCase = true) ->
+                            "未找到可展示的视频，请检查链接或网络"
+                        results.isEmpty() -> "没有找到相关视频，试试更换关键词"
+                        else -> "找到 ${results.size} 条结果"
+                    }
+                },
+                onFailure = { error ->
+                    live.homeSearchStatus.text = "搜索失败：" + (error.message ?: "网络连接异常")
+                }
+            )
+            live.homeSearchProgress.visibility = View.GONE
+            live.homeSearchButton.isEnabled = true
+            searching = false
+        }
     }
 
     private fun refresh() {
@@ -111,8 +205,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     override fun onDestroyView() {
         requestToken++
+        searchRequestToken++
         binding = null
         loading = false
+        searching = false
         super.onDestroyView()
     }
 }
