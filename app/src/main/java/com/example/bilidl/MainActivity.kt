@@ -4013,18 +4013,21 @@ class MainActivity : ComponentActivity() {
         when (item.state) {
             ST_DOWNLOADING -> {
                 r.bar.visibility = View.VISIBLE
+                r.bar.isIndeterminate = item.info.contains("封装")
                 r.info.text = if (item.info.isEmpty()) "${item.progress}%" else "${item.progress}%  ·  ${item.info}"
                 r.info.setTextColor(sub)
                 r.primary.text = "暂停"
             }
             ST_WAITING -> {
                 r.bar.visibility = View.VISIBLE
+                r.bar.isIndeterminate = false
                 r.info.text = if (item.progress > 0) "等待继续 · ${item.progress}%" else "等待中…"
                 r.info.setTextColor(sub)
                 r.primary.text = "暂停"
             }
             ST_PAUSED -> {
                 r.bar.visibility = View.VISIBLE
+                r.bar.isIndeterminate = false
                 r.info.text = if (item.progress > 0) {
                     "已暂停 · ${item.progress}% · 可继续"
                 } else {
@@ -4035,6 +4038,7 @@ class MainActivity : ComponentActivity() {
             }
             ST_FAILED -> {
                 r.bar.visibility = View.GONE
+                r.bar.isIndeterminate = false
                 r.info.text = "失败：${item.info}"
                 r.info.setTextColor(err)
                 r.primary.text = if (
