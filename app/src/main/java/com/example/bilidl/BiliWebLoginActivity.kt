@@ -180,12 +180,18 @@ class BiliWebLoginActivity : ComponentActivity() {
         }
 
         completed = true
-        status.text = "登录凭据已取得，正在交给应用验证…"
-        setResult(
-            Activity.RESULT_OK,
-            android.content.Intent().putExtra(EXTRA_COOKIE_HEADER, cookieHeader)
-        )
-        finish()
+        status.text = "登录凭据已取得，正在安全返回应用…"
+        // The cookie header now lives only in this Activity result and is
+        // encrypted by SecureCookieStore after MainActivity verifies /nav.
+        // Remove the duplicate WebView cookie jar so it is not left on disk.
+        manager.removeAllCookies {
+            manager.flush()
+            setResult(
+                Activity.RESULT_OK,
+                android.content.Intent().putExtra(EXTRA_COOKIE_HEADER, cookieHeader)
+            )
+            finish()
+        }
         return true
     }
 
@@ -201,6 +207,14 @@ class BiliWebLoginActivity : ComponentActivity() {
     override fun onDestroy() {
         if (::webView.isInitialized) {
             webView.stopLoading()
+            if (!completed) {
+                // A cancelled login must not leave a partial Bilibili session in WebView.
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+            }
+            webView.clearHistory()
+            webView.clearCache(true)
+            webView.clearFormData()
             webView.webChromeClient = null
             webView.webViewClient = WebViewClient()
             (webView.parent as? android.view.ViewGroup)?.removeView(webView)
