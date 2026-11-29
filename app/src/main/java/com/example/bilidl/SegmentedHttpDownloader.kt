@@ -42,12 +42,16 @@ internal object SegmentedHttpDownloader {
         cookie: String?,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int, String) -> Unit
     ) = withContext(Dispatchers.IO) {
+        val speedEstimator = DownloadSpeedEstimator()
+        val reportProgress: (Int, Long, Long) -> Unit = { percent, downloadedBytes, totalBytes ->
+            onProgress(percent, speedEstimator.describe(downloadedBytes, totalBytes))
+        }
         var lastError: Exception? = null
         for (url in urls) {
             try {
-                downloadOne(url, target, cookie, concurrency, isCancelled, onProgress)
+                downloadOne(url, target, cookie, concurrency, isCancelled, reportProgress)
                 return@withContext
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -64,7 +68,7 @@ internal object SegmentedHttpDownloader {
         cookie: String?,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int, Long, Long) -> Unit
     ) {
         val probe = probeWithRetry(url, cookie)
         if (
@@ -139,7 +143,7 @@ internal object SegmentedHttpDownloader {
         probe: Probe,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int, Long, Long) -> Unit
     ) = coroutineScope {
         target.parentFile?.mkdirs()
         val mapFile = File(target.absolutePath + ".ranges")
@@ -212,7 +216,7 @@ internal object SegmentedHttpDownloader {
         val resumedPercent = ((completedBytes.get() * 100L) / total)
             .toInt()
             .coerceIn(0, 99)
-        onProgress(resumedPercent)
+        onProgress(resumedPercent, completedBytes.get(), total)
 
         ParcelFileDescriptor.open(
             target,
@@ -256,7 +260,7 @@ internal object SegmentedHttpDownloader {
 
         mapFile.delete()
         metaFile.delete()
-        onProgress(100)
+        onProgress(100, total, total)
     }
 
     private suspend fun downloadRangeWithRetry(
@@ -270,7 +274,7 @@ internal object SegmentedHttpDownloader {
         completedBytes: AtomicLong,
         inFlightBytes: AtomicLong,
         totalBytes: Long,
-        onProgress: (Int) -> Unit
+        onProgress: (Int, Long, Long) -> Unit
     ): Long {
         val expected = end - start + 1L
         var lastError: Exception? = null
@@ -284,7 +288,11 @@ internal object SegmentedHttpDownloader {
                     attemptBytes.addAndGet(bytes)
                     inFlightBytes.addAndGet(bytes)
                     val current = completedBytes.get() + inFlightBytes.get()
-                    onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
+                    onProgress(
+    ((current * 100L) / totalBytes).toInt().coerceIn(0, 99),
+    current,
+    totalBytes
+)
                 }
                 if (received != expected) {
                     throw RetryableDownloadException("分段长度不匹配：$received / $expected")
@@ -293,7 +301,11 @@ internal object SegmentedHttpDownloader {
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 completedBytes.addAndGet(received)
                 val current = completedBytes.get() + inFlightBytes.get()
-                onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
+                onProgress(
+    ((current * 100L) / totalBytes).toInt().coerceIn(0, 99),
+    current,
+    totalBytes
+)
                 return received
             } catch (cancelled: CancellationException) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
@@ -301,7 +313,11 @@ internal object SegmentedHttpDownloader {
             } catch (error: Exception) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 val current = completedBytes.get() + inFlightBytes.get()
-                onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
+                onProgress(
+    ((current * 100L) / totalBytes).toInt().coerceIn(0, 99),
+    current,
+    totalBytes
+)
                 lastError = error
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_RANGE_ATTEMPTS)) {
                     throw error
@@ -386,7 +402,7 @@ internal object SegmentedHttpDownloader {
         target: File,
         cookie: String?,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int, Long, Long) -> Unit
     ) {
         var lastError: Exception? = null
         for (attempt in 0 until MAX_SEQUENTIAL_ATTEMPTS) {
@@ -415,7 +431,7 @@ internal object SegmentedHttpDownloader {
         target: File,
         cookie: String?,
         isCancelled: () -> Boolean,
-        onProgress: (Int) -> Unit
+        onProgress: (Int, Long, Long) -> Unit
     ) {
         val connection = openConnection(url, cookie)
         try {
@@ -447,12 +463,14 @@ internal object SegmentedHttpDownloader {
                         if (count < 0) break
                         output.write(buffer, 0, count)
                         copied += count
-                        if (total > 0L) {
-                            val percent = ((copied * 100L) / total).toInt().coerceIn(0, 99)
-                            if (percent != lastPercent) {
-                                lastPercent = percent
-                                onProgress(percent)
-                            }
+                        val percent = if (total > 0L) {
+                            ((copied * 100L) / total).toInt().coerceIn(0, 99)
+                        } else {
+                            0
+                        }
+                        if (percent != lastPercent || total <= 0L) {
+                            lastPercent = percent
+                            onProgress(percent, copied, total)
                         }
                     }
                 }
@@ -463,7 +481,7 @@ internal object SegmentedHttpDownloader {
             }
             File(target.absolutePath + ".ranges").delete()
             File(target.absolutePath + ".meta").delete()
-            onProgress(100)
+            onProgress(100, copied, total)
         } finally {
             connection.disconnect()
         }
