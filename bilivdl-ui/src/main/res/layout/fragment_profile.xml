@@ -212,7 +212,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/stroke_dark" />
+                    android:background="@color/outline_subtle" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -254,7 +254,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/stroke_dark" />
+                    android:background="@color/outline_subtle" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -296,7 +296,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/stroke_dark" />
+                    android:background="@color/outline_subtle" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -334,7 +334,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/stroke_dark" />
+                    android:background="@color/outline_subtle" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -372,7 +372,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/stroke_dark" />
+                    android:background="@color/outline_subtle" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -410,7 +410,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/stroke_dark" />
+                    android:background="@color/outline_subtle" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -525,7 +525,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="保存位置"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/content_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -535,7 +535,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Download/BiliDl"
-                        android:textColor="@color/text_secondary"
+                        android:textColor="@color/content_secondary"
                         style="@style/BiliVdlSecondary" />
                 </LinearLayout>
 
@@ -591,7 +591,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/app_name"
-                            android:textColor="@color/text_primary"
+                            android:textColor="@color/content_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -607,7 +607,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/stroke_dark" />
+                    android:background="@color/outline_subtle" />
 
                 <LinearLayout
                     android:id="@+id/setting_repository"
@@ -652,7 +652,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/stroke_dark" />
+                    android:background="@color/outline_subtle" />
 
                 <LinearLayout
                     android:id="@+id/setting_check_updates"
@@ -703,7 +703,7 @@
             android:gravity="center"
             android:paddingBottom="20dp"
             android:text="仅供个人学习使用 · 请尊重 UP 主版权"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/content_secondary"
             android:textSize="11sp" />
     </LinearLayout>
 </ScrollView>

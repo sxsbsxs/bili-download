@@ -42,7 +42,7 @@
             app:boxCornerRadiusBottomStart="@dimen/control_corner_radius"
             app:boxCornerRadiusTopEnd="@dimen/control_corner_radius"
             app:boxCornerRadiusTopStart="@dimen/control_corner_radius"
-            app:hintTextColor="@color/text_secondary">
+            app:hintTextColor="@color/content_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/search_input"
@@ -51,8 +51,8 @@
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_secondary" />
+                android:textColor="@color/content_primary"
+                android:textColorHint="@color/content_secondary" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.button.MaterialButton

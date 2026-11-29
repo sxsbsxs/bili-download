@@ -43,7 +43,7 @@
             android:focusable="true"
             android:padding="8dp"
             android:text="举报"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/content_secondary"
             android:textSize="11sp" />
 
         <TextView
@@ -67,7 +67,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="7dp"
-        android:textColor="@color/text_primary"
+        android:textColor="@color/content_primary"
         android:textSize="14sp" />
 
     <LinearLayout
@@ -87,7 +87,7 @@
             android:clickable="true"
             android:focusable="true"
             android:padding="7dp"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/content_secondary"
             android:textSize="11sp" />
 
         <TextView
