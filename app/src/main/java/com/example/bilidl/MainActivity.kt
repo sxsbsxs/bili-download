@@ -1740,7 +1740,14 @@ class MainActivity : ComponentActivity() {
             } catch (error: Exception) {
                 runOnUiThread {
                     if (requestToken == playerRequestToken && detailPlayerView === playerView) {
-                        statusView.text = error.message ?: "获取播放地址失败，请检查网络或账号权限"
+                        val message = error.message ?: "获取播放地址失败，请检查网络或账号权限"
+                        val loginRequired = BiliApiErrors.requiresLogin(message)
+                        statusView.text = if (loginRequired) "$message\n点击这里扫码登录" else message
+                        statusView.setTextColor(if (loginRequired) err else sub)
+                        statusView.isClickable = loginRequired
+                        statusView.setOnClickListener(
+                            if (loginRequired) View.OnClickListener { showLogin() } else null
+                        )
                     }
                 }
             }
@@ -2498,7 +2505,11 @@ class MainActivity : ComponentActivity() {
         setBusy(parseBtn, false); parseBtn.text = "搜索"
         parsedVideo = null
         resultCard.visibility = View.GONE
-        say(message, err)
+        if (BiliApiErrors.requiresLogin(message)) {
+            say("$message\n点击这里扫码登录", err) { showLogin() }
+        } else {
+            say(message, err)
+        }
     }
 
     fun addDownload(id: String, title: String, cover: Bitmap?) = runOnUiThread {
@@ -2563,7 +2574,15 @@ class MainActivity : ComponentActivity() {
         setBusy(cookieBtn, false); cookieBtn.text = "登录"; cookieInput.setText("")
         refreshAccountUi()
         hideLogin()
-        toast("登录成功，欢迎 $name")
+        refreshDownloadList()
+        val blockedTasks = items.values
+            .filter { it.state == ST_FAILED && BiliApiErrors.requiresLogin(it.info) }
+            .map { it.id }
+        blockedTasks.forEach(::onResumeClicked)
+        toast(
+            if (blockedTasks.isEmpty()) "登录成功，欢迎 $name"
+            else "登录成功，已重新加入 ${blockedTasks.size} 个待授权任务"
+        )
     }
 
     fun loginFailed(message: String) = runOnUiThread {
@@ -3396,7 +3415,9 @@ class MainActivity : ComponentActivity() {
                 r.bar.visibility = View.GONE
                 r.info.text = "失败：${item.info}"
                 r.info.setTextColor(err)
-                r.primary.text = "重试"
+                r.primary.text = if (
+                    !loggedIn && BiliApiErrors.requiresLogin(item.info)
+                ) "去登录" else "重新获取地址并重试"
             }
             else -> {
                 r.bar.visibility = View.GONE
@@ -3549,7 +3570,14 @@ class MainActivity : ComponentActivity() {
         val item = items[id] ?: return
         when (item.state) {
             ST_DOWNLOADING, ST_WAITING -> onPauseClicked(id)
-            ST_PAUSED, ST_FAILED -> onResumeClicked(id)
+            ST_PAUSED -> onResumeClicked(id)
+            ST_FAILED -> {
+                if (!loggedIn && BiliApiErrors.requiresLogin(item.info)) {
+                    showLogin()
+                } else {
+                    onResumeClicked(id)
+                }
+            }
             else -> onOpenClicked(id)
         }
     }
