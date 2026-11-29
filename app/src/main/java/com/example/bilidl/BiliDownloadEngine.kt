@@ -453,9 +453,11 @@ object BiliDownloadEngine {
                     File(file.absolutePath + ".ranges").delete()
                     File(file.absolutePath + ".meta").delete()
                     File(file.absolutePath + ".sequential").delete()
+                    File(file.absolutePath + ".complete").delete()
                 }
                 directSegmentTemps.forEach { file ->
                     File(file.absolutePath + ".sequential").delete()
+                    File(file.absolutePath + ".complete").delete()
                 }
             } else {
                 // The main media is published before optional sidecars are fetched.

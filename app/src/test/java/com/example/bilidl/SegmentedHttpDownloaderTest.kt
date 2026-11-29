@@ -26,6 +26,71 @@ class SegmentedHttpDownloaderTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
+    fun reusesCompletedRawStreamOnTheNextPassWithoutContactingTheCdn() = runBlocking {
+        val bytes = payload(CHUNK_SIZE + 7_321)
+        LocalRangeServer(payload = bytes, etag = "\"stable-stream\"").use { server ->
+            val target = File(temporaryFolder.root, "completed-stream.bin")
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 2,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+            val requestCountAfterDownload = server.requests.size
+            assertTrue(File(target.absolutePath + ".complete").isFile)
+
+            var resumedProgress = -1
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 2,
+                isCancelled = { false },
+                onProgress = { resumedProgress = it },
+                writerFactory = TestFileWriterFactory
+            )
+
+            assertEquals(100, resumedProgress)
+            assertEquals(requestCountAfterDownload, server.requests.size)
+            assertArrayEquals(bytes, target.readBytes())
+        }
+    }
+
+    @Test
+    fun doesNotReuseCompletedStreamForADifferentSource() = runBlocking {
+        val firstBytes = payload(128 * 1024)
+        val secondBytes = payload(128 * 1024) { index -> ((index * 17 + 11) % 253).toByte() }
+        val target = File(temporaryFolder.root, "source-identity.bin")
+        LocalRangeServer(payload = firstBytes, etag = "\"first\"").use { first ->
+            SegmentedHttpDownloader.download(
+                urls = listOf(first.url),
+                target = target,
+                cookie = null,
+                concurrency = 1,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+        }
+        LocalRangeServer(payload = secondBytes, etag = "\"second\"").use { second ->
+            SegmentedHttpDownloader.download(
+                urls = listOf(second.url),
+                target = target,
+                cookie = null,
+                concurrency = 1,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+            assertTrue(second.requests.isNotEmpty())
+        }
+        assertArrayEquals(secondBytes, target.readBytes())
+    }
+
+    @Test
     fun retriesTruncatedRangeAndProducesExactFile() = runBlocking {
         val bytes = payload(CHUNK_SIZE + 32_123)
         LocalRangeServer(
@@ -311,6 +376,9 @@ class SegmentedHttpDownloaderTest {
 
     private fun payload(size: Int): ByteArray =
         ByteArray(size) { index -> ((index * 31 + index / 97) % 251).toByte() }
+
+    private fun payload(size: Int, byteAt: (Int) -> Byte): ByteArray =
+        ByteArray(size, byteAt)
 
     private companion object {
         const val CHUNK_SIZE = 4 * 1024 * 1024

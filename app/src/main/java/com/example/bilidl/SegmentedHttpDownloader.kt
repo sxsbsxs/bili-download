@@ -90,6 +90,7 @@ internal object SegmentedHttpDownloader {
     )
 
     private const val SOURCE_SAMPLE_BYTES = 64 * 1024
+    private const val COMPLETE_MARKER_VERSION = "bili-transfer-v1"
     private const val SOURCE_PROBE_TIMEOUT_MS = 3_000
     private const val MAX_SOURCE_PROBES = 6
     private val RANGE_UNSUPPORTED_STATUS_CODES = setOf(400, 403, 405, 416, 501)
@@ -183,11 +184,23 @@ internal object SegmentedHttpDownloader {
         onTransferStats: (Long, Long) -> Unit = { _, _ -> },
         writerFactory: PositionalFileWriterFactory = NativePositionalFileWriterFactory
     ) = withContext(Dispatchers.IO) {
+        if (isCancelled()) throw CancellationException("下载已暂停")
+        val completeMarker = File(target.absolutePath + ".complete")
+        if (isReusableCompleteTransfer(target, completeMarker, urls)) {
+            onProgress(100)
+            return@withContext
+        }
+        // A marker from a different URL representation must never bless new bytes.
+        completeMarker.delete()
+
         val orderedUrls = rankCandidatesBySpeed(urls.distinct(), cookie)
         var lastError: Exception? = null
         for (url in orderedUrls) {
             try {
                 downloadOne(url, target, cookie, concurrency, isCancelled, onProgress, onTransferStats, writerFactory)
+                // Persist completion only after the transport validated the entire response.
+                // A following mux/publish retry can reuse this raw media without another GET.
+                runCatching { writeCompleteTransferMarker(target, completeMarker, urls) }
                 return@withContext
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -196,6 +209,53 @@ internal object SegmentedHttpDownloader {
             }
         }
         throw IOException("分段下载失败：" + (lastError?.message ?: "没有可用 CDN 地址"), lastError)
+    }
+
+    private fun sourceIdentity(rawUrl: String): String? = runCatching {
+        val url = URL(rawUrl)
+        val port = if (url.port >= 0) ":" + url.port else ""
+        url.protocol.lowercase() + "://" + url.host.lowercase() + port + url.path
+    }.getOrNull()
+
+    private fun isReusableCompleteTransfer(
+        target: File,
+        marker: File,
+        urls: List<String>
+    ): Boolean {
+        if (!target.isFile || target.length() <= 0L || !marker.isFile) return false
+        val lines = runCatching { marker.readLines() }.getOrNull() ?: return false
+        if (lines.size < 3 || lines[0] != COMPLETE_MARKER_VERSION) return false
+        val recordedSize = lines[1].toLongOrNull() ?: return false
+        if (recordedSize != target.length()) return false
+        val recordedSources = lines.drop(2).filter(String::isNotBlank).toSet()
+        val currentSources = urls.mapNotNull(::sourceIdentity).toSet()
+        return recordedSources.intersect(currentSources).isNotEmpty()
+    }
+
+    private fun writeCompleteTransferMarker(target: File, marker: File, urls: List<String>) {
+        val identities = urls.mapNotNull(::sourceIdentity).distinct().sorted()
+        if (identities.isEmpty() || !target.isFile || target.length() <= 0L) return
+        val temporary = File(marker.absolutePath + ".tmp")
+        temporary.writeText(
+            (listOf(COMPLETE_MARKER_VERSION, target.length().toString()) + identities)
+                .joinToString("\n")
+        )
+        try {
+            java.nio.file.Files.move(
+                temporary.toPath(),
+                marker.toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+            java.nio.file.Files.move(
+                temporary.toPath(),
+                marker.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+        } finally {
+            temporary.delete()
+        }
     }
 
     private suspend fun downloadOne(
