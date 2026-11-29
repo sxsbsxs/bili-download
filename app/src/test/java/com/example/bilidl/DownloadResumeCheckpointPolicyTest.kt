@@ -53,6 +53,19 @@ class DownloadResumeCheckpointPolicyTest {
     }
 
     @Test
+    fun legacyPausedSingleStreamCanAdoptARealCdnRestartPercentage() {
+        assertTrue(
+            DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
+                restoredProgress = 76,
+                restoredStage = "已暂停",
+                audioOnly = false,
+                currentProgress = 3,
+                currentDetail = "视频流 · 正在重新接收"
+            )
+        )
+    }
+
+    @Test
     fun legacyPausedDualStreamTaskCanValidateAfterBothSnapshotsArrive() {
         assertTrue(
             DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
