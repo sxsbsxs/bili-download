@@ -1928,8 +1928,16 @@ class BiliRepository(
         if (message.codePointCount(0, message.length) > 50) throw IOException("弹幕最多 50 个字符")
         if (mode !in setOf(1, 4, 5)) throw IOException("暂不支持这种弹幕类型")
         val csrf = requireCsrf()
+        // Current web danmaku API expects csrf + WBI signature on the URL,
+        // while the message/timing/style fields remain in the form body.
+        val signedQuery = signWbi(
+            linkedMapOf(
+                "csrf" to csrf,
+                "web_location" to "1315873"
+            )
+        )
         val root = requestFormJson(
-            "https://api.bilibili.com/x/v2/dm/post",
+            "https://api.bilibili.com/x/v2/dm/post?$signedQuery",
             linkedMapOf(
                 "type" to "1",
                 "oid" to video.cid.toString(),
@@ -1941,8 +1949,7 @@ class BiliRepository(
                 "pool" to "0",
                 "mode" to mode.toString(),
                 "rnd" to ThreadLocalRandom.current()
-                    .nextLong(1_000_000_000_000_000L, 10_000_000_000_000_000L).toString(),
-                "csrf" to csrf
+                    .nextLong(1_000_000_000_000_000L, 10_000_000_000_000_000L).toString()
             )
         )
         ensureMutationSuccess(root, "弹幕发送失败")
