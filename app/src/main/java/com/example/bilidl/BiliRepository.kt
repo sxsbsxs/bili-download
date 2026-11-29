@@ -78,7 +78,8 @@ data class BiliPlaySource(
     val audioCodecs: String = "",
     val width: Int = 0,
     val height: Int = 0,
-    val frameRate: String = ""
+    val frameRate: String = "",
+    val directSegments: List<BiliDirectSegment> = emptyList()
 )
 
 data class BiliSearchVideo(
@@ -708,12 +709,16 @@ class BiliRepository(
         }
 
         val durl = data.optJSONArray("durl") ?: JSONArray()
-        val direct = (0 until durl.length()).mapNotNull { durl.optJSONObject(it) }
-            .mapNotNull { it.optString("url").takeIf(String::isNotBlank) }
-        if (direct.isNotEmpty()) {
+        val directSegments = BiliDurlParser.parse(durl)
+        if (directSegments.isNotEmpty()) {
             return BiliPlaySource(
-                emptyList(), emptyList(), direct,
-                data.optString("format", "mp4"), "video/mp4", ""
+                videoUrls = emptyList(),
+                audioUrls = emptyList(),
+                directUrls = directSegments.first().urls,
+                format = data.optString("format", "mp4"),
+                videoMime = "video/mp4",
+                audioMime = "",
+                directSegments = directSegments
             )
         }
         throw IOException("B站没有返回可下载的音视频流；可能需要登录或该视频限制下载")
