@@ -1620,7 +1620,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             key: String,
             title: String
         ): com.google.android.material.checkbox.MaterialCheckBox =
-            com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
+            com.google.android.material.checkbox.MaterialCheckBox(this).apply {
                 text = title
                 setTextColor(ink)
                 isChecked = prefs.getBoolean(key, true)
@@ -3291,17 +3291,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         updateStreamEnabledState()
 
         addSection("附加文件 · 可多选")
-        val coverOption = com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
+        val coverOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "视频封面（JPG）"
             isEnabled = !video.coverUrl.isNullOrBlank()
             textSize = 14f
         }
-        val danmakuOption = com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
+        val danmakuOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "弹幕文件（XML）"
             isChecked = prefs.getBoolean("danmaku", false)
             textSize = 14f
         }
-        val subtitleOption = com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
+        val subtitleOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "字幕文件（SRT）"
             isChecked = prefs.getBoolean("subtitles", false)
             textSize = 14f
@@ -4195,13 +4195,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 }, LinearLayout.LayoutParams(match, wrap))
             }
 
-            val videoToggle = com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
+            val videoToggle = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
                 text = "下载视频轨"
                 setTextColor(ink)
                 isEnabled = hasVideo
                 isChecked = hasVideo && !preferred.audioOnly
             }
-            val audioToggle = com.google.android.material.checkbox.Materialcom.google.android.material.checkbox.MaterialCheckBox(this).apply {
+            val audioToggle = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
                 text = "下载音频轨"
                 setTextColor(ink)
                 isEnabled = hasAudio
