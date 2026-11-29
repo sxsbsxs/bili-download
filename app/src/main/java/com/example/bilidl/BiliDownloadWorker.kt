@@ -83,7 +83,12 @@ class BiliDownloadWorker(
             val restoredProgress = persistedTask?.progress?.coerceIn(0, 99) ?: 0
             val restoredStage = persistedTask?.stage.orEmpty()
             if (persistedStatus == DownloadTaskStatus.FAILED || persistedStatus == DownloadTaskStatus.PAUSED) {
-                taskRepository.markQueued(taskId, "任务已重新加入队列", countAttempt = true)
+                taskRepository.markQueued(
+                    taskId,
+                    "任务已重新加入队列",
+                    countAttempt = true,
+                    preserveStage = true
+                )
             }
             taskRepository.markRunning(taskId)
             val initialDetail = if (restoredProgress > 0) {
@@ -137,28 +142,37 @@ class BiliDownloadWorker(
                         val isTransferSample = detail.startsWith("视频流 · ") ||
                             detail.startsWith("音频流 · ") ||
                             detail.startsWith("原始媒体流 · ")
-                        val allowRegression = isTransferSample && !transferProgressValidated
-                        if (isTransferSample) transferProgressValidated = true
+                        val stageWasPreserved = restoredStage.isNotBlank() &&
+                            restoredStage !in setOf("正在下载", "等待下载", "等待重试", "已暂停", "下载失败")
+                        val validatesSavedProgress = !progressCheckpointValidated && (
+                            if (stageWasPreserved) {
+                                stage == restoredStage
+                            } else {
+                                isTransferSample
+                            }
+                        )
+                        if (validatesSavedProgress) progressCheckpointValidated = true
 
-                        // Keep the saved percentage visible during metadata/probe setup.
-                        // The first real transfer callback is emitted only after the range
-                        // checkpoint has been checked, so it may truthfully move backwards
-                        // when the CDN representation changed and old chunks are unusable.
-                        val visibleProgress = if (!transferProgressValidated && percent < restoredProgress) {
-                            restoredProgress
+                        // Keep the saved percentage until the same transfer/merge stage
+                        // is reached again. This prevents a task paused in its audio phase
+                        // from flashing back to the earlier video phase on resume.
+                        val waitingForCheckpoint = !progressCheckpointValidated
+                        val visibleProgress = if (waitingForCheckpoint) restoredProgress else percent
+                        val visibleDetail = if (waitingForCheckpoint) {
+                            "正在校验下载断点 · ${restoredProgress}%"
                         } else {
-                            percent
+                            detail
                         }
-                        val progressData = workDataOf(KEY_PROGRESS to visibleProgress, KEY_DETAIL to detail)
+                        val progressData = workDataOf(KEY_PROGRESS to visibleProgress, KEY_DETAIL to visibleDetail)
                         setProgressAsync(progressData)
-                        setForegroundAsync(foregroundInfo(visibleProgress, detail))
+                        setForegroundAsync(foregroundInfo(visibleProgress, visibleDetail))
 
                         // Speed can change several times per second. Persist the stable
                         // stage and meaningful percentage changes, not every speed sample.
-                        if (taskId.isNotBlank() &&
+                        if (!waitingForCheckpoint && taskId.isNotBlank() &&
                             (visibleProgress - lastPersistedPercent >= 3 ||
                                 stage != lastPersistedStage ||
-                                allowRegression ||
+                                validatesSavedProgress ||
                                 visibleProgress >= 100)
                         ) {
                             runBlocking(Dispatchers.IO) {
@@ -167,7 +181,7 @@ class BiliDownloadWorker(
                                     visibleProgress,
                                     stage,
                                     detail,
-                                    allowRegression = allowRegression
+                                    allowRegression = validatesSavedProgress
                                 )
                             }
                             lastPersistedPercent = visibleProgress
@@ -230,7 +244,12 @@ class BiliDownloadWorker(
         } catch (error: Exception) {
             if (BiliDownloadRetryPolicy.shouldRetry(error, runAttemptCount, MAX_WORK_RETRIES)) {
                 if (taskId.isNotBlank()) {
-                    taskRepository.markQueued(taskId, "网络暂时不可用，等待自动重试", countAttempt = true)
+                    taskRepository.markQueued(
+                        taskId,
+                        "网络暂时不可用，等待自动重试",
+                        countAttempt = true,
+                        preserveStage = true
+                    )
                 }
                 Result.retry()
             } else {
