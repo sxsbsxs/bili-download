@@ -3809,14 +3809,25 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("二维码链接无效，请刷新二维码")
             return
         }
-        runCatching {
-            startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                    addCategory(Intent.CATEGORY_BROWSABLE)
-                }
-            )
-        }.onFailure {
-            toast("无法打开 B 站登录链接，请确认已安装哔哩哔哩 App")
+        val uri = Uri.parse(url)
+        val biliAppIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+            setPackage("tv.danmaku.bili")
+            addCategory(Intent.CATEGORY_BROWSABLE)
+        }
+        try {
+            // Prefer the official Bilibili app; do not let a browser silently
+            // take over a link that the UI explicitly advertises as app login.
+            startActivity(biliAppIntent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            runCatching {
+                startActivity(
+                    Intent(Intent.ACTION_VIEW, uri).apply {
+                        addCategory(Intent.CATEGORY_BROWSABLE)
+                    }
+                )
+            }.onFailure {
+                toast("无法打开 B 站登录链接，请安装哔哩哔哩 App 或检查浏览器")
+            }
         }
     }
 
