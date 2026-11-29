@@ -34,7 +34,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.media3.common.util.UnstableApi
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import android.app.ProgressDialog
 import android.os.Build
 import android.provider.Settings
@@ -946,7 +946,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val link = "https://www.bilibili.com/video/" +
             (video.bvid?.takeIf { it.isNotBlank() } ?: ("av" + video.aid))
         val options = arrayOf("复制视频链接", "分享视频链接", "复制 BV / AV 号")
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("更多操作")
             .setItems(options) { _, which ->
                 when (which) {
@@ -1819,7 +1819,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         addView(list, FrameLayout.LayoutParams(match, wrap))
                     }
                     content.addView(scroll, LinearLayout.LayoutParams(match, dp(300)))
-                    val dialog = AlertDialog.Builder(this)
+                    val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                         .setTitle("收藏夹")
                         .setView(content)
                         .setNegativeButton("取消", null)
@@ -2349,7 +2349,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         body.addView(send, LinearLayout.LayoutParams(match, dp(48)).apply {
             topMargin = dp(8)
         })
-        dialog = AlertDialog.Builder(this)
+        dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("评论回复")
             .setView(body)
             .setNegativeButton("关闭", null)
@@ -2409,7 +2409,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("只能删除自己发布的评论")
             return
         }
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("删除评论")
             .setMessage("删除后无法恢复，确定继续吗？")
             .setNegativeButton("取消", null)
@@ -2442,7 +2442,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             "传播不实信息", "怂恿教唆", "侵犯隐私", "抢楼", "青少年不良信息",
             "其他原因"
         )
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("举报评论 · ${comment.userName}")
             .setItems(reasons) { _, which ->
                 val reason = reasonCodes[which]
@@ -2455,7 +2455,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         setPadding(dp(12), dp(9), dp(12), dp(9))
                         background = shape(field, 10)
                     }
-                    AlertDialog.Builder(this)
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                         .setTitle("其他举报原因")
                         .setView(input)
                         .setNegativeButton("取消", null)
@@ -2797,7 +2797,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("没有获取到 UP 主 UID")
             return
         }
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(uploader.ifBlank { "UP 主" })
             .setItems(arrayOf("投稿视频 · 多选批量下载", "合集 / 系列 · 多选批量下载")) { _, which ->
                 if (which == 0) showUploaderBatchPicker(mid, uploader)
@@ -2843,7 +2843,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         val type = if (item.isSeries) "系列" else "合集"
                         "$type · ${item.title} · ${item.videoCount} 个视频"
                     }.toTypedArray()
-                    AlertDialog.Builder(this)
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                         .setTitle((uploader.ifBlank { "UP 主" }) + " · 选择合集")
                         .setItems(labels) { _, which ->
                             showCollectionBatchPicker(mid, collections[which])
@@ -2954,7 +2954,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             topMargin = dp(8)
         })
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(title)
             .setView(content)
             .setNegativeButton("取消", null)
@@ -3368,7 +3368,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setPadding(dp(2), dp(8), dp(2), 0)
         }, LinearLayout.LayoutParams(match, wrap))
 
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("下载内容与流规格")
             .setView(content)
             .setNegativeButton("取消", null)
@@ -3386,7 +3386,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     toast("当前没有可用的 AAC 音频流")
                     return@setPositiveButton
                 }
-                if (combinedOption.isChecked && audioChoice == null) {
+                if (selectedMediaMode == 0 && audioChoice == null) {
                     toast("请选择一个实际可用的 AAC 音频流")
                     return@setPositiveButton
                 }
@@ -3756,7 +3756,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         .format(java.util.Date(event.createdAt))
                     time + "  ·  " + event.stage + "\n" + event.message
                 }.toTypedArray()
-                AlertDialog.Builder(this)
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                     .setTitle("任务执行记录")
                     .setItems(lines, null)
                     .setPositiveButton("关闭", null)
@@ -3782,7 +3782,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val size = BiliDownloadEngine.formatSize(resource.sizeBytes)
                     resource.displayName + "  ·  " + size
                 }.toTypedArray()
-                AlertDialog.Builder(this)
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                     .setTitle("已保存的资源")
                     .setItems(labels) { _, index ->
                         val resource = resources[index]
@@ -3980,7 +3980,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             logoutDone()
             return
         }
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("退出 B 站账号")
             .setMessage("将向 B 站提交退出请求。服务端确认成功后，才会清除本机保存的登录凭据。")
             .setNegativeButton("取消", null)
@@ -4011,7 +4011,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         if (key == "quality") refreshQuality()
     }
     private fun onChoosePathClicked() {
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("下载保存位置")
             .setItems(arrayOf("选择文件夹…", "恢复默认目录（Download/BiliDl）")) { _, which ->
                 when (which) {
@@ -4107,7 +4107,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             "P" + page.pageNumber + " · " + page.part + " · " + formatDuration(page.durationSeconds)
         }.toTypedArray()
 
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("选择视频分P")
             .setItems(labels) { _, which ->
                 onParseClicked(pageUrl(video, pages[which]))
@@ -4131,7 +4131,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val checked = BooleanArray(pages.size)
         lateinit var dialog: AlertDialog
 
-        dialog = AlertDialog.Builder(this)
+        dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("批量下载分P（0/" + pages.size + "）")
             .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
                 checked[which] = isChecked
@@ -4300,7 +4300,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 setPadding(0, dp(10), 0, dp(2))
             }, LinearLayout.LayoutParams(match, wrap))
 
-            val dialog = AlertDialog.Builder(this)
+            val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle("P${video.page} 规格不一致")
                 .setView(body)
                 .setNegativeButton("跳过此P") { _, _ -> latch.countDown() }
@@ -5540,7 +5540,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             append("\n\n")
                             append(notes)
                         }
-                        AlertDialog.Builder(this)
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                             .setTitle("发现新版本")
                             .setMessage(message)
                             .setNegativeButton("稍后", null)
@@ -5550,14 +5550,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .show()
                     }
                     is GitHubReleaseUpdater.CheckResult.AlreadyLatest -> {
-                        AlertDialog.Builder(this)
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                             .setTitle("已经是最新版本")
                             .setMessage("当前版本 ${result.currentVersion} 已经是仓库发布的最新版本。")
                             .setPositiveButton("知道了", null)
                             .show()
                     }
                     GitHubReleaseUpdater.CheckResult.NoReleasePublished -> {
-                        AlertDialog.Builder(this)
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                             .setTitle("暂未发布正式安装包")
                             .setMessage(
                                 "仓库目前还没有发布 GitHub Release，因此暂时没有可供应用内更新的正式 APK。发布带 APK 的正式版本后，这里会自动识别最新版本。"
@@ -5569,7 +5569,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .show()
                     }
                     is GitHubReleaseUpdater.CheckResult.NoApkAsset -> {
-                        AlertDialog.Builder(this)
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                             .setTitle("没有找到 APK")
                             .setMessage("Release ${result.releaseTag} 已发布，但没有附带可安装的 APK 文件。")
                             .setPositiveButton("打开 Releases") { _, _ ->
@@ -5579,7 +5579,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .show()
                     }
                     is GitHubReleaseUpdater.CheckResult.Failed -> {
-                        AlertDialog.Builder(this)
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                             .setTitle("检查更新失败")
                             .setMessage(result.message)
                             .setNegativeButton("关闭", null)
@@ -5626,7 +5626,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 runOnUiThread {
                     if (progress.isShowing) progress.dismiss()
                     if (!isFinishing && !isDestroyed) {
-                        AlertDialog.Builder(this)
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                             .setTitle("下载更新失败")
                             .setMessage(error.message ?: "网络异常，请稍后重试。")
                             .setPositiveButton("重试") { _, _ ->
@@ -5651,7 +5651,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             !packageManager.canRequestPackageInstalls()
         ) {
             prefs.edit().putString(PREF_PENDING_UPDATE_FILE, apk.absolutePath).apply()
-            AlertDialog.Builder(this)
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle("需要安装授权")
                 .setMessage("Android 需要你允许 BiliDl 安装从 GitHub 下载的更新包。")
                 .setNegativeButton("取消") { _, _ ->
@@ -5684,7 +5684,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             startActivity(installIntent)
         } catch (error: Exception) {
-            AlertDialog.Builder(this)
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle("无法打开安装程序")
                 .setMessage(error.message ?: "请确认系统允许安装此来源的应用。")
                 .setPositiveButton("知道了", null)
@@ -6315,7 +6315,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             return
         }
         val deleteFiles = booleanArrayOf(false)
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("删除 " + ids.size + " 个任务？")
             .setMultiChoiceItems(arrayOf("同时删除已保存的视频、弹幕和字幕文件"), deleteFiles) { _, index, checked ->
                 deleteFiles[index] = checked
@@ -6371,7 +6371,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun confirmDelete(id: String) {
         val checked = booleanArrayOf(false)
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("删除这个任务？")
             .setMultiChoiceItems(arrayOf("同时删除本地文件"), checked) { _, i, c -> checked[i] = c }
             .setPositiveButton("删除") { _, _ ->
@@ -6383,7 +6383,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun confirmClear() {
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("清空已完成的记录？")
             .setMessage("只清除列表，不会删除已保存的视频文件。")
             .setPositiveButton("清空") { _, _ ->
@@ -6548,7 +6548,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 switchRow("下载完成通知", "notify", true),
                 settingRow("清除缓存", null, valueText("›")) { onClearCacheClicked() },
                 settingRow("关于", null, valueText("v1.0  ›")) {
-                    AlertDialog.Builder(this)
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                         .setTitle("B站下载器 v1.0")
                         .setMessage("本工具仅供个人学习与备份使用。\n请尊重 UP 主的版权，不要二次上传或用于商业用途。")
                         .setPositiveButton("知道了", null)
@@ -6569,7 +6569,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun onAccountClick() {
         if (!loggedIn) { showLogin(); return }
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("退出登录？")
             .setPositiveButton("退出") { _, _ -> onLogoutClicked() }
             .setNegativeButton("取消", null)
