@@ -195,7 +195,12 @@ object BiliDownloadEngine {
                             } else {
                                 "正在校验双流断点 · 视频 $videoValue%  |  音频 $audioValue%"
                             }
-                            progress(2 + combined * 90 / 100, detail)
+                            val publishedPercent = if (checkpointsReady) {
+                                2 + combined * 90 / 100
+                            } else {
+                                2
+                            }
+                            progress(publishedPercent, detail)
                         }
                         coroutineScope {
                             val videoJob = async(Dispatchers.IO) {
