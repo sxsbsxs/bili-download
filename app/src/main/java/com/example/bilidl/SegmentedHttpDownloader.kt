@@ -427,42 +427,57 @@ internal object SegmentedHttpDownloader {
         onTransferStats(completedBytes.get(), total)
 
         writerFactory.open(target).use { writer ->
-            val semaphore = Semaphore(concurrency.coerceIn(1, 8))
-            completed.indices.filterNot { completed[it] }.map { index ->
-                async(Dispatchers.IO) {
-                    semaphore.withPermit {
-                        if (isCancelled()) throw CancellationException("下载已取消")
-                        val start = index.toLong() * CHUNK_SIZE
-                        val end = minOf(total - 1L, start + CHUNK_SIZE - 1L)
-                        downloadRangeWithRetry(
-                            url = url,
-                            cookie = cookie,
-                            probe = probe,
-                            writer = writer,
-                            start = start,
-                            end = end,
-                            isCancelled = isCancelled,
-                            completedBytes = completedBytes,
-                            inFlightBytes = inFlightBytes,
-                            totalBytes = total,
-                            onProgress = onProgress,
-                            onTransferStats = onTransferStats
-                        )
-                        synchronized(lock) {
-                            // A completed range is reusable only after its bytes are durable.
-                            // Persist every range so pausing a short download never loses
-                            // all progress just because fewer than four chunks finished.
-                            if (!writer.sync()) {
-                                throw IOException("分段写入同步失败")
-                            }
-                            completed[index] = true
-                            mapFile.writeText(
-                                completed.joinToString("") { if (it) "1" else "0" }
-                            )
+            val effectiveConcurrency = concurrency.coerceIn(1, 8)
+            val semaphore = Semaphore(effectiveConcurrency)
+            val pendingIndices = completed.indices.filterNot { completed[it] }
+
+            suspend fun transferRange(index: Int) {
+                semaphore.withPermit {
+                    if (isCancelled()) throw CancellationException("下载已取消")
+                    val start = index.toLong() * CHUNK_SIZE
+                    val end = minOf(total - 1L, start + CHUNK_SIZE - 1L)
+                    downloadRangeWithRetry(
+                        url = url,
+                        cookie = cookie,
+                        probe = probe,
+                        writer = writer,
+                        start = start,
+                        end = end,
+                        isCancelled = isCancelled,
+                        completedBytes = completedBytes,
+                        inFlightBytes = inFlightBytes,
+                        totalBytes = total,
+                        onProgress = onProgress,
+                        onTransferStats = onTransferStats
+                    )
+                    synchronized(lock) {
+                        // A completed range is reusable only after its bytes are durable.
+                        // Persist every range so pausing a short download never loses
+                        // all progress just because fewer than four chunks finished.
+                        if (!writer.sync()) {
+                            throw IOException("分段写入同步失败")
                         }
+                        completed[index] = true
+                        mapFile.writeText(
+                            completed.joinToString("") { if (it) "1" else "0" }
+                        )
                     }
                 }
-            }.awaitAll()
+            }
+
+            if (effectiveConcurrency == 1) {
+                // A single-connection download is deliberately sequential. Do not rely on
+                // semaphore acquisition order: the first byte range must finish and persist
+                // before the next range begins, making pause/resume checkpoints predictable.
+                for (index in pendingIndices) {
+                    currentCoroutineContext().ensureActive()
+                    transferRange(index)
+                }
+            } else {
+                pendingIndices.map { index ->
+                    async(Dispatchers.IO) { transferRange(index) }
+                }.awaitAll()
+            }
 
             if (!writer.sync()) {
                 throw IOException("无法将下载数据同步到磁盘")

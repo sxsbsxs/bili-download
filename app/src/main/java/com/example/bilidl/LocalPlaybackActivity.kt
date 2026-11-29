@@ -165,7 +165,7 @@ class LocalPlaybackActivity : ComponentActivity() {
         }
         controls.addView(progressBar, LinearLayout.LayoutParams(-1, -2))
         controls.addView(durationText, LinearLayout.LayoutParams(-1, -2))
-        controls.addView(playButton, LinearLayout.LayoutParams(-1, dp(44)).apply {
+        controls.addView(playButton, LinearLayout.LayoutParams(-1, dp(48)).apply {
             topMargin = dp(4)
         })
         root.addView(controls, LinearLayout.LayoutParams(-1, -2))

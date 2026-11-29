@@ -14,8 +14,8 @@
 
         <ImageView
             android:id="@+id/comment_avatar"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="@dimen/control_min_height"
+            android:layout_height="@dimen/control_min_height"
             android:contentDescription="评论者头像，点击查看主页"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_account_placeholder" />

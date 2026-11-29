@@ -1006,10 +1006,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         composer.addView(detailCommentInput, LinearLayout.LayoutParams(0, wrap, 1f).apply {
             rightMargin = dp(6)
         })
-        composer.addView(emoteButton, LinearLayout.LayoutParams(wrap, dp(42)).apply {
+        composer.addView(emoteButton, LinearLayout.LayoutParams(wrap, dp(48)).apply {
             rightMargin = dp(6)
         })
-        composer.addView(detailCommentSend, LinearLayout.LayoutParams(wrap, dp(42)))
+        composer.addView(detailCommentSend, LinearLayout.LayoutParams(wrap, dp(48)))
         section.addView(composer, LinearLayout.LayoutParams(match, wrap))
         detailCommentEmotePanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1295,7 +1295,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 }
                 isEnabled = shownCount < emotes.size
             }
-        }, LinearLayout.LayoutParams(match, dp(38)))
+        }, LinearLayout.LayoutParams(match, dp(48)))
     }
 
     private fun requireInteractionLogin(): Boolean {
@@ -1429,21 +1429,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 setTextColor(sub)
                 setPadding(0, dp(12), 0, dp(2))
             })
-            addView(modeSpinner, LinearLayout.LayoutParams(match, dp(44)))
+            addView(modeSpinner, LinearLayout.LayoutParams(match, dp(48)))
             addView(TextView(this@MainActivity).apply {
                 text = "弹幕颜色"
                 textSize = 12f
                 setTextColor(sub)
                 setPadding(0, dp(8), 0, dp(2))
             })
-            addView(colorSpinner, LinearLayout.LayoutParams(match, dp(44)))
+            addView(colorSpinner, LinearLayout.LayoutParams(match, dp(48)))
             addView(TextView(this@MainActivity).apply {
                 text = "字体大小"
                 textSize = 12f
                 setTextColor(sub)
                 setPadding(0, dp(8), 0, dp(2))
             })
-            addView(fontSizeSpinner, LinearLayout.LayoutParams(match, dp(44)))
+            addView(fontSizeSpinner, LinearLayout.LayoutParams(match, dp(48)))
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle("发送弹幕")
@@ -2112,7 +2112,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         replyComposerTools.addView(chip("表情", false).apply {
             textSize = 11f
             setOnClickListener { toggleReplyEmotePanel(video, editor, replyEmotePanel) }
-        }, LinearLayout.LayoutParams(wrap, dp(38)))
+        }, LinearLayout.LayoutParams(wrap, dp(48)))
         body.addView(replyComposerTools, LinearLayout.LayoutParams(match, wrap))
         body.addView(replyEmotePanel, LinearLayout.LayoutParams(match, wrap))
         var targetParentId = rootComment.id
@@ -2291,7 +2291,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         more.setOnClickListener { loadReplies(false) }
 
         val send = chip("发送回复", true)
-        body.addView(send, LinearLayout.LayoutParams(match, dp(42)).apply {
+        body.addView(send, LinearLayout.LayoutParams(match, dp(48)).apply {
             topMargin = dp(8)
         })
         dialog = AlertDialog.Builder(this)
@@ -2867,7 +2867,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             text = "全选当前已加载的视频"
             textSize = 13f
             setTextColor(ink)
-            minHeight = dp(44)
+            minHeight = dp(48)
         }
         content.addView(selectAll, LinearLayout.LayoutParams(match, wrap))
 
@@ -2875,7 +2875,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             text = "每个稿件同时下载全部分 P"
             textSize = 13f
             setTextColor(ink)
-            minHeight = dp(44)
+            minHeight = dp(48)
             isChecked = false
         }
         content.addView(includeAllPages, LinearLayout.LayoutParams(match, wrap))
@@ -2893,7 +2893,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         })
 
         val loadMoreButton = chip("加载更多", false)
-        content.addView(loadMoreButton, LinearLayout.LayoutParams(match, dp(44)))
+        content.addView(loadMoreButton, LinearLayout.LayoutParams(match, dp(48)))
         val addButton = pillButton("加入下载（0）", true)
         content.addView(addButton, LinearLayout.LayoutParams(match, dp(48)).apply {
             topMargin = dp(8)
@@ -2932,7 +2932,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     text = item.title
                     textSize = 13f
                     setTextColor(ink)
-                    minHeight = dp(44)
+                    minHeight = dp(48)
                     isChecked = item.bvid in selectedIds
                     setOnCheckedChangeListener { _, checked ->
                         if (checked) selectedIds.add(item.bvid) else selectedIds.remove(item.bvid)
@@ -4872,7 +4872,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 gravity = Gravity.CENTER
                 setOnClickListener { onSelect(i) }
             }
-            box.addView(t, LinearLayout.LayoutParams(0, dp(42), 1f))
+            box.addView(t, LinearLayout.LayoutParams(0, dp(48), 1f))
             t
         }
         return Pair(box, tvs)
@@ -5775,10 +5775,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         searchRow.addView(input, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             rightMargin = dp(6)
         })
-        searchRow.addView(pasteButton, LinearLayout.LayoutParams(wrap, dp(44)).apply {
+        searchRow.addView(pasteButton, LinearLayout.LayoutParams(wrap, dp(48)).apply {
             rightMargin = dp(6)
         })
-        searchRow.addView(parseBtn, LinearLayout.LayoutParams(dp(70), dp(44)))
+        searchRow.addView(parseBtn, LinearLayout.LayoutParams(dp(70), dp(48)))
         searchCard.addView(searchRow, LinearLayout.LayoutParams(match, wrap))
         col.addView(searchCard, sideMargins().apply { topMargin = -dp(20) })
 
@@ -6567,7 +6567,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         val refreshBtn = pillButton("刷新二维码", false)
         refreshBtn.setOnClickListener { refreshQr() }
-        qrPanel.addView(refreshBtn, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(14) })
+        qrPanel.addView(refreshBtn, LinearLayout.LayoutParams(match, dp(48)).apply { topMargin = dp(14) })
         qrPanel.addView(TextView(this).apply {
             text = "只有一台手机？可截图保存二维码，再在哔哩哔哩 App 的扫一扫中从相册选取。"
             textSize = 12f

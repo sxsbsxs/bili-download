@@ -103,7 +103,7 @@
                 android:orientation="horizontal">
                 <ImageView
                     android:id="@+id/owner_avatar"
-                    android:layout_width="42dp"
+                    android:layout_width="@dimen/control_min_height"
                     android:layout_height="@dimen/control_min_height"
                     android:contentDescription="UP主头像"
                     android:scaleType="centerCrop" />
