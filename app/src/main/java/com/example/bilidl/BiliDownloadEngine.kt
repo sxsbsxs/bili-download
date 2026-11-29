@@ -25,6 +25,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -175,6 +176,11 @@ object BiliDownloadEngine {
                         val audioPercent = AtomicInteger(0)
                         val videoSpeed = AtomicReference("测速中")
                         val audioSpeed = AtomicReference("测速中")
+                        // Each downloader reports its validated range checkpoint before
+                        // any transfer-speed sample. Do not publish the combined DASH
+                        // phase until both streams have supplied that first snapshot.
+                        val videoCheckpointReported = AtomicBoolean(false)
+                        val audioCheckpointReported = AtomicBoolean(false)
                         val videoConcurrency = maxOf(1, (concurrency + 1) / 2)
                         val audioConcurrency = maxOf(1, concurrency / 2)
                         progress(2, "正在并行下载视频和音频")
@@ -182,10 +188,14 @@ object BiliDownloadEngine {
                             val videoValue = videoPercent.get()
                             val audioValue = audioPercent.get()
                             val combined = (videoValue + audioValue) / 2
-                            progress(
-                                2 + combined * 90 / 100,
-                                "视频 $videoValue% · ${videoSpeed.get()}  |  音频 $audioValue% · ${audioSpeed.get()}"
-                            )
+                            val checkpointsReady =
+                                videoCheckpointReported.get() && audioCheckpointReported.get()
+                            val detail = if (checkpointsReady) {
+                                "并行媒体流 · 视频 $videoValue% · ${videoSpeed.get()}  |  音频 $audioValue% · ${audioSpeed.get()}"
+                            } else {
+                                "正在校验双流断点 · 视频 $videoValue%  |  音频 $audioValue%"
+                            }
+                            progress(2 + combined * 90 / 100, detail)
                         }
                         coroutineScope {
                             val videoJob = async(Dispatchers.IO) {
@@ -201,6 +211,7 @@ object BiliDownloadEngine {
                                     }
                                 ) { value ->
                                     videoPercent.set(value)
+                                    videoCheckpointReported.set(true)
                                     reportParallelProgress()
                                 }
                             }
@@ -217,6 +228,7 @@ object BiliDownloadEngine {
                                     }
                                 ) { value ->
                                     audioPercent.set(value)
+                                    audioCheckpointReported.set(true)
                                     reportParallelProgress()
                                 }
                             }
