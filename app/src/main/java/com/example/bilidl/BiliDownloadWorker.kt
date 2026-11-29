@@ -119,20 +119,21 @@ class BiliDownloadWorker(
                     if (percent != lastReportedPercent || detail != lastReportedDetail) {
                         lastReportedPercent = percent
                         lastReportedDetail = detail
+                        val stage = detail.substringBefore(" · ")
                         val progressData = workDataOf(KEY_PROGRESS to percent, KEY_DETAIL to detail)
                         setProgressAsync(progressData)
                         setForegroundAsync(foregroundInfo(percent, detail))
 
-                        // Persist only meaningful progress changes. The byte-level range
-                        // callback can be very chatty; Room stores snapshots, not each buffer.
+                        // Speed can change several times per second. Persist the stable
+                        // stage and meaningful percentage changes, not every speed sample.
                         if (taskId.isNotBlank() &&
-                            (percent - lastPersistedPercent >= 3 || detail != lastPersistedStage || percent >= 100)
+                            (percent - lastPersistedPercent >= 3 || stage != lastPersistedStage || percent >= 100)
                         ) {
                             runBlocking(Dispatchers.IO) {
-                                taskRepository.reportProgress(taskId, percent, detail, detail)
+                                taskRepository.reportProgress(taskId, percent, stage, detail)
                             }
                             lastPersistedPercent = percent
-                            lastPersistedStage = detail
+                            lastPersistedStage = stage
                         }
                     }
                 }
