@@ -614,7 +614,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             if (video.ownerMid > 0L) showUploaderActions(video.ownerMid, video.uploader)
             true
         }
-        ownerName.setOnClickListener(openOwnerSpace)
+        ownerName.setOnClickListener { if (video.ownerMid > 0L) showUploaderActions(video.ownerMid, video.uploader) }
         ownerName.isClickable = video.ownerMid > 0L
         val avatarUrl = video.ownerAvatarUrl.orEmpty()
         avatar.setOnClickListener(openOwnerSpace)
@@ -3823,9 +3823,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         AlertDialog.Builder(this)
             .setTitle(uploader.ifBlank { "UP 主" })
-            .setItems(arrayOf("投稿视频 · 多选批量下载", "合集 / 系列 · 多选批量下载")) { _, which ->
-                if (which == 0) showUploaderBatchPicker(mid, uploader)
-                else showUploaderCollections(mid, uploader)
+            .setItems(arrayOf("查看 UP 主主页", "投稿视频 · 多选批量下载", "合集 / 系列 · 多选批量下载")) { _, which ->
+                when (which) {
+                    0 -> openUserSpacePage(mid)
+                    1 -> showUploaderBatchPicker(mid, uploader)
+                    2 -> showUploaderCollections(mid, uploader)
+                }
             }
             .setNegativeButton("取消", null)
             .show()
