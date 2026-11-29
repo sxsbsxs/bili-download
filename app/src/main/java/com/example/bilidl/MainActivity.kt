@@ -349,6 +349,10 @@ class MainActivity : ComponentActivity() {
                         coverCache.put(coverUrl, bitmap)
                         runOnUiThread {
                             if (!isFinishing && cover.tag == coverUrl) cover.setImageBitmap(bitmap)
+                            items.values.filter { it.coverUrl == coverUrl }.forEach { downloadItem ->
+                                downloadItem.cover = bitmap
+                                bindRow(downloadItem)
+                            }
                         }
                     }
                 }
@@ -1808,7 +1812,7 @@ class MainActivity : ComponentActivity() {
         val id = "bili_" + System.currentTimeMillis()
         downloadSpecs[id] = spec
         persistDownloadSpec(id, spec)
-        addDownload(id, video.title, video.cover)
+        addDownload(id, video.title, video.cover, video.coverUrl)
         enqueueDownload(id, spec)
         closeVideoDetail()
         selectTab(1)
@@ -1976,7 +1980,7 @@ class MainActivity : ComponentActivity() {
                 json.optBoolean("downloadSubtitles", false)
             )
             downloadSpecs[id] = spec
-            if (!items.containsKey(id)) addDownload(id, video.title, null)
+            if (!items.containsKey(id)) addDownload(id, video.title, null, video.coverUrl)
             persistDownloadSpec(id, spec) // one-time migration for installations using the old task store
             observeUniqueWork(id)
         }
@@ -2029,7 +2033,7 @@ class MainActivity : ComponentActivity() {
                         downloadSubtitles = task.downloadSubtitles
                     )
                     downloadSpecs[task.taskId] = spec
-                    if (!items.containsKey(task.taskId)) addDownload(task.taskId, task.title, null)
+                    if (!items.containsKey(task.taskId)) addDownload(task.taskId, task.title, null, task.coverUrl)
                     when (task.status) {
                         DownloadTaskStatus.QUEUED, DownloadTaskStatus.RUNNING -> {
                             when (shouldRequeue) {
@@ -2437,7 +2441,7 @@ class MainActivity : ComponentActivity() {
                     val id = "bili_" + batchId + "_" + spec.video.page + "_" + index
                     downloadSpecs[id] = spec
                     persistDownloadSpec(id, spec)
-                    addDownload(id, spec.video.title, spec.video.cover)
+                    addDownload(id, spec.video.title, spec.video.cover, spec.video.coverUrl)
                     enqueueDownload(id, spec)
                 }
                 if (prepared.isNotEmpty()) {
@@ -2512,8 +2516,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun addDownload(id: String, title: String, cover: Bitmap?) = runOnUiThread {
-        items[id] = DlItem(id, title, cover)
+    fun addDownload(id: String, title: String, cover: Bitmap?, coverUrl: String? = null) = runOnUiThread {
+        items[id] = DlItem(id, title, cover, coverUrl)
         refreshDownloadList()
     }
 
@@ -2704,7 +2708,12 @@ class MainActivity : ComponentActivity() {
     private lateinit var statusTv: TextView
 
     // 下载页
-    private class DlItem(val id: String, var title: String, var cover: Bitmap?) {
+    private class DlItem(
+        val id: String,
+        var title: String,
+        var cover: Bitmap?,
+        var coverUrl: String?
+    ) {
         var state = ST_WAITING
         var progress = 0
         var info = ""
@@ -3389,7 +3398,39 @@ class MainActivity : ComponentActivity() {
         r.selection.setTextColor(if (selected) Color.WHITE else pink)
         r.selection.background = if (selected) shape(pink, 24) else null
         val c = item.cover
-        if (c != null) r.cover.setImageBitmap(c) else r.cover.setImageDrawable(null)
+        if (c != null) {
+            r.cover.tag = item.coverUrl
+            r.cover.setImageBitmap(c)
+        } else {
+            r.cover.setImageDrawable(null)
+            val coverUrl = item.coverUrl
+            r.cover.tag = coverUrl
+            if (!coverUrl.isNullOrBlank()) {
+                val cached = coverCache.get(coverUrl)
+                if (cached != null) {
+                    item.cover = cached
+                    r.cover.setImageBitmap(cached)
+                } else if (loadingCovers.add(coverUrl)) {
+                    imageExecutor.execute {
+                        val bitmap = runCatching {
+                            BiliRepository().loadCoverImage(coverUrl)
+                        }.getOrNull()
+                        loadingCovers.remove(coverUrl)
+                        if (bitmap != null) {
+                            coverCache.put(coverUrl, bitmap)
+                            runOnUiThread {
+                                if (!isFinishing) {
+                                    items.values.filter { it.coverUrl == coverUrl }.forEach { downloadItem ->
+                                        downloadItem.cover = bitmap
+                                        bindRow(downloadItem)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         r.bar.progress = item.progress
         r.resources.visibility = if (item.state == ST_DONE) View.VISIBLE else View.GONE
         when (item.state) {
