@@ -2452,10 +2452,19 @@ class BiliRepository(
     private fun hasPlayablePlayInfo(root: JSONObject): Boolean {
         if (root.optInt("code", -1) != 0) return false
         val data = root.optJSONObject("data") ?: return false
-        val dashVideoCount = data.optJSONObject("dash")
-            ?.optJSONArray("video")?.length() ?: 0
-        val durlCount = data.optJSONArray("durl")?.length() ?: 0
-        return BiliPlayUrlPolicy.hasPlayableStream(dashVideoCount, durlCount)
+        val dashVideo = data.optJSONObject("dash")?.optJSONArray("video") ?: JSONArray()
+        val hasDashUrl = (0 until dashVideo.length()).any { index ->
+            dashVideo.optJSONObject(index)?.let { streamUrls(it).isNotEmpty() } == true
+        }
+        val durl = data.optJSONArray("durl") ?: JSONArray()
+        val hasDirectUrl = (0 until durl.length()).any { index ->
+            val item = durl.optJSONObject(index) ?: return@any false
+            item.optString("url").isNotBlank() ||
+                item.optJSONArray("backup_url")?.let { backups ->
+                    (0 until backups.length()).any { backups.optString(it).isNotBlank() }
+                } == true
+        }
+        return hasDashUrl || hasDirectUrl
     }
 
     private fun parseQualities(play: JSONObject): List<BiliQuality> {
@@ -2483,9 +2492,20 @@ class BiliRepository(
         // Only list representations actually returned by DASH or durl.
         val dash = data.optJSONObject("dash")?.optJSONArray("video") ?: JSONArray()
         val actualDashIds = (0 until dash.length()).mapNotNull { index ->
-            dash.optJSONObject(index)?.optInt("id")?.takeIf { it > 0 }
+            val representation = dash.optJSONObject(index) ?: return@mapNotNull null
+            representation.optInt("id").takeIf {
+                it > 0 && streamUrls(representation).isNotEmpty()
+            }
         }
-        val directQuality = if ((data.optJSONArray("durl")?.length() ?: 0) > 0) {
+        val durl = data.optJSONArray("durl") ?: JSONArray()
+        val hasDirectUrl = (0 until durl.length()).any { index ->
+            val item = durl.optJSONObject(index) ?: return@any false
+            item.optString("url").isNotBlank() ||
+                item.optJSONArray("backup_url")?.let { backups ->
+                    (0 until backups.length()).any { backups.optString(it).isNotBlank() }
+                } == true
+        }
+        val directQuality = if (hasDirectUrl) {
             data.optInt("quality").takeIf { it > 0 }
         } else null
         return BiliAvailableQualityPolicy.fromPlayableStreams(
