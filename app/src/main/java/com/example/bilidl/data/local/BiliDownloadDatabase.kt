@@ -37,14 +37,15 @@ abstract class BiliDownloadDatabase : RoomDatabase() {
                 database.execSQL(
                     "ALTER TABLE download_tasks ADD COLUMN downloadFolder TEXT NOT NULL DEFAULT 'BiliDl'"
                 )
-                database.execSQL(
-                    "ALTER TABLE download_tasks ADD COLUMN downloadCover INTEGER NOT NULL DEFAULT 0"
-                )
             }
         }
 
         private val MIGRATION_2_3: Migration = object : Migration(2, 3) {
             override fun migrate(database: SupportSQLiteDatabase) {
+                // main's schema v2 already includes downloadFolder but not downloadCover.
+                database.execSQL(
+                    "ALTER TABLE download_tasks ADD COLUMN downloadCover INTEGER NOT NULL DEFAULT 0"
+                )
                 database.execSQL("ALTER TABLE download_tasks ADD COLUMN videoStreamChoice TEXT")
                 database.execSQL("ALTER TABLE download_tasks ADD COLUMN audioStreamChoice TEXT")
             }
