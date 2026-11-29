@@ -142,8 +142,14 @@ class BiliDownloadWorker(
                         val isTransferSample = detail.startsWith("视频流 · ") ||
                             detail.startsWith("音频流 · ") ||
                             detail.startsWith("原始媒体流 · ")
-                        val stageWasPreserved = restoredStage.isNotBlank() &&
-                            restoredStage !in setOf("正在下载", "等待下载", "等待重试", "已暂停", "下载失败")
+                        val stageWasPreserved = restoredStage == "视频流" ||
+                            restoredStage == "音频流" ||
+                            restoredStage == "原始媒体流" ||
+                            restoredStage == "正在封装 MP4" ||
+                            restoredStage == "正在封装 M4A" ||
+                            restoredStage == "正在提取并封装 AAC 音频" ||
+                            restoredStage == "正在获取弹幕" ||
+                            restoredStage == "正在获取字幕"
                         val validatesSavedProgress = !progressCheckpointValidated && (
                             if (stageWasPreserved) {
                                 stage == restoredStage
