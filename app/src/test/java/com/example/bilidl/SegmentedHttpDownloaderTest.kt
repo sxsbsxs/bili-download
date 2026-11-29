@@ -74,6 +74,74 @@ class SegmentedHttpDownloaderTest {
     }
 
     @Test
+    fun cancellationAfterOneCompletedRangeKeepsThatRangeForResume() = runBlocking {
+        val bytes = payload(CHUNK_SIZE + 32_123)
+        LocalRangeServer(payload = bytes).use { server ->
+            val target = File(temporaryFolder.root, "single-range-checkpoint.bin")
+            val cancelled = AtomicBoolean(false)
+            val checkpointWriter = object : PositionalFileWriterFactory {
+                override fun open(target: File): PositionalFileWriter {
+                    val channel = RandomAccessFile(target, "rw").channel
+                    var bytesWritten = 0L
+                    return object : PositionalFileWriter {
+                        override fun writeAt(offset: Long, bytes: ByteArray): Int {
+                            val buffer = ByteBuffer.wrap(bytes)
+                            var position = offset
+                            while (buffer.hasRemaining()) {
+                                position += channel.write(buffer, position)
+                            }
+                            bytesWritten += bytes.size.toLong()
+                            if (bytesWritten >= CHUNK_SIZE) cancelled.set(true)
+                            return bytes.size
+                        }
+
+                        override fun sync(): Boolean {
+                            channel.force(true)
+                            return true
+                        }
+
+                        override fun close() = channel.close()
+                    }
+                }
+            }
+
+            try {
+                SegmentedHttpDownloader.download(
+                    urls = listOf(server.url),
+                    target = target,
+                    cookie = null,
+                    concurrency = 1,
+                    isCancelled = { cancelled.get() },
+                    onProgress = { _ -> },
+                    writerFactory = checkpointWriter
+                )
+                throw AssertionError("Expected pause after the first completed range")
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                // The first range is safely checkpointed before the next starts.
+            }
+
+            val mapFile = File(target.absolutePath + ".ranges")
+            assertTrue(mapFile.isFile)
+            assertEquals("10", mapFile.readText())
+
+            cancelled.set(false)
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 1,
+                isCancelled = { cancelled.get() },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+
+            assertArrayEquals(bytes, target.readBytes())
+            assertEquals(1, server.ranges.count { it == "bytes=0-" + (CHUNK_SIZE - 1) })
+            assertTrue(server.ranges.contains("bytes=" + CHUNK_SIZE + "-" + bytes.lastIndex))
+        }
+    }
+
+    @Test
     fun changedEtagInvalidatesOldCheckpointAndRedownloadsEveryChunk() = runBlocking {
         val bytes = payload(CHUNK_SIZE + 4_321)
         LocalRangeServer(payload = bytes, etag = "\"new-representation\"").use { server ->

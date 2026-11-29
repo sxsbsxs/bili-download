@@ -360,7 +360,6 @@ internal object SegmentedHttpDownloader {
         val total = probe.totalBytes
         val inFlightBytes = AtomicLong(0L)
         val lock = Any()
-        var completedSinceCheckpoint = 0
         val resumedPercent = ((completedBytes.get() * 100L) / total)
             .toInt()
             .coerceIn(0, 99)
@@ -391,18 +390,14 @@ internal object SegmentedHttpDownloader {
                         )
                         synchronized(lock) {
                             completed[index] = true
-                            completedSinceCheckpoint++
-                            // Persist checkpoints in small batches to avoid syncing after
-                            // every range. Uncheckpointed ranges are safely retried on resume.
-                            if (completedSinceCheckpoint >= 4) {
-                                if (!writer.sync()) {
-                                    throw IOException("分段写入同步失败")
-                                }
-                                mapFile.writeText(
-                                    completed.joinToString("") { if (it) "1" else "0" }
-                                )
-                                completedSinceCheckpoint = 0
+                            // Commit media bytes before recording the checkpoint. A pause or
+                            // process death can safely resume without re-fetching this range.
+                            if (!writer.sync()) {
+                                throw IOException("分段写入同步失败")
                             }
+                            mapFile.writeText(
+                                completed.joinToString("") { if (it) "1" else "0" }
+                            )
                         }
                     }
                 }

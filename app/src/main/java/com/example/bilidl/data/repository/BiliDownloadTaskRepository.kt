@@ -101,8 +101,7 @@ class BiliDownloadTaskRepository internal constructor(
             taskId = taskId,
             targetStatus = DownloadTaskStatus.RUNNING,
             stage = "正在下载",
-            detail = "后台任务已启动",
-            resetProgress = true
+            detail = "后台任务已启动"
         )
     }
 
