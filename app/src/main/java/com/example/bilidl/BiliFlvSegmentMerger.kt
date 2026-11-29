@@ -3,6 +3,7 @@ package com.example.bilidl
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import kotlinx.coroutines.CancellationException
 
 internal data class BiliFlvSegmentInput(
     val file: File,
@@ -35,7 +36,12 @@ internal object BiliFlvSegmentMerger {
     fun isValid(file: File): Boolean =
         runCatching { inspectSegment(file); true }.getOrDefault(false)
 
-    fun merge(segments: List<BiliFlvSegmentInput>, output: File) {
+    fun merge(
+        segments: List<BiliFlvSegmentInput>,
+        output: File,
+        isCancelled: () -> Boolean = { false },
+        onProgress: (Int) -> Unit = {}
+    ) {
         require(segments.isNotEmpty()) { "至少需要一个 FLV 分段" }
         require(segments.size > 1) { "单个 FLV 分段不需要合并" }
         require(segments.none { it.file.absoluteFile == output.absoluteFile }) {
@@ -61,7 +67,11 @@ internal object BiliFlvSegmentMerger {
                 destination.writeInt(0) // PreviousTagSize0 follows the FLV header.
 
                 var timelineStart = 0L
+                val totalBytes = normalized.sumOf { it.file.length() }.coerceAtLeast(1L)
+                var copiedBytes = 0L
+                onProgress(0)
                 normalized.forEachIndexed { index, segment ->
+                    if (isCancelled()) throw CancellationException("下载已暂停")
                     val info = infos[index]
                     val observedSpan = (info.lastTagTimestamp - info.firstTagTimestamp)
                         .coerceAtLeast(0L)
@@ -72,10 +82,16 @@ internal object BiliFlvSegmentMerger {
                         destination = destination,
                         info = info,
                         segmentIndex = index,
-                        timelineStart = timelineStart
+                        timelineStart = timelineStart,
+                        isCancelled = isCancelled,
+                        onBytes = { count ->
+                            copiedBytes += count
+                            onProgress((copiedBytes * 100L / totalBytes).toInt().coerceIn(0, 100))
+                        }
                     )
                     timelineStart = nextTimeline
                 }
+                onProgress(100)
                 if (destination.length() <= header.size + 4L) {
                     throw IOException("FLV 合并结果没有媒体数据")
                 }
@@ -84,6 +100,9 @@ internal object BiliFlvSegmentMerger {
             // Re-open the finished artifact and validate the exact bytes that
             // will be published, not only the source fragments.
             inspectSegment(output)
+        } catch (cancelled: CancellationException) {
+            output.delete()
+            throw cancelled
         } catch (error: Exception) {
             output.delete()
             if (error is IOException) throw error
@@ -182,11 +201,14 @@ internal object BiliFlvSegmentMerger {
         destination: RandomAccessFile,
         info: FlvSegmentInfo,
         segmentIndex: Int,
-        timelineStart: Long
+        timelineStart: Long,
+        isCancelled: () -> Boolean,
+        onBytes: (Long) -> Unit
     ) {
         RandomAccessFile(source, "r").use { input ->
             input.seek(info.dataOffset.toLong() + 4L) // Skip PreviousTagSize0.
             while (input.filePointer < input.length()) {
+                if (isCancelled()) throw CancellationException("下载已暂停")
                 val tagHeader = ByteArray(TAG_HEADER_SIZE)
                 input.readFully(tagHeader)
                 val dataSize = readUInt24(tagHeader, 1)
@@ -208,7 +230,7 @@ internal object BiliFlvSegmentMerger {
 
                 writeTimestamp(tagHeader, adjustedTimestamp)
                 destination.write(tagHeader)
-                copyExactly(input, destination, dataSize.toLong())
+                copyExactly(input, destination, dataSize.toLong(), isCancelled, onBytes)
                 val previousTagSize = input.readInt()
                 destination.writeInt(previousTagSize)
             }
@@ -232,15 +254,19 @@ internal object BiliFlvSegmentMerger {
     private fun copyExactly(
         source: RandomAccessFile,
         destination: RandomAccessFile,
-        byteCount: Long
+        byteCount: Long,
+        isCancelled: () -> Boolean,
+        onBytes: (Long) -> Unit
     ) {
         var remaining = byteCount
         val buffer = ByteArray(COPY_BUFFER_SIZE)
         while (remaining > 0L) {
+            if (isCancelled()) throw CancellationException("下载已暂停")
             val count = minOf(buffer.size.toLong(), remaining).toInt()
             source.readFully(buffer, 0, count)
             destination.write(buffer, 0, count)
             remaining -= count
+            onBytes(count.toLong())
         }
     }
 

@@ -337,7 +337,14 @@ object BiliDownloadEngine {
                                     declaredDurationMs = segment.lengthMs
                                 )
                             },
-                            directTemp
+                            directTemp,
+                            isCancelled = isCancelled,
+                            onProgress = { value ->
+                                progress(
+                                    90 + value * 5 / 100,
+                                    "正在合并旧式 FLV 分段 · " + value + "%"
+                                )
+                            }
                         )
                     }
                 } else {
