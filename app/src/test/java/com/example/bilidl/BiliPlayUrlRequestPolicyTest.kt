@@ -17,7 +17,7 @@ class BiliPlayUrlRequestPolicyTest {
         )
 
         assertEquals("1", parameters["try_look"])
-        assertEquals("80", parameters["qn"])
+        assertEquals("64", parameters["qn"])
         assertEquals("4048", parameters["fnval"])
         assertEquals("0", parameters["fnver"])
         assertEquals("pc", parameters["platform"])
@@ -67,7 +67,7 @@ class BiliPlayUrlRequestPolicyTest {
 
         assertEquals("0", parameters["fnval"])
         assertEquals("pc", parameters["platform"])
-        assertEquals("80", parameters["qn"])
+        assertEquals("64", parameters["qn"])
         assertEquals("1", parameters["try_look"])
     }
 
