@@ -108,11 +108,12 @@ class BiliWebLoginActivity : ComponentActivity() {
                 }
             }
             CookieManager.getInstance().setAcceptCookie(true)
-            CookieManager.setAcceptThirdPartyCookies(this, true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
-                    progress.progress = newProgress
-                    progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
+                    this@BiliWebLoginActivity.progress.progress = newProgress
+                    this@BiliWebLoginActivity.progress.visibility =
+                        if (newProgress >= 100) View.GONE else View.VISIBLE
                 }
             }
             webViewClient = object : WebViewClient() {
