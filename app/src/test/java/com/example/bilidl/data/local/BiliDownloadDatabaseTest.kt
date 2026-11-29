@@ -150,17 +150,32 @@ class BiliDownloadDatabaseTest {
     }
 
     @Test
-    fun startingANewAttemptResetsStaleProgressBeforeRestoringRangeCheckpoint() = runBlocking {
+    fun startingANewAttemptKeepsSavedProgressUntilCheckpointIsValidated() = runBlocking {
         val taskId = "task-resume-progress"
+        val repository = BiliDownloadTaskRepository(database)
         database.downloadTaskDao().upsert(
             task(taskId, status = DownloadTaskStatus.QUEUED).copy(progress = 72)
         )
 
-        BiliDownloadTaskRepository(database).markRunning(taskId)
+        repository.markRunning(taskId)
 
-        val stored = database.downloadTaskDao().getById(taskId)
-        assertEquals(DownloadTaskStatus.RUNNING, stored?.status)
-        assertEquals(0, stored?.progress)
+        val starting = repository.getTask(taskId)
+        assertEquals(DownloadTaskStatus.RUNNING, starting?.status)
+        assertEquals(72, starting?.progress)
+
+        // A normal progress sample may not move a task backwards.
+        repository.reportProgress(taskId, 8, "视频流", "接收数据")
+        assertEquals(72, repository.getTask(taskId)?.progress)
+
+        // The first transfer sample is authoritative after the CDN checkpoint check.
+        repository.reportProgress(
+            taskId,
+            0,
+            "视频流",
+            "断点不可复用，重新下载",
+            allowRegression = true
+        )
+        assertEquals(0, repository.getTask(taskId)?.progress)
     }
 
     @Test
