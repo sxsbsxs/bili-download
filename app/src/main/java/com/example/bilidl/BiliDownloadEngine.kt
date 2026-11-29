@@ -77,6 +77,9 @@ object BiliDownloadEngine {
         val videoTemp = File(workDir, prefix + "_video.m4s")
         val audioTemp = File(workDir, prefix + "_audio.m4s")
         val directTemp = File(workDir, prefix + "_direct")
+        val directSegmentTemps = source.directSegments.mapIndexed { index, _ ->
+            File(workDir, "${prefix}_direct_segment_${index + 1}.flv")
+        }
         try {
             if (source.videoUrls.isNotEmpty()) {
                 if (audioOnly) {
@@ -153,17 +156,111 @@ object BiliDownloadEngine {
                 )
                 }
             } else {
-                if (source.directUrls.size != 1) {
-                    throw IOException("B站仅返回多段旧式 FLV 流；为避免生成损坏文件，本版暂不拼接此格式")
+                val segments = source.directSegments.ifEmpty {
+                    source.directUrls.mapIndexed { index, url ->
+                        BiliDirectSegment(listOf(url), 0L, 0L, index + 1)
+                    }
                 }
-                if (audioOnly && source.format.contains("flv", true)) {
-                    throw IOException("当前 B站返回的是旧式 FLV 分段流，设备无法可靠地无损提取音频")
+                if (segments.isEmpty()) throw IOException("B站没有返回可下载的直连分段")
+                val isFlv = source.format.contains("flv", true)
+                if (segments.size > 1 && !isFlv) {
+                    throw IOException("B站返回多段非 FLV 直连流；为避免生成损坏文件，已停止下载")
+                }
+                if (audioOnly && isFlv) {
+                    throw IOException("当前 B站返回旧式 FLV 分段流，暂不支持从该格式单独提取音频")
                 }
 
-                progress(2, if (audioOnly) "正在下载原始视频流以提取音频" else "正在下载视频")
-                downloadStream(source.directUrls, directTemp, cookie, concurrency, isCancelled) { value, speed ->
-                    val stage = if (audioOnly) "原始媒体流" else "视频流"
-                    progress(value * 78 / 100, "$stage · $speed")
+                if (segments.size == 1) {
+                    val reusableDirect = directTemp.isFile && if (isFlv) {
+                        BiliFlvSegmentMerger.isValid(directTemp)
+                    } else {
+                        runCatching { inspectMp4OrThrow(directTemp, "源 MP4"); true }.getOrDefault(false)
+                    }
+                    if (!reusableDirect) {
+                        downloadStreamWithRefresh(
+                            repository = repository,
+                            video = video,
+                            qualityId = qualityId,
+                            initialCandidates = segments.single().urls,
+                            refreshedCandidates = { fresh ->
+                                fresh.directSegments.firstOrNull()?.urls
+                                    ?: fresh.directUrls
+                            },
+                            target = directTemp,
+                            cookie = cookie,
+                            concurrency = concurrency,
+                            isCancelled = isCancelled,
+                            onRefreshing = { progress(1, "CDN 拒绝访问，正在刷新直连地址…") }
+                        ) { value, detail ->
+                            progress(value.coerceIn(0, 99), "视频流 · $detail")
+                        }
+                    }
+                    if (isFlv && !BiliFlvSegmentMerger.isValid(directTemp)) {
+                        throw IOException("下载的 FLV 文件结构不完整，不能发布")
+                    }
+                    if (!isFlv) inspectMp4OrThrow(directTemp, "源 MP4")
+                } else {
+                    val alreadyMerged = directTemp.isFile && BiliFlvSegmentMerger.isValid(directTemp)
+                    if (!alreadyMerged) {
+                        directTemp.delete()
+                        val weights = segments.map { segment ->
+                            when {
+                                segment.sizeBytes > 0L -> segment.sizeBytes.toDouble()
+                                segment.lengthMs > 0L -> segment.lengthMs.toDouble()
+                                else -> 1.0
+                            }
+                        }
+                        val totalWeight = weights.sum().coerceAtLeast(1.0)
+                        var completedWeight = 0.0
+                        segments.forEachIndexed { index, segment ->
+                            if (isCancelled()) throw CancellationException("下载已取消")
+                            val target = directSegmentTemps[index]
+                            if (!BiliFlvSegmentMerger.isValid(target)) {
+                                downloadStreamWithRefresh(
+                                    repository = repository,
+                                    video = video,
+                                    qualityId = qualityId,
+                                    initialCandidates = segment.urls,
+                                    refreshedCandidates = { fresh ->
+                                        fresh.directSegments.getOrNull(index)?.urls.orEmpty()
+                                    },
+                                    target = target,
+                                    cookie = cookie,
+                                    concurrency = concurrency,
+                                    isCancelled = isCancelled,
+                                    onRefreshing = {
+                                        progress(2, "CDN 拒绝访问，正在刷新第 ${index + 1} 段地址…")
+                                    }
+                                ) { value, detail ->
+                                    val combined = (
+                                        completedWeight + weights[index] *
+                                            value.coerceIn(0, 100) / 100.0
+                                    ) / totalWeight
+                                    progress(
+                                        (2 + combined * 86).toInt().coerceIn(2, 89),
+                                        "旧式视频分段 ${index + 1}/${segments.size} · $detail"
+                                    )
+                                }
+                            }
+                            if (!BiliFlvSegmentMerger.isValid(target)) {
+                                throw IOException("第 ${index + 1} 段下载不完整，已保留断点供重试")
+                            }
+                            completedWeight += weights[index]
+                        }
+                        val mergedSourceBytes = directSegmentTemps.sumOf { it.length() }
+                        DownloadStoragePolicy.ensureAvailable(workDir, mergedSourceBytes)
+                        progress(90, "正在合并旧式 FLV 分段")
+                        BiliFlvSegmentMerger.merge(
+                            segments.mapIndexed { index, segment ->
+                                BiliFlvSegmentInput(
+                                    file = directSegmentTemps[index],
+                                    declaredDurationMs = segment.lengthMs
+                                )
+                            },
+                            directTemp
+                        )
+                        directSegmentTemps.forEach(::deleteTransferArtifact)
+                    }
                 }
 
                 if (audioOnly) {
@@ -238,7 +335,8 @@ object BiliDownloadEngine {
                 audioTemp.delete()
                 directTemp.delete()
                 finalTemp.delete()
-                listOf(videoTemp, audioTemp, directTemp).forEach { file ->
+                (listOf(videoTemp, audioTemp, directTemp) + directSegmentTemps).forEach { file ->
+                    file.delete()
                     File(file.absolutePath + ".ranges").delete()
                     File(file.absolutePath + ".meta").delete()
                 }
@@ -252,6 +350,61 @@ object BiliDownloadEngine {
                 }
             }
         }
+    }
+
+    private suspend fun downloadStreamWithRefresh(
+        repository: BiliRepository,
+        video: BiliVideo,
+        qualityId: Int,
+        initialCandidates: List<String>,
+        refreshedCandidates: (BiliPlaySource) -> List<String>,
+        target: File,
+        cookie: String?,
+        concurrency: Int,
+        isCancelled: () -> Boolean,
+        onRefreshing: () -> Unit = {},
+        onProgress: (Int, String) -> Unit
+    ) {
+        try {
+            downloadStream(
+                initialCandidates,
+                target,
+                cookie,
+                concurrency,
+                isCancelled,
+                onProgress
+            )
+        } catch (error: Exception) {
+            if (BiliDownloadRetryPolicy.httpStatus(error) != 403) throw error
+            onRefreshing()
+            val refreshed = try {
+                repository.getPlaySource(video, qualityId)
+            } catch (refreshError: Exception) {
+                throw IOException(
+                    "CDN 返回 HTTP 403，刷新视频地址失败：" +
+                        (refreshError.message ?: "B站暂时没有返回可用地址"),
+                    refreshError
+                )
+            }
+            val candidates = refreshedCandidates(refreshed).distinct()
+            if (candidates.isEmpty()) {
+                throw IOException("CDN 返回 HTTP 403，刷新后没有同类型可用地址", error)
+            }
+            downloadStream(
+                candidates,
+                target,
+                cookie,
+                concurrency,
+                isCancelled,
+                onProgress
+            )
+        }
+    }
+
+    private fun deleteTransferArtifact(file: File) {
+        file.delete()
+        File(file.absolutePath + ".ranges").delete()
+        File(file.absolutePath + ".meta").delete()
     }
 
     private fun exportSidecars(
