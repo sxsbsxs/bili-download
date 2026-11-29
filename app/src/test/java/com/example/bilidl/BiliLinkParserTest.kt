@@ -38,6 +38,34 @@ class BiliLinkParserTest {
     }
 
     @Test
+    fun parsesUploaderSpaceLinks() {
+        assertEquals(
+            BiliLinkTarget.Uploader(123456L),
+            BiliLinkParser.parseTarget("https://space.bilibili.com/123456")
+        )
+        assertEquals(
+            BiliLinkTarget.Uploader(123456L),
+            BiliLinkParser.parseTarget("复制打开 https://space.bilibili.com/123456/upload/video")
+        )
+    }
+
+    @Test
+    fun parsesSeasonAndSeriesCollectionLinks() {
+        assertEquals(
+            BiliLinkTarget.Collection(123456L, 7890L, false),
+            BiliLinkParser.parseTarget(
+                "https://space.bilibili.com/123456/channel/collectiondetail?sid=7890"
+            )
+        )
+        assertEquals(
+            BiliLinkTarget.Collection(123456L, 7891L, true),
+            BiliLinkParser.parseTarget(
+                "https://space.bilibili.com/123456/lists/7891?type=series"
+            )
+        )
+    }
+
+    @Test
     fun rejectsForeignHost() {
         assertNull(BiliLinkParser.normalize("https://example.com/video/BV1xx411c7mD"))
     }
