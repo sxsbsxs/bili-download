@@ -1907,6 +1907,8 @@ class MainActivity : ComponentActivity() {
                     BiliDownloadWorker.KEY_PAGE to spec.video.page,
                     BiliDownloadWorker.KEY_DURATION to spec.video.durationSeconds,
                     BiliDownloadWorker.KEY_TITLE to spec.video.title,
+                    BiliDownloadWorker.KEY_UPLOADER to spec.video.uploader,
+                    BiliDownloadWorker.KEY_COVER_URL to spec.video.coverUrl.orEmpty(),
                     BiliDownloadWorker.KEY_QUALITY to spec.qualityId,
                     BiliDownloadWorker.KEY_AUDIO_ONLY to spec.audioOnly,
                     BiliDownloadWorker.KEY_DOWNLOAD_DANMAKU to spec.downloadDanmaku,
