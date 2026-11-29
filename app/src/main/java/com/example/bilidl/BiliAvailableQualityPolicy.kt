@@ -8,16 +8,22 @@ internal object BiliAvailableQualityPolicy {
     fun fromPlayableStreams(
         dashQualityIds: List<Int>,
         directQualityId: Int?,
-        labels: Map<Int, String>
+        labels: Map<Int, String>,
+        maxQualityId: Int? = null
     ): List<BiliQuality> {
         val actualIds = if (dashQualityIds.any { it > 0 }) {
             dashQualityIds
         } else {
             listOfNotNull(directQualityId?.takeIf { it > 0 })
         }
-        return actualIds.distinct().sortedDescending().map { id ->
-            BiliQuality(id, labels[id]?.takeIf { it.isNotBlank() } ?: qualityLabel(id))
-        }
+        return actualIds.asSequence()
+            .filter { id -> maxQualityId == null || id <= maxQualityId }
+            .distinct()
+            .sortedDescending()
+            .map { id ->
+                BiliQuality(id, labels[id]?.takeIf { it.isNotBlank() } ?: qualityLabel(id))
+            }
+            .toList()
     }
 
     private fun qualityLabel(id: Int): String = when (id) {
