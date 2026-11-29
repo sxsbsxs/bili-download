@@ -67,32 +67,28 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="全部"
-                app:checkable="true" />
+                android:text="全部" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/download_filter_active"
                 style="@style/BiliVdlChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="进行中"
-                app:checkable="true" />
+                android:text="进行中" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/download_filter_attention"
                 style="@style/BiliVdlChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="需处理"
-                app:checkable="true" />
+                android:text="需处理" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/download_filter_completed"
                 style="@style/BiliVdlChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="已完成"
-                app:checkable="true" />
+                android:text="已完成" />
         </com.google.android.material.chip.ChipGroup>
 
         <LinearLayout
@@ -112,9 +108,7 @@
                 android:textAllCaps="false"
                 android:textSize="12sp"
                 app:backgroundTint="@color/surface_elevated"
-                app:cornerRadius="12dp"
-                app:insetBottom="0dp"
-                app:insetTop="0dp" />
+                app:cornerRadius="12dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/retry_failed"
@@ -127,9 +121,7 @@
                 android:textAllCaps="false"
                 android:textSize="12sp"
                 app:backgroundTint="@color/surface_elevated"
-                app:cornerRadius="12dp"
-                app:insetBottom="0dp"
-                app:insetTop="0dp" />
+                app:cornerRadius="12dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/clear_history"

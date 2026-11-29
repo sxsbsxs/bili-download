@@ -58,6 +58,12 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         b.clearCompleted.setOnClickListener { host.clearCompletedDownloads() }
         b.retryFailed.setOnClickListener { host.retryFailedDownloads() }
         b.clearHistory.setOnClickListener { host.clearDownloadHistory() }
+        listOf(
+            b.downloadFilterAll,
+            b.downloadFilterActive,
+            b.downloadFilterAttention,
+            b.downloadFilterCompleted
+        ).forEach { it.isCheckable = true }
         selectedFilter = FILTER_ALL
         b.downloadFilterAll.isChecked = true
         b.downloadFilterGroup.setOnCheckedStateChangeListener { _, checkedIds ->
