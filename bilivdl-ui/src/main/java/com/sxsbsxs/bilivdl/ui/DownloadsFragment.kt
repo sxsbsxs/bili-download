@@ -315,21 +315,30 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             "cancelled" -> "已取消" to R.color.text_secondary
             else -> "等待处理" to R.color.text_secondary
         }
-        card.status.text = statusPair.first
+        val detailText = task.detail
+        val processingLabel = when {
+            detailText.contains("封装") -> "正在封装"
+            detailText.contains("合并") -> "正在合并"
+            detailText.contains("校验") -> "正在校验"
+            detailText.contains("保存") -> "正在保存"
+            detailText.contains("获取弹幕") || detailText.contains("获取字幕") -> "正在整理资源"
+            else -> null
+        }
+        val isPostProcessing = processingLabel != null
+        val visibleStatus = if (task.status == "downloading") {
+            processingLabel ?: statusPair.first
+        } else {
+            statusPair.first
+        }
+        card.status.text = visibleStatus
         card.status.setTextColor(context.getColor(statusPair.second))
         card.percent.text = when (task.status) {
             "completed" -> "100%"
-            "downloading", "paused", "failed" -> "$progress%"
+            "downloading" -> if (isPostProcessing) "处理中" else "$progress%"
+            "paused", "failed" -> "$progress%"
             else -> ""
         }
         card.progress.progress = progress
-        val detailText = task.detail
-        val isPostProcessing = detailText.contains("封装") ||
-            detailText.contains("合并") ||
-            detailText.contains("校验") ||
-            detailText.contains("保存") ||
-            detailText.contains("获取弹幕") ||
-            detailText.contains("获取字幕")
         card.progress.isIndeterminate = task.status == "downloading" && isPostProcessing
         card.progress.visibility = if (
             task.status in setOf("downloading", "queued", "paused", "failed")
@@ -369,7 +378,12 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         secondaryParams.weight = if (hasPrimary) 1f else 0f
         card.primary.layoutParams = primaryParams
         card.secondary.layoutParams = secondaryParams
-        card.root.contentDescription = task.title + "，" + statusPair.first + "，" + progress + "%"
+        val accessibleProgress = if (task.status == "downloading" && isPostProcessing) {
+            "处理中"
+        } else {
+            "$progress%"
+        }
+        card.root.contentDescription = task.title + "，" + visibleStatus + "，" + accessibleProgress
     }
 
     private fun createActionButton(label: String, primary: Boolean): MaterialButton {
