@@ -15,6 +15,39 @@ class BiliQrLoginProtocolTest {
     }
 
     @Test
+    fun acceptsTheCurrentAccountDomainScanWebQrUrl() {
+        assertEquals(
+            "https://account.bilibili.com/h5/account-h5/auth/scan-web?navhide=1&qrcode_key=abc123&from=",
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://account.bilibili.com/h5/account-h5/auth/scan-web?navhide=1& qrcode_key=abc123& from=",
+                "abc123"
+            )
+        )
+    }
+
+    @Test
+    fun rejectsUntrustedVariantsOfTheCurrentScanWebRoute() {
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://account.bilibili.com.evil.example/h5/account-h5/auth/scan-web?qrcode_key=abc123",
+                "abc123"
+            )
+        )
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://account.bilibili.com/h5/account-h5/auth/scan-web?qrcode_key=other",
+                "abc123"
+            )
+        )
+        assertNull(
+            BiliQrLoginProtocol.normalizeQrLoginUrl(
+                "https://passport.bilibili.com/h5/account-h5/auth/scan-web?qrcode_key=abc123",
+                "abc123"
+            )
+        )
+    }
+
+    @Test
     fun onlyAllowsTheTrustedScanUrlForTheDisplayedQrSession() {
         assertNull(
             BiliQrLoginProtocol.normalizeQrLoginUrl(

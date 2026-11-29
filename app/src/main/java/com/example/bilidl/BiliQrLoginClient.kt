@@ -196,8 +196,12 @@ internal object BiliQrLoginProtocol {
         val parsed = runCatching { URL(raw.substring(0, queryStart)) }.getOrNull()
             ?: return null
         if (!parsed.protocol.equals("https", ignoreCase = true)) return null
-        if (!parsed.host.equals("passport.bilibili.com", ignoreCase = true)) return null
-        if (parsed.path != "/h5-app/passport/login/scan") return null
+        val trustedScanRoute =
+            (parsed.host.equals("passport.bilibili.com", ignoreCase = true) &&
+                parsed.path == "/h5-app/passport/login/scan") ||
+            (parsed.host.equals("account.bilibili.com", ignoreCase = true) &&
+                parsed.path == "/h5/account-h5/auth/scan-web")
+        if (!trustedScanRoute) return null
         if (parsed.userInfo != null || (parsed.port != -1 && parsed.port != 443)) return null
 
         val rawQuery = raw.substring(queryStart + 1).substringBefore('#')
@@ -218,7 +222,7 @@ internal object BiliQrLoginProtocol {
         val normalizedQuery = parameters.joinToString("&") { (name, content) ->
             "${URLEncoder.encode(name, StandardCharsets.UTF_8)}=${URLEncoder.encode(content, StandardCharsets.UTF_8)}"
         }
-        return "https://passport.bilibili.com/h5-app/passport/login/scan?$normalizedQuery"
+        return "https://${parsed.host.lowercase()}${parsed.path}?$normalizedQuery"
     }
 
     fun stateFor(code: Int): BiliQrLoginState = when (code) {
