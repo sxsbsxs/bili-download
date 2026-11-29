@@ -17,11 +17,12 @@ class BiliPlayUrlRequestPolicyTest {
         )
 
         assertEquals("1", parameters["try_look"])
-        assertEquals("64", parameters["qn"])
+        assertEquals("80", parameters["qn"])
         assertEquals("4048", parameters["fnval"])
+        assertEquals("0", parameters["fnver"])
         assertEquals("pc", parameters["platform"])
         assertEquals("BV1xx411c7mD", parameters["bvid"])
-        assertFalse(parameters.containsKey("avid"))
+        assertFalse(parameters.containsKey("aid"))
     }
 
     @Test
@@ -34,7 +35,7 @@ class BiliPlayUrlRequestPolicyTest {
             hasSessionCookie = false
         )
 
-        assertEquals("80", parameters["qn"])
+        assertEquals("64", parameters["qn"])
         assertEquals("1", parameters["try_look"])
     }
 
@@ -99,5 +100,15 @@ class BiliPlayUrlRequestPolicyTest {
         assertEquals("1", anonymous["fourk"])
         assertEquals("1", authenticated["fourk"])
         assertTrue(anonymous.containsKey("try_look"))
+    }
+
+    @Test
+    fun authenticatedDiscoveryDoesNotSendAZeroQualityParameter() {
+        val parameters = BiliPlayUrlRequestPolicy.createParameters(
+            "BV1xx411c7mD", 1L, 100L, 0, true
+        )
+
+        assertFalse(parameters.containsKey("qn"))
+        assertFalse(parameters.containsKey("try_look"))
     }
 }
