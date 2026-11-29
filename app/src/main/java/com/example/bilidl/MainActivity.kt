@@ -4908,6 +4908,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         onClearCacheClicked()
     }
 
+    override fun openAccountCenter() {
+        if (!loggedIn) {
+            showLogin()
+            return
+        }
+        startActivity(Intent(this, AccountCenterActivity::class.java))
+    }
+
+    override fun openSearchPage() {
+        startActivity(Intent(this, SearchActivity::class.java))
+    }
+
+    override fun openLocalResourceCenter() {
+        startActivity(Intent(this, LocalResourceCenterActivity::class.java))
+    }
+
     override fun requestLogin() {
         showLogin()
     }
