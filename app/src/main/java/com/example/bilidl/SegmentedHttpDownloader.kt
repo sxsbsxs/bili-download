@@ -79,8 +79,6 @@ internal object SegmentedHttpDownloader {
     private const val BUFFER_SIZE = 256 * 1024
     private const val MAX_RANGE_ATTEMPTS = 3
     private const val MAX_SEQUENTIAL_ATTEMPTS = 3
-    private const val USER_AGENT =
-        "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36"
 
     private data class Probe(
         val totalBytes: Long,
@@ -93,7 +91,6 @@ internal object SegmentedHttpDownloader {
     private const val COMPLETE_MARKER_VERSION = "bili-transfer-v1"
     private const val SOURCE_PROBE_TIMEOUT_MS = 3_000
     private const val MAX_SOURCE_PROBES = 6
-    private val RANGE_UNSUPPORTED_STATUS_CODES = setOf(400, 403, 405, 416, 501)
 
     /**
      * BVD-style bounded CDN sampling: probe every candidate in parallel with at
@@ -278,7 +275,22 @@ internal object SegmentedHttpDownloader {
             downloadSequentialWithRetry(url, target, cookie, isCancelled, onProgress, onTransferStats)
             return
         }
-        downloadRanges(url, target, cookie, probe, concurrency, isCancelled, onProgress, onTransferStats, writerFactory)
+        try {
+            downloadRanges(
+                url, target, cookie, probe, concurrency, isCancelled,
+                onProgress, onTransferStats, writerFactory
+            )
+        } catch (error: BiliHttpException) {
+            if (!BiliDownloadRetryPolicy.shouldFallbackToSequential(error.statusCode)) {
+                throw error
+            }
+            // Some CDN nodes allow the one-byte capability probe but reject the
+            // subsequent chunk requests. Retry as a complete GET into a separate
+            // staging file; only replace the existing checkpoint after full success.
+            downloadSequentialWithRetry(
+                url, target, cookie, isCancelled, onProgress, onTransferStats
+            )
+        }
     }
 
     private suspend fun probeWithRetry(url: String, cookie: String?): Probe? {
@@ -292,7 +304,7 @@ internal object SegmentedHttpDownloader {
                 // A CDN may permit complete GETs while rejecting all Range requests.
                 // Treat those responses as an unsupported range capability, not a dead URL.
                 if (error is BiliHttpException &&
-                    error.statusCode in RANGE_UNSUPPORTED_STATUS_CODES
+                    BiliDownloadRetryPolicy.shouldFallbackToSequential(error.statusCode)
                 ) {
                     return null
                 }
@@ -738,15 +750,9 @@ internal object SegmentedHttpDownloader {
             connectTimeout = 20_000
             readTimeout = 45_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", USER_AGENT)
-            setRequestProperty("Referer", BiliCdnRequestPolicy.MOBILE_REFERER)
-            setRequestProperty("Origin", BiliCdnRequestPolicy.MOBILE_ORIGIN)
-            setRequestProperty("Accept", "*/*")
-            setRequestProperty("Accept-Encoding", "identity")
-            setRequestProperty("Connection", "keep-alive")
-            DownloadTransportPolicy.cookieHeader(cookie)?.let {
-                setRequestProperty("Cookie", it)
-            }
+            // Keep CDN probing and real media transfer on the same BVD-style
+            // request profile, including the public visitor-cookie fallback.
+            BiliCdnRequestPolicy.configure(this, cookie)
         }
     }
 }
