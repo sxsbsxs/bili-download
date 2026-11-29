@@ -1589,6 +1589,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             val slider = android.widget.SeekBar(this).apply {
                 this.max = max
                 progress = initial.coerceIn(0, max)
+                minHeight = dp(36)
+                splitTrack = false
+                progressTintList = android.content.res.ColorStateList.valueOf(pink)
+                thumbTintList = android.content.res.ColorStateList.valueOf(pink)
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
+                    BiliVdlUiKit.color(
+                        this@MainActivity,
+                        com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
+                    )
+                )
+                setPadding(dp(8), dp(2), dp(8), dp(2))
             }
             slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(
@@ -4131,16 +4142,48 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             "P" + page.pageNumber + " · " + page.part + " · " + formatDuration(page.durationSeconds)
         }.toTypedArray()
         val checked = BooleanArray(pages.size)
-        lateinit var dialog: AlertDialog
-
-        dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("批量下载分P（0/" + pages.size + "）")
-            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
-                checked[which] = isChecked
-                val count = checked.count { it }
-                dialog.setTitle("批量下载分P（" + count + "/" + pages.size + "）")
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = count > 0
+        val summary = TextView(this).apply {
+            textSize = 12f
+            setTextColor(sub)
+            setPadding(0, 0, 0, dp(8))
+        }
+        val pageList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val pageChecks = pages.mapIndexed { index, _ ->
+            com.google.android.material.checkbox.MaterialCheckBox(this).apply {
+                text = labels[index]
+                textSize = 13f
+                setTextColor(ink)
+                buttonTintList = android.content.res.ColorStateList.valueOf(pink)
+                setPadding(dp(2), dp(3), dp(4), dp(3))
+                setOnCheckedChangeListener { _, isChecked ->
+                    checked[index] = isChecked
+                    summary.text = "已选择 ${checked.count { it }} / ${pages.size} 个分P"
+                }
             }
+        }
+        pageChecks.forEach { check ->
+            pageList.addView(check, LinearLayout.LayoutParams(match, wrap))
+        }
+        val pageScroll = ScrollView(this).apply {
+            isFillViewport = false
+            isVerticalScrollBarEnabled = true
+            addView(pageList, LinearLayout.LayoutParams(match, wrap))
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+            addView(summary, LinearLayout.LayoutParams(match, wrap))
+            addView(
+                pageScroll,
+                LinearLayout.LayoutParams(match, dp((pages.size * 44).coerceIn(132, 360)))
+            )
+        }
+        summary.text = "已选择 0 / ${pages.size} 个分P"
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("批量选择分P")
+            .setView(content)
             .setNegativeButton("取消", null)
             .setNeutralButton("全选", null)
             .setPositiveButton("下载选中", null)
@@ -4148,6 +4191,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         dialog.setOnShowListener {
             val downloadButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            val selectAllButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
             downloadButton.isEnabled = false
             downloadButton.setOnClickListener {
                 val selected = pages.filterIndexed { index, _ -> checked[index] }
@@ -4158,15 +4202,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 dialog.dismiss()
                 downloadAllPages(video, selected)
             }
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+            selectAllButton.setOnClickListener {
                 val selectAll = checked.any { !it }
-                for (index in checked.indices) {
-                    checked[index] = selectAll
-                    dialog.listView.setItemChecked(index, selectAll)
+                pageChecks.forEach { it.isChecked = selectAll }
+                selectAllButton.text = if (selectAll) "取消全选" else "全选"
+                downloadButton.isEnabled = checked.any { it }
+            }
+            pageChecks.forEach { check ->
+                check.setOnCheckedChangeListener { _, _ ->
+                    summary.text = "已选择 ${checked.count { it }} / ${pages.size} 个分P"
+                    downloadButton.isEnabled = checked.any { it }
+                    selectAllButton.text = if (checked.all { it }) "取消全选" else "全选"
                 }
-                val count = checked.count { it }
-                dialog.setTitle("批量下载分P（" + count + "/" + pages.size + "）")
-                downloadButton.isEnabled = count > 0
             }
         }
         dialog.show()
@@ -6316,16 +6363,23 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("请先选择任务")
             return
         }
-        val deleteFiles = booleanArrayOf(false)
+        val deleteFiles = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
+            text = "同时删除已保存的视频、弹幕和字幕文件"
+            setTextColor(ink)
+            buttonTintList = android.content.res.ColorStateList.valueOf(pink)
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+            addView(deleteFiles, LinearLayout.LayoutParams(match, wrap))
+        }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("删除 " + ids.size + " 个任务？")
-            .setMultiChoiceItems(arrayOf("同时删除已保存的视频、弹幕和字幕文件"), deleteFiles) { _, index, checked ->
-                deleteFiles[index] = checked
-            }
+            .setView(content)
             .setPositiveButton("删除") { _, _ ->
                 ids.forEach { id ->
                     removeDownload(id)
-                    onDeleteClicked(id, deleteFiles[0])
+                    onDeleteClicked(id, deleteFiles.isChecked)
                 }
                 selectedDownloadIds.clear()
                 setBatchMode(false)
@@ -6372,13 +6426,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun confirmDelete(id: String) {
-        val checked = booleanArrayOf(false)
+        val deleteFile = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
+            text = "同时删除本地文件"
+            setTextColor(ink)
+            buttonTintList = android.content.res.ColorStateList.valueOf(pink)
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+            addView(deleteFile, LinearLayout.LayoutParams(match, wrap))
+        }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("删除这个任务？")
-            .setMultiChoiceItems(arrayOf("同时删除本地文件"), checked) { _, i, c -> checked[i] = c }
+            .setView(content)
             .setPositiveButton("删除") { _, _ ->
                 removeDownload(id)
-                onDeleteClicked(id, checked[0])
+                onDeleteClicked(id, deleteFile.isChecked)
             }
             .setNegativeButton("取消", null)
             .show()
