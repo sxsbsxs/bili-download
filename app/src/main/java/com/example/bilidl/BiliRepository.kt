@@ -1930,27 +1930,22 @@ class BiliRepository(
         val csrf = requireCsrf()
         // Current web danmaku API expects csrf + WBI signature on the URL,
         // while the message/timing/style fields remain in the form body.
-        val signedQuery = signWbi(
-            linkedMapOf(
-                "csrf" to csrf,
-                "web_location" to "1315873"
-            )
+        val signedQuery = signWbi(BiliDanmakuRequestPolicy.urlParameters(csrf))
+        val rnd = ThreadLocalRandom.current()
+            .nextLong(1_000_000_000_000_000L, 10_000_000_000_000_000L).toString()
+        val form = BiliDanmakuRequestPolicy.formParameters(
+            aid = video.aid,
+            cid = video.cid,
+            message = message,
+            progressMs = progressMs,
+            color = color,
+            fontSize = fontSize,
+            mode = mode,
+            rnd = rnd
         )
         val root = requestFormJson(
             "https://api.bilibili.com/x/v2/dm/post?$signedQuery",
-            linkedMapOf(
-                "type" to "1",
-                "oid" to video.cid.toString(),
-                "aid" to video.aid.toString(),
-                "msg" to message,
-                "progress" to progressMs.coerceAtLeast(0L).toString(),
-                "color" to color.toString(),
-                "fontsize" to fontSize.coerceIn(18, 36).toString(),
-                "pool" to "0",
-                "mode" to mode.toString(),
-                "rnd" to ThreadLocalRandom.current()
-                    .nextLong(1_000_000_000_000_000L, 10_000_000_000_000_000L).toString()
-            )
+            form
         )
         ensureMutationSuccess(root, "弹幕发送失败")
     }
