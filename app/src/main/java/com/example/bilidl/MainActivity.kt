@@ -4534,6 +4534,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     // ---------------- 颜色与常量 ----------------
     private val pink = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand)
+    private val pinkLight = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand_tint)
     private val ink = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary)
     private val sub = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary)
     private val bg = BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.app_background)

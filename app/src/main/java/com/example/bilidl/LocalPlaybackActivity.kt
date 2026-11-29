@@ -25,7 +25,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
-import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import java.util.Locale
 
 /** Built-in audio/video playback with shared MediaPlayer speed, seek and PiP controls. */
