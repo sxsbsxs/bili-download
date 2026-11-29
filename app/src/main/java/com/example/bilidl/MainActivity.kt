@@ -2030,8 +2030,8 @@ class MainActivity : ComponentActivity() {
                 info.outputData.getString(BiliDownloadWorker.KEY_ERROR) ?: "下载失败"
             )
             WorkInfo.State.CANCELLED -> {
-                persistTaskPause(id, "已取消 · 可继续下载")
-                setDownloadState(id, ST_PAUSED, "已取消 · 可继续下载")
+                persistTaskPause(id, "已暂停，可继续下载")
+                setDownloadState(id, ST_PAUSED, "已暂停，可继续下载")
             }
         }
     }
@@ -2148,8 +2148,8 @@ class MainActivity : ComponentActivity() {
 
     private fun onPauseClicked(id: String) {
         workManager.cancelUniqueWork("bilidl_" + id)
-        persistTaskPause(id, "已取消，可重新下载")
-        setDownloadState(id, ST_PAUSED, "已取消，可重新下载")
+        persistTaskPause(id, "已暂停，可继续下载")
+        setDownloadState(id, ST_PAUSED, "已暂停，可继续下载")
     }
 
     private fun onResumeClicked(id: String) {
@@ -3233,7 +3233,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var searchSortLabels: List<TextView>
     private lateinit var searchSortContainer: View
     private lateinit var feedSectionTitle: TextView
-    private val tabIcon = ArrayList<TextView>()
+    private val tabIcon = ArrayList<ImageView>()
     private val tabText = ArrayList<TextView>()
 
     private var loggedIn = false
@@ -3353,9 +3353,9 @@ class MainActivity : ComponentActivity() {
 
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = shape(Color.WHITE, 20)
-        setPadding(dp(18), dp(18), dp(18), dp(18))
-        elevation = dp(2).toFloat()
+        background = shape(Color.WHITE, 16, Color.parseColor("#E9ECF2"))
+        setPadding(dp(16), dp(16), dp(16), dp(16))
+        elevation = 0f
     }
 
     private fun sideMargins(top: Int = 16) = LinearLayout.LayoutParams(match, wrap).apply {
@@ -3365,30 +3365,32 @@ class MainActivity : ComponentActivity() {
     private fun pillButton(label: String, filled: Boolean) = Button(this).apply {
         text = label
         isAllCaps = false
-        textSize = 15f
+        textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
         stateListAnimator = null
+        minHeight = dp(44)
         if (filled) {
             setTextColor(Color.WHITE)
-            background = rippleShape(pink, 24)
+            background = rippleShape(pink, 14)
         } else {
             setTextColor(pink)
-            background = rippleShape(Color.WHITE, 24, pink)
+            background = rippleShape(Color.WHITE, 14, Color.parseColor("#F4A7BD"))
         }
     }
 
     private fun chip(label: String, filled: Boolean) = TextView(this).apply {
         text = label
-        textSize = 13f
+        textSize = 12f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(16), dp(8), dp(16), dp(8))
+        minHeight = dp(36)
+        setPadding(dp(12), dp(7), dp(12), dp(7))
         if (filled) {
             setTextColor(Color.WHITE)
-            background = rippleShape(pink, 18)
+            background = rippleShape(pink, 12)
         } else {
             setTextColor(sub)
-            background = rippleShape(field, 18)
+            background = rippleShape(field, 12)
         }
     }
 
@@ -3411,26 +3413,21 @@ class MainActivity : ComponentActivity() {
     private fun header(title: String, subtitle: String, bottom: Int): LinearLayout {
         val h = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(26), dp(24), dp(bottom))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, intArrayOf(pink, pinkLight)
-            ).apply {
-                val r = dp(32).toFloat()
-                cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
-            }
+            setPadding(dp(20), dp(18), dp(20), dp(bottom))
+            setBackgroundColor(Color.WHITE)
         }
         h.addView(TextView(this).apply {
             text = title
-            textSize = 26f
+            textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
+            setTextColor(ink)
         })
         if (subtitle.isNotEmpty()) {
             h.addView(TextView(this).apply {
                 text = subtitle
                 textSize = 13f
-                setTextColor(Color.parseColor("#CCFFFFFF"))
-                setPadding(0, dp(6), 0, 0)
+                setTextColor(sub)
+                setPadding(0, dp(4), 0, 0)
             })
         }
         return h
@@ -3441,8 +3438,8 @@ class MainActivity : ComponentActivity() {
     ): Pair<LinearLayout, List<TextView>> {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = shape(Color.WHITE, 26)
-            elevation = dp(4).toFloat()
+            background = shape(Color.WHITE, 14, Color.parseColor("#E9ECF2"))
+            elevation = 0f
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         val tvs = labels.mapIndexed { i, l ->
@@ -3462,7 +3459,7 @@ class MainActivity : ComponentActivity() {
     private fun styleSegs(tvs: List<TextView>, selected: Int) {
         tvs.forEachIndexed { i, t ->
             if (i == selected) {
-                t.background = shape(pink, 22); t.setTextColor(Color.WHITE)
+                t.background = shape(pink, 10); t.setTextColor(Color.WHITE)
             } else {
                 t.background = null; t.setTextColor(sub)
             }
@@ -3583,18 +3580,34 @@ class MainActivity : ComponentActivity() {
         val navBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(Color.WHITE)
-            elevation = dp(8).toFloat()
+            elevation = dp(5).toFloat()
         }
         val names = listOf("首页", "下载", "设置")
-        val icons = listOf("🏠", "📥", "⚙️")
+        val icons = listOf(
+            R.drawable.ic_nav_home,
+            R.drawable.ic_nav_downloads,
+            R.drawable.ic_nav_settings
+        )
         for (i in 0..2) {
             val tab = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
             }
-            val ic = TextView(this).apply { text = icons[i]; textSize = 20f; gravity = Gravity.CENTER }
-            val tx = TextView(this).apply { text = names[i]; textSize = 11f; gravity = Gravity.CENTER }
-            tab.addView(ic)
+            val ic = ImageView(this).apply {
+                setImageResource(icons[i])
+                imageTintList = ColorStateList.valueOf(sub)
+                contentDescription = names[i]
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+            }
+            val tx = TextView(this).apply {
+                text = names[i]
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setPadding(0, dp(3), 0, 0)
+            }
+            tab.addView(ic, LinearLayout.LayoutParams(dp(22), dp(22)))
             tab.addView(tx)
             tab.setOnClickListener { selectTab(i) }
             tabIcon.add(ic); tabText.add(tx)
@@ -3607,7 +3620,7 @@ class MainActivity : ComponentActivity() {
         pages.forEachIndexed { idx, p -> p.visibility = if (idx == i) View.VISIBLE else View.GONE }
         for (k in 0 until 3) {
             val on = k == i
-            tabIcon[k].alpha = if (on) 1f else 0.4f
+            tabIcon[k].imageTintList = ColorStateList.valueOf(if (on) pink else sub)
             tabText[k].setTextColor(if (on) pink else sub)
             tabText[k].typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
@@ -3642,7 +3655,7 @@ class MainActivity : ComponentActivity() {
         }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(col, match, wrap)
-        col.addView(header("BiliDl", "搜索 B 站视频，点开即可查看详情与播放", 34), match, wrap)
+        col.addView(header("BiliDl", "搜索 B 站视频，点开即可查看详情与播放", 16), match, wrap)
 
         // Keep the old result widgets initialized for compatibility with existing UI callbacks.
         resultCard = card()
@@ -3679,7 +3692,7 @@ class MainActivity : ComponentActivity() {
         })
         searchRow.addView(parseBtn, LinearLayout.LayoutParams(dp(70), dp(44)))
         searchCard.addView(searchRow, LinearLayout.LayoutParams(match, wrap))
-        col.addView(searchCard, sideMargins().apply { topMargin = -dp(20) })
+        col.addView(searchCard, sideMargins().apply { topMargin = dp(12) })
 
         loginTip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -3786,33 +3799,30 @@ class MainActivity : ComponentActivity() {
     private fun buildDownloads(): View {
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
 
-        val hdr = FrameLayout(this)
-        hdr.addView(header("下载管理", "任务进度会实时显示在这里", 52), FrameLayout.LayoutParams(match, wrap))
-        clearTv = TextView(this).apply {
-            text = "清空已完成"
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = shape(Color.parseColor("#33FFFFFF"), 16)
+        val hdr = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+        }
+        hdr.addView(header("下载管理", "任务进度会实时显示在这里", 10), match, wrap)
+        clearTv = chip("清空已完成", false).apply {
             visibility = View.GONE
             setOnClickListener { confirmClear() }
         }
-        hdr.addView(clearTv, FrameLayout.LayoutParams(wrap, wrap, Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(28); rightMargin = dp(20)
-        })
-        batchTv = TextView(this).apply {
-            text = "批量选择"
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = shape(Color.parseColor("#33FFFFFF"), 16)
+        batchTv = chip("批量选择", true).apply {
             setOnClickListener { setBatchMode(!batchMode) }
         }
-        hdr.addView(batchTv, FrameLayout.LayoutParams(wrap, wrap, Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(28); rightMargin = dp(112)
+        val headerActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(dp(20), 0, dp(20), dp(12))
+        }
+        headerActions.addView(batchTv, LinearLayout.LayoutParams(wrap, wrap).apply {
+            leftMargin = dp(8)
         })
+        headerActions.addView(clearTv, LinearLayout.LayoutParams(wrap, wrap).apply {
+            leftMargin = dp(8)
+        })
+        hdr.addView(headerActions, match, wrap)
         page.addView(hdr, match, wrap)
 
         val (segBox, segs) = buildSegmented(listOf("进行中", "已完成", "失败")) { i ->
@@ -3820,7 +3830,7 @@ class MainActivity : ComponentActivity() {
             refreshDownloadList()
         }
         dlSegs = segs
-        page.addView(segBox, sideMargins().apply { topMargin = -dp(26) })
+        page.addView(segBox, sideMargins().apply { topMargin = dp(12) })
 
         batchBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -3876,10 +3886,10 @@ class MainActivity : ComponentActivity() {
 
     private fun emptyView(): View = TextView(this).apply {
         text = when {
-            downloadQuery.isNotBlank() -> "🔎\n\n没有找到匹配的任务\n试试其他关键词"
-            dlFilter == 0 -> "📭\n\n暂无进行中的任务\n去首页粘贴 B站链接开始下载"
-            dlFilter == 1 -> "📂\n\n还没有已完成的下载"
-            else -> "✨\n\n目前没有失败任务"
+            downloadQuery.isNotBlank() -> "没有找到匹配的任务\n试试其他关键词"
+            dlFilter == 0 -> "暂无进行中的任务\n去首页粘贴 B站链接开始下载"
+            dlFilter == 1 -> "还没有已完成的下载"
+            else -> "目前没有失败任务"
         }
         textSize = 14f
         setTextColor(sub)
@@ -3999,19 +4009,23 @@ class MainActivity : ComponentActivity() {
                 r.bar.visibility = View.VISIBLE
                 r.info.text = if (item.info.isEmpty()) "${item.progress}%" else "${item.progress}%  ·  ${item.info}"
                 r.info.setTextColor(sub)
-                r.primary.text = "取消"
+                r.primary.text = "暂停"
             }
             ST_WAITING -> {
                 r.bar.visibility = View.VISIBLE
-                r.info.text = "等待中…"
+                r.info.text = if (item.progress > 0) "等待继续 · ${item.progress}%" else "等待中…"
                 r.info.setTextColor(sub)
                 r.primary.text = "暂停"
             }
             ST_PAUSED -> {
                 r.bar.visibility = View.VISIBLE
-                r.info.text = "已取消 · 可从头重新下载"
+                r.info.text = if (item.progress > 0) {
+                    "已暂停 · ${item.progress}% · 可继续"
+                } else {
+                    "已暂停 · 可继续下载"
+                }
                 r.info.setTextColor(sub)
-                r.primary.text = "重新下载"
+                r.primary.text = "继续"
             }
             ST_FAILED -> {
                 r.bar.visibility = View.GONE
@@ -4316,7 +4330,7 @@ class MainActivity : ComponentActivity() {
         val scroll = ScrollView(this).apply { setBackgroundColor(bg); isVerticalScrollBarEnabled = false }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(col, match, wrap)
-        col.addView(header("设置", "", 56), match, wrap)
+        col.addView(header("设置", "", 16), match, wrap)
 
         // 账号卡片
         avatarIv = ImageView(this).apply {
@@ -4348,7 +4362,7 @@ class MainActivity : ComponentActivity() {
         acct.addView(accountBtn)
         acct.setOnClickListener { onAccountClick() }
         accountBtn.setOnClickListener { onAccountClick() }
-        col.addView(acct, sideMargins().apply { topMargin = -dp(32) })
+        col.addView(acct, sideMargins().apply { topMargin = dp(12) })
 
         // 下载
         setQualityTv = valueText(qualityText())
@@ -4449,19 +4463,19 @@ class MainActivity : ComponentActivity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(col, match, wrap)
 
-        val h = header("登录哔哩哔哩", "授权后尝试获取账号可访问的画质", 56)
+        val h = header("登录哔哩哔哩", "授权后尝试获取账号可访问的画质", 16)
         h.addView(TextView(this).apply {
             text = "←  返回"
             textSize = 15f
-            setTextColor(Color.WHITE)
-            setPadding(0, 0, dp(16), dp(14))
+            setTextColor(ink)
+            setPadding(0, 0, dp(16), dp(8))
             setOnClickListener { hideLogin() }
         }, 0)
         col.addView(h, match, wrap)
 
         val (segBox, segs) = buildSegmented(listOf("扫码登录", "Cookie 登录")) { i -> selectLoginSeg(i) }
         loginSegs = segs
-        col.addView(segBox, sideMargins().apply { topMargin = -dp(26) })
+        col.addView(segBox, sideMargins().apply { topMargin = dp(12) })
 
         // 扫码面板
         qrPanel = card()
