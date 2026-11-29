@@ -9,10 +9,19 @@ package com.example.bilidl
  * (including a legitimate CDN restart) become authoritative.
  */
 internal object DownloadResumeCheckpointPolicy {
-    private val transferStages = setOf("视频流", "音频流", "原始媒体流")
+    private val transferStages = setOf("视频流", "音频流", "原始媒体流", "并行媒体流")
 
-    fun normalizeStage(detail: String): String =
-        detail.substringBefore(" · ").trim()
+    fun normalizeStage(detail: String): String {
+        val value = detail.trim()
+        // Older versions stored the combined DASH detail itself as the Room stage.
+        // Newer versions emit one stable label only after both initial checkpoints arrive.
+        if (value.startsWith("并行媒体流 ·") ||
+            (value.startsWith("视频 ") && value.contains("|") && value.contains("音频 "))
+        ) {
+            return "并行媒体流"
+        }
+        return value.substringBefore(" · ").trim()
+    }
 
     fun hasReachedSavedCheckpoint(
         restoredProgress: Int,
@@ -38,7 +47,7 @@ internal object DownloadResumeCheckpointPolicy {
             restoredProgress < 49 -> isTransferSample
             audioOnly -> currentStage == "音频流" ||
                 (currentStage == "原始媒体流" && currentProgress >= restoredProgress)
-            else -> currentStage == "音频流" ||
+            else -> currentStage == "音频流" || currentStage == "并行媒体流" ||
                 ((currentStage == "视频流" || currentStage == "原始媒体流") &&
                     currentProgress >= restoredProgress)
         }
@@ -48,6 +57,7 @@ internal object DownloadResumeCheckpointPolicy {
         stage == "视频流" -> "transfer:video"
         stage == "音频流" -> "transfer:audio"
         stage == "原始媒体流" -> "transfer:raw"
+        stage == "并行媒体流" -> "transfer:dash"
         stage.contains("正在封装 MP4") -> "package:mp4"
         stage.contains("正在封装 M4A") -> "package:m4a"
         stage.contains("正在提取并封装 AAC") || stage == "正在提取音频" ->
