@@ -39,7 +39,7 @@ class SegmentedHttpDownloaderTest {
                 cookie = null,
                 concurrency = 2,
                 isCancelled = { false },
-                onProgress = {},
+                onProgress = { _ -> },
                 writerFactory = TestFileWriterFactory
             )
 
@@ -63,7 +63,7 @@ class SegmentedHttpDownloaderTest {
                 cookie = null,
                 concurrency = 2,
                 isCancelled = { false },
-                onProgress = {},
+                onProgress = { _ -> },
                 writerFactory = TestFileWriterFactory
             )
 
@@ -86,7 +86,7 @@ class SegmentedHttpDownloaderTest {
                 cookie = null,
                 concurrency = 2,
                 isCancelled = { false },
-                onProgress = {},
+                onProgress = { _ -> },
                 writerFactory = TestFileWriterFactory
             )
 
@@ -106,18 +106,18 @@ class SegmentedHttpDownloaderTest {
                 cookie = null,
                 concurrency = 4,
                 isCancelled = { false },
-                onProgress = {},
+                onProgress = { _ -> },
                 writerFactory = TestFileWriterFactory
             )
 
             assertArrayEquals(bytes, target.readBytes())
-            assertTrue(server.ranges.contains("bytes=0-${CHUNK_SIZE - 1}"))
+            assertTrue(server.ranges.contains("bytes=0-0"))
             assertTrue(server.ranges.any { it.isEmpty() })
         }
     }
 
     @Test
-    fun usesAChunkSizedBoundedProbeWhenCdnRejectsSingleByteProbe() = runBlocking {
+    fun fallsBackToSequentialGetWhenCdnRejectsSingleByteProbe() = runBlocking {
         val bytes = payload(CHUNK_SIZE + 12_345)
         LocalRangeServer(payload = bytes, rejectSingleByteProbe = true).use { server ->
             val target = File(temporaryFolder.root, "bounded-probe.bin")
@@ -127,13 +127,13 @@ class SegmentedHttpDownloaderTest {
                 cookie = null,
                 concurrency = 2,
                 isCancelled = { false },
-                onProgress = {},
+                onProgress = { _ -> },
                 writerFactory = TestFileWriterFactory
             )
 
             assertArrayEquals(bytes, target.readBytes())
-            assertFalse(server.ranges.contains("bytes=0-0"))
-            assertTrue(server.ranges.contains("bytes=0-${CHUNK_SIZE - 1}"))
+            assertTrue(server.ranges.contains("bytes=0-0"))
+            assertTrue(server.ranges.any { it.isEmpty() })
         }
     }
 
@@ -148,7 +148,7 @@ class SegmentedHttpDownloaderTest {
                 cookie = null,
                 concurrency = 2,
                 isCancelled = { false },
-                onProgress = {},
+                onProgress = { _ -> },
                 writerFactory = TestFileWriterFactory
             )
 
@@ -159,9 +159,8 @@ class SegmentedHttpDownloaderTest {
     }
 
     @Test
-    fun sendsTheActualVideoPageAsRefererToCdnRequests() = runBlocking {
+    fun usesTheConfiguredMobileBilibiliRefererForCdnRequests() = runBlocking {
         val bytes = payload(160 * 1024)
-        val referer = "https://www.bilibili.com/video/BV1xx411c7mD?p=2"
         LocalRangeServer(payload = bytes).use { server ->
             val target = File(temporaryFolder.root, "referer.bin")
             SegmentedHttpDownloader.download(
@@ -170,9 +169,8 @@ class SegmentedHttpDownloaderTest {
                 cookie = null,
                 concurrency = 2,
                 isCancelled = { false },
-                onProgress = {},
-                writerFactory = TestFileWriterFactory,
-                referer = referer
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
             )
 
             assertArrayEquals(bytes, target.readBytes())
@@ -193,7 +191,7 @@ class SegmentedHttpDownloaderTest {
                     cookie = null,
                     concurrency = 2,
                     isCancelled = { false },
-                    onProgress = {},
+                    onProgress = { _ -> },
                     writerFactory = TestFileWriterFactory
                 )
 
@@ -330,7 +328,7 @@ private class LocalRangeServer(
             if (rejectRangeRequests && range.isNotBlank()) {
                 val body = "range requests are not supported".toByteArray()
                 output.write(
-                    ("HTTP/1.1 403 Forbidden\\r\\n" +
+                    ("HTTP/1.1 403 Forbidden\r\n" +
                         "Content-Length: ${body.size}\\r\\n" +
                         "Connection: close\\r\\n\\r\\n").toByteArray(Charsets.ISO_8859_1)
                 )

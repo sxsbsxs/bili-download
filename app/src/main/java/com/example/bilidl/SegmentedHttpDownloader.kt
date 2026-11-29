@@ -12,6 +12,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -46,6 +47,33 @@ internal object DownloadSourceRankingPolicy {
     }
 }
 
+internal interface PositionalFileWriter : Closeable {
+    fun writeAt(offset: Long, bytes: ByteArray): Int
+    fun sync(): Boolean
+}
+
+internal fun interface PositionalFileWriterFactory {
+    fun open(target: File): PositionalFileWriter
+}
+
+/** The installed app always uses the native positional writer. Tests may inject a JVM writer. */
+private object NativePositionalFileWriterFactory : PositionalFileWriterFactory {
+    override fun open(target: File): PositionalFileWriter {
+        val descriptor = ParcelFileDescriptor.open(
+            target,
+            ParcelFileDescriptor.MODE_READ_WRITE
+        )
+        return object : PositionalFileWriter {
+            override fun writeAt(offset: Long, bytes: ByteArray): Int =
+                NativeTransfer.writeAt(descriptor.fd, offset, bytes)
+
+            override fun sync(): Boolean = NativeTransfer.sync(descriptor.fd)
+
+            override fun close() = descriptor.close()
+        }
+    }
+}
+
 internal object SegmentedHttpDownloader {
     private const val CHUNK_SIZE = 4L * 1024L * 1024L
     private const val BUFFER_SIZE = 256 * 1024
@@ -64,6 +92,7 @@ internal object SegmentedHttpDownloader {
     private const val SOURCE_SAMPLE_BYTES = 64 * 1024
     private const val SOURCE_PROBE_TIMEOUT_MS = 3_000
     private const val MAX_SOURCE_PROBES = 6
+    private val RANGE_UNSUPPORTED_STATUS_CODES = setOf(400, 403, 405, 416, 501)
 
     /**
      * BVD-style bounded CDN sampling: probe every candidate in parallel with at
@@ -151,13 +180,14 @@ internal object SegmentedHttpDownloader {
         concurrency: Int,
         isCancelled: () -> Boolean,
         onProgress: (Int) -> Unit,
-        onTransferStats: (Long, Long) -> Unit = { _, _ -> }
+        onTransferStats: (Long, Long) -> Unit = { _, _ -> },
+        writerFactory: PositionalFileWriterFactory = NativePositionalFileWriterFactory
     ) = withContext(Dispatchers.IO) {
         val orderedUrls = rankCandidatesBySpeed(urls.distinct(), cookie)
         var lastError: Exception? = null
         for (url in orderedUrls) {
             try {
-                downloadOne(url, target, cookie, concurrency, isCancelled, onProgress, onTransferStats)
+                downloadOne(url, target, cookie, concurrency, isCancelled, onProgress, onTransferStats, writerFactory)
                 return@withContext
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -175,7 +205,8 @@ internal object SegmentedHttpDownloader {
         concurrency: Int,
         isCancelled: () -> Boolean,
         onProgress: (Int) -> Unit,
-        onTransferStats: (Long, Long) -> Unit
+        onTransferStats: (Long, Long) -> Unit,
+        writerFactory: PositionalFileWriterFactory
     ) {
         val probe = probeWithRetry(url, cookie)
         if (
@@ -187,7 +218,7 @@ internal object SegmentedHttpDownloader {
             downloadSequentialWithRetry(url, target, cookie, isCancelled, onProgress, onTransferStats)
             return
         }
-        downloadRanges(url, target, cookie, probe, concurrency, isCancelled, onProgress, onTransferStats)
+        downloadRanges(url, target, cookie, probe, concurrency, isCancelled, onProgress, onTransferStats, writerFactory)
     }
 
     private suspend fun probeWithRetry(url: String, cookie: String?): Probe? {
@@ -198,6 +229,13 @@ internal object SegmentedHttpDownloader {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                // A CDN may permit complete GETs while rejecting all Range requests.
+                // Treat those responses as an unsupported range capability, not a dead URL.
+                if (error is BiliHttpException &&
+                    error.statusCode in RANGE_UNSUPPORTED_STATUS_CODES
+                ) {
+                    return null
+                }
                 lastError = error
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_RANGE_ATTEMPTS)) {
                     throw error
@@ -251,7 +289,8 @@ internal object SegmentedHttpDownloader {
         concurrency: Int,
         isCancelled: () -> Boolean,
         onProgress: (Int) -> Unit,
-        onTransferStats: (Long, Long) -> Unit
+        onTransferStats: (Long, Long) -> Unit,
+        writerFactory: PositionalFileWriterFactory
     ) = coroutineScope {
         target.parentFile?.mkdirs()
         val mapFile = File(target.absolutePath + ".ranges")
@@ -328,10 +367,7 @@ internal object SegmentedHttpDownloader {
         onProgress(resumedPercent)
         onTransferStats(completedBytes.get(), total)
 
-        ParcelFileDescriptor.open(
-            target,
-            ParcelFileDescriptor.MODE_READ_WRITE
-        ).use { descriptor ->
+        writerFactory.open(target).use { writer ->
             val semaphore = Semaphore(concurrency.coerceIn(1, 8))
             completed.indices.filterNot { completed[it] }.map { index ->
                 async(Dispatchers.IO) {
@@ -343,7 +379,7 @@ internal object SegmentedHttpDownloader {
                             url = url,
                             cookie = cookie,
                             probe = probe,
-                            fd = descriptor.fd,
+                            writer = writer,
                             start = start,
                             end = end,
                             isCancelled = isCancelled,
@@ -359,7 +395,7 @@ internal object SegmentedHttpDownloader {
                             // Persist checkpoints in small batches to avoid syncing after
                             // every range. Uncheckpointed ranges are safely retried on resume.
                             if (completedSinceCheckpoint >= 4) {
-                                if (!NativeTransfer.sync(descriptor.fd)) {
+                                if (!writer.sync()) {
                                     throw IOException("分段写入同步失败")
                                 }
                                 mapFile.writeText(
@@ -372,7 +408,7 @@ internal object SegmentedHttpDownloader {
                 }
             }.awaitAll()
 
-            if (!NativeTransfer.sync(descriptor.fd)) {
+            if (!writer.sync()) {
                 throw IOException("无法将下载数据同步到磁盘")
             }
         }
@@ -386,7 +422,7 @@ internal object SegmentedHttpDownloader {
         url: String,
         cookie: String?,
         probe: Probe,
-        fd: Int,
+        writer: PositionalFileWriter,
         start: Long,
         end: Long,
         isCancelled: () -> Boolean,
@@ -403,7 +439,7 @@ internal object SegmentedHttpDownloader {
             val attemptBytes = AtomicLong(0L)
             try {
                 val received = downloadRange(
-                    url, cookie, probe, fd, start, end, isCancelled
+                    url, cookie, probe, writer, start, end, isCancelled
                 ) { bytes ->
                     attemptBytes.addAndGet(bytes)
                     inFlightBytes.addAndGet(bytes)
@@ -443,7 +479,7 @@ internal object SegmentedHttpDownloader {
         url: String,
         cookie: String?,
         probe: Probe,
-        fd: Int,
+        writer: PositionalFileWriter,
         start: Long,
         end: Long,
         isCancelled: () -> Boolean,
@@ -492,7 +528,7 @@ internal object SegmentedHttpDownloader {
                     if (count < 0) throw RetryableDownloadException("分段连接提前结束")
                     if (count == 0) continue
                     val block = if (count == buffer.size) buffer else buffer.copyOf(count)
-                    val written = NativeTransfer.writeAt(fd, offset, block)
+                    val written = writer.writeAt(offset, block)
                     if (written != count) {
                         throw IOException("本地分段写入失败（$written）")
                     }
@@ -605,8 +641,8 @@ internal object SegmentedHttpDownloader {
             readTimeout = 45_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", USER_AGENT)
-            setRequestProperty("Referer", "https://www.bilibili.com/")
-            setRequestProperty("Origin", "https://www.bilibili.com")
+            setRequestProperty("Referer", BiliCdnRequestPolicy.MOBILE_REFERER)
+            setRequestProperty("Origin", BiliCdnRequestPolicy.MOBILE_ORIGIN)
             setRequestProperty("Accept", "*/*")
             setRequestProperty("Accept-Encoding", "identity")
             setRequestProperty("Connection", "keep-alive")
