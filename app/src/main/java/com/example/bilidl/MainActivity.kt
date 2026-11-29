@@ -3906,9 +3906,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                         "B站已确认扫码，但没有返回完整的 bili_jct 凭据；为避免登录后无法点赞、关注和评论，请刷新二维码重试"
                                     )
                                 }
-                                val profile = BiliRepository(cookieProvider = { sessionCookie })
-                                    .getAccountProfile(sessionCookie)
-                                SecureCookieStore.save(this, sessionCookie)
+                                val loginRepository = BiliRepository(cookieProvider = { sessionCookie })
+                                val profile = loginRepository.getAccountProfile(sessionCookie)
+                                val storedSessionCookie = runCatching {
+                                    loginRepository.prepareCookieForMutations(sessionCookie)
+                                }.getOrDefault(sessionCookie)
+                                SecureCookieStore.save(this, storedSessionCookie)
                                 finished = true
                                 qrLoginActive = false
                                 runOnUiThread {
