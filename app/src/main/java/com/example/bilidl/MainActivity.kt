@@ -398,6 +398,9 @@ class MainActivity : ComponentActivity() {
         detailSearchItem = searchItem
         commentsRequestToken++
         commentsLoading = false
+        detailPlaybackNeedsLogin = false
+        detailCommentsNeedsLogin = false
+        detailDanmakuNeedsLogin = false
         commentsPage = 1
         commentsHasMore = false
         commentsTotalCount = 0L
@@ -776,6 +779,8 @@ class MainActivity : ComponentActivity() {
                 val items = try {
                     repository.getVideoDanmaku(video)
                 } catch (protoError: Exception) {
+                    // An expired login must be fixed by the user; legacy XML cannot repair it.
+                    if (BiliApiErrors.requiresLogin(protoError.message.orEmpty())) throw protoError
                     // Retain compatibility with the legacy XML feed if a segment request is rejected.
                     val xml = repository.getDanmakuXml(video.cid)
                     runOnUiThread {
@@ -794,6 +799,7 @@ class MainActivity : ComponentActivity() {
                         detailDanmakuOverlay == null ||
                         parsedVideo?.cid != video.cid
                     ) return@runOnUiThread
+                    detailDanmakuNeedsLogin = false
                     when {
                         items.isNotEmpty() -> detailDanmakuOverlay?.setDanmaku(items)
                         xmlFallback != null -> detailDanmakuOverlay?.setXml(xmlFallback)
@@ -803,8 +809,18 @@ class MainActivity : ComponentActivity() {
             } catch (error: Exception) {
                 runOnUiThread {
                     if (requestToken == danmakuRequestToken && parsedVideo?.cid == video.cid) {
-                        detailPlaybackStatus?.text = error.message?.let { "弹幕暂不可用：$it" }
-                            ?: "弹幕暂不可用"
+                        val loginRequired = BiliApiErrors.requiresLogin(error.message.orEmpty())
+                        detailDanmakuNeedsLogin = loginRequired
+                        detailPlaybackStatus?.text = if (loginRequired) {
+                            "弹幕需要登录 · 点击这里扫码登录"
+                        } else {
+                            error.message?.let { "弹幕暂不可用：$it" } ?: "弹幕暂不可用"
+                        }
+                        detailPlaybackStatus?.setTextColor(if (loginRequired) err else sub)
+                        detailPlaybackStatus?.isClickable = loginRequired
+                        detailPlaybackStatus?.setOnClickListener(
+                            if (loginRequired) View.OnClickListener { showLogin() } else null
+                        )
                     }
                 }
             }
@@ -1218,6 +1234,7 @@ class MainActivity : ComponentActivity() {
                         parsedVideo?.aid != video.aid
                     ) return@runOnUiThread
                     commentsLoading = false
+                    detailCommentsNeedsLogin = false
                     val known = detailComments.mapTo(HashSet()) { it.id }
                     result.comments.filter { known.add(it.id) }.forEach(detailComments::add)
                     commentsPage = result.nextPage
@@ -1229,14 +1246,21 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     if (requestToken != commentsRequestToken) return@runOnUiThread
                     commentsLoading = false
+                    val loginRequired = BiliApiErrors.requiresLogin(error.message.orEmpty())
+                    detailCommentsNeedsLogin = loginRequired
                     detailCommentsMore.visibility = View.VISIBLE
-                    detailCommentsMore.text = if (detailComments.isEmpty()) {
-                        "评论加载失败，点此重试"
-                    } else {
-                        "加载更多评论"
+                    detailCommentsMore.text = when {
+                        loginRequired -> "评论需要登录 · 点击扫码登录"
+                        detailComments.isEmpty() -> "评论加载失败，点此重试"
+                        else -> "加载更多评论"
                     }
-                    detailCommentsMore.setOnClickListener { loadVideoComments(video, reset = detailComments.isEmpty()) }
-                    if (detailComments.isEmpty()) toast(error.message ?: "评论加载失败")
+                    detailCommentsMore.setOnClickListener {
+                        if (loginRequired) showLogin()
+                        else loadVideoComments(video, reset = detailComments.isEmpty())
+                    }
+                    if (detailComments.isEmpty() && !loginRequired) {
+                        toast(error.message ?: "评论加载失败")
+                    }
                 }
             }
         }
@@ -1714,6 +1738,9 @@ class MainActivity : ComponentActivity() {
                         else -> throw IOException("B 站没有返回可播放的视频流")
                     }
 
+                    detailPlaybackNeedsLogin = false
+                    statusView.isClickable = false
+                    statusView.setOnClickListener(null)
                     val player = ExoPlayer.Builder(this).build()
                     currentPlayer = player
                     playerView.player = player
@@ -1746,6 +1773,7 @@ class MainActivity : ComponentActivity() {
                     if (requestToken == playerRequestToken && detailPlayerView === playerView) {
                         val message = error.message ?: "获取播放地址失败，请检查网络或账号权限"
                         val loginRequired = BiliApiErrors.requiresLogin(message)
+                        detailPlaybackNeedsLogin = loginRequired
                         statusView.text = if (loginRequired) "$message\n点击这里扫码登录" else message
                         statusView.setTextColor(if (loginRequired) err else sub)
                         statusView.isClickable = loginRequired
@@ -1807,7 +1835,10 @@ class MainActivity : ComponentActivity() {
             qualityId = selectedQualityId.takeIf { it > 0 } ?: video.qualities.firstOrNull()?.id ?: 80,
             audioOnly = prefs.getBoolean("audio_only", false),
             downloadDanmaku = prefs.getBoolean("danmaku", false),
-            downloadSubtitles = prefs.getBoolean("subtitles", false)
+            downloadSubtitles = prefs.getBoolean("subtitles", false),
+            destinationFolder = BiliDownloadFolder.sanitize(
+                prefs.getString(BiliDownloadFolder.PREFERENCE_KEY, BiliDownloadFolder.DEFAULT)
+            )
         )
         val id = "bili_" + System.currentTimeMillis()
         downloadSpecs[id] = spec
@@ -1844,9 +1875,7 @@ class MainActivity : ComponentActivity() {
                     BiliDownloadWorker.KEY_DOWNLOAD_DANMAKU to spec.downloadDanmaku,
                     BiliDownloadWorker.KEY_DOWNLOAD_SUBTITLES to spec.downloadSubtitles,
                     BiliDownloadWorker.KEY_CONCURRENT to intArrayOf(1, 2, 3, 5)[prefs.getInt("concurrent", 1).coerceIn(0, 3)],
-                    BiliDownloadWorker.KEY_DOWNLOAD_FOLDER to BiliDownloadFolder.sanitize(
-                        prefs.getString(BiliDownloadFolder.PREFERENCE_KEY, BiliDownloadFolder.DEFAULT)
-                    ),
+                    BiliDownloadWorker.KEY_DOWNLOAD_FOLDER to spec.destinationFolder,
                     BiliDownloadWorker.KEY_NOTIFY to prefs.getBoolean("notify", false)
                 )
             )
@@ -1886,6 +1915,7 @@ class MainActivity : ComponentActivity() {
             .put("audioOnly", spec.audioOnly)
             .put("downloadDanmaku", spec.downloadDanmaku)
             .put("downloadSubtitles", spec.downloadSubtitles)
+            .put("downloadFolder", spec.destinationFolder)
         taskPrefs.edit().putString(id, value.toString()).apply()
 
         // Keep SharedPreferences readable for upgrades, while Room becomes the
@@ -1977,7 +2007,8 @@ class MainActivity : ComponentActivity() {
                 json.optInt("quality", 80),
                 json.optBoolean("audioOnly", false),
                 json.optBoolean("downloadDanmaku", false),
-                json.optBoolean("downloadSubtitles", false)
+                json.optBoolean("downloadSubtitles", false),
+                BiliDownloadFolder.sanitize(json.optString("downloadFolder", BiliDownloadFolder.DEFAULT))
             )
             downloadSpecs[id] = spec
             if (!items.containsKey(id)) addDownload(id, video.title, null, video.coverUrl)
@@ -2030,7 +2061,9 @@ class MainActivity : ComponentActivity() {
                         qualityId = task.qualityId,
                         audioOnly = task.audioOnly,
                         downloadDanmaku = task.downloadDanmaku,
-                        downloadSubtitles = task.downloadSubtitles
+                        downloadSubtitles = task.downloadSubtitles,
+                        destinationFolder = downloadSpecs[task.taskId]?.destinationFolder
+                            ?: BiliDownloadFolder.DEFAULT
                     )
                     downloadSpecs[task.taskId] = spec
                     if (!items.containsKey(task.taskId)) addDownload(task.taskId, task.title, null, task.coverUrl)
@@ -2414,6 +2447,11 @@ class MainActivity : ComponentActivity() {
         if (pages.isEmpty()) return
         toast("正在逐P获取画质并准备下载任务…")
         val audioOnly = prefs.getBoolean("audio_only", false)
+        val destinationFolder = BiliDownloadFolder.sanitize(
+            prefs.getString(BiliDownloadFolder.PREFERENCE_KEY, BiliDownloadFolder.DEFAULT)
+        )
+        val backgroundDanmaku = prefs.getBoolean("danmaku", false)
+        val backgroundSubtitles = prefs.getBoolean("subtitles", false)
         backgroundExecutor.execute {
             val prepared = ArrayList<DownloadSpec>()
             val skipped = ArrayList<Int>()
@@ -2427,8 +2465,9 @@ class MainActivity : ComponentActivity() {
                         partVideo,
                         quality,
                         audioOnly,
-                        prefs.getBoolean("danmaku", false),
-                        prefs.getBoolean("subtitles", false)
+                        backgroundDanmaku,
+                        backgroundSubtitles,
+                        destinationFolder
                     )
                 } catch (_: Exception) {
                     skipped += page.pageNumber
@@ -2583,6 +2622,26 @@ class MainActivity : ComponentActivity() {
             .filter { it.state == ST_FAILED && BiliApiErrors.requiresLogin(it.info) }
             .map { it.id }
         blockedTasks.forEach(::onResumeClicked)
+
+        val activeVideo = parsedVideo
+        if (detailPage != null && activeVideo != null) {
+            if (detailPlaybackNeedsLogin) {
+                detailPlaybackNeedsLogin = false
+                val playerView = detailPlayerView
+                val statusView = detailPlaybackStatus
+                if (playerView != null && statusView != null) {
+                    startPlayback(activeVideo, playerView, statusView, autoPlay = true)
+                }
+            }
+            if (detailCommentsNeedsLogin) {
+                detailCommentsNeedsLogin = false
+                loadVideoComments(activeVideo, reset = true)
+            }
+            if (detailDanmakuNeedsLogin) {
+                detailDanmakuNeedsLogin = false
+                loadVideoDanmaku(activeVideo)
+            }
+        }
         toast(
             if (blockedTasks.isEmpty()) "登录成功，欢迎 $name"
             else "登录成功，已重新加入 ${blockedTasks.size} 个待授权任务"
@@ -2637,6 +2696,9 @@ class MainActivity : ComponentActivity() {
     private var detailSearchItem: BiliSearchVideo? = null
     private var detailDanmakuVisible = true
     private var commentsLoading = false
+    private var detailPlaybackNeedsLogin = false
+    private var detailCommentsNeedsLogin = false
+    private var detailDanmakuNeedsLogin = false
     private var commentsPage = 1
     private var commentsHasMore = false
     private var commentsTotalCount = 0L
@@ -2688,7 +2750,8 @@ class MainActivity : ComponentActivity() {
         val qualityId: Int,
         val audioOnly: Boolean,
         val downloadDanmaku: Boolean = false,
-        val downloadSubtitles: Boolean = false
+        val downloadSubtitles: Boolean = false,
+        val destinationFolder: String = BiliDownloadFolder.DEFAULT
     )
     private val downloadSpecs = HashMap<String, DownloadSpec>()
     private val savedFileUris = HashMap<String, Uri>()
