@@ -1114,7 +1114,13 @@ class BiliRepository(
         return BiliVideo(
             bvid, aid, cid, 1, title,
             result.optJSONObject("up_info")?.optString("uname") ?: "番剧",
-            selected.optInt("duration"), coverUrl, null, parseQualities(play)
+            selected.optInt("duration"), coverUrl, null,
+            parseQualities(
+                play,
+                allowAbove720 = SecureCookieStore.cookieValue(
+                    cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
+                ).isNotBlank()
+            )
         )
     }
 
@@ -1132,18 +1138,29 @@ class BiliRepository(
         val dash = data.optJSONObject("dash")
         if (dash == null) {
             val direct = data.optJSONArray("durl")
+            val hasDirectUrl = direct?.let { urls ->
+                (0 until urls.length()).any { index ->
+                    urls.optJSONObject(index)?.optString("url")?.isNotBlank() == true
+                }
+            } == true
             return BiliDownloadStreamOptions(
                 videoChoices = emptyList(),
                 audioChoices = emptyList(),
-                direct = direct != null && direct.length() > 0
+                direct = hasDirectUrl
             )
         }
         val videos = dash.optJSONArray("video") ?: JSONArray()
         val audios = dash.optJSONArray("audio") ?: JSONArray()
+        val hasSessionCookie = SecureCookieStore.cookieValue(
+            cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
+        ).isNotBlank()
+        val maxQualityId = if (hasSessionCookie) null else 64
         val videoChoices = (0 until videos.length()).mapNotNull { index ->
             val item = videos.optJSONObject(index) ?: return@mapNotNull null
             val id = item.optInt("id")
-            if (id <= 0) return@mapNotNull null
+            if (id <= 0 || (maxQualityId != null && id > maxQualityId) ||
+                streamUrls(item).isEmpty()
+            ) return@mapNotNull null
             BiliStreamChoice(
                 id = id,
                 codecs = item.optString("codecs"),
@@ -1158,7 +1175,9 @@ class BiliRepository(
         val audioChoices = (0 until audios.length()).mapNotNull { index ->
             val item = audios.optJSONObject(index) ?: return@mapNotNull null
             val codecs = item.optString("codecs")
-            if (!codecs.contains("mp4a", ignoreCase = true)) return@mapNotNull null
+            if (!codecs.contains("mp4a", ignoreCase = true) || streamUrls(item).isEmpty()) {
+                return@mapNotNull null
+            }
             BiliStreamChoice(
                 id = item.optInt("id"),
                 codecs = codecs,
