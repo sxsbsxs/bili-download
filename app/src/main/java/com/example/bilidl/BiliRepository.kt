@@ -418,8 +418,12 @@ class BiliRepository(
     private var mixinKeyCache: String? = null
     private var mixinKeyExpiresAt = 0L
 
-    private fun mutationCookieHeader(): String {
-        val cookie = cookieHeader(cookieProvider())
+    /** Enriches an authenticated cookie before storing it for future web mutations. */
+    fun prepareCookieForMutations(rawCookie: String): String =
+        mutationCookieHeader(rawCookie)
+
+    private fun mutationCookieHeader(rawCookie: String? = cookieProvider()): String {
+        val cookie = cookieHeader(rawCookie)
             ?: throw IOException("请先登录 B 站账号")
         if (!BiliMutationCookiePolicy.needsBuvid3(cookie)) return cookie
 
