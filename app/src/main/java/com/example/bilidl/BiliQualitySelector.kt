@@ -6,26 +6,6 @@ package com.example.bilidl
  * candidate is at or below the user's requested quality.
  */
 internal object BiliQualitySelector {
-    fun actualQualityLabel(
-        qualities: List<BiliQuality>,
-        actualQualityId: Int?,
-        actualHeight: Int
-    ): String? {
-        actualQualityId?.let { id ->
-            qualities.firstOrNull { it.id == id }?.label?.let { return it }
-        }
-        return actualHeight.takeIf { it > 0 }?.let { "${it}P" }
-    }
-
-    fun playbackStatusLabel(requestedLabel: String, actualLabel: String?): String {
-        if (actualLabel.isNullOrBlank()) return requestedLabel
-        return if (actualLabel == requestedLabel) {
-            actualLabel
-        } else {
-            "实际 " + actualLabel + "（目标 " + requestedLabel + "）"
-        }
-    }
-
     fun chooseIndex(
         qualityIds: List<Int>,
         codecs: List<String>,

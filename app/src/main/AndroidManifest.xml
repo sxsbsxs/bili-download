@@ -28,6 +28,13 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+        <activity android:name=".BiliWebLoginActivity" android:exported="false" />
+        <activity android:name=".SearchActivity" android:exported="false" />
+        <activity android:name=".AccountCenterActivity" android:exported="false" />
+        <activity android:name=".LocalPlaybackActivity" android:exported="false" android:supportsPictureInPicture="true" />
+        <activity android:name=".MediaInfoActivity" android:exported="false" />
+        <activity android:name=".MediaConversionActivity" android:exported="false" />
+        <activity android:name=".LocalResourceCenterActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"

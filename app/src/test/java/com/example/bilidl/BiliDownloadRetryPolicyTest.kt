@@ -3,6 +3,7 @@ package com.example.bilidl
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.net.SocketTimeoutException
 
 class BiliDownloadRetryPolicyTest {
@@ -15,10 +16,14 @@ class BiliDownloadRetryPolicyTest {
     }
 
     @Test
-    fun explainsAuthenticationAndRateLimitFailures() {
-        assertTrue(BiliHttpException(403, "CDN").message.orEmpty().contains("重新获取地址并重试"))
-        assertTrue(BiliHttpException(429, "CDN").message.orEmpty().contains("限流"))
-        assertTrue(BiliHttpException(503, "CDN").message.orEmpty().contains("稍后重试"))
+    fun findsHttpStatusThroughDownloaderWrappers() {
+        val wrapped = IOException(
+            "分段下载失败",
+            IOException("CDN failure", BiliHttpException(403, "CDN"))
+        )
+
+        assertTrue(BiliDownloadRetryPolicy.httpStatus(wrapped) == 403)
+        assertTrue(BiliDownloadRetryPolicy.httpStatus(SocketTimeoutException("timeout")) == null)
     }
 
     @Test

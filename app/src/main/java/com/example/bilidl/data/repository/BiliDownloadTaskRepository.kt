@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
  * The repository is intentionally independent from Activity/Worker classes so
  * download queue, retry, history, and resource screens can share one source of truth.
  */
-class BiliDownloadTaskRepository internal constructor(
+class BiliDownloadTaskRepository private constructor(
     private val database: BiliDownloadDatabase
 ) {
     private val tasks = database.downloadTaskDao()
@@ -45,7 +45,11 @@ class BiliDownloadTaskRepository internal constructor(
     suspend fun getResources(taskId: String): List<DownloadResourceEntity> =
         resources.getByTask(taskId)
 
-    suspend fun registerTask(task: DownloadTaskEntity) {
+    suspend fun getAllResources(): List<DownloadResourceEntity> = resources.getAll()
+
+    suspend fun deleteResource(resourceId: String) = resources.deleteById(resourceId)
+
+    suspend fun registerTask(task: DownloadTaskEntity, preferIncomingSpec: Boolean = false) {
         database.withTransaction {
             val existing = tasks.getById(task.taskId)
             if (existing == null) {
@@ -60,22 +64,7 @@ class BiliDownloadTaskRepository internal constructor(
                     )
                 )
             } else {
-                tasks.upsert(
-                    task.copy(
-                        createdAt = existing.createdAt,
-                        status = existing.status,
-                        progress = existing.progress,
-                        stage = existing.stage,
-                        detail = existing.detail,
-                        completedAt = existing.completedAt,
-                        outputUri = existing.outputUri,
-                        outputName = existing.outputName,
-                        outputMimeType = existing.outputMimeType,
-                        outputSizeBytes = existing.outputSizeBytes,
-                        errorMessage = existing.errorMessage,
-                        attemptCount = existing.attemptCount
-                    )
-                )
+                tasks.upsert(DownloadTaskSpecMergePolicy.merge(existing, task, preferIncomingSpec))
             }
         }
     }
@@ -101,8 +90,7 @@ class BiliDownloadTaskRepository internal constructor(
             taskId = taskId,
             targetStatus = DownloadTaskStatus.RUNNING,
             stage = "正在下载",
-            detail = "后台任务已启动",
-            resetProgress = true
+            detail = "后台任务已启动"
         )
     }
 

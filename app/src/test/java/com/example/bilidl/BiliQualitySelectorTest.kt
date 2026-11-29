@@ -6,34 +6,6 @@ import org.junit.Test
 
 class BiliQualitySelectorTest {
     @Test
-    fun labelsActualRenditionInsteadOfRequestedQuality() {
-        val qualities = listOf(
-            BiliQuality(80, "1080P"),
-            BiliQuality(64, "720P"),
-            BiliQuality(32, "480P")
-        )
-        val actual = BiliQualitySelector.actualQualityLabel(
-            qualities = qualities,
-            actualQualityId = 64,
-            actualHeight = 720
-        )
-        assertEquals("720P", actual)
-        assertEquals(
-            "实际 720P（目标 1080P）",
-            BiliQualitySelector.playbackStatusLabel("1080P", actual)
-        )
-    }
-
-    @Test
-    fun actualHeightIsUsedWhenQualityIdIsNotInTheParsedList() {
-        assertEquals(
-            "1080P",
-            BiliQualitySelector.actualQualityLabel(emptyList(), 80, 1080)
-        )
-        assertEquals(null, BiliQualitySelector.actualQualityLabel(emptyList(), null, 0))
-    }
-
-    @Test
     fun choosesHighestStreamAtOrBelowRequestedQuality() {
         val index = BiliQualitySelector.chooseIndex(
             qualityIds = listOf(80, 64, 32, 16),

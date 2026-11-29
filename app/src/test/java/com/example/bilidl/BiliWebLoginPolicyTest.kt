@@ -1,53 +1,70 @@
 package com.example.bilidl
 
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BiliWebLoginPolicyTest {
-    @Test
-    fun onlyFirstPartyHttpsNavigationCanCompleteWebLogin() {
-        assertTrue(BiliWebLoginPolicy.isTrustedCompletionUrl("https://m.bilibili.com/"))
-        assertTrue(BiliWebLoginPolicy.isTrustedCompletionUrl("https://www.bilibili.com/video/BV1xx411c7mD"))
-        assertFalse(BiliWebLoginPolicy.isTrustedCompletionUrl("http://m.bilibili.com/"))
-        assertFalse(BiliWebLoginPolicy.isTrustedCompletionUrl("https://example.com/"))
-        assertFalse(BiliWebLoginPolicy.isTrustedCompletionUrl("https://bilibili.com.example.net/"))
-    }
 
     @Test
-    fun mergesOnlyKnownCookieFieldsFromBilibiliHosts() {
-        val merged = BiliWebLoginPolicy.mergeCookieHeaders(
-            listOf(
-                "SESSDATA=session-value; bili_jct=csrf-value; unknown=discard",
-                "DedeUserID=12345; buvid3=device-value"
-            )
-        )
-
-        assertTrue(merged.contains("SESSDATA=session-value"))
-        assertTrue(merged.contains("bili_jct=csrf-value"))
-        assertTrue(merged.contains("DedeUserID=12345"))
-        assertFalse(merged.contains("unknown="))
-    }
-
-    @Test
-    fun loginIsNotCompleteWithSessdataAlone() {
-        assertFalse(BiliWebLoginPolicy.hasRequiredLoginCookies("SESSDATA=session-value"))
-        assertTrue(
-            BiliWebLoginPolicy.hasRequiredLoginCookies(
-                "SESSDATA=session-value; bili_jct=csrf-value"
-            )
-        )
-        assertFalse(BiliWebLoginPolicy.hasRequiredLoginCookies(""))
-    }
-
-    @Test
-    fun laterCookieValueReplacesDuplicateName() {
+    fun usesBvdMobilePassportLoginUrl() {
         assertEquals(
-            "SESSDATA=new-session; bili_jct=csrf-value",
+            "https://passport.bilibili.com/h5-app/passport/login",
+            BiliWebLoginPolicy.LOGIN_URL
+        )
+    }
+
+    @Test
+    fun capturesOnlyTheBilibiliMobileCallback() {
+        assertTrue(BiliWebLoginPolicy.isCallbackUrl("https://m.bilibili.com/"))
+        assertFalse(BiliWebLoginPolicy.isCallbackUrl("https://passport.bilibili.com/"))
+        assertFalse(BiliWebLoginPolicy.isCallbackUrl("https://example.com/"))
+    }
+
+    @Test
+    fun mergesFullCookieHeaderAndDropsSetCookieAttributes() {
+        assertEquals(
+            "SESSDATA=abc%2Cdef; bili_jct=csrf; DedeUserID=123",
             BiliWebLoginPolicy.mergeCookieHeaders(
-                listOf("SESSDATA=old-session", "SESSDATA=new-session; bili_jct=csrf-value")
+                listOf(
+                    "SESSDATA=abc%2Cdef; Path=/; Secure",
+                    "bili_jct=csrf; HttpOnly",
+                    "DedeUserID=123; Domain=.bilibili.com"
+                )
             )
         )
+    }
+
+    @Test
+    fun requiresSessdataForLoginHandoff() {
+        assertNull(BiliWebLoginPolicy.mergeCookieHeaders(listOf("bili_jct=csrf; DedeUserID=123")))
+        assertNull(BiliWebLoginPolicy.mergeCookieHeaders(listOf(null, "")))
+    }
+
+    @Test
+    fun laterCookieForSameNameReplacesEarlierValue() {
+        assertEquals(
+            "SESSDATA=new",
+            BiliWebLoginPolicy.mergeCookieHeaders(
+                listOf("SESSDATA=old", "SESSDATA=new")
+            )
+        )
+    }
+
+    @Test
+    fun secureStoreKeepsFullCookieHeaderAndSupportsLegacySessdata() {
+        assertEquals(
+            "SESSDATA=abc%2Cdef; bili_jct=csrf",
+            SecureCookieStore.normalizeCookieHeader("SESSDATA=abc%2Cdef; bili_jct=csrf; Path=/")
+        )
+        assertEquals("abc%2Cdef", SecureCookieStore.normalizeCookie("SESSDATA=abc%2Cdef; bili_jct=csrf"))
+        assertEquals("SESSDATA=legacy-token", SecureCookieStore.normalizeCookieHeader("legacy-token"))
+    }
+
+    @Test
+    fun callbackHostMustMatchExactly() {
+        assertFalse(BiliWebLoginPolicy.isCallbackUrl("https://m.bilibili.com.evil.example/"))
     }
 }

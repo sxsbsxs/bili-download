@@ -1,52 +1,14 @@
 package com.example.bilidl
 
-import androidx.fragment.app.FragmentActivity
-import com.google.android.material.bottomnavigation.BottomNavigationView
-import com.sxsbsxs.bilivdl.ui.BiliVdlAccount
-import com.sxsbsxs.bilivdl.ui.BiliVdlDownloadTask
-import com.sxsbsxs.bilivdl.ui.BiliVdlUiHost
-import com.sxsbsxs.bilivdl.ui.BiliVdlVideo
-import com.sxsbsxs.bilivdl.ui.HomeFragment
-import com.sxsbsxs.bilivdl.ui.DownloadsFragment
-import com.sxsbsxs.bilivdl.ui.ProfileFragment
-import com.sxsbsxs.bilivdl.ui.DiscoverFragment
-import com.sxsbsxs.bilivdl.ui.CommentAdapter
-import com.sxsbsxs.bilivdl.ui.BiliVdlComment
-import com.sxsbsxs.bilivdl.ui.BiliVdlDanmaku
-import com.sxsbsxs.bilivdl.ui.BiliVdlSettings
-import com.sxsbsxs.bilivdl.ui.BiliVdlUserSpace
-import com.sxsbsxs.bilivdl.ui.BiliVdlUserSpaceVideosPage
-import com.sxsbsxs.bilivdl.ui.UserSpaceFragment
-import com.sxsbsxs.bilivdl.ui.BiliPlayerGestureView
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.PlaybackParameters
-import androidx.media3.common.Player
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.dash.DashMediaSource
-import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.MergingMediaSource
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
-import androidx.media3.common.util.UnstableApi
-import android.app.AlertDialog
-import android.app.ProgressDialog
-import android.os.Build
-import android.provider.Settings
+import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.documentfile.provider.DocumentFile
-import androidx.core.content.FileProvider
-import java.io.File
+import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import android.app.Activity
+import android.app.AlertDialog
 import android.content.ClipboardManager
-import android.content.ClipData
 import android.content.Context
-import android.content.SharedPreferences
 import android.content.res.ColorStateList
-import android.media.AudioManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
@@ -57,7 +19,6 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
-import android.util.LruCache
 import android.content.Intent
 import android.net.Uri
 import androidx.work.ExistingWorkPolicy
@@ -67,2664 +28,354 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.ConcurrentHashMap
-import java.io.IOException
 import android.text.TextUtils
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.button.MaterialButton
-import com.bumptech.glide.Glide
 import org.json.JSONObject
 import com.example.bilidl.data.local.entity.DownloadTaskEntity
 import com.example.bilidl.data.local.entity.DownloadTaskStatus
-import com.example.bilidl.data.repository.BiliDownloadTaskRepository
 import com.example.bilidl.data.repository.DownloadTaskRecoveryAction
 import com.example.bilidl.data.repository.DownloadTaskRecoveryPolicy
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /*
- * ===== 给后端开发者（GPT）的说明 =====
- * 本文件只负责界面。网络/解析/下载/登录逻辑请写在别的文件里，然后在下面
- * “交给后端实现”区域的函数中调用。所有 public 函数可在任意线程调用。
- * 当前文件仅包含 UI；解析、下载、扫码登录和文件访问仍需由业务层实现。
+ * Activity entry point and legacy View-based screen host.
+ * Parsing and Room-backed task history are delegated to lifecycle ViewModels;
+ * WorkManager remains the durable execution scheduler for actual transfers.
  *
  * 首页：   showVideo(title, uploader, cover, meta) / showError(msg)
  * 下载页： addDownload(id,title,cover) / updateDownload(id,progress,info)
  *          setDownloadState(id,state,info) / finishDownload(id,sizeText)
  *          failDownload(id,reason) / removeDownload(id)
  *          状态常量 ST_DOWNLOADING / ST_WAITING / ST_PAUSED / ST_FAILED / ST_DONE
- * 登录页： showQrCode(bitmap, session.url, session.key) / setQrStatus(msg,isError) / showQrExpired()
+ * 登录页： showQrCode(bitmap) / setQrStatus(msg,isError) / showQrExpired()
  *          loginSuccess(name,avatar,vip) / loginFailed(msg) / logoutDone()
- * 设置：   值保存在 SharedPreferences("ui")，键：quality(Int 0..4 =自动/1080/720/480/360)
- *          concurrent(Int 0..3 =1/2/3/5) wifi_only danmaku audio_only notify(Boolean)
- *          变化时会回调 onSettingChanged(key, value)
+ * 设置状态与持久化由 SettingsViewModel 统一管理；本文件只绑定控件和交互回调。
  */
-@OptIn(UnstableApi::class)
-class MainActivity : FragmentActivity(), BiliVdlUiHost {
+class MainActivity : ComponentActivity() {
+
+    private val mainViewModel: MainViewModel by viewModels()
+    private val downloadsViewModel: DownloadsViewModel by viewModels()
+    private val loginViewModel: LoginViewModel by viewModels()
+    private val settingsViewModel: SettingsViewModel by viewModels()
+    private val webLoginLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val cookieHeader = result.data?.getStringExtra(BiliWebLoginActivity.EXTRA_COOKIE_HEADER)
+        if (result.resultCode == Activity.RESULT_OK && !cookieHeader.isNullOrBlank()) {
+            onCookieLogin(cookieHeader)
+        } else if (loginPage.visibility == View.VISIBLE && activeLoginSegment == 0) {
+            refreshQr()
+        }
+    }
+    private val downloadFolderPicker = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val treeUri = result.data?.data
+        if (result.resultCode == Activity.RESULT_OK && treeUri != null) {
+            val readWriteFlags = result.data?.flags?.and(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            ) ?: (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            val permissionSaved = runCatching {
+                contentResolver.takePersistableUriPermission(treeUri, readWriteFlags)
+            }.isSuccess
+            if (!permissionSaved) {
+                toast("无法保存此目录的访问权限，请选择其他文件夹")
+                return@registerForActivityResult
+            }
+            settingsViewModel.setString(KEY_DOWNLOAD_TREE_URI, treeUri.toString())
+            setDownloadPathText(downloadFolderLabel(treeUri))
+            toast("下载位置已更新")
+        }
+    }
+    private val searchLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val selectedUrls = result.data?.getStringArrayListExtra(SearchActivity.EXTRA_SELECTED_URLS).orEmpty()
+        val selectedUrl = result.data?.getStringExtra(SearchActivity.EXTRA_SELECTED_URL)
+        if (result.resultCode == Activity.RESULT_OK && selectedUrls.isNotEmpty()) {
+            startBatchFromSelection(selectedUrls)
+        } else if (result.resultCode == Activity.RESULT_OK && !selectedUrl.isNullOrBlank()) {
+            selectTab(0)
+            input.setText(selectedUrl)
+            input.setSelection(input.text.length)
+            mainViewModel.parse(selectedUrl)
+        }
+    }
+    private val accountCenterLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val selectedUrls = result.data?.getStringArrayListExtra(AccountCenterActivity.EXTRA_SELECTED_URLS).orEmpty()
+            val selectedUrl = result.data?.getStringExtra(AccountCenterActivity.EXTRA_SELECTED_URL)
+            when {
+                result.data?.getBooleanExtra(AccountCenterActivity.EXTRA_LOGOUT, false) == true ->
+                    onLogoutClicked()
+                selectedUrls.isNotEmpty() -> startBatchFromSelection(selectedUrls)
+                !selectedUrl.isNullOrBlank() -> {
+                    selectTab(0)
+                    input.setText(selectedUrl)
+                    input.setSelection(input.text.length)
+                    mainViewModel.parse(selectedUrl)
+                }
+            }
+        }
+    }
+    private var activeQrLoginUrl: String? = null
+    private var downloadSourceHostValue: TextView? = null
+    private val downloadSourceModeIndicators = mutableMapOf<Int, TextView>()
+    private var downloadSourceCustomContent: View? = null
 
     companion object {
         private const val DOWNLOAD_TAG = "bilidl-download"
-        private const val APP_REPOSITORY_URL = "https://github.com/sxsbsxs/bili-download"
-        private const val APP_RELEASES_URL = "https://github.com/sxsbsxs/bili-download/releases"
-        private const val PREF_PENDING_UPDATE_FILE = "pending_update_file"
         const val ST_DOWNLOADING = DownloadTaskStatus.RUNNING
         const val ST_WAITING = DownloadTaskStatus.QUEUED
         const val ST_PAUSED = DownloadTaskStatus.PAUSED
         const val ST_FAILED = DownloadTaskStatus.FAILED
         const val ST_DONE = DownloadTaskStatus.COMPLETED
+        private const val MAX_BATCH_LINKS = BatchSelectionPolicy.MAX_ITEMS
+        private const val KEY_BATCH_QUALITY_MISMATCH = "batch_quality_mismatch"
+        private const val KEY_DOWNLOAD_TREE_URI = "download_tree_uri"
     }
 
-    // ===================== 搜索、详情与播放 =====================
+    // ===================== 真实业务接入 =====================
+    private fun observeParseState() {
+        lifecycleScope.launch {
+            mainViewModel.parseState.collect { state ->
+                when (state) {
+                    VideoParseState.Idle -> setParseLoading(false)
+                    VideoParseState.Loading -> {
+                        setBusy(parseBtn, true)
+                        input.isEnabled = false
+                        setParseLoading(true)
+                        parseBtn.text = "正在解析…"
+                        say("正在解析 B 站视频信息…", sub)
+                        homeScroll.post { homeScroll.smoothScrollTo(0, 0) }
+                    }
+                    is VideoParseState.Success -> {
+                        val video = state.video
+                        setBusy(parseBtn, false)
+                        input.isEnabled = true
+                        setParseLoading(false)
+                        parseBtn.text = "解析视频"
+                        parsedVideo = video
+                        selectedQualityId = preferredQualityId(video.qualities)
+                        val isEpisodeCollection = video.pages.any { it.isEpisode }
+                        val pageHint = if (video.pages.size > 1) {
+                            " · 共 " + video.pages.size +
+                                (if (isEpisodeCollection) " 集，点击选择或下载整季" else " P，点击选择或全部下载")
+                        } else {
+                            ""
+                        }
+                        val qualityHint = if (video.qualities.isEmpty()) {
+                            " · 画质将在下载时自动确认（无需先登录）"
+                        } else {
+                            " · " + video.qualities.size + " 种可用画质"
+                        }
+                        showVideo(
+                            video.title,
+                            video.uploader,
+                            video.cover,
+                            (if (isEpisodeCollection) "第 " + video.page + " 集 · " else "第 " + video.page + " P · ") +
+                                formatDuration(video.durationSeconds) + qualityHint + pageHint
+                        )
+                        homeQualityTv.text = qualityLabelForSelection(video) + "  ›"
+                        homeScroll.post {
+                            homeScroll.smoothScrollTo(0, (resultCard.top - dp(12)).coerceAtLeast(0))
+                        }
+                    }
+                    is VideoParseState.Error -> {
+                        setBusy(parseBtn, false)
+                        input.isEnabled = true
+                        setParseLoading(false)
+                        parseBtn.text = "解析视频"
+                        showError(state.message)
+                        homeScroll.post { homeScroll.smoothScrollTo(0, 0) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun setParseLoading(loading: Boolean) {
+        if (::parseProgress.isInitialized) {
+            parseProgress.visibility = if (loading) View.VISIBLE else View.GONE
+            parseProgress.isIndeterminate = loading
+        }
+    }
+
     private fun onParseClicked(text: String) {
-        searchRequestToken++
-        searchLoading = false
-        detailLoadToken++
+        mainViewModel.parse(text)
+    }
+
+    private fun startBatchFromSelection(rawTargets: Collection<String>) {
+        val targets = BatchSelectionPolicy.normalize(rawTargets)
+        if (targets.isEmpty()) {
+            toast("没有可添加的有效链接")
+            return
+        }
+        selectTab(0)
+        homeScroll.post { homeScroll.smoothScrollTo(0, 0) }
+        resultCard.visibility = View.GONE
+        input.isEnabled = false
         setBusy(parseBtn, true)
-        parseBtn.text = "正在打开…"
-        backgroundExecutor.execute {
-            try {
-                val video = BiliRepository { SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this) }.inspect(text)
-                runOnUiThread {
-                    setBusy(parseBtn, false)
-                    parseBtn.text = "搜索"
-                    parsedVideo = video
-                    selectedQualityId = preferredQualityId(video.qualities)
-                    showVideoDetail(video, null)
-                }
-            } catch (error: Exception) {
-                showError(error.message ?: "打开视频失败，请检查网络后重试")
-            }
-        }
+        setParseLoading(true)
+        parseBtn.text = "正在准备批量任务…"
+        say("已选择 " + targets.size + " 项，正在逐条解析；失败项不会影响其他任务", sub)
+        downloadBatchLinks(targets)
     }
 
-    private fun runHomeSearch() {
-        val query = input.text.toString().trim()
-        if (query.isBlank()) {
-            say("输入视频标题、UP主或关键词开始搜索", sub)
-            input.requestFocus()
-            return
-        }
-        val directTarget = normalizeBiliInput(query)
-        if (directTarget != null) {
-            onParseClicked(directTarget)
-            return
-        }
-        startVideoSearch(query, true)
-    }
-
-    private fun loadHomeFeed(reset: Boolean) {
-        if (!reset && searchLoading) return
-        if (reset) {
-            searchRequestToken++
-            searchLoading = false
-            setBusy(parseBtn, false)
-            parseBtn.text = "搜索"
-            searchKeyword = ""
-            searchPage = 1
-            searchSortContainer.visibility = View.GONE
-            feedSectionTitle.text = "热门推荐"
-            searchResults.clear()
-            canLoadMoreSearch = true
-            renderSearchResults()
-        } else if (!canLoadMoreSearch) {
-            return
-        }
-        val requestedPage = if (reset) 1 else searchPage + 1
-        searchPage = requestedPage
-        searchLoading = true
-        val requestToken = ++searchRequestToken
-        say(if (reset) "正在加载热门视频…" else "正在加载更多热门视频…", sub)
-        renderSearchResults()
-        backgroundExecutor.execute {
-            try {
-                val results = BiliRepository { SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this) }
-                    .getPopularVideos(requestedPage, 20)
-                runOnUiThread {
-                    if (requestToken != searchRequestToken || isFinishing) return@runOnUiThread
-                    searchLoading = false
-                    if (reset) searchResults.clear()
-                    val known = searchResults.mapTo(HashSet()) { it.bvid }
-                    results.filter { known.add(it.bvid) }.forEach(searchResults::add)
-                    canLoadMoreSearch = results.size >= 20
-                    renderSearchResults()
-                    say("热门视频 · " + searchResults.size + " 个", sub)
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    if (requestToken != searchRequestToken || isFinishing) return@runOnUiThread
-                    searchLoading = false
-                    canLoadMoreSearch = false
-                    say(error.message ?: "热门视频加载失败", err)
-                    renderSearchResults()
-                }
-            }
-        }
-    }
-    private fun startVideoSearch(query: String, reset: Boolean) {
-        if (!reset && searchLoading) return
-        if (reset) {
-            searchRequestToken++
-            searchLoading = false
-            searchKeyword = query
-            searchPage = 1
-            searchSortContainer.visibility = View.VISIBLE
-            feedSectionTitle.text = "搜索结果"
-            searchResults.clear()
-            canLoadMoreSearch = true
-            renderSearchResults()
-        } else if (!canLoadMoreSearch || searchKeyword.isBlank()) {
-            return
-        }
-
-        val requestedPage = if (reset) 1 else searchPage + 1
-        searchPage = requestedPage
-        searchLoading = true
-        val requestToken = ++searchRequestToken
-        setBusy(parseBtn, true)
-        parseBtn.text = "搜索中…"
-        say(if (reset) "正在搜索 B 站视频…" else "正在加载更多视频…", sub)
-
-        backgroundExecutor.execute {
-            try {
-                val results = BiliRepository { SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this) }
-                    .searchVideos(query, requestedPage, searchOrder)
-                runOnUiThread {
-                    if (requestToken != searchRequestToken || isFinishing) return@runOnUiThread
-                    searchLoading = false
-                    setBusy(parseBtn, false)
-                    parseBtn.text = "搜索"
-                    if (reset) searchResults.clear()
-                    val known = searchResults.mapTo(HashSet()) { it.bvid }
-                    results.filter { known.add(it.bvid) }.forEach(searchResults::add)
-                    canLoadMoreSearch = results.size >= 20
-                    renderSearchResults()
-                    if (searchResults.isEmpty()) {
-                        say("没有找到相关视频，换个关键词试试", sub)
-                    } else {
-                        say("找到 " + searchResults.size + " 个视频", sub)
-                    }
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    if (requestToken != searchRequestToken || isFinishing) return@runOnUiThread
-                    searchLoading = false
-                    setBusy(parseBtn, false)
-                    parseBtn.text = "搜索"
-                    canLoadMoreSearch = false
-                    say(error.message ?: "搜索失败，请稍后重试", err)
-                    renderSearchResults()
-                }
-            }
-        }
-    }
-
-    private fun renderSearchResults() {
-        if (!::resultGrid.isInitialized) return
-        resultGrid.removeAllViews()
-        if (searchResults.isEmpty()) {
-            resultGrid.addView(TextView(this).apply {
-                text = if (searchLoading) "正在加载视频…" else if (searchKeyword.isBlank()) "正在准备热门视频…" else "没有找到视频，换个关键词试试"
-                textSize = 13f
-                setTextColor(sub)
-                gravity = Gravity.CENTER
-                setPadding(dp(12), dp(32), dp(12), dp(32))
-            }, LinearLayout.LayoutParams(match, wrap))
-            loadMoreButton.visibility = View.GONE
-            return
-        }
-
-        searchResults.chunked(2).forEach { pair ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.TOP
-            }
-            pair.forEachIndexed { index, item ->
-                val params = LinearLayout.LayoutParams(0, wrap, 1f).apply {
-                    if (index == 0) rightMargin = dp(6) else leftMargin = dp(6)
-                }
-                row.addView(buildSearchCard(item), params)
-            }
-            if (pair.size == 1) {
-                row.addView(View(this), LinearLayout.LayoutParams(0, wrap, 1f).apply {
-                    leftMargin = dp(6)
-                })
-            }
-            resultGrid.addView(row, LinearLayout.LayoutParams(match, wrap).apply {
-                bottomMargin = dp(12)
-            })
-        }
-        loadMoreButton.visibility = if (canLoadMoreSearch) View.VISIBLE else View.GONE
-        loadMoreButton.text = if (searchLoading) "正在加载更多…" else "继续上滑，自动加载更多"
-        loadMoreButton.isEnabled = false
-    }
-
-    private fun buildSearchCard(item: BiliSearchVideo): View {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = shape(Color.WHITE, 13)
-            clipToOutline = true
-            elevation = dp(1).toFloat()
-        }
-        val imageFrame = FrameLayout(this)
-        val cover = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            background = shape(Color.parseColor("#E8EAF0"), 0)
-            tag = item.coverUrl
-        }
-        imageFrame.addView(cover, FrameLayout.LayoutParams(match, dp(100)))
-        val duration = TextView(this).apply {
-            text = item.duration.ifBlank { "--:--" }
-            textSize = 10f
-            setTextColor(Color.WHITE)
-            setPadding(dp(5), dp(2), dp(5), dp(2))
-            background = shape(Color.parseColor("#B8000000"), 5)
-        }
-        imageFrame.addView(duration, FrameLayout.LayoutParams(wrap, wrap, Gravity.END or Gravity.BOTTOM).apply {
-            rightMargin = dp(6)
-            bottomMargin = dp(6)
-        })
-        root.addView(imageFrame, LinearLayout.LayoutParams(match, dp(100)))
-
-        val body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(9), dp(8), dp(9), dp(10))
-        }
-        body.addView(TextView(this).apply {
-            text = item.title
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ink)
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-            setLineSpacing(0f, 1.08f)
-        }, LinearLayout.LayoutParams(match, wrap))
-        val authorRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, 0)
-        }
-        val authorAvatar = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            background = circle(Color.parseColor("#FFEAF0"))
-        }
-        Glide.with(this).clear(authorAvatar)
-        val authorAvatarUrl = item.authorAvatarUrl?.trim().orEmpty()
-        if (authorAvatarUrl.isBlank()) {
-            authorAvatar.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-        } else {
-            Glide.with(this)
-                .load(authorAvatarUrl)
-                .circleCrop()
-                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-                .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-                .into(authorAvatar)
-        }
-        authorAvatar.setOnClickListener { openUserSpacePage(item.authorMid) }
-        authorAvatar.isClickable = item.authorMid > 0L
-        authorRow.addView(authorAvatar, LinearLayout.LayoutParams(dp(22), dp(22)))
-        authorRow.addView(TextView(this).apply {
-            text = item.author
-            textSize = 11f
-            setTextColor(sub)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            setPadding(dp(7), 0, 0, 0)
-            isClickable = item.authorMid > 0L
-            setOnClickListener { openUserSpacePage(item.authorMid) }
-        }, LinearLayout.LayoutParams(0, wrap, 1f))
-        body.addView(authorRow, LinearLayout.LayoutParams(match, wrap))
-        body.addView(TextView(this).apply {
-            text = "播放 " + formatCount(item.viewCount) + "  ·  弹幕 " + formatCount(item.danmakuCount)
-            textSize = 10f
-            setTextColor(sub)
-            maxLines = 1
-            setPadding(0, dp(3), 0, 0)
-        }, LinearLayout.LayoutParams(match, wrap))
-        root.addView(body, LinearLayout.LayoutParams(match, wrap))
-        root.setOnClickListener { onSearchItemClicked(item) }
-        val coverUrl = item.coverUrl
-        if (!coverUrl.isNullOrBlank()) {
-            val cached = coverCache.get(coverUrl)
-            if (cached != null) {
-                cover.setImageBitmap(cached)
-            } else if (loadingCovers.add(coverUrl)) {
-                imageExecutor.execute {
-                    val bitmap = runCatching {
-                        BiliRepository().loadCoverImage(coverUrl)
-                    }.getOrNull()
-                    loadingCovers.remove(coverUrl)
-                    if (bitmap != null) {
-                        coverCache.put(coverUrl, bitmap)
-                        runOnUiThread {
-                            if (!isFinishing && cover.tag == coverUrl) cover.setImageBitmap(bitmap)
-                        }
-                    }
-                }
-            }
-        }
-        return root
-    }
-
-    private fun onSearchItemClicked(item: BiliSearchVideo) {
-        searchRequestToken++
-        searchLoading = false
-        val requestToken = ++detailLoadToken
-        say("正在加载视频详情…", sub)
-        backgroundExecutor.execute {
-            try {
-                val target = if (item.bvid.startsWith("av")) {
-                    "https://www.bilibili.com/video/" + item.bvid
-                } else {
-                    "https://www.bilibili.com/video/" + item.bvid
-                }
-                val video = BiliRepository { SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this) }.inspect(target)
-                runOnUiThread {
-                    if (requestToken != detailLoadToken || isFinishing) return@runOnUiThread
-                    setBusy(parseBtn, false)
-                    parseBtn.text = "搜索"
-                    showVideoDetail(video, item)
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    if (requestToken != detailLoadToken || isFinishing) return@runOnUiThread
-                    setBusy(parseBtn, false)
-                    parseBtn.text = "搜索"
-                    say(error.message ?: "视频详情加载失败", err)
-                }
-            }
-        }
-    }
-
-    private fun showVideoDetail(video: BiliVideo, searchItem: BiliSearchVideo?) {
-        say("", sub)
-        parsedVideo = video
-        detailDanmakuVisible = prefs.getBoolean("danmaku_display_enabled", true)
-        selectedQualityId = preferredQualityId(video.qualities)
-        detailSearchItem = searchItem
-        commentsRequestToken++
-        commentsLoading = false
-        commentsPage = 1
-        commentsHasMore = false
-        commentsTotalCount = 0L
-        detailComments.clear()
-        danmakuRequestToken++
-        currentPlayer?.release()
-        currentPlayer = null
-        detailPage?.let { rootFrame.removeView(it) }
-        mainContainer.visibility = View.GONE
-        val page = buildVideoDetailPage(video, searchItem)
-        detailPage = page
-        rootFrame.addView(page, FrameLayout.LayoutParams(match, match))
-        loadVideoDanmaku(video)
-        loadVideoComments(video, true)
-        loadRelatedVideos(video)
-        val playerView = detailPlayerView
-        val statusView = detailPlaybackStatus
-        if (playerView != null && statusView != null) {
-            startPlayback(video, playerView, statusView, true)
-        }
-    }
-
-    private fun buildVideoDetailPage(video: BiliVideo, searchItem: BiliSearchVideo?): View {
-        val page = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#F5F6F8"))
-        }
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(4), dp(18), dp(4))
-            setBackgroundColor(Color.WHITE)
-        }
-        toolbar.addView(TextView(this).apply {
-            text = "‹"
-            textSize = 32f
-            gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#181A1F"))
-            setOnClickListener { closeVideoDetail() }
-        }, LinearLayout.LayoutParams(dp(44), dp(48)))
-        toolbar.addView(TextView(this).apply {
-            text = "视频详情"
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#181A1F"))
-        }, LinearLayout.LayoutParams(0, wrap, 1f))
-        page.addView(toolbar, LinearLayout.LayoutParams(match, dp(52)))
-
-        val content = layoutInflater.inflate(
-            com.sxsbsxs.bilivdl.ui.R.layout.activity_video_player,
-            page,
-            false
-        )
-        page.addView(content, LinearLayout.LayoutParams(match, 0, 1f))
-
-        val playerView = content.findViewById<PlayerView>(
-            com.sxsbsxs.bilivdl.ui.R.id.player_view
-        ).apply {
-            useController = true
-            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-            setBackgroundColor(Color.BLACK)
-        }
-        detailPlayerView = playerView
-
-        savedPlayerScreenBrightness = window.attributes.screenBrightness
-        val gestureSurface = content.findViewById<BiliPlayerGestureView>(
-            com.sxsbsxs.bilivdl.ui.R.id.player_gesture_surface
-        )
-        gestureSurface.post {
-            val parentHeight = (gestureSurface.parent as? View)?.height ?: 0
-            if (parentHeight > 0) {
-                gestureSurface.layoutParams = (gestureSurface.layoutParams as FrameLayout.LayoutParams).apply {
-                    height = (parentHeight * 0.72f).toInt()
-                    gravity = Gravity.TOP
-                }
-            }
-        }
-        gestureSurface.listener = object : BiliPlayerGestureView.Listener {
-            override fun currentPositionMs(): Long = currentPlayer?.currentPosition?.coerceAtLeast(0L) ?: 0L
-            override fun durationMs(): Long = currentPlayer?.duration?.takeIf { it > 0L }
-                ?: (video.durationSeconds.coerceAtLeast(0) * 1000L)
-            override fun currentVolumeLevel(): Float {
-                val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                return audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVolume
-            }
-            override fun setVolumeLevel(level: Float) {
-                val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                val target = (level.coerceIn(0f, 1f) * maxVolume).toInt().coerceIn(0, maxVolume)
-                audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
-            }
-            override fun currentBrightnessLevel(): Float =
-                window.attributes.screenBrightness.takeIf { it >= 0f } ?: runCatching {
-                    Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS)
-                        .coerceIn(1, 255) / 255f
-                }.getOrDefault(0.5f)
-            override fun setBrightnessLevel(level: Float) {
-                val params = window.attributes
-                params.screenBrightness = level.coerceIn(0.05f, 1f)
-                window.attributes = params
-            }
-            override fun onSingleTap() {
-                if (playerView.isControllerFullyVisible) playerView.hideController()
-                else playerView.showController()
-            }
-            override fun onDoubleTap(target: BiliPlayerGestureView.DoubleTapTarget) {
-                val player = currentPlayer ?: return
-                when (target) {
-                    BiliPlayerGestureView.DoubleTapTarget.CENTER -> {
-                        val shouldPlay = !player.isPlaying
-                        if (shouldPlay) player.play() else player.pause()
-                        gestureSurface.showHint(if (shouldPlay) "播放" else "暂停")
-                    }
-                    BiliPlayerGestureView.DoubleTapTarget.LEFT,
-                    BiliPlayerGestureView.DoubleTapTarget.RIGHT -> {
-                        val delta = if (target == BiliPlayerGestureView.DoubleTapTarget.LEFT) -10_000L else 10_000L
-                        val duration = durationMs().takeIf { it > 0L } ?: Long.MAX_VALUE
-                        player.seekTo((player.currentPosition + delta).coerceIn(0L, duration))
-                        gestureSurface.showHint(if (delta < 0L) "⏪ 10 秒" else "⏩ 10 秒")
-                    }
-                }
-            }
-            override fun onSeekPreview(positionMs: Long) {
-                gestureSurface.showHint("定位至 " + BiliPlayerGestureView.formatTime(positionMs))
-            }
-            override fun onSeekCommit(positionMs: Long) {
-                currentPlayer?.seekTo(positionMs)
-                gestureSurface.showHint("已定位至 " + BiliPlayerGestureView.formatTime(positionMs))
-            }
-            override fun onVolumeChanged(level: Float) {
-                gestureSurface.showHint("音量 " + (level.coerceIn(0f, 1f) * 100f).toInt() + "%")
-            }
-            override fun onBrightnessChanged(level: Float) {
-                gestureSurface.showHint("亮度 " + (level.coerceIn(0f, 1f) * 100f).toInt() + "%")
-            }
-        }
-
-        val overlay = content.findViewById<com.sxsbsxs.bilivdl.ui.DanmakuOverlayView>(
-            com.sxsbsxs.bilivdl.ui.R.id.danmaku_overlay
-        ).apply {
-            positionProvider = { currentPlayer?.currentPosition ?: 0L }
-            playingProvider = { currentPlayer?.isPlaying == true }
-            danmakuEnabled = detailDanmakuVisible
-        }.also(::applyDanmakuDisplaySettings)
-        detailDanmakuOverlay = overlay
-
-        content.findViewById<TextView>(com.sxsbsxs.bilivdl.ui.R.id.player_title).text = video.title
-        content.findViewById<TextView>(com.sxsbsxs.bilivdl.ui.R.id.owner_name).text =
-            video.uploader.ifBlank { "B站创作者" }
-        val avatar = content.findViewById<ImageView>(
-            com.sxsbsxs.bilivdl.ui.R.id.owner_avatar
-        )
-        val ownerName = content.findViewById<TextView>(com.sxsbsxs.bilivdl.ui.R.id.owner_name)
-        val openOwnerSpace = View.OnClickListener { openUserSpacePage(video.ownerMid) }
-        ownerName.setOnClickListener(openOwnerSpace)
-        ownerName.isClickable = video.ownerMid > 0L
-        val avatarUrl = video.ownerAvatarUrl.orEmpty()
-        avatar.setOnClickListener(openOwnerSpace)
-        avatar.isClickable = video.ownerMid > 0L
-        Glide.with(this).clear(avatar)
-        if (avatarUrl.isNotBlank()) {
-            Glide.with(this)
-                .load(avatarUrl)
-                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-                .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-                .circleCrop()
-                .into(avatar)
-        } else {
-            avatar.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-        }
-
-        content.findViewById<TextView>(com.sxsbsxs.bilivdl.ui.R.id.video_stats).text =
-            formatCount(video.viewCount) + " 播放  ·  " +
-                formatCount(video.danmakuCount) + " 弹幕  ·  " +
-                formatCount(video.likeCount) + " 点赞  ·  " +
-                formatCount(video.commentCount) + " 评论"
-
-        val pagesScroll = content.findViewById<HorizontalScrollView>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_pages_scroll
-        )
-        val pagesContainer = content.findViewById<LinearLayout>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_pages_container
-        )
-        pagesContainer.removeAllViews()
-        pagesScroll.visibility = if (video.pages.size > 1) View.VISIBLE else View.GONE
-        video.pages.sortedBy { it.pageNumber }.forEach { pageInfo ->
-            val currentPage = pageInfo.pageNumber == video.page
-            val pageCard = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = rippleShape(if (currentPage) Color.parseColor("#FFF0F5") else field, 12)
-                setPadding(dp(12), dp(7), dp(12), dp(7))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    if (pageInfo.cid != video.cid) onParseClicked(pageUrl(video, pageInfo))
-                }
-            }
-            pageCard.addView(TextView(this).apply {
-                text = "P${pageInfo.pageNumber}"
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (currentPage) pink else ink)
-            }, LinearLayout.LayoutParams(wrap, wrap))
-            pageCard.addView(TextView(this).apply {
-                text = pageInfo.part.ifBlank { formatDuration(pageInfo.durationSeconds) }
-                textSize = 11f
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(sub)
-            }, LinearLayout.LayoutParams(dp(102), wrap))
-            pagesContainer.addView(
-                pageCard,
-                LinearLayout.LayoutParams(wrap, dp(52)).apply { marginEnd = dp(8) }
-            )
-        }
-
-        val tagsScroll = content.findViewById<HorizontalScrollView>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_tags_scroll
-        )
-        val tagsContainer = content.findViewById<LinearLayout>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_tags_container
-        )
-        tagsContainer.removeAllViews()
-        tagsScroll.visibility = if (video.tags.isNotEmpty()) View.VISIBLE else View.GONE
-        video.tags.take(12).forEach { tag ->
-            tagsContainer.addView(TextView(this).apply {
-                text = tag
-                textSize = 11f
-                setTextColor(ink)
-                background = rippleShape(field, 14)
-                setPadding(dp(10), dp(5), dp(10), dp(5))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    openExternalPage("https://search.bilibili.com/all?keyword=" + Uri.encode(tag))
-                }
-            }, LinearLayout.LayoutParams(wrap, wrap).apply { marginEnd = dp(7) })
-        }
-
-        val descriptionView = content.findViewById<TextView>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_description
-        )
-        descriptionView.text = buildString {
-            if (video.categoryName.isNotBlank()) append("分区：").append(video.categoryName).append('\n')
-            val publishTime = if (video.publishTime > 0L) video.publishTime else searchItem?.publishTime ?: 0L
-            if (publishTime > 0L) append("投稿：").append(formatPublishDate(publishTime)).append('\n')
-            if (video.bvid.isNullOrBlank().not()) append("BV号：").append(video.bvid).append('\n')
-            append(video.description.ifBlank { "暂无简介" })
-        }
-        var descriptionExpanded = false
-        descriptionView.setOnClickListener {
-            descriptionExpanded = !descriptionExpanded
-            descriptionView.maxLines = if (descriptionExpanded) Int.MAX_VALUE else 3
-            descriptionView.ellipsize = if (descriptionExpanded) null else android.text.TextUtils.TruncateAt.END
-        }
-
-        detailPlaybackStatus = content.findViewById(
-            com.sxsbsxs.bilivdl.ui.R.id.player_status
-        )
-        detailPlaybackStatus?.text = "正在获取播放地址…"
-
-        val qualityButton = content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.quality_button
-        )
-        detailQualityLabel = qualityButton
-        qualityButton.text = qualityLabelForSelection(video)
-        qualityButton.setOnClickListener { showAvailableQualities() }
-
-        val speedButton = content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.playback_speed_button
-        )
-        speedButton.text = "倍速 1.0x"
-        speedButton.setOnClickListener {
-            val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
-            val labels = speeds.map { it.toString() + "x" }.toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle("播放速度")
-                .setSingleChoiceItems(labels, speeds.indexOf(currentPlayer?.playbackParameters?.speed ?: 1f).coerceAtLeast(0)) { dialog, which ->
-                    val speed = speeds[which]
-                    currentPlayer?.playbackParameters = PlaybackParameters(speed)
-                    speedButton.text = "倍速 " + speed + "x"
-                    dialog.dismiss()
-                }
-                .setNegativeButton("取消", null)
-                .show()
-        }
-
-        content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.player_download
-        ).setOnClickListener { onDownloadClicked() }
-
-        val partButton = content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.part_button
-        )
-        partButton.visibility = if (video.pages.size > 4) View.VISIBLE else View.GONE
-        partButton.text = "全部分P（共 " + video.pages.size + " P）"
-        partButton.setOnClickListener { showAvailablePages() }
-
-        val danmakuButton = content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.danmaku_button
-        )
-        fun updateDanmakuButton() {
-            danmakuButton.text = if (detailDanmakuVisible) "弹幕：开" else "弹幕：关"
-        }
-        updateDanmakuButton()
-        danmakuButton.setOnClickListener {
-            detailDanmakuVisible = !detailDanmakuVisible
-            prefs.edit().putBoolean("danmaku_display_enabled", detailDanmakuVisible).apply()
-            detailDanmakuOverlay?.danmakuEnabled = detailDanmakuVisible
-            updateDanmakuButton()
-        }
-        danmakuButton.setOnLongClickListener {
-            showDanmakuDisplaySettings()
-            true
-        }
-
-        content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.more_actions
-        ).setOnClickListener { showVideoMoreActions(video) }
-
-        detailLikeButton = content.findViewById(
-            com.sxsbsxs.bilivdl.ui.R.id.video_like
-        )
-        detailLikeButton.text = if (video.userLiked) "已点赞" else "点赞"
-        detailLikeButton.setOnClickListener {
-            parsedVideo?.let { currentVideo -> performVideoLike(currentVideo) }
-        }
-
-        content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_coin
-        ).setOnClickListener { showCoinDialog(video) }
-
-        detailFavoriteButton = content.findViewById(
-            com.sxsbsxs.bilivdl.ui.R.id.video_favorite
-        )
-        detailFavoriteButton.text = if (video.userFavorited) "已收藏" else "收藏"
-        detailFavoriteButton.setOnClickListener { showFavoriteFolderPicker(video) }
-
-        content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_triple
-        ).setOnClickListener { performTripleLike(video) }
-
-        content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_share
-        ).setOnClickListener { showVideoMoreActions(video) }
-
-        content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.danmaku_send
-        ).setOnClickListener { showDanmakuComposer(video) }
-
-        content.findViewById<TextView>(
-            com.sxsbsxs.bilivdl.ui.R.id.download_status
-        ).text = "保存位置：Download/BiliDl"
-
-        detailCommentInput = content.findViewById(
-            com.sxsbsxs.bilivdl.ui.R.id.comment_input
-        )
-        detailCommentInput.hint = if (loggedIn) "写下你的评论…" else "登录后参与评论"
-        detailCommentSend = content.findViewById(
-            com.sxsbsxs.bilivdl.ui.R.id.comment_send
-        )
-        detailCommentSend.setOnClickListener { sendDetailComment(video) }
-
-        detailCommentsStatus = content.findViewById(
-            com.sxsbsxs.bilivdl.ui.R.id.comments_status
-        )
-        detailCommentsStatus?.apply {
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            isClickable = false
-            isFocusable = false
-            setOnClickListener(null)
-        }
-        detailCommentSortButton = content.findViewById(
-            com.sxsbsxs.bilivdl.ui.R.id.comment_sort
-        )
-        detailCommentSortButton?.text = if (commentsSort == 2) "按热度" else "按时间"
-        detailCommentSortButton?.setOnClickListener {
-            commentsSort = if (commentsSort == 2) 0 else 2
-            detailCommentSortButton?.text = if (commentsSort == 2) "按热度" else "按时间"
-            loadVideoComments(video, true)
-        }
-
-        // BiliMiao-style separation: keep the player anchored while details and replies
-        // switch independently, rather than stacking every interaction into one long page.
-        val detailInfoSection = content.findViewById<View>(
-            com.sxsbsxs.bilivdl.ui.R.id.detail_info_section
-        )
-        val commentsSection = content.findViewById<View>(
-            com.sxsbsxs.bilivdl.ui.R.id.detail_comments_section
-        )
-        val detailsTab = content.findViewById<TextView>(
-            com.sxsbsxs.bilivdl.ui.R.id.tab_details
-        )
-        val commentsTab = content.findViewById<TextView>(
-            com.sxsbsxs.bilivdl.ui.R.id.tab_comments
-        )
-        fun selectDetailTab(showComments: Boolean) {
-            detailInfoSection.visibility = if (showComments) View.GONE else View.VISIBLE
-            commentsSection.visibility = if (showComments) View.VISIBLE else View.GONE
-            detailsTab.setTextColor(if (showComments) sub else ink)
-            commentsTab.setTextColor(if (showComments) ink else sub)
-            detailsTab.typeface = if (showComments) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
-            commentsTab.typeface = if (showComments) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            if (showComments && detailComments.isEmpty() && !commentsLoading) {
-                loadVideoComments(video, true)
-            }
-        }
-        detailsTab.setOnClickListener { selectDetailTab(false) }
-        commentsTab.setOnClickListener { selectDetailTab(true) }
-        selectDetailTab(false)
-
-        val commentsList = content.findViewById<RecyclerView>(
-            com.sxsbsxs.bilivdl.ui.R.id.comments_list
-        )
-        detailCommentsList = commentsList
-        detailCommentsAdapter = CommentAdapter(
-            onReplies = { uiComment ->
-                detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
-                    parsedVideo?.let { currentVideo -> showCommentReplyDialog(currentVideo, comment) }
-                }
-            },
-            onLike = { uiComment ->
-                detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
-                    parsedVideo?.let { currentVideo -> performCommentLike(currentVideo, comment) }
-                }
-            },
-            onUserProfile = { uiComment -> openUserSpacePage(uiComment.userMid) },
-            onReport = { uiComment ->
-                detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
-                    parsedVideo?.let { currentVideo -> showCommentReportDialog(currentVideo, comment) }
-                }
-            },
-            onDelete = { uiComment ->
-                detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
-                    confirmDeleteComment(video, comment) {
-                        detailComments.removeAll { it.id == comment.id }
-                        commentsTotalCount = (commentsTotalCount - 1L).coerceAtLeast(0L)
-                        renderDetailComments()
-                    }
-                }
-            }
-        )
-        commentsList.layoutManager = LinearLayoutManager(this)
-        commentsList.adapter = detailCommentsAdapter
-        commentsList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                super.onScrolled(recyclerView, dx, dy)
-                val manager = recyclerView.layoutManager as? LinearLayoutManager ?: return
-                if (!commentsLoading && commentsHasMore &&
-                    manager.findLastVisibleItemPosition() >= manager.itemCount - 3
-                ) {
-                    loadVideoComments(video, false)
-                }
-            }
-        })
-
-        return page
-    }
-
-    private fun showVideoMoreActions(video: BiliVideo) {
-        val link = "https://www.bilibili.com/video/" +
-            (video.bvid?.takeIf { it.isNotBlank() } ?: ("av" + video.aid))
-        val options = arrayOf("复制视频链接", "分享视频链接", "复制 BV / AV 号")
-        AlertDialog.Builder(this)
-            .setTitle("更多操作")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> {
-                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("Bilibili video", link))
-                        toast("已复制视频链接")
-                    }
-                    1 -> {
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, link)
-                        }
-                        startActivity(Intent.createChooser(intent, "分享视频"))
-                    }
-                    2 -> {
-                        val id = video.bvid?.takeIf { it.isNotBlank() } ?: ("av" + video.aid)
-                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("Bilibili ID", id))
-                        toast("已复制视频编号")
-                    }
-                }
-            }
-            .setNegativeButton("关闭", null)
-            .show()
-    }
-
-    private fun buildCommentsSection(video: BiliVideo): View {
-        val section = card()
-        detailCommentsTitle = TextView(this).apply {
-            text = "评论"
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ink)
-        }
-        section.addView(detailCommentsTitle, LinearLayout.LayoutParams(match, wrap))
-
-        val composer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(10), 0, dp(8))
-        }
-        detailCommentInput = EditText(this).apply {
-            hint = if (loggedIn) "说点什么…" else "登录后参与评论"
-            setHintTextColor(sub)
-            setTextColor(ink)
-            textSize = 13f
-            minLines = 1
-            maxLines = 3
-            background = shape(field, 12)
-            setPadding(dp(12), dp(9), dp(12), dp(9))
-        }
-        detailCommentSend = chip("发送", true)
-        detailCommentSend.setOnClickListener { sendDetailComment(video) }
-        val emoteButton = chip("表情", false).apply {
-            textSize = 11f
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            contentDescription = "打开评论表情面板"
-            setOnClickListener {
-                detailCommentEmotePanel?.let { toggleReplyEmotePanel(video, detailCommentInput, it) }
-            }
-        }
-        composer.addView(detailCommentInput, LinearLayout.LayoutParams(0, wrap, 1f).apply {
-            rightMargin = dp(6)
-        })
-        composer.addView(emoteButton, LinearLayout.LayoutParams(wrap, dp(42)).apply {
-            rightMargin = dp(6)
-        })
-        composer.addView(detailCommentSend, LinearLayout.LayoutParams(wrap, dp(42)))
-        section.addView(composer, LinearLayout.LayoutParams(match, wrap))
-        detailCommentEmotePanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
-            setPadding(0, dp(4), 0, dp(8))
-        }
-        section.addView(detailCommentEmotePanel, LinearLayout.LayoutParams(match, wrap))
-
-        detailCommentsContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        section.addView(detailCommentsContainer, LinearLayout.LayoutParams(match, wrap))
-        detailCommentsMore = TextView(this).apply {
-            text = "加载更多评论"
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setTextColor(pink)
-            setPadding(dp(10), dp(12), dp(10), dp(8))
-            visibility = View.GONE
-            setOnClickListener {
-                if (!commentsLoading && commentsHasMore) loadVideoComments(video, false)
-            }
-        }
-        section.addView(detailCommentsMore, LinearLayout.LayoutParams(match, wrap))
-        return section
-    }
-
-    private fun buildRelatedSection(): View {
-        val section = card()
-        section.addView(TextView(this).apply {
-            text = "相关推荐"
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ink)
-        }, LinearLayout.LayoutParams(match, wrap))
-        detailRelatedContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        section.addView(detailRelatedContainer, LinearLayout.LayoutParams(match, wrap).apply {
-            topMargin = dp(10)
-        })
-        return section
-    }
-
-    private fun repositoryWithSavedCookie() = BiliRepository(
-        cookieProvider = {
-            SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
-        },
-        visitorIdProvider = {
-            val networkPrefs = getSharedPreferences("bili_network", Context.MODE_PRIVATE)
-            BiliSpaceVisitorIdentity.getOrCreate(
-                loadSaved = { networkPrefs.getString("buvid", null) },
-                save = { value -> networkPrefs.edit().putString("buvid", value).apply() }
-            )
-        }
+    private data class BatchResolveOutcome(
+        val spec: DownloadSpec? = null,
+        val mismatchDescription: String? = null,
+        val error: String? = null
     )
 
-    private fun handleInteractionFailure(error: Throwable, fallback: String) {
-        runOnUiThread {
-            if (isFinishing || isDestroyed) return@runOnUiThread
-            if (!isConfirmedBiliSessionExpired(error)) {
-                toast(error.message ?: fallback)
-                return@runOnUiThread
-            }
-
-            val hadSavedSession = loggedIn ||
-                !runCatching { SecureCookieStore.loadCookieHeader(this) }.getOrNull().isNullOrBlank() ||
-                !runCatching { SecureCookieStore.load(this) }.getOrNull().isNullOrBlank()
-            runCatching { SecureCookieStore.clear(this) }
-            accountSessionGeneration++
-            loggedIn = false
-            currentUserMid = 0L
-            userName = ""
-            userAvatar = null
-            userVip = false
-            invalidateReplyEmoteCache()
-            if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
-            refreshAccountUi()
-            renderDetailComments()
-            (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
-            (supportFragmentManager.findFragmentById(com.sxsbsxs.bilivdl.ui.R.id.fragment_container) as? UserSpaceFragment)?.refreshProfile()
-            toast("B站登录会话已失效，请重新扫码授权")
-            if (::loginPage.isInitialized) {
-                if (loginPage.visibility != View.VISIBLE && hadSavedSession) {
-                    showLogin()
-                } else if (::qrStatusTv.isInitialized) {
-                    setQrStatus("登录状态已失效，请刷新二维码", true)
-                }
-            }
-        }
-    }
-
-    private fun invalidateReplyEmoteCache() {
-        replyEmoteLoadToken++
-        replyEmotes = emptyList()
-        replyEmotesLoaded = false
-        replyEmotesLoading = false
-        replyEmoteWaiters.clear()
-        detailCommentEmotePanel?.visibility = View.GONE
-    }
-
-    private fun loadReplyEmotes(onLoaded: (Result<List<BiliReplyEmote>>) -> Unit) {
-        if (replyEmotesLoaded) {
-            onLoaded(Result.success(replyEmotes))
-            return
-        }
-        val cookie = SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
-        if (cookie.isNullOrBlank()) {
-            onLoaded(Result.failure(IOException("请先完成 B站账号授权")))
-            return
-        }
-        replyEmoteWaiters += onLoaded
-        if (replyEmotesLoading) return
-
-        replyEmotesLoading = true
-        val requestToken = ++replyEmoteLoadToken
-        val sessionGeneration = accountSessionGeneration
-        backgroundExecutor.execute {
-            val result = runCatching {
-                repositoryWithSavedCookie().getReplyEmotes(cookie)
-            }
-            runOnUiThread {
-                if (requestToken != replyEmoteLoadToken ||
-                    sessionGeneration != accountSessionGeneration ||
-                    isFinishing || isDestroyed
-                ) return@runOnUiThread
-
-                replyEmotesLoading = false
-                result.onSuccess { loaded ->
-                    replyEmotes = loaded
-                    replyEmotesLoaded = true
-                }
-                val waiters = replyEmoteWaiters.toList()
-                replyEmoteWaiters.clear()
-                waiters.forEach { callback -> callback(result) }
-            }
-        }
-    }
-
-    private fun toggleReplyEmotePanel(
-        video: BiliVideo,
-        editor: EditText,
-        panel: LinearLayout
-    ) {
-        if (panel.visibility == View.VISIBLE) {
-            panel.visibility = View.GONE
-            editor.requestFocus()
-            (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
-                ?.showSoftInput(editor, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
-            return
-        }
-        if (!requireInteractionLogin()) return
-        panel.visibility = View.VISIBLE
-        (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
-            ?.hideSoftInputFromWindow(editor.windowToken, 0)
-        panel.removeAllViews()
-        panel.addView(TextView(this).apply {
-            text = "正在加载账号表情…"
-            textSize = 12f
-            setTextColor(sub)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-        })
-        loadReplyEmotes { result ->
-            if (isFinishing || isDestroyed || panel.windowToken == null || parsedVideo?.aid != video.aid) {
-                return@loadReplyEmotes
-            }
-            result.fold(
-                onSuccess = { emotes ->
-                    renderReplyEmotePanel(panel, editor, emotes)
-                },
-                onFailure = { error ->
-                    panel.removeAllViews()
-                    panel.addView(TextView(this).apply {
-                        text = "表情加载失败，点击表情按钮重试"
-                        textSize = 12f
-                        setTextColor(sub)
-                    })
-                    handleInteractionFailure(error, "表情加载失败")
-                }
-            )
-        }
-    }
-
-    private fun renderReplyEmotePanel(
-        panel: LinearLayout,
-        editor: EditText,
-        emotes: List<BiliReplyEmote>
-    ) {
-        panel.removeAllViews()
-        if (emotes.isEmpty()) {
-            panel.addView(TextView(this).apply {
-                text = "当前账号没有可用的评论表情包"
-                textSize = 12f
-                setTextColor(sub)
-                setPadding(dp(8), dp(8), dp(8), dp(8))
-            })
-            return
-        }
-        panel.addView(TextView(this).apply {
-            text = "账号表情 · 点选插入"
-            textSize = 11f
-            setTextColor(sub)
-            setPadding(dp(6), dp(4), dp(6), dp(6))
-        })
-        val grid = GridLayout(this).apply {
-            columnCount = 6
-            useDefaultMargins = false
-            alignmentMode = GridLayout.ALIGN_BOUNDS
-        }
-        fun appendEmote(emote: BiliReplyEmote) {
-            val tile = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(dp(3), dp(5), dp(3), dp(5))
-                background = rippleShape(field, 9)
-                contentDescription = "插入表情 ${emote.text}"
-                isClickable = true
-                isFocusable = true
-            }
-            val image = ImageView(this).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                contentDescription = emote.text
-            }
-            Glide.with(this)
-                .load(emote.url)
-                .override(dp(34), dp(34))
-                .centerInside()
-                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-                .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-                .into(image)
-            tile.addView(image, LinearLayout.LayoutParams(dp(34), dp(34)))
-            tile.addView(TextView(this).apply {
-                text = emote.text
-                textSize = 9f
-                setTextColor(ink)
-                gravity = Gravity.CENTER
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(match, wrap))
-            tile.setOnClickListener {
-                val selectionStart = editor.selectionStart.takeIf { it >= 0 } ?: editor.text.length
-                val selectionEnd = editor.selectionEnd.takeIf { it >= 0 } ?: selectionStart
-                val insertion = BiliReplyEmoteTextPolicy.insert(
-                    editor.text.toString(), selectionStart, selectionEnd, emote.text
-                )
-                editor.setText(insertion.text)
-                editor.setSelection(insertion.cursor.coerceIn(0, editor.text.length))
-                panel.visibility = View.GONE
-                editor.requestFocus()
-                editor.post {
-                    (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
-                        ?.showSoftInput(editor, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
-                }
-            }
-            val params = GridLayout.LayoutParams().apply {
-                width = 0
-                height = dp(66)
-                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                setMargins(dp(2), dp(2), dp(2), dp(2))
-            }
-            grid.addView(tile, params)
-        }
-
-        val pageSize = 60
-        var shownCount = minOf(pageSize, emotes.size)
-        emotes.take(shownCount).forEach(::appendEmote)
-        val scroll = ScrollView(this).apply {
-            isVerticalScrollBarEnabled = true
-            addView(grid, FrameLayout.LayoutParams(match, wrap))
-        }
-        panel.addView(scroll, LinearLayout.LayoutParams(match, dp(174)))
-        panel.addView(chip("加载更多表情", false).apply {
-            textSize = 11f
-            visibility = if (shownCount < emotes.size) View.VISIBLE else View.GONE
-            setOnClickListener {
-                val nextCount = minOf(shownCount + pageSize, emotes.size)
-                for (index in shownCount until nextCount) appendEmote(emotes[index])
-                shownCount = nextCount
-                text = if (shownCount < emotes.size) {
-                    "继续加载表情（" + shownCount + "/" + emotes.size + "）"
-                } else {
-                    "已显示全部表情"
-                }
-                isEnabled = shownCount < emotes.size
-            }
-        }, LinearLayout.LayoutParams(match, dp(38)))
-    }
-
-    private fun requireInteractionLogin(): Boolean {
-        if (!loggedIn) {
-            toast("请先登录 B 站账号")
-            showLogin()
-            return false
-        }
-        if (SecureCookieStore.csrf(this).isNullOrBlank()) {
-            toast("当前登录凭据缺少 bili_jct，请重新扫码登录后再互动")
-            showLogin()
-            return false
-        }
-        return true
-    }
-
-    private fun loadVideoDanmaku(video: BiliVideo) {
-        val requestToken = ++danmakuRequestToken
-        detailDanmakuOverlay?.clear()
-        backgroundExecutor.execute {
-            try {
-                val repository = repositoryWithSavedCookie()
-                val items = try {
-                    repository.getVideoDanmaku(video)
-                } catch (protoError: Exception) {
-                    // Retain compatibility with the legacy XML feed if a segment request is rejected.
-                    val xml = repository.getDanmakuXml(video.cid)
-                    runOnUiThread {
-                        if (requestToken == danmakuRequestToken &&
-                            detailDanmakuOverlay != null &&
-                            parsedVideo?.cid == video.cid
-                        ) detailDanmakuOverlay?.setXml(xml)
-                    }
-                    return@execute
-                }
-                val xmlFallback = if (items.isEmpty()) {
-                    runCatching { repository.getDanmakuXml(video.cid) }.getOrNull()
-                } else null
-                runOnUiThread {
-                    if (requestToken != danmakuRequestToken ||
-                        detailDanmakuOverlay == null ||
-                        parsedVideo?.cid != video.cid
-                    ) return@runOnUiThread
-                    when {
-                        items.isNotEmpty() -> detailDanmakuOverlay?.setDanmaku(
-                            items.map { item ->
-                                BiliVdlDanmaku(
-                                    text = item.content,
-                                    timeMs = item.progressMs,
-                                    color = item.color.toInt(),
-                                    fontSize = item.fontSize,
-                                    mode = item.mode
-                                )
-                            }
-                        )
-                        xmlFallback != null -> detailDanmakuOverlay?.setXml(xmlFallback)
-                        else -> detailPlaybackStatus?.text = "当前视频暂无可显示的弹幕"
-                    }
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    if (requestToken == danmakuRequestToken && parsedVideo?.cid == video.cid) {
-                        detailPlaybackStatus?.text = error.message?.let { "弹幕暂不可用：$it" }
-                            ?: "弹幕暂不可用"
-                    }
-                }
-            }
-        }
-    }
-
-    private fun showDanmakuComposer(video: BiliVideo) {
-        if (!requireInteractionLogin()) return
-        val editor = EditText(this).apply {
-            hint = "发送一条弹幕（最多 50 个字）"
-            setTextColor(ink)
-            setHintTextColor(sub)
-            textSize = 15f
-            minLines = 2
-            maxLines = 3
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            filters = arrayOf(android.text.InputFilter.LengthFilter(50))
-            background = shape(field, 12)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-        }
-        val modeSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                listOf("滚动弹幕", "顶部弹幕", "底部弹幕")
-            )
-        }
-        val colorChoices = listOf(
-            "#FFFFFF" to 0xFFFFFF,
-            "#FE0302" to 0xFE0302,
-            "#FF7204" to 0xFF7204,
-            "#FFAA02" to 0xFFAA02,
-            "#FFD302" to 0xFFD302,
-            "#FFFF00" to 0xFFFF00,
-            "#A0EE00" to 0xA0EE00,
-            "#00CD00" to 0x00CD00,
-            "#019899" to 0x019899,
-            "#4266BE" to 0x4266BE,
-            "#89D5FF" to 0x89D5FF,
-            "#CC0273" to 0xCC0273,
-            "#222222" to 0x222222,
-            "#9B9B9B" to 0x9B9B9B
+    /** Resolve links independently so one bad URL cannot block the batch. */
+    private fun downloadBatchLinks(targets: List<String>) {
+        val audioOnly = settingsViewModel.getBoolean("audio_only", false)
+        val downloadDanmaku = settingsViewModel.getBoolean("danmaku", false)
+        val downloadSubtitles = settingsViewModel.getBoolean("subtitles", false)
+        val mismatchMode = BatchQualityMismatchMode.fromCode(
+            settingsViewModel.getInt(KEY_BATCH_QUALITY_MISMATCH, 0)
         )
-        val fontSizes = listOf(25, 18)
-        val fontSizeSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                listOf("默认字号（25）", "小号（18）")
-            )
-        }
-        val colorSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                colorChoices.map { it.first }
-            )
-        }
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(12), dp(20), dp(4))
-            addView(editor, LinearLayout.LayoutParams(match, wrap))
-            addView(TextView(this@MainActivity).apply {
-                text = "显示方式"
-                textSize = 12f
-                setTextColor(sub)
-                setPadding(0, dp(12), 0, dp(2))
-            })
-            addView(modeSpinner, LinearLayout.LayoutParams(match, dp(44)))
-            addView(TextView(this@MainActivity).apply {
-                text = "弹幕颜色"
-                textSize = 12f
-                setTextColor(sub)
-                setPadding(0, dp(8), 0, dp(2))
-            })
-            addView(colorSpinner, LinearLayout.LayoutParams(match, dp(44)))
-            addView(TextView(this@MainActivity).apply {
-                text = "字体大小"
-                textSize = 12f
-                setTextColor(sub)
-                setPadding(0, dp(8), 0, dp(2))
-            })
-            addView(fontSizeSpinner, LinearLayout.LayoutParams(match, dp(44)))
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("发送弹幕")
-            .setView(content)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("发送", null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val message = editor.text?.toString()?.trim().orEmpty()
-                if (message.isBlank()) {
-                    editor.error = "请输入弹幕内容"
-                    return@setOnClickListener
-                }
-                val modes = listOf(1, 5, 4)
-                val selectedMode = modes.getOrElse(modeSpinner.selectedItemPosition) { 1 }
-                val selectedColor = colorChoices.getOrElse(colorSpinner.selectedItemPosition) {
-                    colorChoices.first()
-                }.second
-                val selectedFontSize = fontSizes.getOrElse(fontSizeSpinner.selectedItemPosition) { 25 }
-                val progressMs = currentPlayer?.currentPosition ?: 0L
-                setBusy(dialog.getButton(AlertDialog.BUTTON_POSITIVE), true)
-                backgroundExecutor.execute {
+        val requestedQuality = requestedQualityId()
+
+        backgroundExecutor.execute {
+            val futures = targets.map { target ->
+                batchExecutor.submit<BatchResolveOutcome> {
                     try {
-                        repositoryWithSavedCookie().sendDanmaku(
-                            video = video,
-                            text = message,
-                            progressMs = progressMs,
-                            color = selectedColor,
-                            fontSize = selectedFontSize,
-                            mode = selectedMode
+                        val repository = BiliRepository {
+                            SecureCookieStore.load(applicationContext)
+                        }
+                        val video = repository.inspect(target)
+                        val assessment = BatchQualityMismatchPolicy.assess(
+                            mode = mismatchMode,
+                            requestedQualityId = requestedQuality,
+                            availableQualityIds = video.qualities.map { it.id }
                         )
-                        runOnUiThread {
-                            if (parsedVideo?.cid == video.cid) {
-                                detailDanmakuOverlay?.addLocalDanmaku(
-                                    message, selectedColor, selectedMode, progressMs, selectedFontSize
-                                )
-                            }
-                            toast("弹幕发送成功")
-                            dialog.dismiss()
-                        }
-                    } catch (error: Exception) {
-                        runOnUiThread {
-                            setBusy(dialog.getButton(AlertDialog.BUTTON_POSITIVE), false)
-                            handleInteractionFailure(error, "弹幕发送失败")
-                        }
-                    }
-                }
-            }
-        }
-        dialog.show()
-        editor.requestFocus()
-    }
+                        val fallbackQuality = preferredQualityId(video.qualities)
+                        val wantedLabel = qualityLabelForId(requestedQuality)
+                        val actualLabel = video.qualities.firstOrNull {
+                            it.id == fallbackQuality
+                        }?.label ?: qualityLabelForId(fallbackQuality)
 
-    private fun applyDanmakuDisplaySettings(
-        overlay: com.sxsbsxs.bilivdl.ui.DanmakuOverlayView
-    ) {
-        overlay.setDisplaySettings(
-            fontScale = prefs.getFloat("danmaku_font_scale", 1f),
-            opacity = prefs.getFloat("danmaku_opacity", 1f),
-            speed = prefs.getFloat("danmaku_speed", 1f),
-            showScrolling = prefs.getBoolean("danmaku_show_scrolling", true),
-            showTop = prefs.getBoolean("danmaku_show_top", true),
-            showBottom = prefs.getBoolean("danmaku_show_bottom", true),
-            showAdvanced = prefs.getBoolean("danmaku_show_advanced", true)
-        )
-    }
-
-    private fun showDanmakuDisplaySettings() {
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(4))
-        }
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-            addView(content)
-        }
-
-        fun addSlider(
-            title: String,
-            initial: Int,
-            max: Int,
-            valueText: (Int) -> String,
-        ): android.widget.SeekBar {
-            val label = TextView(this).apply {
-                text = "$title · ${valueText(initial)}"
-                textSize = 12f
-                setTextColor(sub)
-                setPadding(0, dp(10), 0, dp(2))
-            }
-            val slider = android.widget.SeekBar(this).apply {
-                this.max = max
-                progress = initial.coerceIn(0, max)
-            }
-            slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(
-                    seekBar: android.widget.SeekBar?,
-                    progress: Int,
-                    fromUser: Boolean
-                ) {
-                    label.text = "$title · ${valueText(progress)}"
-                }
-                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-            })
-            content.addView(label, LinearLayout.LayoutParams(match, wrap))
-            content.addView(slider, LinearLayout.LayoutParams(match, wrap))
-            return slider
-        }
-
-        val fontProgress = ((prefs.getFloat("danmaku_font_scale", 1f) - 0.5f) * 100f)
-            .toInt().coerceIn(0, 150)
-        val opacityProgress = (prefs.getFloat("danmaku_opacity", 1f) * 100f)
-            .toInt().coerceIn(0, 100)
-        val speedProgress = ((prefs.getFloat("danmaku_speed", 1f) - 0.1f) * 10f)
-            .toInt().coerceIn(0, 19)
-        val fontSlider = addSlider("字体大小", fontProgress, 150) { "${(0.5f + it / 100f).toString().take(4)} 倍" }
-        val opacitySlider = addSlider("不透明度", opacityProgress, 100) { "$it%" }
-        val speedSlider = addSlider("弹幕速度", speedProgress, 19) { "${(0.1f + it / 10f).toString().take(3)} 倍" }
-
-        fun settingCheck(key: String, title: String): CheckBox =
-            CheckBox(this).apply {
-                text = title
-                setTextColor(ink)
-                isChecked = prefs.getBoolean(key, true)
-            }
-        val enabled = settingCheck("danmaku_display_enabled", "启用弹幕")
-        val rolling = settingCheck("danmaku_show_scrolling", "滚动弹幕")
-        val top = settingCheck("danmaku_show_top", "顶部弹幕")
-        val bottom = settingCheck("danmaku_show_bottom", "底部弹幕")
-        val advanced = settingCheck("danmaku_show_advanced", "高级动画弹幕")
-        content.addView(enabled)
-        content.addView(rolling)
-        content.addView(top)
-        content.addView(bottom)
-        content.addView(advanced)
-
-        AlertDialog.Builder(this)
-            .setTitle("弹幕显示设置")
-            .setView(scroll)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("应用") { _, _ ->
-                prefs.edit()
-                    .putFloat("danmaku_font_scale", 0.5f + fontSlider.progress / 100f)
-                    .putFloat("danmaku_opacity", opacitySlider.progress / 100f)
-                    .putFloat("danmaku_speed", 0.1f + speedSlider.progress / 10f)
-                    .putBoolean("danmaku_display_enabled", enabled.isChecked)
-                    .putBoolean("danmaku_show_scrolling", rolling.isChecked)
-                    .putBoolean("danmaku_show_top", top.isChecked)
-                    .putBoolean("danmaku_show_bottom", bottom.isChecked)
-                    .putBoolean("danmaku_show_advanced", advanced.isChecked)
-                    .apply()
-                detailDanmakuVisible = enabled.isChecked
-                detailDanmakuOverlay?.danmakuEnabled = detailDanmakuVisible
-                detailDanmakuOverlay?.let(::applyDanmakuDisplaySettings)
-                toast("弹幕显示设置已应用")
-            }
-            .show()
-    }
-
-    private fun performVideoLike(video: BiliVideo) {
-        if (!requireInteractionLogin()) return
-        if (!mediaActionRequests.tryBegin(video.aid, "like")) return
-        val targetLiked = !video.userLiked
-        if (parsedVideo?.aid == video.aid) detailLikeButton.isEnabled = false
-        backgroundExecutor.execute {
-            val result = runCatching {
-                repositoryWithSavedCookie().setVideoLike(video.aid, targetLiked)
-            }
-            mediaActionRequests.finish(video.aid, "like")
-            runOnUiThread {
-                if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) {
-                    return@runOnUiThread
-                }
-                detailLikeButton.isEnabled = true
-                result.onSuccess {
-                    val latest = parsedVideo ?: video
-                    val nextCount = (latest.likeCount + if (targetLiked) 1L else -1L).coerceAtLeast(0L)
-                    parsedVideo = latest.copy(userLiked = targetLiked, likeCount = nextCount)
-                    detailLikeButton.text = if (targetLiked) "已点赞" else "点赞"
-                    detailLikeButton.setTextColor(if (targetLiked) Color.WHITE else sub)
-                    detailLikeButton.background = rippleShape(if (targetLiked) pink else field, 18)
-                    toast(if (targetLiked) "点赞成功" else "已取消点赞")
-                }.onFailure { error -> handleInteractionFailure(error, "点赞失败") }
-            }
-        }
-    }
-
-    private fun performTripleLike(video: BiliVideo) {
-        if (!requireInteractionLogin()) return
-        if (!mediaActionRequests.tryBegin(video.aid, "triple")) return
-        val tripleButton = detailPage?.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_triple
-        )
-        val likeButton = detailLikeButton
-        tripleButton?.isEnabled = false
-        likeButton.isEnabled = false
-        backgroundExecutor.execute {
-            val result = runCatching { repositoryWithSavedCookie().tripleLike(video.aid) }
-            mediaActionRequests.finish(video.aid, "triple")
-            runOnUiThread {
-                if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) {
-                    return@runOnUiThread
-                }
-                tripleButton?.isEnabled = true
-                likeButton.isEnabled = true
-                result.onSuccess {
-                    val latest = parsedVideo ?: video
-                    val addLike = if (latest.userLiked) 0L else 1L
-                    parsedVideo = latest.copy(
-                        userLiked = true,
-                        likeCount = (latest.likeCount + addLike).coerceAtLeast(0L),
-                        userCoin = (latest.userCoin + 2).coerceAtMost(2),
-                        coinCount = (latest.coinCount + 2L).coerceAtLeast(0L)
-                    )
-                    likeButton.text = "已点赞"
-                    likeButton.setTextColor(Color.WHITE)
-                    likeButton.background = rippleShape(pink, 18)
-                    toast("一键三连成功")
-                }.onFailure { error -> handleInteractionFailure(error, "一键三连失败") }
-            }
-        }
-    }
-
-    private fun showCoinDialog(video: BiliVideo) {
-        if (!requireInteractionLogin()) return
-        val maxCoins = if (video.copyright == 2) 1 else 2
-        val options = if (maxCoins == 1) {
-            arrayOf("投 1 个币")
-        } else {
-            arrayOf("投 1 个币", "投 2 个币")
-        }
-        AlertDialog.Builder(this)
-            .setTitle("给 UP 主投币")
-            .setItems(options) { _, index ->
-                val coins = index + 1
-                if (!mediaActionRequests.tryBegin(video.aid, "coin")) return@setItems
-                val coinButton = detailPage?.findViewById<MaterialButton>(
-                    com.sxsbsxs.bilivdl.ui.R.id.video_coin
-                )
-                coinButton?.isEnabled = false
-                backgroundExecutor.execute {
-                    val result = runCatching {
-                        repositoryWithSavedCookie().addVideoCoin(video.aid, coins)
-                    }
-                    mediaActionRequests.finish(video.aid, "coin")
-                    runOnUiThread {
-                        if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) {
-                            return@runOnUiThread
-                        }
-                        coinButton?.isEnabled = true
-                        result.onSuccess {
-                            val latest = parsedVideo ?: video
-                            parsedVideo = latest.copy(
-                                coinCount = latest.coinCount + coins,
-                                userCoin = (latest.userCoin + coins).coerceAtMost(2)
+                        if (assessment.shouldSkip) {
+                            BatchResolveOutcome(
+                                error = video.title + "：缺少目标画质 " + wantedLabel + "，已按设置跳过"
                             )
-                            toast("投币成功")
-                        }.onFailure { error -> handleInteractionFailure(error, "投币失败") }
-                    }
-                }
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
-    private fun showFavoriteFolderPicker(video: BiliVideo) {
-        if (!requireInteractionLogin()) return
-        if (!mediaActionRequests.tryBegin(video.aid, "favorite_load")) return
-        toast("正在读取收藏夹状态…")
-        backgroundExecutor.execute {
-            val result = runCatching { repositoryWithSavedCookie().getFavoriteFolders(video.aid) }
-            mediaActionRequests.finish(video.aid, "favorite_load")
-            runOnUiThread {
-                if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) return@runOnUiThread
-                val folders = result.getOrElse { error ->
-                    handleInteractionFailure(error, "读取收藏夹失败")
-                    return@runOnUiThread
-                }
-                    if (folders.isEmpty()) {
-                        toast("没有可用收藏夹，请先在 B 站创建收藏夹")
-                        return@runOnUiThread
-                    }
-                    val isAlreadyFavorited = folders.any { it.favState }
-                    if (parsedVideo?.aid == video.aid) {
-                        val latest = parsedVideo ?: video
-                        parsedVideo = latest.copy(userFavorited = isAlreadyFavorited)
-                        detailFavoriteButton.text = if (isAlreadyFavorited) "已收藏" else "收藏"
-                        detailFavoriteButton.setTextColor(if (isAlreadyFavorited) Color.WHITE else sub)
-                        detailFavoriteButton.background =
-                            rippleShape(if (isAlreadyFavorited) pink else field, 18)
-                    }
-                    val content = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        setPadding(dp(18), dp(4), dp(18), dp(4))
-                    }
-                    content.addView(TextView(this).apply {
-                        text = "可同时勾选多个收藏夹；取消勾选已收藏的项目即可移出。"
-                        textSize = 12f
-                        setTextColor(sub)
-                        setPadding(0, 0, 0, dp(8))
-                    })
-                    val list = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                    }
-                    val checks = folders.map { folder ->
-                        CheckBox(this).apply {
-                            text = folder.title + "  ·  " + folder.mediaCount + " 个视频"
-                            textSize = 13f
-                            setTextColor(ink)
-                            isChecked = folder.favState
-                            setPadding(dp(4), dp(5), dp(4), dp(5))
-                            list.addView(this, LinearLayout.LayoutParams(match, wrap))
-                        }
-                    }
-                    val scroll = ScrollView(this).apply {
-                        isVerticalScrollBarEnabled = true
-                        addView(list, FrameLayout.LayoutParams(match, wrap))
-                    }
-                    content.addView(scroll, LinearLayout.LayoutParams(match, dp(300)))
-                    val dialog = AlertDialog.Builder(this)
-                        .setTitle("收藏夹")
-                        .setView(content)
-                        .setNegativeButton("取消", null)
-                        .setPositiveButton("保存", null)
-                        .create()
-                    dialog.setOnShowListener {
-                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                            val selected = folders.filterIndexed { index, _ ->
-                                checks[index].isChecked
-                            }
-                            val selectedIds = selected.map { it.id }.toSet()
-                            val addIds = folders.filter {
-                                !it.favState && it.id in selectedIds
-                            }.map { it.id }
-                            val removeIds = folders.filter {
-                                it.favState && it.id !in selectedIds
-                            }.map { it.id }
-                            if (addIds.isEmpty() && removeIds.isEmpty()) {
-                                dialog.dismiss()
-                                return@setOnClickListener
-                            }
-                            val saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                            if (!mediaActionRequests.tryBegin(video.aid, "favorite_save")) return@setOnClickListener
-                            setBusy(saveButton, true)
-                            backgroundExecutor.execute {
-                                val result = runCatching {
-                                    repositoryWithSavedCookie().updateVideoFavoriteFolders(
-                                        video.aid, addIds, removeIds
-                                    )
-                                }
-                                mediaActionRequests.finish(video.aid, "favorite_save")
-                                runOnUiThread {
-                                    if (isFinishing || isDestroyed || detailPage == null ||
-                                        parsedVideo?.aid != video.aid || !dialog.isShowing
-                                    ) return@runOnUiThread
-                                    result.onSuccess {
-                                        val isFavorited = selectedIds.isNotEmpty()
-                                        val latest = parsedVideo ?: video
-                                        parsedVideo = latest.copy(userFavorited = isFavorited)
-                                        detailFavoriteButton.text = if (isFavorited) "已收藏" else "收藏"
-                                        detailFavoriteButton.setTextColor(if (isFavorited) Color.WHITE else sub)
-                                        detailFavoriteButton.background = rippleShape(if (isFavorited) pink else field, 18)
-                                        toast("收藏夹更新成功")
-                                        dialog.dismiss()
-                                    }.onFailure { error ->
-                                        setBusy(saveButton, false)
-                                        handleInteractionFailure(error, "收藏夹更新失败")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    dialog.show()
-            }
-        }
-    }
-
-    private fun sendDetailComment(video: BiliVideo) {
-        if (!requireInteractionLogin()) return
-        val message = detailCommentInput.text?.toString()?.trim().orEmpty()
-        if (message.isBlank()) {
-            detailCommentInput.error = "请输入评论内容"
-            return
-        }
-        setBusy(detailCommentSend, true)
-        backgroundExecutor.execute {
-            try {
-                repositoryWithSavedCookie().sendVideoComment(video.aid, message)
-                runOnUiThread {
-                    setBusy(detailCommentSend, false)
-                    detailCommentInput.setText("")
-                    toast("评论发送成功")
-                    loadVideoComments(video, true)
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    setBusy(detailCommentSend, false)
-                    handleInteractionFailure(error, "评论发送失败")
-                }
-            }
-        }
-    }
-
-    private fun loadVideoComments(video: BiliVideo, reset: Boolean) {
-        if (commentsLoading && !reset) return
-        if (reset) {
-            commentsRequestToken++
-            commentsLoading = false
-            detailComments.clear()
-            commentsPage = 1
-            commentsHasMore = true
-            detailCommentsAdapter?.submit(emptyList())
-            detailCommentsStatus?.apply {
-                text = "正在加载评论…"
-                isClickable = false
-                isFocusable = false
-                setOnClickListener(null)
-            }
-        } else if (!commentsHasMore) {
-            return
-        }
-
-        val requestToken = ++commentsRequestToken
-        val requestedPage = if (reset) 1 else commentsPage
-        commentsLoading = true
-        detailCommentsStatus?.apply {
-            text = if (detailComments.isEmpty()) "正在加载评论…" else "正在加载更多评论…"
-            isClickable = false
-            isFocusable = false
-            setOnClickListener(null)
-        }
-
-        backgroundExecutor.execute {
-            try {
-                val result = repositoryWithSavedCookie().getVideoComments(
-                    aid = video.aid,
-                    page = requestedPage,
-                    sort = commentsSort
-                )
-                runOnUiThread {
-                    if (requestToken != commentsRequestToken ||
-                        detailPage == null ||
-                        parsedVideo?.aid != video.aid
-                    ) return@runOnUiThread
-
-                    commentsLoading = false
-                    val known = detailComments.mapTo(HashSet()) { it.id }
-                    result.comments.filter { known.add(it.id) }.forEach(detailComments::add)
-                    commentsPage = result.nextPage
-                    commentsHasMore = result.hasMore
-                    commentsTotalCount = result.totalCount
-                    renderDetailComments()
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    if (requestToken != commentsRequestToken ||
-                        detailPage == null ||
-                        parsedVideo?.aid != video.aid
-                    ) return@runOnUiThread
-                    commentsLoading = false
-                    detailCommentsStatus?.apply {
-                        text = if (detailComments.isEmpty()) {
-                            "评论加载失败：${error.message ?: "网络异常"} · 点击重试"
                         } else {
-                            "已加载 ${detailComments.size} 条 · 加载更多失败，点击重试"
-                        }
-                        isClickable = true
-                        isFocusable = true
-                        setOnClickListener {
-                            if (!commentsLoading) {
-                                loadVideoComments(video, reset = detailComments.isEmpty())
-                            }
-                        }
-                    }
-                    if (detailComments.isEmpty()) handleInteractionFailure(error, "评论加载失败")
-                }
-            }
-        }
-    }
-
-    private fun renderDetailComments() {
-        val mapped = detailComments.map { comment ->
-            BiliVdlComment(
-                id = comment.id,
-                user = comment.userName,
-                text = comment.message,
-                likes = comment.likeCount,
-                replyCount = comment.replyCount,
-                liked = comment.likedByMe,
-                avatarUrl = comment.avatarUrl,
-                userMid = comment.userMid,
-                ownedByMe = currentUserMid > 0L && comment.userMid == currentUserMid
-            )
-        }
-        detailCommentsAdapter?.submit(mapped)
-
-        detailCommentsStatus?.apply {
-            text = when {
-                commentsLoading && detailComments.isEmpty() -> "正在加载评论…"
-                commentsLoading -> "已加载 ${detailComments.size} 条 · 正在加载更多…"
-                detailComments.isEmpty() -> "暂无评论"
-                commentsHasMore -> "评论 · ${formatCount(commentsTotalCount)} · 已加载 ${detailComments.size} 条，上滑加载更多"
-                else -> "评论 · ${formatCount(commentsTotalCount)} 条 · 已显示全部评论"
-            }
-            isClickable = false
-            isFocusable = false
-            setOnClickListener(null)
-        }
-        detailCommentSortButton?.text = if (commentsSort == 2) "按热度" else "按时间"
-    }
-
-    private fun buildCommentIdentityRow(
-        name: String,
-        avatarUrl: String?,
-        userMid: Long,
-        meta: String,
-        onReport: (() -> Unit)? = null,
-        onUserClick: (() -> Unit)? = null,
-        onDelete: (() -> Unit)? = null
-    ): View {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val openProfile = onUserClick ?: {
-            if (userMid > 0L) openUserSpacePage(userMid)
-        }
-        val avatar = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            background = circle(Color.parseColor("#FFEAF0"))
-            contentDescription = if (userMid > 0L) "查看 $name 的主页" else "$name 的头像"
-            setOnClickListener { if (userMid > 0L) openProfile() }
-            isClickable = userMid > 0L
-            isFocusable = userMid > 0L
-        }
-        Glide.with(this).clear(avatar)
-        if (avatarUrl.isNullOrBlank()) {
-            avatar.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-        } else {
-            Glide.with(this)
-                .load(avatarUrl)
-                .circleCrop()
-                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-                .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
-                .into(avatar)
-        }
-        row.addView(avatar, LinearLayout.LayoutParams(dp(34), dp(34)))
-        val identity = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), 0, 0, 0)
-        }
-        identity.addView(TextView(this).apply {
-            text = name
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ink)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            setOnClickListener { if (userMid > 0L) openProfile() }
-            isClickable = userMid > 0L
-            isFocusable = userMid > 0L
-        })
-        identity.addView(TextView(this).apply {
-            text = meta
-            textSize = 10f
-            setTextColor(sub)
-        }, LinearLayout.LayoutParams(wrap, wrap).apply { topMargin = dp(2) })
-        row.addView(identity, LinearLayout.LayoutParams(0, wrap, 1f))
-        if (onReport != null) {
-            row.addView(chip("举报", false).apply {
-                textSize = 11f
-                setPadding(dp(10), dp(6), dp(10), dp(6))
-                setOnClickListener { onReport() }
-            })
-        }
-        if (onDelete != null) {
-            row.addView(chip("删除", false).apply {
-                textSize = 11f
-                setPadding(dp(10), dp(6), dp(10), dp(6))
-                setOnClickListener { onDelete() }
-            })
-        }
-        return row
-    }
-
-    private fun showCommentReplyDialog(video: BiliVideo, rootComment: BiliComment) {
-        lateinit var dialog: AlertDialog
-        val body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(8), dp(18), dp(8))
-        }
-        body.addView(
-            buildCommentIdentityRow(
-                name = rootComment.userName,
-                avatarUrl = rootComment.avatarUrl,
-                userMid = rootComment.userMid,
-                meta = formatPublishDate(rootComment.createTime),
-                onReport = if (rootComment.userMid > 0L && rootComment.userMid != currentUserMid) {
-                    { showCommentReportDialog(video, rootComment) }
-                } else null,
-                onUserClick = {
-                    dialog.dismiss()
-                    openUserSpacePage(rootComment.userMid)
-                },
-                onDelete = if (currentUserMid > 0L && rootComment.userMid == currentUserMid) {
-                    {
-                        confirmDeleteComment(video, rootComment) {
-                            dialog.dismiss()
-                            detailComments.removeAll { it.id == rootComment.id }
-                            commentsTotalCount = (commentsTotalCount - 1L).coerceAtLeast(0L)
-                            renderDetailComments()
-                        }
-                    }
-                } else null
-            )
-        )
-        body.addView(TextView(this).apply {
-            text = rootComment.message
-            textSize = 14f
-            setTextColor(ink)
-            setPadding(0, dp(6), 0, dp(12))
-        })
-        val repliesContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        val scroll = ScrollView(this).apply {
-            isFillViewport = false
-            isVerticalScrollBarEnabled = true
-            addView(repliesContainer, FrameLayout.LayoutParams(match, wrap))
-        }
-        body.addView(scroll, LinearLayout.LayoutParams(match, dp(280)))
-
-        val more = TextView(this).apply {
-            text = "加载回复"
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setTextColor(pink)
-            setPadding(0, dp(10), 0, dp(8))
-        }
-        body.addView(more)
-
-        val editor = EditText(this).apply {
-            hint = "回复这条评论…"
-            textSize = 13f
-            setTextColor(ink)
-            setHintTextColor(sub)
-            minLines = 1
-            maxLines = 3
-            background = shape(field, 12)
-            setPadding(dp(12), dp(9), dp(12), dp(9))
-        }
-        body.addView(editor, LinearLayout.LayoutParams(match, wrap).apply {
-            topMargin = dp(6)
-        })
-        val replyComposerTools = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, 0)
-        }
-        val replyEmotePanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
-            setPadding(0, dp(4), 0, dp(4))
-        }
-        replyComposerTools.addView(chip("表情", false).apply {
-            textSize = 11f
-            setOnClickListener { toggleReplyEmotePanel(video, editor, replyEmotePanel) }
-        }, LinearLayout.LayoutParams(wrap, dp(38)))
-        body.addView(replyComposerTools, LinearLayout.LayoutParams(match, wrap))
-        body.addView(replyEmotePanel, LinearLayout.LayoutParams(match, wrap))
-        var targetParentId = rootComment.id
-        var targetParentName = rootComment.userName
-        var currentPage = 1
-        var hasMore = true
-        var loading = false
-        var replyRequestToken = 0
-        val replyItems = ArrayList<BiliComment>()
-
-        fun render() {
-            repliesContainer.removeAllViews()
-            if (replyItems.isEmpty()) {
-                repliesContainer.addView(TextView(this).apply {
-                    text = if (loading) "正在加载回复…" else "暂无回复"
-                    textSize = 12f
-                    setTextColor(sub)
-                    setPadding(0, dp(10), 0, dp(10))
-                })
-            } else {
-                replyItems.forEachIndexed { index, reply ->
-                    if (index > 0) repliesContainer.addView(View(this).apply {
-                        setBackgroundColor(field)
-                    }, LinearLayout.LayoutParams(match, dp(1)).apply {
-                        topMargin = dp(7)
-                        bottomMargin = dp(7)
-                    })
-                    val row = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                    }
-                    row.addView(
-                        buildCommentIdentityRow(
-                            name = reply.userName,
-                            avatarUrl = reply.avatarUrl,
-                            userMid = reply.userMid,
-                            meta = formatPublishDate(reply.createTime),
-                            onReport = if (reply.userMid > 0L && reply.userMid != currentUserMid) {
-                                { showCommentReportDialog(video, reply) }
-                            } else null,
-                            onUserClick = {
-                                dialog.dismiss()
-                                openUserSpacePage(reply.userMid)
-                            },
-                            onDelete = if (currentUserMid > 0L && reply.userMid == currentUserMid) {
-                                {
-                                    confirmDeleteComment(video, reply) {
-                                        replyItems.removeAll { it.id == reply.id }
-                                        val rootIndex = detailComments.indexOfFirst { it.id == rootComment.id }
-                                        if (rootIndex >= 0) {
-                                            val latestRoot = detailComments[rootIndex]
-                                            detailComments[rootIndex] = latestRoot.copy(
-                                                replyCount = (latestRoot.replyCount - 1L).coerceAtLeast(0L)
-                                            )
-                                        }
-                                        render()
-                                        renderDetailComments()
-                                    }
-                                }
-                            } else null
-                        )
-                    )
-                    row.addView(TextView(this).apply {
-                        text = reply.message
-                        textSize = 13f
-                        setTextColor(ink)
-                        setPadding(0, dp(4), 0, dp(4))
-                    })
-                    val actions = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                    }
-                    val likeButton = chip(
-                        (if (reply.likedByMe) "已赞 " else "点赞 ") + formatCount(reply.likeCount),
-                        reply.likedByMe
-                    )
-                    likeButton.setOnClickListener {
-                        if (!requireInteractionLogin()) return@setOnClickListener
-                        if (!commentLikeRequests.tryBegin(reply.id)) return@setOnClickListener
-                        val targetLiked = !reply.likedByMe
-                        setBusy(likeButton, true)
-                        backgroundExecutor.execute {
-                            val result = runCatching {
-                                repositoryWithSavedCookie().likeVideoComment(video.aid, reply.id, targetLiked)
-                            }
-                            commentLikeRequests.finish(reply.id)
-                            runOnUiThread {
-                                setBusy(likeButton, false)
-                                if (isFinishing || isDestroyed || !dialog.isShowing || parsedVideo?.aid != video.aid) {
-                                    return@runOnUiThread
-                                }
-                                result.onSuccess {
-                                    val replyIndex = replyItems.indexOfFirst { it.id == reply.id }
-                                    if (replyIndex >= 0) {
-                                        val latest = replyItems[replyIndex]
-                                        replyItems[replyIndex] = latest.copy(
-                                            likedByMe = targetLiked,
-                                            likeCount = (latest.likeCount + if (targetLiked) 1L else -1L)
-                                                .coerceAtLeast(0L)
-                                        )
-                                        render()
-                                    }
-                                }.onFailure { error -> handleInteractionFailure(error, "回复点赞失败") }
-                            }
-                        }
-                    }
-                    actions.addView(likeButton)
-                    actions.addView(chip("回复", false).apply {
-                        setOnClickListener {
-                            targetParentId = reply.id
-                            targetParentName = reply.userName
-                            editor.hint = "回复 " + reply.userName
-                            editor.requestFocus()
-                        }
-                    })
-                    row.addView(actions)
-                    repliesContainer.addView(row, LinearLayout.LayoutParams(match, wrap))
-                }
-            }
-            more.visibility = if (hasMore || loading || replyItems.isEmpty()) View.VISIBLE else View.GONE
-            more.text = when {
-                loading -> "正在加载回复…"
-                hasMore -> "加载更多回复"
-                replyItems.isEmpty() -> "加载失败，点此重试"
-                else -> "已经到底了"
-            }
-        }
-
-        lateinit var loadReplies: (Boolean) -> Unit
-        loadReplies = { reset ->
-            if (loading && !reset) {
-                Unit
-            } else if (!reset && !hasMore) {
-                Unit
-            } else {
-                if (reset) {
-                    replyRequestToken++
-                    currentPage = 1
-                    hasMore = true
-                    replyItems.clear()
-                }
-                loading = true
-                render()
-                val requestedPage = currentPage
-                val requestToken = ++replyRequestToken
-                backgroundExecutor.execute {
-                    try {
-                        val result = repositoryWithSavedCookie().getVideoCommentReplies(
-                            video.aid, rootComment.id, requestedPage
-                        )
-                        runOnUiThread {
-                            if (requestToken != replyRequestToken ||
-                                !dialog.isShowing || parsedVideo?.aid != video.aid
-                            ) return@runOnUiThread
-                            loading = false
-                            val known = replyItems.mapTo(HashSet()) { it.id }
-                            result.comments.filter { known.add(it.id) }.forEach(replyItems::add)
-                            currentPage = result.nextPage
-                            hasMore = result.hasMore
-                            render()
+                            BatchResolveOutcome(
+                                spec = DownloadSpec(
+                                    video = video,
+                                    qualityId = fallbackQuality,
+                                    audioOnly = audioOnly,
+                                    downloadDanmaku = downloadDanmaku,
+                                    downloadSubtitles = downloadSubtitles
+                                ),
+                                mismatchDescription = if (assessment.shouldAsk) {
+                                    video.title + "：" + wantedLabel + " 不可用，将使用 " + actualLabel
+                                } else null
+                            )
                         }
                     } catch (error: Exception) {
-                        runOnUiThread {
-                            if (requestToken != replyRequestToken ||
-                                !dialog.isShowing || parsedVideo?.aid != video.aid
-                            ) return@runOnUiThread
-                            loading = false
-                            hasMore = true
-                            render()
-                            more.text = "加载失败，点击重试"
-                            if (replyItems.isEmpty()) handleInteractionFailure(error, "回复加载失败")
-                        }
+                        BatchResolveOutcome(
+                            error = target.take(100) + "\n" +
+                                (error.message ?: "解析失败").take(120)
+                        )
                     }
                 }
             }
-        }
-        more.setOnClickListener { loadReplies(false) }
-
-        val send = chip("发送回复", true)
-        body.addView(send, LinearLayout.LayoutParams(match, dp(42)).apply {
-            topMargin = dp(8)
-        })
-        dialog = AlertDialog.Builder(this)
-            .setTitle("评论回复")
-            .setView(body)
-            .setNegativeButton("关闭", null)
-            .create()
-        send.setOnClickListener {
-            if (!requireInteractionLogin()) return@setOnClickListener
-            val message = editor.text?.toString()?.trim().orEmpty()
-            if (message.isBlank()) {
-                editor.error = "请输入回复内容"
-                return@setOnClickListener
-            }
-            setBusy(send, true)
-            backgroundExecutor.execute {
-                try {
-                    repositoryWithSavedCookie().sendVideoComment(
-                        aid = video.aid,
-                        message = BiliCommentReplyMessagePolicy.compose(
-                            message = message,
-                            rootId = rootComment.id,
-                            parentId = targetParentId,
-                            parentName = targetParentName
-                        ),
-                        rootId = rootComment.id,
-                        parentId = targetParentId
-                    )
-                    runOnUiThread {
-                        setBusy(send, false)
-                        editor.setText("")
-                        targetParentId = rootComment.id
-                        targetParentName = rootComment.userName
-                        editor.hint = "回复这条评论…"
-                        toast("回复发送成功")
-                        loadReplies(true)
-                    }
-                } catch (error: Exception) {
-                    runOnUiThread {
-                        setBusy(send, false)
-                        handleInteractionFailure(error, "回复发送失败")
-                    }
+            val outcomes = futures.map { future ->
+                runCatching { future.get() }.getOrElse { error ->
+                    BatchResolveOutcome(error = "批量解析任务异常：" + (error.message ?: "未知错误"))
                 }
             }
-        }
-        dialog.setOnShowListener {
-            dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.92f).toInt(), wrap)
-        }
-        dialog.show()
-        loadReplies(true)
-    }
+            val prepared = outcomes.mapNotNull { it.spec }
+            val failures = outcomes.mapNotNull { it.error }
+            val mismatches = outcomes.filter { it.mismatchDescription != null }
 
-    private fun confirmDeleteComment(
-        video: BiliVideo,
-        comment: BiliComment,
-        onDeleted: () -> Unit
-    ) {
-        if (!requireInteractionLogin()) return
-        if (currentUserMid <= 0L || comment.userMid != currentUserMid) {
-            toast("只能删除自己发布的评论")
-            return
-        }
-        AlertDialog.Builder(this)
-            .setTitle("删除评论")
-            .setMessage("删除后无法恢复，确定继续吗？")
-            .setNegativeButton("取消", null)
-            .setPositiveButton("删除") { _, _ ->
-                backgroundExecutor.execute {
-                    val result = runCatching {
-                        repositoryWithSavedCookie().deleteVideoComment(video.aid, comment.id)
-                    }
-                    runOnUiThread {
-                        result.onSuccess {
-                            onDeleted()
-                            toast("评论已删除")
-                        }.onFailure { error ->
-                            handleInteractionFailure(error, "删除评论失败")
-                        }
-                    }
-                }
-            }
-            .show()
-    }
-
-    private fun showCommentReportDialog(video: BiliVideo, comment: BiliComment) {
-        if (!requireInteractionLogin()) return
-        val reasonCodes = intArrayOf(
-            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 0
-        )
-        val reasons = arrayOf(
-            "垃圾广告", "色情", "刷屏", "引战", "剧透", "政治", "人身攻击",
-            "内容不相关", "违法违规", "低俗", "非法网站", "赌博诈骗",
-            "传播不实信息", "怂恿教唆", "侵犯隐私", "抢楼", "青少年不良信息",
-            "其他原因"
-        )
-        AlertDialog.Builder(this)
-            .setTitle("举报评论 · ${comment.userName}")
-            .setItems(reasons) { _, which ->
-                val reason = reasonCodes[which]
-                if (reason == 0) {
-                    val input = EditText(this).apply {
-                        hint = "补充说明（可选）"
-                        minLines = 2
-                        maxLines = 4
-                        textSize = 14f
-                        setPadding(dp(12), dp(9), dp(12), dp(9))
-                        background = shape(field, 10)
-                    }
+            runOnUiThread {
+                setBusy(parseBtn, false)
+                input.isEnabled = true
+                setParseLoading(false)
+                parseBtn.text = "解析视频"
+                say("", sub)
+                if (mismatchMode == BatchQualityMismatchMode.ASK && mismatches.isNotEmpty()) {
+                    val details = mismatches.take(8).mapNotNull { it.mismatchDescription }
+                        .joinToString("\n\n")
+                    val more = if (mismatches.size > 8) {
+                        "\n\n另有 " + (mismatches.size - 8) + " 项画质不匹配"
+                    } else ""
                     AlertDialog.Builder(this)
-                        .setTitle("其他举报原因")
-                        .setView(input)
-                        .setNegativeButton("取消", null)
-                        .setPositiveButton("提交") { _, _ ->
-                            submitCommentReport(video, comment, reason, input.text?.toString().orEmpty())
+                        .setTitle("部分链接没有目标画质")
+                        .setMessage(
+                            "以下项目无法提供 " + qualityLabelForId(requestedQuality) +
+                                "。\n\n" + details + more
+                        )
+                        .setPositiveButton("使用可用画质下载全部") { _, _ ->
+                            enqueuePreparedBatch(prepared, failures, targets.size)
                         }
+                        .setNeutralButton("跳过不匹配项") { _, _ ->
+                            val exactMatches = outcomes.filter { it.mismatchDescription == null }
+                                .mapNotNull { it.spec }
+                            val skipped = mismatches.mapNotNull { it.mismatchDescription }
+                                .map { "$it（已跳过）" }
+                            enqueuePreparedBatch(
+                                exactMatches,
+                                failures + skipped,
+                                targets.size
+                            )
+                        }
+                        .setNegativeButton("取消整批", null)
                         .show()
                 } else {
-                    submitCommentReport(video, comment, reason, "")
+                    enqueuePreparedBatch(prepared, failures, targets.size)
                 }
             }
-            .setNegativeButton("取消", null)
-            .show()
+        }
     }
 
-    private fun submitCommentReport(
-        video: BiliVideo,
-        comment: BiliComment,
-        reason: Int,
-        detail: String
+    private fun enqueuePreparedBatch(
+        prepared: List<DownloadSpec>,
+        failures: List<String>,
+        total: Int
     ) {
-        if (!requireInteractionLogin()) return
-        backgroundExecutor.execute {
-            try {
-                repositoryWithSavedCookie().reportVideoComment(
-                    aid = video.aid,
-                    rpid = comment.id,
-                    reason = reason,
-                    content = detail
+        prepared.forEach { spec ->
+            val id = "bili_batch_" + java.util.UUID.randomUUID()
+            downloadSpecs[id] = spec
+            persistDownloadSpec(id, spec)
+            addDownload(id, spec.video.title, spec.video.cover)
+            enqueueDownload(id, spec)
+        }
+        if (prepared.isNotEmpty()) selectTab(1)
+
+        if (failures.isEmpty()) {
+            toast("已加入 " + prepared.size + " 个下载任务")
+        } else {
+            val details = failures.take(6).joinToString("\n\n")
+            val more = if (failures.size > 6) {
+                "\n\n另有 " + (failures.size - 6) + " 项未加入"
+            } else ""
+            AlertDialog.Builder(this)
+                .setTitle("批量导入完成")
+                .setMessage(
+                    "成功加入 " + prepared.size + "/" + total + " 个任务。" +
+                        "\n失败或跳过项已单独列出，不影响其他下载。\n\n" +
+                        details + more
                 )
-                runOnUiThread { toast("举报已提交，感谢反馈") }
-            } catch (error: Exception) {
-                runOnUiThread { handleInteractionFailure(error, "举报提交失败") }
-            }
-        }
-    }
-
-    private fun performCommentLike(video: BiliVideo, comment: BiliComment) {
-        if (!requireInteractionLogin()) return
-        if (!commentLikeRequests.tryBegin(comment.id)) return
-        detailCommentsAdapter?.setLikePending(comment.id, true)
-        backgroundExecutor.execute {
-            val result = runCatching {
-                repositoryWithSavedCookie().likeVideoComment(
-                    video.aid, comment.id, !comment.likedByMe
-                )
-            }
-            runOnUiThread {
-                commentLikeRequests.finish(comment.id)
-                detailCommentsAdapter?.setLikePending(comment.id, false)
-                if (isFinishing || isDestroyed || parsedVideo?.aid != video.aid) {
-                    return@runOnUiThread
+                .setPositiveButton(if (prepared.isNotEmpty()) "查看下载" else "知道了") { _, _ ->
+                    if (prepared.isNotEmpty()) selectTab(1)
                 }
-                result.onSuccess {
-                    loadVideoComments(video, true)
-                }.onFailure { error ->
-                    handleInteractionFailure(error, "评论点赞失败")
-                }
-            }
+                .setNegativeButton("关闭", null)
+                .show()
         }
-    }
-
-    private fun loadRelatedVideos(video: BiliVideo) {
-        if (!::detailRelatedContainer.isInitialized) return
-        detailRelatedContainer.removeAllViews()
-        backgroundExecutor.execute {
-            try {
-                val related = repositoryWithSavedCookie().getRelatedVideos(video.aid)
-                runOnUiThread {
-                    if (detailPage == null || parsedVideo?.aid != video.aid) return@runOnUiThread
-                    detailRelatedContainer.removeAllViews()
-                    related.filterNot { it.aid == video.aid }.take(8).chunked(2).forEach { pair ->
-                        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                        pair.forEachIndexed { index, item ->
-                            row.addView(buildSearchCard(item), LinearLayout.LayoutParams(0, wrap, 1f).apply {
-                                if (index == 0) rightMargin = dp(6) else leftMargin = dp(6)
-                            })
-                        }
-                        if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, wrap, 1f))
-                        detailRelatedContainer.addView(row, LinearLayout.LayoutParams(match, wrap).apply {
-                            bottomMargin = dp(10)
-                        })
-                    }
-                    if (related.isEmpty()) {
-                        detailRelatedContainer.addView(TextView(this).apply {
-                            text = "暂无相关推荐"
-                            textSize = 12f
-                            setTextColor(sub)
-                        })
-                    }
-                }
-            } catch (_: Exception) {
-                runOnUiThread {
-                    if (detailPage != null && parsedVideo?.aid == video.aid) {
-                        detailRelatedContainer.addView(TextView(this).apply {
-                            text = "相关推荐暂不可用"
-                            textSize = 12f
-                            setTextColor(sub)
-                        })
-                    }
-                }
-            }
-        }
-    }
-
-    private fun xmlEscape(value: String): String {
-        return value.replace("&", "&amp;")
-            .replace("\"", "&quot;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-    }
-
-    private fun createDashManifestFile(source: BiliPlaySource, durationSeconds: Int): File? {
-        val videoUrl = source.videoUrls.firstOrNull() ?: return null
-        val videoInit = source.videoInitializationRange?.takeIf { it.isNotBlank() } ?: return null
-        val videoIndex = source.videoIndexRange?.takeIf { it.isNotBlank() } ?: return null
-        val audioUrl = source.audioUrls.firstOrNull()
-        val audioInit = source.audioInitializationRange?.takeIf { it.isNotBlank() }
-        val audioIndex = source.audioIndexRange?.takeIf { it.isNotBlank() }
-        if (!audioUrl.isNullOrBlank() && (audioInit == null || audioIndex == null)) return null
-        val duration = durationSeconds.coerceAtLeast(1)
-        val xml = StringBuilder()
-        xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
-        xml.append("<MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\" type=\"static\" profiles=\"urn:mpeg:dash:profile:isoff-on-demand:2011\" minBufferTime=\"PT1.5S\" mediaPresentationDuration=\"PT")
-            .append(duration).append("S\">")
-        xml.append("<Period duration=\"PT").append(duration).append("S\">")
-        xml.append("<AdaptationSet id=\"1\" contentType=\"video\" mimeType=\"video/mp4\" segmentAlignment=\"true\">")
-        xml.append("<Representation id=\"video\" bandwidth=\"").append(source.videoBandwidth.coerceAtLeast(1L))
-            .append("\" codecs=\"").append(xmlEscape(source.videoCodecs)).append("\"")
-        if (source.width > 0) xml.append(" width=\"").append(source.width).append("\"")
-        if (source.height > 0) xml.append(" height=\"").append(source.height).append("\"")
-        if (source.frameRate.isNotBlank()) xml.append(" frameRate=\"").append(xmlEscape(source.frameRate)).append("\"")
-        xml.append(">")
-        xml.append("<BaseURL>").append(xmlEscape(videoUrl)).append("</BaseURL>")
-        xml.append("<SegmentBase indexRange=\"").append(xmlEscape(videoIndex)).append("\" indexRangeExact=\"true\"><Initialization range=\"")
-            .append(xmlEscape(videoInit)).append("\" /></SegmentBase>")
-        xml.append("</Representation></AdaptationSet>")
-        if (!audioUrl.isNullOrBlank() && audioInit != null && audioIndex != null) {
-            xml.append("<AdaptationSet id=\"2\" contentType=\"audio\" mimeType=\"audio/mp4\" segmentAlignment=\"true\">")
-            xml.append("<Representation id=\"audio\" bandwidth=\"").append(source.audioBandwidth.coerceAtLeast(1L))
-                .append("\" codecs=\"").append(xmlEscape(source.audioCodecs)).append("\">")
-            xml.append("<BaseURL>").append(xmlEscape(audioUrl)).append("</BaseURL>")
-            xml.append("<SegmentBase indexRange=\"").append(xmlEscape(audioIndex)).append("\" indexRangeExact=\"true\"><Initialization range=\"")
-                .append(xmlEscape(audioInit)).append("\" /></SegmentBase>")
-            xml.append("</Representation></AdaptationSet>")
-        }
-        xml.append("</Period></MPD>")
-
-        val directory = File(cacheDir, "bilidl_playback").apply { mkdirs() }
-        directory.listFiles()?.filter {
-            it.extension == "mpd" && System.currentTimeMillis() - it.lastModified() > 24L * 60L * 60L * 1000L
-        }?.forEach { it.delete() }
-        return File(directory, "play_" + System.currentTimeMillis() + ".mpd").apply {
-            writeText(xml.toString(), Charsets.UTF_8)
-        }
-    }
-    private fun startPlayback(
-        video: BiliVideo,
-        playerView: PlayerView,
-        statusView: TextView,
-        autoPlay: Boolean
-    ) {
-        val requestToken = ++playerRequestToken
-        currentPlayer?.release()
-        currentPlayer = null
-        playerView.player = null
-        statusView.text = "正在向 B 站获取播放地址…"
-
-        backgroundExecutor.execute {
-            try {
-                val cookie = SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
-                val source = BiliRepository { cookie }.getPlaySource(video, selectedQualityId)
-                val mediaHeaders = BiliPlayUrlPolicy.mediaRequestHeaders(video.aid)
-                val playbackSource = BiliPlaybackCdnSelector.rankSource(source, mediaHeaders)
-                val playbackCandidates = BiliPlaybackCdnPolicy.fallbackCandidates(playbackSource)
-                runOnUiThread {
-                    if (requestToken != playerRequestToken || detailPlayerView !== playerView || detailPage == null) {
-                        return@runOnUiThread
-                    }
-                    val requestedQualityLabel = qualityLabelForSelection(video)
-                    val actualQualityLabel = BiliQualitySelector.actualQualityLabel(
-                        video.qualities,
-                        playbackSource.qualityId,
-                        playbackSource.height
-                    )
-                    val playbackQualityLabel = BiliQualitySelector.playbackStatusLabel(
-                        requestedQualityLabel,
-                        actualQualityLabel
-                    )
-                    val dataSourceFactory = DefaultHttpDataSource.Factory()
-                        .setUserAgent(BiliPlayUrlPolicy.PLAYER_USER_AGENT)
-                        .setAllowCrossProtocolRedirects(true)
-                        .setDefaultRequestProperties(mediaHeaders)
-                    val progressiveFactory = ProgressiveMediaSource.Factory(dataSourceFactory)
-                    val defaultDataSource = DefaultDataSource.Factory(this, dataSourceFactory)
-
-                    fun createPlaybackMediaSource(candidate: BiliPlaybackCandidate): MediaSource {
-                        val videoUrl = candidate.videoUrl
-                        if (videoUrl != null) {
-                            val candidateSource = playbackSource.copy(
-                                videoUrls = listOf(videoUrl),
-                                audioUrls = listOfNotNull(candidate.audioUrl),
-                                directUrls = emptyList()
-                            )
-                            val manifestFile = createDashManifestFile(candidateSource, video.durationSeconds)
-                            if (manifestFile != null) {
-                                return DashMediaSource.Factory(defaultDataSource).createMediaSource(
-                                    MediaItem.Builder()
-                                        .setUri(Uri.fromFile(manifestFile))
-                                        .setMimeType(MimeTypes.APPLICATION_MPD)
-                                        .build()
-                                )
-                            }
-                            val videoSource = progressiveFactory.createMediaSource(
-                                MediaItem.Builder()
-                                    .setUri(videoUrl)
-                                    .setMimeType(MimeTypes.VIDEO_MP4)
-                                    .build()
-                            )
-                            val audioUrl = candidate.audioUrl
-                            if (audioUrl.isNullOrBlank()) return videoSource
-                            val audioSource = progressiveFactory.createMediaSource(
-                                MediaItem.Builder()
-                                    .setUri(audioUrl)
-                                    .setMimeType(MimeTypes.AUDIO_MP4)
-                                    .build()
-                            )
-                            return MergingMediaSource(videoSource, audioSource)
-                        }
-                        val directUrl = candidate.directUrl
-                            ?: throw IOException("B 站没有返回可播放的视频流")
-                        return progressiveFactory.createMediaSource(
-                            MediaItem.Builder()
-                                .setUri(directUrl)
-                                .setMimeType(MimeTypes.VIDEO_MP4)
-                                .build()
-                        )
-                    }
-
-                    if (playbackCandidates.isEmpty()) {
-                        throw IOException("B 站没有返回可播放的视频流")
-                    }
-                    val player = ExoPlayer.Builder(this).build()
-                    var activeCandidateIndex = 0
-                    currentPlayer = player
-                    playerView.player = player
-                    player.addListener(object : Player.Listener {
-                        override fun onPlaybackStateChanged(playbackState: Int) {
-                            if (currentPlayer !== player || requestToken != playerRequestToken) return
-                            statusView.text = when (playbackState) {
-                                Player.STATE_BUFFERING -> "正在缓冲视频…"
-                                Player.STATE_READY -> "正在播放 · " + playbackQualityLabel
-                                Player.STATE_ENDED -> "播放结束"
-                                else -> statusView.text
-                            }
-                            detailDanmakuOverlay?.invalidate()
-                        }
-
-                        override fun onIsPlayingChanged(isPlaying: Boolean) {
-                            if (currentPlayer !== player || requestToken != playerRequestToken) return
-                            detailDanmakuOverlay?.invalidate()
-                        }
-
-                        override fun onPlayerError(error: PlaybackException) {
-                            if (currentPlayer !== player || requestToken != playerRequestToken) return
-                            val nextCandidateIndex = activeCandidateIndex + 1
-                            if (BiliPlaybackRetryPolicy.shouldTryNext(
-                                    error.errorCodeName,
-                                    nextCandidateIndex,
-                                    playbackCandidates.size
-                                )
-                            ) {
-                                val resumePosition = player.currentPosition.coerceAtLeast(0L)
-                                val resumeWhenReady = player.playWhenReady
-                                activeCandidateIndex = nextCandidateIndex
-                                val nextCandidate = playbackCandidates[activeCandidateIndex]
-                                statusView.text = "当前线路连接失败，正在切换备用线路（" +
-                                    (activeCandidateIndex + 1) + "/" + playbackCandidates.size + "）…"
-                                val fallbackSource = runCatching {
-                                    createPlaybackMediaSource(nextCandidate)
-                                }.getOrElse { fallbackError ->
-                                    statusView.text = "备用线路准备失败：" +
-                                        (fallbackError.message ?: "未知错误")
-                                    return
-                                }
-                                player.setMediaSource(fallbackSource, true)
-                                player.prepare()
-                                if (resumePosition > 0L) player.seekTo(resumePosition)
-                                player.playWhenReady = resumeWhenReady
-                                return
-                            }
-                            statusView.text = "播放失败：" + error.errorCodeName +
-                                "。已尝试可用备用线路，可重新进入视频或切换画质。"
-                        }
-                    })
-                    player.setMediaSource(createPlaybackMediaSource(playbackCandidates.first()))
-                    player.prepare()
-                    player.playWhenReady = autoPlay
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    if (requestToken == playerRequestToken && detailPlayerView === playerView) {
-                        statusView.text = error.message ?: "获取播放地址失败，请检查网络或账号权限"
-                    }
-                }
-            }
-        }
-    }
-
-    private fun closeVideoDetail() {
-        detailLoadToken++
-        playerRequestToken++
-        currentPlayer?.release()
-        currentPlayer = null
-        savedPlayerScreenBrightness?.let { originalBrightness ->
-            val params = window.attributes
-            params.screenBrightness = originalBrightness
-            window.attributes = params
-            savedPlayerScreenBrightness = null
-        }
-        danmakuRequestToken++
-        commentsRequestToken++
-        detailDanmakuOverlay?.clear()
-        detailDanmakuOverlay = null
-        detailPlayerView?.player = null
-        detailPlayerView = null
-        detailPlaybackStatus = null
-        detailQualityLabel = null
-        detailPage?.let { rootFrame.removeView(it) }
-        detailPage = null
-        detailSearchItem = null
-        if (::mainContainer.isInitialized) {
-            mainContainer.visibility = View.VISIBLE
-        }
-    }
-
-    private fun formatCount(value: Long): String {
-        val count = value.coerceAtLeast(0L)
-        return when {
-            count >= 100_000_000L -> String.format(java.util.Locale.getDefault(), "%.1f亿", count / 100_000_000.0)
-            count >= 10_000L -> String.format(java.util.Locale.getDefault(), "%.1f万", count / 10_000.0)
-            else -> count.toString()
-        }
-    }
-
-    private fun formatPublishDate(timestamp: Long): String {
-        return runCatching {
-            java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
-                .format(java.util.Date(timestamp * 1000L))
-        }.getOrDefault("")
     }
 
     private fun onDownloadClicked() {
@@ -2733,209 +384,24 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("请先解析一个 B站视频")
             return
         }
-        val quality = selectedQualityId.takeIf { it > 0 }
-            ?: video.qualities.firstOrNull()?.id ?: 80
-        toast("正在获取 BVD 式音视频规格列表…")
-        backgroundExecutor.execute {
-            try {
-                val repository = BiliRepository {
-                    SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
-                }
-                val options = repository.getDownloadStreamOptions(video, quality)
-                runOnUiThread {
-                    if (isFinishing || parsedVideo?.cid != video.cid) return@runOnUiThread
-                    showDownloadOptions(video, quality, options)
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    toast("获取音视频规格失败：" + (error.message ?: "未知错误"))
-                }
-            }
-        }
-    }
-
-    private fun showDownloadOptions(
-        video: BiliVideo,
-        quality: Int,
-        options: BiliDownloadStreamOptions,
-        batchPages: List<BiliPage>? = null
-    ) {
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(4))
-        }
-        content.addView(TextView(this).apply {
-            text = "分别选择视频流与音频流"
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ink)
-        }, LinearLayout.LayoutParams(match, wrap))
-
-        fun addSection(title: String): TextView {
-            return TextView(this).apply {
-                text = title
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(sub)
-                setPadding(0, dp(12), 0, dp(5))
-            }.also { content.addView(it, LinearLayout.LayoutParams(match, wrap)) }
-        }
-
-        addSection("视频流 · 画质 / 编码 / 码率")
-        val videoSpinner = android.widget.Spinner(this)
-        val videoLabels = options.videoChoices.map { it.label }.ifEmpty {
-            listOf(if (options.direct) "B站直连媒体流" else "单流媒体（MP4）")
-        }
-        videoSpinner.adapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            videoLabels
-        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-        videoSpinner.isEnabled = options.videoChoices.isNotEmpty()
-        content.addView(videoSpinner, LinearLayout.LayoutParams(match, dp(48)))
-
-        addSection("音频流 · 编码 / 码率")
-        val audioSpinner = android.widget.Spinner(this)
-        val audioLabels = options.audioChoices.map { it.label }.ifEmpty {
-            listOf("B站没有返回可用的 AAC 音频轨")
-        }
-        audioSpinner.adapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            audioLabels
-        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-        audioSpinner.setSelection(0)
-        content.addView(audioSpinner, LinearLayout.LayoutParams(match, dp(48)))
-
-        val mediaGroup = android.widget.RadioGroup(this).apply {
-            orientation = android.widget.RadioGroup.VERTICAL
-        }
-        val combinedOption = android.widget.RadioButton(this).apply {
-            id = View.generateViewId()
-            text = "视频 + 音频（合并 MP4）"
-            textSize = 14f
-            isEnabled = !options.direct && options.videoChoices.isNotEmpty() &&
-                options.audioChoices.isNotEmpty()
-        }
-        val videoOnlyOption = android.widget.RadioButton(this).apply {
-            id = View.generateViewId()
-            text = if (options.direct) "保存 B站直连视频" else "仅视频（不合并音频）"
-            textSize = 14f
-            isEnabled = options.direct || options.videoChoices.isNotEmpty()
-        }
-        val audioOption = android.widget.RadioButton(this).apply {
-            id = View.generateViewId()
-            text = "仅音频（M4A）"
-            textSize = 14f
-            isEnabled = options.audioChoices.isNotEmpty()
-        }
-        mediaGroup.addView(combinedOption)
-        mediaGroup.addView(videoOnlyOption)
-        mediaGroup.addView(audioOption)
-        val preferAudioOnly = prefs.getBoolean("audio_only", false) && audioOption.isEnabled
-        val defaultMediaOption = when {
-            preferAudioOnly -> audioOption.id
-            combinedOption.isEnabled -> combinedOption.id
-            videoOnlyOption.isEnabled -> videoOnlyOption.id
-            else -> audioOption.id
-        }
-        mediaGroup.check(defaultMediaOption)
-        content.addView(mediaGroup, LinearLayout.LayoutParams(match, wrap))
-
-        fun updateStreamEnabledState() {
-            val audioOnly = mediaGroup.checkedRadioButtonId == audioOption.id
-            val videoOnly = mediaGroup.checkedRadioButtonId == videoOnlyOption.id
-            videoSpinner.isEnabled = !audioOnly && !options.direct && options.videoChoices.isNotEmpty()
-            audioSpinner.isEnabled = !videoOnly && options.audioChoices.isNotEmpty()
-        }
-        mediaGroup.setOnCheckedChangeListener { _, _ -> updateStreamEnabledState() }
-        updateStreamEnabledState()
-
-        addSection("附加文件 · 可多选")
-        val coverOption = android.widget.CheckBox(this).apply {
-            text = "视频封面（JPG）"
-            isEnabled = !video.coverUrl.isNullOrBlank()
-            textSize = 14f
-        }
-        val danmakuOption = android.widget.CheckBox(this).apply {
-            text = "弹幕文件（XML）"
-            isChecked = prefs.getBoolean("danmaku", false)
-            textSize = 14f
-        }
-        val subtitleOption = android.widget.CheckBox(this).apply {
-            text = "字幕文件（SRT）"
-            isChecked = prefs.getBoolean("subtitles", false)
-            textSize = 14f
-        }
-        content.addView(coverOption)
-        content.addView(danmakuOption)
-        content.addView(subtitleOption)
-        content.addView(TextView(this).apply {
-            text = if (options.direct) {
-                "B站本次只返回直连媒体文件，将按原始媒体格式保存。"
-            } else {
-                "规格以当前视频接口实际返回为准；选定流会保存在任务中，重试不会自动换成其他码率。"
-            }
-            textSize = 11f
-            setTextColor(sub)
-            setPadding(dp(2), dp(8), dp(2), 0)
-        }, LinearLayout.LayoutParams(match, wrap))
-
-        AlertDialog.Builder(this)
-            .setTitle("下载内容与流规格")
-            .setView(content)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("加入下载") { _, _ ->
-                val audioOnly = mediaGroup.checkedRadioButtonId == audioOption.id
-                val videoOnly = mediaGroup.checkedRadioButtonId == videoOnlyOption.id
-                val includeAudio = !videoOnly
-                val videoChoice = if (!audioOnly && !options.direct) {
-                    options.videoChoices.getOrNull(videoSpinner.selectedItemPosition)
-                } else null
-                val audioChoice = if (includeAudio) {
-                    options.audioChoices.getOrNull(audioSpinner.selectedItemPosition)
-                } else null
-                if (audioOnly && audioChoice == null) {
-                    toast("当前没有可用的 AAC 音频流")
-                    return@setPositiveButton
-                }
-                if (combinedOption.isChecked && audioChoice == null) {
-                    toast("请选择一个实际可用的 AAC 音频流")
-                    return@setPositiveButton
-                }
-                val selectedQuality = videoChoice?.id
-                    ?: video.qualities.firstOrNull()?.id
-                    ?: quality
-                val spec = DownloadSpec(
-                    video = video,
-                    qualityId = selectedQuality,
-                    audioOnly = audioOnly,
-                    downloadDanmaku = danmakuOption.isChecked,
-                    downloadSubtitles = subtitleOption.isChecked,
-                    downloadCover = coverOption.isChecked,
-                    videoStreamChoice = videoChoice,
-                    audioStreamChoice = audioChoice,
-                    includeAudio = includeAudio
-                )
-                prefs.edit().putBoolean("audio_only", audioOnly).apply()
-                if (batchPages.isNullOrEmpty()) {
-                    val id = "bili_" + System.currentTimeMillis()
-                    downloadSpecs[id] = spec
-                    persistDownloadSpec(id, spec)
-                    addDownload(id, video.title, video.cover)
-                    enqueueDownload(id, spec)
-                    closeVideoDetail()
-                    selectTab(1)
-                    toast("已加入下载任务")
-                } else {
-                    enqueueBatchPages(video, batchPages, spec)
-                }
-            }
-            .show()
+        val spec = DownloadSpec(
+            video = video,
+            qualityId = selectedQualityId.takeIf { it > 0 } ?: video.qualities.firstOrNull()?.id ?: 80,
+            audioOnly = settingsViewModel.getBoolean("audio_only", false),
+            downloadDanmaku = settingsViewModel.getBoolean("danmaku", false),
+            downloadSubtitles = settingsViewModel.getBoolean("subtitles", false)
+        )
+        val id = "bili_" + java.util.UUID.randomUUID()
+        downloadSpecs[id] = spec
+        persistDownloadSpec(id, spec)
+        addDownload(id, video.title, video.cover)
+        enqueueDownload(id, spec)
+        selectTab(1)
+        toast("已加入下载任务")
     }
 
     private fun enqueueDownload(id: String, spec: DownloadSpec) {
-        val networkType = if (prefs.getBoolean("wifi_only", true)) {
+        val networkType = if (settingsViewModel.getBoolean("wifi_only", true)) {
             androidx.work.NetworkType.UNMETERED
         } else {
             androidx.work.NetworkType.CONNECTED
@@ -2954,18 +420,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     BiliDownloadWorker.KEY_PAGE to spec.video.page,
                     BiliDownloadWorker.KEY_DURATION to spec.video.durationSeconds,
                     BiliDownloadWorker.KEY_TITLE to spec.video.title,
-                    BiliDownloadWorker.KEY_COVER_URL to spec.video.coverUrl.orEmpty(),
+                    BiliDownloadWorker.KEY_PART_NAME to (
+                        spec.video.pages.firstOrNull { it.pageNumber == spec.video.page }?.part
+                            ?.takeIf { it.isNotBlank() }
+                            ?: if (spec.video.page > 1) "P" + spec.video.page else ""
+                    ),
                     BiliDownloadWorker.KEY_QUALITY to spec.qualityId,
                     BiliDownloadWorker.KEY_AUDIO_ONLY to spec.audioOnly,
                     BiliDownloadWorker.KEY_DOWNLOAD_DANMAKU to spec.downloadDanmaku,
                     BiliDownloadWorker.KEY_DOWNLOAD_SUBTITLES to spec.downloadSubtitles,
-                    BiliDownloadWorker.KEY_DOWNLOAD_COVER to spec.downloadCover,
-                    BiliDownloadWorker.KEY_VIDEO_CHOICE to (spec.videoStreamChoice?.toStorage() ?: ""),
-                    BiliDownloadWorker.KEY_AUDIO_CHOICE to (spec.audioStreamChoice?.toStorage() ?: ""),
-                    BiliDownloadWorker.KEY_INCLUDE_AUDIO to spec.includeAudio,
-                    BiliDownloadWorker.KEY_CONCURRENT to DownloadConcurrencyPolicy.connectionsForIndex(
-                        prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX)
-                    )
+                    BiliDownloadWorker.KEY_CONCURRENT to intArrayOf(1, 2, 3, 5)[settingsViewModel.getInt("concurrent", 1).coerceIn(0, 3)]
                 )
             )
             .setBackoffCriteria(
@@ -2977,7 +441,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .build()
 
         setDownloadState(id, ST_WAITING, "等待下载")
-        workManager.enqueueUniqueWork("bilidl_" + id, ExistingWorkPolicy.REPLACE, request)
+        // A duplicate UI action must not cancel an in-flight transfer for the same task.
+        workManager.enqueueUniqueWork("bilidl_" + id, ExistingWorkPolicy.KEEP, request)
         observeUniqueWork(id)
     }
 
@@ -3002,52 +467,33 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .put("coverUrl", spec.video.coverUrl ?: "")
             .put("quality", spec.qualityId)
             .put("audioOnly", spec.audioOnly)
-            .put("includeAudio", spec.includeAudio)
-            .put("videoStreamChoice", spec.videoStreamChoice?.toStorage() ?: "")
-            .put("audioStreamChoice", spec.audioStreamChoice?.toStorage() ?: "")
             .put("downloadDanmaku", spec.downloadDanmaku)
             .put("downloadSubtitles", spec.downloadSubtitles)
-.put("downloadCover", spec.downloadCover)
         taskPrefs.edit().putString(id, value.toString()).apply()
 
-        // Keep SharedPreferences readable for upgrades, while Room becomes the
-        // durable index used by task history, retry and resource management.
-        val entity = DownloadTaskEntity(
-            taskId = id,
-            bvid = spec.video.bvid,
-            aid = spec.video.aid,
-            cid = spec.video.cid,
-            pageNumber = spec.video.page,
-            title = spec.video.title,
-            uploader = spec.video.uploader,
-            durationSeconds = spec.video.durationSeconds,
-            coverUrl = spec.video.coverUrl,
-            qualityId = spec.qualityId,
-            audioOnly = spec.audioOnly,
-            downloadDanmaku = spec.downloadDanmaku,
-            downloadSubtitles = spec.downloadSubtitles,
-            downloadCover = spec.downloadCover,
-            videoStreamChoice = spec.videoStreamChoice?.toStorage(),
-            audioStreamChoice = spec.audioStreamChoice?.toStorage(),
-            includeAudio = spec.includeAudio
+        // Room writes are owned by DownloadsViewModel; SharedPreferences remains
+        // temporarily readable only for installations upgrading from the legacy store.
+        downloadsViewModel.registerTask(
+            DownloadTaskEntity(
+                taskId = id,
+                bvid = spec.video.bvid,
+                aid = spec.video.aid,
+                cid = spec.video.cid,
+                pageNumber = spec.video.page,
+                title = spec.video.title,
+                uploader = spec.video.uploader,
+                durationSeconds = spec.video.durationSeconds,
+                coverUrl = spec.video.coverUrl,
+                qualityId = spec.qualityId,
+                audioOnly = spec.audioOnly,
+                downloadDanmaku = spec.downloadDanmaku,
+                downloadSubtitles = spec.downloadSubtitles
+            )
         )
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).registerTask(entity)
-                }
-            }
-        }
     }
 
     private fun persistTaskPause(id: String, reason: String) {
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).markPaused(id, reason)
-                }
-            }
-        }
+        downloadsViewModel.markPaused(id, reason)
     }
 
     private fun handleWorkInfo(id: String, info: WorkInfo) {
@@ -3103,11 +549,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 json.optInt("quality", 80),
                 json.optBoolean("audioOnly", false),
                 json.optBoolean("downloadDanmaku", false),
-                json.optBoolean("downloadSubtitles", false),
-                json.optBoolean("downloadCover", false),
-                BiliStreamChoice.fromStorage(json.optString("videoStreamChoice")),
-                BiliStreamChoice.fromStorage(json.optString("audioStreamChoice")),
-                json.optBoolean("includeAudio", true)
+                json.optBoolean("downloadSubtitles", false)
             )
             downloadSpecs[id] = spec
             if (!items.containsKey(id)) addDownload(id, video.title, null)
@@ -3117,73 +559,70 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun restoreRoomTasks() {
-        backgroundExecutor.execute {
-            val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
-            val records = runCatching {
-                runBlocking(Dispatchers.IO) { repository.getAllTasks() }
-            }.getOrElse { emptyList() }
-
-            // Reconcile durable task metadata with WorkManager before touching the UI.
-            // A missing WorkInfo means the process/task scheduler lost the execution
-            // record; only then do we enqueue again. Existing work is observed, never
-            // replaced, so process recovery cannot accidentally restart a live transfer.
-            val recoveryPlan = records.map { task ->
-                val needsExecution = task.status == DownloadTaskStatus.QUEUED ||
-                    task.status == DownloadTaskStatus.RUNNING
-                val workInfos = if (needsExecution) {
-                    runCatching {
-                        workManager.getWorkInfosForUniqueWork("bilidl_" + task.taskId)
-                            .get(15, TimeUnit.SECONDS)
-                    }.getOrNull()
-                } else {
-                    null
+        lifecycleScope.launch {
+            val records = runCatching { downloadsViewModel.loadTasks() }
+                .getOrElse { error ->
+                    toast(error.message ?: "读取下载历史失败")
+                    emptyList()
                 }
-                task to DownloadTaskRecoveryPolicy.decide(task.status, workInfos?.size)
+
+            // WorkManager owns execution; the ViewModel supplies durable task metadata.
+            // Resolve scheduler state off the main thread before updating the screen.
+            val recoveryPlan = withContext(Dispatchers.IO) {
+                records.map { task ->
+                    val needsExecution = task.status == DownloadTaskStatus.QUEUED ||
+                        task.status == DownloadTaskStatus.RUNNING
+                    val workInfos = if (needsExecution) {
+                        runCatching {
+                            workManager.getWorkInfosForUniqueWork("bilidl_" + task.taskId)
+                                .get(15, TimeUnit.SECONDS)
+                        }.getOrNull()
+                    } else {
+                        null
+                    }
+                    task to DownloadTaskRecoveryPolicy.decide(task.status, workInfos?.size)
+                }
             }
 
-            runOnUiThread {
-                recoveryPlan.forEach { (task, shouldRequeue) ->
-                    val video = BiliVideo(
-                        bvid = task.bvid,
-                        aid = task.aid,
-                        cid = task.cid,
-                        page = task.pageNumber,
-                        title = task.title,
-                        uploader = task.uploader,
-                        durationSeconds = task.durationSeconds,
-                        coverUrl = task.coverUrl,
-                        cover = null,
-                        qualities = emptyList()
-                    )
-                    val spec = DownloadSpec(
-                        video = video,
-                        qualityId = task.qualityId,
-                        audioOnly = task.audioOnly,
-                        downloadDanmaku = task.downloadDanmaku,
-                        downloadSubtitles = task.downloadSubtitles,
-                        downloadCover = task.downloadCover,
-                        videoStreamChoice = BiliStreamChoice.fromStorage(task.videoStreamChoice),
-                        audioStreamChoice = BiliStreamChoice.fromStorage(task.audioStreamChoice)
-                    )
-                    downloadSpecs[task.taskId] = spec
-                    if (!items.containsKey(task.taskId)) addDownload(task.taskId, task.title, null)
-                    when (task.status) {
-                        DownloadTaskStatus.QUEUED, DownloadTaskStatus.RUNNING -> {
-                            when (shouldRequeue) {
-                                DownloadTaskRecoveryAction.ENQUEUE_MISSING_WORK -> enqueueDownload(task.taskId, spec)
-                                DownloadTaskRecoveryAction.OBSERVE_EXISTING_WORK -> observeUniqueWork(task.taskId)
-                                DownloadTaskRecoveryAction.RESTORE_TERMINAL_STATE -> Unit
-                            }
+            if (isFinishing || isDestroyed) return@launch
+            recoveryPlan.forEach { (task, shouldRequeue) ->
+                val video = BiliVideo(
+                    bvid = task.bvid,
+                    aid = task.aid,
+                    cid = task.cid,
+                    page = task.pageNumber,
+                    title = task.title,
+                    uploader = task.uploader,
+                    durationSeconds = task.durationSeconds,
+                    coverUrl = task.coverUrl,
+                    cover = null,
+                    qualities = emptyList()
+                )
+                val spec = DownloadSpec(
+                    video = video,
+                    qualityId = task.qualityId,
+                    audioOnly = task.audioOnly,
+                    downloadDanmaku = task.downloadDanmaku,
+                    downloadSubtitles = task.downloadSubtitles
+                )
+                downloadSpecs[task.taskId] = spec
+                if (!items.containsKey(task.taskId)) addDownload(task.taskId, task.title, null)
+                when (task.status) {
+                    DownloadTaskStatus.QUEUED, DownloadTaskStatus.RUNNING -> {
+                        when (shouldRequeue) {
+                            DownloadTaskRecoveryAction.ENQUEUE_MISSING_WORK -> enqueueDownload(task.taskId, spec)
+                            DownloadTaskRecoveryAction.OBSERVE_EXISTING_WORK -> observeUniqueWork(task.taskId)
+                            DownloadTaskRecoveryAction.RESTORE_TERMINAL_STATE -> Unit
                         }
-                        DownloadTaskStatus.PAUSED -> setDownloadState(task.taskId, ST_PAUSED, task.detail)
-                        DownloadTaskStatus.FAILED -> failDownload(task.taskId, task.errorMessage ?: task.detail)
-                        DownloadTaskStatus.COMPLETED -> {
-                            task.outputUri?.let { savedFileUris[task.taskId] = Uri.parse(it) }
-                            finishDownload(
-                                task.taskId,
-                                task.outputSizeBytes?.let(BiliDownloadEngine::formatSize) ?: "已保存"
-                            )
-                        }
+                    }
+                    DownloadTaskStatus.PAUSED -> setDownloadState(task.taskId, ST_PAUSED, task.detail)
+                    DownloadTaskStatus.FAILED -> failDownload(task.taskId, task.errorMessage ?: task.detail)
+                    DownloadTaskStatus.COMPLETED -> {
+                        task.outputUri?.let { savedFileUris[task.taskId] = Uri.parse(it) }
+                        finishDownload(
+                            task.taskId,
+                            task.outputSizeBytes?.let(BiliDownloadEngine::formatSize) ?: "已保存"
+                        )
                     }
                 }
             }
@@ -3215,76 +654,52 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             ?.filter { it.name.startsWith("task_" + safeId) }
             ?.forEach { it.delete() }
         val savedUri = savedFileUris.remove(id)
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
-                    val resourceUris = repository.getResources(id).map { it.contentUri } +
-                        listOfNotNull(savedUri?.toString())
-                    if (deleteFile) {
-                        resourceUris.distinct().forEach { value ->
-                            runCatching { contentResolver.delete(Uri.parse(value), null, null) }
-                        }
-                    }
-                    repository.deleteTask(id)
-                }
-            }
-        }
+        downloadsViewModel.deleteTask(id, deleteFile, savedUri)
     }
 
     private fun showTaskHistory(id: String) {
-        backgroundExecutor.execute {
-            val events = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getRecentEvents(id, 50)
-                }
-            }.getOrElse { emptyList() }
-            runOnUiThread {
-                if (isFinishing) return@runOnUiThread
-                if (events.isEmpty()) {
-                    toast("暂时没有任务状态记录")
-                    return@runOnUiThread
-                }
-                val lines = events.map { event ->
-                    val time = java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.getDefault())
-                        .format(java.util.Date(event.createdAt))
-                    time + "  ·  " + event.stage + "\n" + event.message
-                }.toTypedArray()
-                AlertDialog.Builder(this)
-                    .setTitle("任务执行记录")
-                    .setItems(lines, null)
-                    .setPositiveButton("关闭", null)
-                    .show()
+        lifecycleScope.launch {
+            val events = runCatching { downloadsViewModel.loadRecentEvents(id, 50) }
+                .getOrElse { emptyList() }
+            if (isFinishing || isDestroyed) return@launch
+            if (events.isEmpty()) {
+                toast("暂时没有任务状态记录")
+                return@launch
             }
+            val lines = events.map { event ->
+                val time = java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.getDefault())
+                    .format(java.util.Date(event.createdAt))
+                time + "  ·  " + event.stage + "\n" + event.message
+            }.toTypedArray()
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("任务执行记录")
+                .setItems(lines, null)
+                .setPositiveButton("关闭", null)
+                .show()
         }
     }
 
     private fun showTaskResources(id: String) {
-        backgroundExecutor.execute {
-            val resources = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getResources(id)
-                }
-            }.getOrElse { emptyList() }
-            runOnUiThread {
-                if (isFinishing) return@runOnUiThread
-                if (resources.isEmpty()) {
-                    toast("没有找到已保存的资源记录")
-                    return@runOnUiThread
-                }
-                val labels = resources.map { resource ->
-                    val size = BiliDownloadEngine.formatSize(resource.sizeBytes)
-                    resource.displayName + "  ·  " + size
-                }.toTypedArray()
-                AlertDialog.Builder(this)
-                    .setTitle("已保存的资源")
-                    .setItems(labels) { _, index ->
-                        val resource = resources[index]
-                        openSavedResource(Uri.parse(resource.contentUri), resource.mimeType)
-                    }
-                    .setNegativeButton("关闭", null)
-                    .show()
+        lifecycleScope.launch {
+            val resources = runCatching { downloadsViewModel.loadResources(id) }
+                .getOrElse { emptyList() }
+            if (isFinishing || isDestroyed) return@launch
+            if (resources.isEmpty()) {
+                toast("没有找到已保存的资源记录")
+                return@launch
             }
+            val labels = resources.map { resource ->
+                val size = BiliDownloadEngine.formatSize(resource.sizeBytes)
+                resource.displayName + "  ·  " + size
+            }.toTypedArray()
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("已保存的资源")
+                .setItems(labels) { _, index ->
+                    val resource = resources[index]
+                    openSavedResource(Uri.parse(resource.contentUri), resource.mimeType)
+                }
+                .setNegativeButton("关闭", null)
+                .show()
         }
     }
 
@@ -3307,13 +722,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             return
         }
         try {
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, contentResolver.getType(uri) ?: "video/*")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(intent)
+            val mimeType = contentResolver.getType(uri) ?: "video/*"
+            val title = items[id]?.title ?: "BiliDl 媒体"
+            startActivity(
+                LocalPlaybackActivity.intent(uri, title, mimeType)
+                    .setClass(this, LocalPlaybackActivity::class.java)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            )
         } catch (_: Exception) {
-            toast("没有可打开此文件的播放器")
+            toast("无法在应用内打开此文件")
         }
     }
 
@@ -3323,231 +740,126 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         downloadSpecs.keys.toList().filter { it !in activeIds }.forEach(downloadSpecs::remove)
         savedFileUris.keys.toList().filter { it !in activeIds }.forEach(savedFileUris::remove)
         workManager.pruneWork()
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).deleteCompletedTasks()
+        downloadsViewModel.deleteCompletedTasks()
+    }
+
+    private fun observeLoginState() {
+        lifecycleScope.launch {
+            loginViewModel.state.collect { state ->
+                when (state) {
+                    LoginUiState.Idle,
+                    LoginUiState.CheckingSession -> Unit
+                    LoginUiState.RequestingQr -> {
+                        activeQrLoginUrl = null
+                        qrLoginLinkTv.visibility = View.GONE
+                        qrIv.setImageDrawable(null)
+                        qrOverlay.text = "正在申请二维码…"
+                        qrOverlay.visibility = View.VISIBLE
+                        setQrStatus("正在连接 B站登录服务…")
+                    }
+                    is LoginUiState.QrReady -> {
+                        showQrCode(state.bitmap, state.url)
+                        setQrStatus("请使用哔哩哔哩 App 扫描二维码")
+                    }
+                    LoginUiState.Scanned -> {
+                        qrLoginLinkTv.visibility = View.GONE
+                        setQrStatus("已扫描，请在哔哩哔哩 App 中确认登录")
+                    }
+                    LoginUiState.Expired -> showQrExpired()
+                    LoginUiState.VerifyingCookie -> {
+                        setBusy(cookieBtn, true)
+                        cookieBtn.text = "登录中…"
+                        setQrStatus("已取得登录凭据，正在向 B站验证账号…")
+                    }
+                    is LoginUiState.Success -> {
+                        setBusy(cookieBtn, false)
+                        loginSuccess(state.username, null, state.vip)
+                    }
+                    is LoginUiState.Error -> {
+                        setBusy(cookieBtn, false)
+                        if (state.source == LoginFailureSource.QR_CODE) {
+                            qrOverlay.text = "登录失败，点击刷新"
+                            qrOverlay.visibility = View.VISIBLE
+                        }
+                        loginFailed(state.message)
+                    }
+                    LoginUiState.LoggedOut -> logoutDone()
                 }
             }
         }
     }
 
-    @Volatile private var qrLoginGeneration = 0
-    @Volatile private var qrLoginActive = false
+
+    private var activeLoginSegment = -1
 
     private fun onRequestQrCode() {
-        val generation = ++qrLoginGeneration
-        qrLoginActive = true
-        qrIv.setImageDrawable(null)
-        qrOverlay.text = "正在申请二维码…"
-        qrOverlay.visibility = View.VISIBLE
-        setQrStatus("正在连接 B站登录服务…")
-
-        backgroundExecutor.execute {
-            try {
-                val session = BiliQrLoginClient.generate()
-                val bitmap = BiliQrLoginClient.renderQr(session.url)
-                runOnUiThread {
-                    if (!isFinishing && generation == qrLoginGeneration && qrLoginActive) {
-                        showQrCode(bitmap)
-                        setQrStatus("请使用哔哩哔哩 App 扫描二维码")
-                    }
-                }
-
-                val expiresAt = System.currentTimeMillis() + 180_000L
-                var finished = false
-                while (
-                    !finished &&
-                    qrLoginActive &&
-                    generation == qrLoginGeneration &&
-                    System.currentTimeMillis() < expiresAt
-                ) {
-                    when (val result = BiliQrLoginClient.poll(session)) {
-                        is BiliQrPollResult -> when (result.state) {
-                            BiliQrLoginState.WAITING -> Unit
-                            BiliQrLoginState.SCANNED -> runOnUiThread {
-                                if (generation == qrLoginGeneration && qrLoginActive) {
-                                    setQrStatus("已扫描，请在哔哩哔哩 App 中确认登录")
-                                }
-                            }
-                            BiliQrLoginState.EXPIRED -> {
-                                finished = true
-                                runOnUiThread {
-                                    if (generation == qrLoginGeneration) showQrExpired()
-                                }
-                            }
-                            BiliQrLoginState.SUCCESS -> {
-                                val sessdata = result.sessdata
-                                    ?: throw IOException("扫码成功，但没有获取到登录凭据")
-                                val sessionCookie = result.cookieHeader
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?: "SESSDATA=$sessdata"
-                                if (!BiliQrLoginProtocol.hasInteractiveCredentials(sessionCookie)) {
-                                    throw IOException(
-                                        "B站已确认扫码，但没有返回完整的 bili_jct 凭据；为避免登录后无法点赞、关注和评论，请刷新二维码重试"
-                                    )
-                                }
-                                val profile = BiliRepository(cookieProvider = { sessionCookie })
-                                    .getAccountProfile(sessionCookie)
-                                SecureCookieStore.save(this, sessionCookie)
-                                finished = true
-                                qrLoginActive = false
-                                runOnUiThread {
-                                    if (generation == qrLoginGeneration && !isFinishing) {
-                                        loginSuccess(profile.name, null, profile.vip, profile.mid)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (!finished) Thread.sleep(2_000L)
-                }
-
-                if (
-                    !finished &&
-                    generation == qrLoginGeneration &&
-                    qrLoginActive
-                ) {
-                    runOnUiThread {
-                        if (generation == qrLoginGeneration) showQrExpired()
-                    }
-                }
-            } catch (error: Exception) {
-                if (generation == qrLoginGeneration && qrLoginActive) {
-                    runOnUiThread {
-                        if (generation == qrLoginGeneration) {
-                            qrOverlay.text = "登录失败，点击刷新"
-                            qrOverlay.visibility = View.VISIBLE
-                            loginFailed(error.message ?: "B站扫码登录失败，请重试")
-                        }
-                    }
-                }
-            } finally {
-                if (generation == qrLoginGeneration) qrLoginActive = false
-            }
-        }
+        loginViewModel.requestQrCode()
     }
 
     private fun stopQrLogin() {
-        qrLoginActive = false
-        qrLoginGeneration++
+        loginViewModel.stopQrLogin()
     }
 
-    private fun openCurrentQrLoginLink() {
-        val url = BiliQrLoginProtocol.normalizeQrLoginUrl(
-            currentQrLoginUrl.orEmpty(),
-            currentQrLoginKey.orEmpty()
-        )
-        if (url == null) {
-            toast("二维码链接无效，请刷新二维码")
-            return
-        }
-        runCatching {
-            startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                    addCategory(Intent.CATEGORY_BROWSABLE)
-                }
-            )
-        }.onFailure {
-            toast("无法打开 B 站登录链接，请确认已安装哔哩哔哩 App")
-        }
+    private fun onCookieLogin(cookieHeader: String) {
+        loginViewModel.loginWithCookie(cookieHeader)
     }
 
     private fun onLogoutClicked() {
-        val cookie = SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
-        if (cookie.isNullOrBlank()) {
-            SecureCookieStore.clear(this)
-            logoutDone()
+        loginViewModel.logout()
+    }
+
+    private fun onChoosePathClicked() {
+        val current = settingsViewModel.getString(KEY_DOWNLOAD_TREE_URI)
+        if (current.isBlank()) {
+            launchDownloadFolderPicker()
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("退出 B 站账号")
-            .setMessage("将向 B 站提交退出请求。服务端确认成功后，才会清除本机保存的登录凭据。")
-            .setNegativeButton("取消", null)
-            .setPositiveButton("确认退出") { _, _ ->
-                val progress = ProgressDialog(this).apply {
-                    setMessage("正在向 B 站退出账号…")
-                    setCancelable(false)
-                    show()
-                }
-                backgroundExecutor.execute {
-                    val result = runCatching { BiliRepository { cookie }.logout() }
-                    runOnUiThread {
-                        if (progress.isShowing) progress.dismiss()
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        result.onSuccess {
-                            SecureCookieStore.clear(this)
-                            logoutDone()
-                        }.onFailure {
-                            toast("B 站尚未确认退出，已保留本机登录凭据：${it.message ?: "请求失败"}")
-                        }
+            .setTitle("下载位置")
+            .setItems(arrayOf("更改保存文件夹", "恢复默认 Download/BiliDl")) { _, which ->
+                if (which == 0) {
+                    launchDownloadFolderPicker()
+                } else {
+                    runCatching {
+                        contentResolver.releasePersistableUriPermission(
+                            Uri.parse(current),
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        )
                     }
-                }
-            }
-            .show()
-    }
-
-    private fun onSettingChanged(key: String, value: Any) {
-        if (key == "quality") refreshQuality()
-    }
-    private fun onChoosePathClicked() {
-        AlertDialog.Builder(this)
-            .setTitle("下载保存位置")
-            .setItems(arrayOf("选择文件夹…", "恢复默认目录（Download/BiliDl）")) { _, which ->
-                when (which) {
-                    0 -> downloadDirectoryPicker.launch(null)
-                    1 -> {
-                        prefs.edit()
-                            .remove("download_tree_uri")
-                            .remove("download_tree_label")
-                            .apply()
-                        refreshVisibleProfileSettings()
-                        toast("已恢复默认保存位置：Download/BiliDl")
-                    }
+                    settingsViewModel.setString(KEY_DOWNLOAD_TREE_URI, "")
+                    setDownloadPathText("Download/BiliDl")
+                    toast("已恢复默认下载目录")
                 }
             }
             .setNegativeButton("取消", null)
             .show()
     }
 
-    private fun handleDownloadDirectoryResult(uri: Uri?) {
-        if (uri == null) return
-        try {
-            val directory = DocumentFile.fromTreeUri(this, uri)
-                ?: throw IOException("无法读取所选文件夹")
-            if (!directory.isDirectory || !directory.canWrite()) {
-                throw IOException("所选位置不是可写文件夹")
-            }
-            contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    private fun launchDownloadFolderPicker() {
+        val current = settingsViewModel.getString(KEY_DOWNLOAD_TREE_URI)
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
             )
-            val label = directory.name?.takeIf { it.isNotBlank() } ?: "自定义文件夹"
-            prefs.edit()
-                .putString("download_tree_uri", uri.toString())
-                .putString("download_tree_label", label)
-                .apply()
-            refreshVisibleProfileSettings()
-            toast("保存位置已更新：$label")
-        } catch (error: Exception) {
-            toast("无法使用这个文件夹：" + (error.message ?: "授权失败，请重新选择"))
+            if (current.isNotBlank() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(current))
+            }
         }
+        downloadFolderPicker.launch(intent)
     }
 
-    private fun refreshVisibleProfileSettings() {
-        supportFragmentManager.fragments
-            .filterIsInstance<ProfileFragment>()
-            .forEach { it.refreshSettings() }
-    }
+    private fun downloadFolderLabel(uri: Uri): String =
+        runCatching {
+            val documentId = android.provider.DocumentsContract.getTreeDocumentId(uri)
+            documentId.substringAfter(':', documentId).ifBlank { "已选择文件夹" }
+        }.getOrDefault("已选择文件夹")
 
     private fun onClearCacheClicked() {
-        // bilidl_transfers contains resumable task chunks/checkpoints. Never erase it
-        // from a generic cache action, otherwise paused downloads can no longer resume.
-        val cleared = java.io.File(cacheDir, "bilidl").deleteRecursively()
-        toast(
-            if (cleared) "临时缓存已清理，下载任务和续传断点已保留"
-            else "没有可清理的临时缓存，下载任务和续传断点已保留"
-        )
+        java.io.File(cacheDir, "bilidl").deleteRecursively()
+        java.io.File(filesDir, "bilidl_transfers").deleteRecursively()
+        toast("临时下载缓存已清理")
     }
 
     private fun formatDuration(seconds: Int): String {
@@ -3555,26 +867,40 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         return String.format(java.util.Locale.US, "%02d:%02d", safe / 60, safe % 60)
     }
 
+    private fun requestedQualityId(): Int = when (settingsViewModel.getInt("quality", 0)) {
+        1 -> 80
+        2 -> 64
+        3 -> 32
+        4 -> 16
+        else -> 0
+    }
+
     private fun preferredQualityId(qualities: List<BiliQuality>): Int {
         if (qualities.isEmpty()) return 80
-        val target = when (prefs.getInt("quality", 0)) {
-            1 -> 80
-            2 -> 64
-            3 -> 32
-            4 -> 16
-            else -> return qualities.first().id
-        }
+        val target = requestedQualityId()
+        if (target <= 0) return qualities.first().id
         return qualities.firstOrNull { it.id <= target }?.id ?: qualities.last().id
+    }
+
+    private fun qualityLabelForId(id: Int): String = when (id) {
+        80 -> "1080P"
+        64 -> "720P"
+        32 -> "480P"
+        16 -> "360P"
+        else -> "自动画质"
     }
 
     private fun qualityLabelForSelection(video: BiliVideo): String {
         return video.qualities.firstOrNull { it.id == selectedQualityId }?.label
             ?: video.qualities.firstOrNull()?.label
-            ?: "自动"
+            ?: if (video.qualities.isEmpty()) "自动（下载时确认）" else "自动"
     }
 
     private fun pageUrl(video: BiliVideo, page: BiliPage): String {
-        val identity = video.bvid?.takeIf { it.isNotBlank() } ?: "av" + video.aid
+        page.url?.takeIf { it.isNotBlank() }?.let { return it }
+        val identity = page.bvid?.takeIf { it.isNotBlank() }
+            ?: video.bvid?.takeIf { it.isNotBlank() }
+            ?: "av" + (page.aid.takeIf { it > 0L } ?: video.aid)
         return "https://www.bilibili.com/video/" + identity + "?p=" + page.pageNumber
     }
 
@@ -3583,434 +909,124 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val pages = video.pages.sortedBy { it.pageNumber }
         if (pages.size <= 1) return
 
+        val isEpisodeCollection = pages.any { it.isEpisode }
         val labels = pages.map { page ->
-            "P" + page.pageNumber + " · " + page.part + " · " + formatDuration(page.durationSeconds)
+            (if (page.isEpisode) "第 " + page.pageNumber + " 集" else "P" + page.pageNumber) +
+                " · " + page.part + " · " + formatDuration(page.durationSeconds)
         }.toTypedArray()
 
         AlertDialog.Builder(this)
-            .setTitle("选择视频分P")
+            .setTitle(if (isEpisodeCollection) "选择番剧剧集" else "选择视频分P")
             .setItems(labels) { _, which ->
                 onParseClicked(pageUrl(video, pages[which]))
             }
-            .setPositiveButton("批量选择下载") { _, _ ->
-                showBatchPageSelection(video, pages)
-            }
-            .setNeutralButton("下载全部 " + pages.size + " P") { _, _ ->
+            .setNeutralButton(
+                if (isEpisodeCollection) "下载整季 " + pages.size + " 集"
+                else "下载全部 " + pages.size + " P"
+            ) { _, _ ->
                 downloadAllPages(video, pages)
             }
             .setNegativeButton("取消", null)
             .show()
     }
 
-    /** Multi-select parts and enqueue one real WorkManager task per selected part. */
-    private fun showBatchPageSelection(video: BiliVideo, pages: List<BiliPage>) {
-        if (pages.isEmpty()) return
-        val labels = pages.map { page ->
-            "P" + page.pageNumber + " · " + page.part + " · " + formatDuration(page.durationSeconds)
-        }.toTypedArray()
-        val checked = BooleanArray(pages.size)
-        lateinit var dialog: AlertDialog
-
-        dialog = AlertDialog.Builder(this)
-            .setTitle("批量下载分P（0/" + pages.size + "）")
-            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
-                checked[which] = isChecked
-                val count = checked.count { it }
-                dialog.setTitle("批量下载分P（" + count + "/" + pages.size + "）")
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = count > 0
-            }
-            .setNegativeButton("取消", null)
-            .setNeutralButton("全选", null)
-            .setPositiveButton("下载选中", null)
-            .create()
-
-        dialog.setOnShowListener {
-            val downloadButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            downloadButton.isEnabled = false
-            downloadButton.setOnClickListener {
-                val selected = pages.filterIndexed { index, _ -> checked[index] }
-                if (selected.isEmpty()) {
-                    toast("请至少选择一个分P")
-                    return@setOnClickListener
-                }
-                dialog.dismiss()
-                downloadAllPages(video, selected)
-            }
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                val selectAll = checked.any { !it }
-                for (index in checked.indices) {
-                    checked[index] = selectAll
-                    dialog.listView.setItemChecked(index, selectAll)
-                }
-                val count = checked.count { it }
-                dialog.setTitle("批量下载分P（" + count + "/" + pages.size + "）")
-                downloadButton.isEnabled = count > 0
-            }
-        }
-        dialog.show()
-    }
-
-    /**
-     * BVD-style batch flow: select streams from the first chosen P, then match
-     * the same quality/codec on each remaining P using a no-upgrade fallback.
-     */
     private fun downloadAllPages(video: BiliVideo, pages: List<BiliPage>) {
-        val ordered = pages.distinctBy { it.cid }.sortedBy { it.pageNumber }
-        if (ordered.isEmpty()) return
-        toast("正在读取首个分P的实际音视频轨道…")
-        backgroundExecutor.execute {
-            val result = runCatching {
-                val repository = BiliRepository {
-                    SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
-                }
-                val first = ordered.first()
-                val firstVideo = if (first.cid == video.cid) video
-                    else repository.inspect(pageUrl(video, first))
-                val quality = preferredQualityId(firstVideo.qualities)
-                val options = repository.getDownloadStreamOptions(firstVideo, quality)
-                Triple(firstVideo, quality, options)
-            }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                result.onSuccess { (firstVideo, quality, options) ->
-                    showDownloadOptions(firstVideo, quality, options, batchPages = ordered)
-                }.onFailure { error ->
-                    toast("读取批量下载规格失败：" + (error.message ?: "未知错误"))
-                }
-            }
-        }
-    }
-
-    /**
-     * BVD's ASK strategy: for a P whose stream pair cannot match the first P,
-     * show the real representations returned for that P. Runs on the preparation
-     * worker and waits there; the Android main thread is never blocked.
-     *
-     * Negative: skip this P. Neutral: cancel the whole batch preparation.
-     */
-    private fun awaitBatchStreamSelection(
-        video: BiliVideo,
-        options: BiliDownloadStreamOptions,
-        preferred: DownloadSpec,
-        cancelled: java.util.concurrent.atomic.AtomicBoolean
-    ): BatchStreamSelection? {
-        if (options.direct) return null
-        val hasVideo = options.videoChoices.isNotEmpty()
-        val hasAudio = options.audioChoices.isNotEmpty()
-        if (!hasVideo && !hasAudio) return null
-
-        val latch = java.util.concurrent.CountDownLatch(1)
-        val result = java.util.concurrent.atomic.AtomicReference<BatchStreamSelection?>()
-        val dialogRef = java.util.concurrent.atomic.AtomicReference<AlertDialog?>()
-
-        runOnUiThread {
-            if (cancelled.get() || isFinishing || isDestroyed) {
-                cancelled.set(true)
-                latch.countDown()
-                return@runOnUiThread
-            }
-            val body = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(20), dp(6), dp(20), dp(4))
-            }
-            fun heading(value: String) {
-                body.addView(TextView(this).apply {
-                    text = value
-                    textSize = 12f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(sub)
-                    setPadding(0, dp(10), 0, dp(4))
-                }, LinearLayout.LayoutParams(match, wrap))
-            }
-
-            val videoToggle = CheckBox(this).apply {
-                text = "下载视频轨"
-                setTextColor(ink)
-                isEnabled = hasVideo
-                isChecked = hasVideo && !preferred.audioOnly
-            }
-            val audioToggle = CheckBox(this).apply {
-                text = "下载音频轨"
-                setTextColor(ink)
-                isEnabled = hasAudio
-                isChecked = hasAudio && preferred.includeAudio
-            }
-            body.addView(videoToggle)
-            body.addView(audioToggle)
-
-            val videoSpinner = android.widget.Spinner(this)
-            val audioSpinner = android.widget.Spinner(this)
-            if (hasVideo) {
-                heading("视频规格 · 画质 / 编码 / 码率")
-                videoSpinner.adapter = android.widget.ArrayAdapter(
-                    this,
-                    android.R.layout.simple_spinner_item,
-                    options.videoChoices.map { it.label }
-                ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-                videoSpinner.setSelection(
-                    options.videoChoices.indexOfFirst {
-                        it.id == preferred.videoStreamChoice?.id &&
-                            (preferred.videoStreamChoice?.let(it::sameCodecAs) == true)
-                    }.coerceAtLeast(0)
-                )
-                body.addView(videoSpinner, LinearLayout.LayoutParams(match, dp(48)))
-            }
-            if (hasAudio) {
-                heading("音频规格 · 编码 / 码率")
-                audioSpinner.adapter = android.widget.ArrayAdapter(
-                    this,
-                    android.R.layout.simple_spinner_item,
-                    options.audioChoices.map { it.label }
-                ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-                audioSpinner.setSelection(
-                    options.audioChoices.indexOfFirst {
-                        it.id == preferred.audioStreamChoice?.id &&
-                            (preferred.audioStreamChoice?.let(it::sameCodecAs) == true)
-                    }.coerceAtLeast(0)
-                )
-                body.addView(audioSpinner, LinearLayout.LayoutParams(match, dp(48)))
-            }
-
-            fun updateSelectionControls() {
-                videoSpinner.isEnabled = hasVideo && videoToggle.isChecked
-                audioSpinner.isEnabled = hasAudio && audioToggle.isChecked
-            }
-            videoToggle.setOnCheckedChangeListener { _, _ -> updateSelectionControls() }
-            audioToggle.setOnCheckedChangeListener { _, _ -> updateSelectionControls() }
-            updateSelectionControls()
-
-            body.addView(TextView(this).apply {
-                text = "可只选视频、只选音频，或同时选择两条轨道。未选择的轨道不会加入该分P任务。"
-                textSize = 11f
-                setTextColor(sub)
-                setPadding(0, dp(10), 0, dp(2))
-            }, LinearLayout.LayoutParams(match, wrap))
-
-            val dialog = AlertDialog.Builder(this)
-                .setTitle("P${video.page} 规格不一致")
-                .setView(body)
-                .setNegativeButton("跳过此P") { _, _ -> latch.countDown() }
-                .setNeutralButton("取消整批") { _, _ ->
-                    cancelled.set(true)
-                    latch.countDown()
-                }
-                .setPositiveButton("使用所选轨道", null)
-                .create()
-            dialogRef.set(dialog)
-            dialog.setOnCancelListener { latch.countDown() }
-            dialog.setOnShowListener {
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    val includeVideo = videoToggle.isChecked
-                    val includeAudio = audioToggle.isChecked
-                    if (!includeVideo && !includeAudio) {
-                        toast("请至少选择视频轨或音频轨")
-                        return@setOnClickListener
-                    }
-                    val selectedVideo = if (includeVideo) {
-                        options.videoChoices.getOrNull(videoSpinner.selectedItemPosition)
-                    } else null
-                    val selectedAudio = if (includeAudio) {
-                        options.audioChoices.getOrNull(audioSpinner.selectedItemPosition)
-                    } else null
-                    if ((includeVideo && selectedVideo == null) ||
-                        (includeAudio && selectedAudio == null)
-                    ) {
-                        toast("所选轨道已不可用，请重新选择")
-                        return@setOnClickListener
-                    }
-                    result.set(
-                        BatchStreamSelection(
-                            video = selectedVideo,
-                            audio = selectedAudio,
-                            audioOnly = !includeVideo && includeAudio,
-                            includeAudio = includeAudio
-                        )
-                    )
-                    dialog.dismiss()
-                    latch.countDown()
-                }
-            }
-            dialog.show()
-        }
-
-        while (!latch.await(100, java.util.concurrent.TimeUnit.MILLISECONDS)) {
-            if (cancelled.get() || isFinishing || isDestroyed) {
-                runOnUiThread { dialogRef.getAndSet(null)?.dismiss() }
-                return null
-            }
-        }
-        return result.get()
-    }
-
-    private fun enqueueBatchPages(
-        sourceVideo: BiliVideo,
-        pages: List<BiliPage>,
-        preferred: DownloadSpec
-    ) {
-        val ordered = pages.distinctBy { it.cid }.sortedBy { it.pageNumber }
-        if (ordered.isEmpty()) return
-        val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
-        val progressDialog = ProgressDialog(this).apply {
-            setTitle("准备批量下载")
-            setMessage("正在逐P匹配音视频规格…")
-            setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
-            max = ordered.size
-            progress = 0
-            setCancelable(false)
-            setButton(
-                ProgressDialog.BUTTON_NEGATIVE,
-                "取消准备"
-            ) { _, _ -> cancelled.set(true) }
-        }
-        progressDialog.show()
+        if (pages.isEmpty()) return
+        toast(if (pages.any { it.isEpisode }) "正在逐集获取画质并准备下载任务…" else "正在逐P获取画质并准备下载任务…")
+        val audioOnly = settingsViewModel.getBoolean("audio_only", false)
+        val downloadDanmaku = settingsViewModel.getBoolean("danmaku", false)
+        val downloadSubtitles = settingsViewModel.getBoolean("subtitles", false)
+        val mismatchMode = BatchQualityMismatchMode.fromCode(
+            settingsViewModel.getInt(KEY_BATCH_QUALITY_MISMATCH, 0)
+        )
+        val requestedQuality = requestedQualityId()
 
         backgroundExecutor.execute {
-            val prepared = ArrayList<DownloadSpec>()
-            val skipped = ArrayList<Int>()
-            val repository = BiliRepository {
-                SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
-            }
-
-            for ((index, page) in ordered.withIndex()) {
-                if (cancelled.get()) break
+            val outcomes = ArrayList<BatchResolveOutcome>()
+            val failures = ArrayList<String>()
+            val repository = BiliRepository { SecureCookieStore.load(applicationContext) }
+            for (page in pages.sortedBy { it.pageNumber }) {
                 try {
-                    val partVideo = if (page.cid == sourceVideo.cid) sourceVideo
-                        else repository.inspect(pageUrl(sourceVideo, page))
-                    val options = repository.getDownloadStreamOptions(
-                        partVideo,
-                        preferred.qualityId
+                    // Each P is inspected independently: B站 can expose different qualities per part.
+                    val partVideo = repository.inspect(pageUrl(video, page))
+                    val assessment = BatchQualityMismatchPolicy.assess(
+                        mode = mismatchMode,
+                        requestedQualityId = requestedQuality,
+                        availableQualityIds = partVideo.qualities.map { it.id }
                     )
+                    val fallbackQuality = preferredQualityId(partVideo.qualities)
+                    val wantedLabel = qualityLabelForId(requestedQuality)
+                    val actualLabel = partVideo.qualities.firstOrNull {
+                        it.id == fallbackQuality
+                    }?.label ?: qualityLabelForId(fallbackQuality)
 
-                    val mode = BatchQualityMismatchMode.fromPreference(
-                        prefs.getInt("batch_quality_mismatch", 0)
-                    )
-                    val videoChoice = when {
-                        options.direct || preferred.audioOnly -> null
-                        mode == BatchQualityMismatchMode.AUTO_FALLBACK ->
-                            BiliBatchStreamPolicy.selectCompatible(
-                                preferred.videoStreamChoice,
-                                options.videoChoices
-                            )
-                        else -> BiliBatchStreamPolicy.selectExact(
-                            preferred.videoStreamChoice,
-                            options.videoChoices
-                        )
-                    }
-                    val audioChoice = when {
-                        !preferred.includeAudio || preferred.audioStreamChoice == null -> null
-                        mode == BatchQualityMismatchMode.AUTO_FALLBACK ->
-                            BiliBatchStreamPolicy.selectCompatible(
-                                preferred.audioStreamChoice,
-                                options.audioChoices
-                            )
-                        else -> BiliBatchStreamPolicy.selectExact(
-                            preferred.audioStreamChoice,
-                            options.audioChoices
-                        )
-                    }
-                    val missingVideo = !options.direct && !preferred.audioOnly &&
-                        preferred.videoStreamChoice != null && videoChoice == null
-                    val missingAudio = preferred.includeAudio &&
-                        preferred.audioStreamChoice != null && audioChoice == null
-                    val incompatibleDirect = options.direct &&
-                        (preferred.videoStreamChoice != null || preferred.audioStreamChoice != null)
-                    val noUsableVideo = !options.direct && !preferred.audioOnly &&
-                        options.videoChoices.isEmpty()
-                    // A direct MP4 already carries its own media tracks; it has no separate
-                    // DASH audio representation to select or compare.
-                    val noUsableAudio = !options.direct &&
-                        preferred.includeAudio && options.audioChoices.isEmpty()
-                    val mismatch = missingVideo || missingAudio || incompatibleDirect ||
-                        noUsableVideo || noUsableAudio
-
-                    val finalSelection = when {
-                        !mismatch -> BatchStreamSelection(
-                            video = videoChoice,
-                            audio = audioChoice,
-                            audioOnly = preferred.audioOnly,
-                            includeAudio = preferred.includeAudio,
-                            direct = options.direct
-                        )
-                        mode == BatchQualityMismatchMode.ASK ->
-                            awaitBatchStreamSelection(partVideo, options, preferred, cancelled)
-                        else -> null
-                    }
-                    if (cancelled.get()) break
-
-                    val hasSelectedMedia = finalSelection != null &&
-                        (finalSelection.direct || finalSelection.video != null || finalSelection.audio != null)
-                    if (!hasSelectedMedia) {
-                        skipped += page.pageNumber
+                    if (assessment.shouldSkip) {
+                        failures += (if (page.isEpisode) "第 " + page.pageNumber + " 集" else "P" + page.pageNumber) +
+                            "：" + wantedLabel + " 不可用，已跳过"
                     } else {
-                        val selected = requireNotNull(finalSelection)
-                        val targetQuality = selected.video?.id
-                            ?: partVideo.qualities.firstOrNull()?.id
-                            ?: preferred.qualityId
-                        prepared += DownloadSpec(
-                            video = partVideo,
-                            qualityId = targetQuality,
-                            audioOnly = selected.audioOnly,
-                            downloadDanmaku = preferred.downloadDanmaku,
-                            downloadSubtitles = preferred.downloadSubtitles,
-                            downloadCover = preferred.downloadCover,
-                            videoStreamChoice = selected.video,
-                            audioStreamChoice = selected.audio,
-                            includeAudio = selected.includeAudio
+                        outcomes += BatchResolveOutcome(
+                            spec = DownloadSpec(
+                                partVideo,
+                                fallbackQuality,
+                                audioOnly,
+                                downloadDanmaku,
+                                downloadSubtitles
+                            ),
+                            mismatchDescription = if (assessment.shouldAsk) {
+                                (if (page.isEpisode) "第 " + page.pageNumber + " 集" else "P" + page.pageNumber) +
+                                    " · " + page.part + "：缺少 " + wantedLabel + "，将使用 " + actualLabel
+                            } else null
                         )
                     }
-                } catch (_: Exception) {
-                    skipped += page.pageNumber
-                }
-
-                val completed = index + 1
-                runOnUiThread {
-                    if (!isFinishing && progressDialog.isShowing) {
-                        progressDialog.progress = completed
-                        progressDialog.setMessage(
-                            "正在匹配 P${page.pageNumber}（$completed/${ordered.size}）"
-                        )
-                    }
+                } catch (error: Exception) {
+                    failures += (if (page.isEpisode) "第 " + page.pageNumber + " 集" else "P" + page.pageNumber) +
+                        "：" + (error.message ?: "解析失败")
                 }
             }
 
+            val prepared = outcomes.mapNotNull { it.spec }
+            val mismatches = outcomes.filter { it.mismatchDescription != null }
             runOnUiThread {
-                if (progressDialog.isShowing) progressDialog.dismiss()
-                if (cancelled.get()) {
-                    toast("已取消批量准备，尚未加入新的下载任务")
-                    return@runOnUiThread
+                if (mismatchMode == BatchQualityMismatchMode.ASK && mismatches.isNotEmpty()) {
+                    val details = mismatches.take(8).mapNotNull { it.mismatchDescription }
+                        .joinToString("\n\n")
+                    val more = if (mismatches.size > 8) {
+                        "\n\n另有 " + (mismatches.size - 8) +
+                            if (pages.any { it.isEpisode }) " 集画质不匹配" else " 个分P画质不匹配"
+                    } else ""
+                    AlertDialog.Builder(this)
+                        .setTitle(if (pages.any { it.isEpisode }) "部分剧集没有目标画质" else "部分分P没有目标画质")
+                        .setMessage(
+                            (if (pages.any { it.isEpisode }) "以下剧集无法提供 " else "以下分P无法提供 ") +
+                                qualityLabelForId(requestedQuality) + "。\n\n" + details + more
+                        )
+                        .setPositiveButton("使用可用画质下载全部") { _, _ ->
+                            enqueuePreparedBatch(prepared, failures, pages.size)
+                        }
+                        .setNeutralButton(if (pages.any { it.isEpisode }) "跳过不匹配剧集" else "跳过不匹配分P") { _, _ ->
+                            val exactMatches = outcomes.filter { it.mismatchDescription == null }
+                                .mapNotNull { it.spec }
+                            val skipped = mismatches.mapNotNull { it.mismatchDescription }
+                                .map { "$it（已跳过）" }
+                            enqueuePreparedBatch(exactMatches, failures + skipped, pages.size)
+                        }
+                        .setNegativeButton("取消整批", null)
+                        .show()
+                } else {
+                    enqueuePreparedBatch(prepared, failures, pages.size)
                 }
-                val batchId = System.currentTimeMillis()
-                prepared.forEachIndexed { index, spec ->
-                    val id = "bili_" + batchId + "_" + spec.video.page + "_" + index
-                    downloadSpecs[id] = spec
-                    persistDownloadSpec(id, spec)
-                    addDownload(id, spec.video.title, spec.video.cover)
-                    enqueueDownload(id, spec)
-                }
-                if (prepared.isNotEmpty()) {
-                    closeVideoDetail()
-                    selectTab(1)
-                }
-                val message = buildString {
-                    append("已加入 ")
-                    append(prepared.size)
-                    append("/")
-                    append(ordered.size)
-                    append(" 个分P任务")
-                    if (skipped.isNotEmpty()) {
-                        append("；规格不兼容或解析失败，跳过 P")
-                        append(skipped.distinct().joinToString(", P"))
-                    }
-                }
-                toast(message)
             }
         }
     }
 
     private fun showAvailableQualities() {
         val video = parsedVideo
-        if (video == null || video.qualities.isEmpty()) {
-            toast("请先解析视频，获取这条视频实际提供的画质")
+        if (video == null) {
+            toast("请先解析视频")
+            return
+        }
+        if (video.qualities.isEmpty()) {
+            toast("B站暂未返回画质列表；仍可直接下载，应用会在下载时重新获取，不要求先登录")
             return
         }
         val labels = video.qualities.map { it.label }.toTypedArray()
@@ -4020,13 +1036,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .setSingleChoiceItems(labels, selected) { dialog, which ->
                 selectedQualityId = video.qualities[which].id
                 homeQualityTv.text = video.qualities[which].label + "  ›"
-                detailQualityLabel?.text = video.qualities[which].label + "  ▾"
                 dialog.dismiss()
-                val activePlayerView = detailPlayerView
-                val activeStatus = detailPlaybackStatus
-                if (activePlayerView != null && activeStatus != null) {
-                    startPlayback(video, activePlayerView, activeStatus, true)
-                }
             }
             .setNegativeButton("取消", null)
             .show()
@@ -4036,23 +1046,31 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     // ===================== 供后端调用的界面方法 =====================
     fun showVideo(title: String, uploader: String, cover: Bitmap?, meta: String = "") = runOnUiThread {
-        setBusy(parseBtn, false); parseBtn.text = "搜索"
+        setBusy(parseBtn, false); input.isEnabled = true; setParseLoading(false); parseBtn.text = "解析视频"
         titleTv.text = title
         upTv.text = "UP主 · $uploader"
         metaTv.text = meta
         metaTv.visibility = if (meta.isEmpty()) View.GONE else View.VISIBLE
-        val hasMultiplePages = (parsedVideo?.pages?.size ?: 0) > 1
+        val pageCount = parsedVideo?.pages?.size ?: 0
+        val hasMultiplePages = pageCount > 1
+        dlAllPagesBtn.visibility = if (hasMultiplePages) View.VISIBLE else View.GONE
+        dlAllPagesBtn.text = if (parsedVideo?.pages?.any { it.isEpisode } == true) {
+            "下载整季 " + pageCount + " 集"
+        } else {
+            "下载全部 " + pageCount + " P"
+        }
         metaTv.isClickable = hasMultiplePages
         metaTv.setTextColor(if (hasMultiplePages) pink else sub)
         metaTv.setOnClickListener { if (hasMultiplePages) showAvailablePages() }
-        if (cover != null) coverIv.setImageBitmap(cover) else coverIv.setImageDrawable(null)
+        if (cover != null) coverIv.setImageBitmap(cover)
+        else coverIv.setImageResource(R.drawable.ic_video_placeholder)
         resultCard.visibility = View.VISIBLE
         parsedVideo?.let { homeQualityTv.text = qualityLabelForSelection(it) + "  ›" }
         say("", sub)
     }
 
     fun showError(message: String) = runOnUiThread {
-        setBusy(parseBtn, false); parseBtn.text = "搜索"
+        setBusy(parseBtn, false); input.isEnabled = true; setParseLoading(false); parseBtn.text = "解析视频"
         parsedVideo = null
         resultCard.visibility = View.GONE
         say(message, err)
@@ -4098,13 +1116,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         refreshDownloadList()
     }
 
-    fun showQrCode(bmp: Bitmap, loginUrl: String, loginKey: String) = runOnUiThread {
-        currentQrLoginUrl = loginUrl
-        currentQrLoginKey = loginKey
-        qrLoginLinkTv.isEnabled = true
-        qrLoginLinkTv.alpha = 1f
+    fun showQrCode(bmp: Bitmap, qrUrl: String) = runOnUiThread {
         qrIv.setImageBitmap(bmp)
         qrOverlay.visibility = View.GONE
+        activeQrLoginUrl = qrUrl
+        qrLoginLinkTv.visibility = View.VISIBLE
         setQrStatus("请使用哔哩哔哩 App 扫码")
     }
 
@@ -4114,51 +1130,40 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     fun showQrExpired() = runOnUiThread {
+        activeQrLoginUrl = null
+        qrLoginLinkTv.visibility = View.GONE
         qrOverlay.text = "二维码已过期\n点击刷新"
         qrOverlay.visibility = View.VISIBLE
         setQrStatus("二维码已过期，请刷新", true)
     }
 
-    fun loginSuccess(name: String, avatar: Bitmap?, vip: Boolean = false, mid: Long = 0L) = runOnUiThread {
-        accountSessionGeneration++
-        loggedIn = true
-        currentUserMid = mid
-        userName = name
-        userAvatar = avatar
-        userVip = vip
-        invalidateReplyEmoteCache()
-        if (::detailCommentInput.isInitialized) detailCommentInput.hint = "说点什么…"
+    fun loginSuccess(name: String, avatar: Bitmap?, vip: Boolean = false) = runOnUiThread {
+        loggedIn = true; userName = name; userAvatar = avatar; userVip = vip
+        setBusy(cookieBtn, false); cookieBtn.text = "登录"; cookieInput.setText("")
         refreshAccountUi()
-        renderDetailComments()
         hideLogin()
-        (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
-        (supportFragmentManager.findFragmentById(com.sxsbsxs.bilivdl.ui.R.id.fragment_container) as? UserSpaceFragment)?.refreshProfile()
         toast("登录成功，欢迎 $name")
+        if (::homeFeedList.isInitialized && homeFeedExpanded &&
+            homeFeedType == BiliHomeFeedType.RECOMMEND
+        ) {
+            loadHomeFeed(reset = true)
+        }
     }
 
     fun loginFailed(message: String) = runOnUiThread {
+        setBusy(cookieBtn, false); cookieBtn.text = "登录"
+        cookieErrTv.text = message
         setQrStatus(message, true)
     }
 
     fun logoutDone() = runOnUiThread {
-        accountSessionGeneration++
-        loggedIn = false
-        currentUserMid = 0L
-        userName = ""
-        userAvatar = null
-        userVip = false
-        invalidateReplyEmoteCache()
-        if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
+        loggedIn = false; userName = ""; userAvatar = null; userVip = false
         refreshAccountUi()
-        renderDetailComments()
-        (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
-        (supportFragmentManager.findFragmentById(com.sxsbsxs.bilivdl.ui.R.id.fragment_container) as? UserSpaceFragment)?.refreshProfile()
+        if (::homeFeedList.isInitialized && homeFeedExpanded) loadHomeFeed(reset = true)
         toast("已退出登录")
     }
 
-    fun setDownloadPathText(text: String) = runOnUiThread {
-        if (::pathTv.isInitialized) pathTv.text = "$text  ›"
-    }
+    fun setDownloadPathText(text: String) = runOnUiThread { pathTv.text = "$text  ›" }
     // ================================================================
 
     // ---------------- 颜色与常量 ----------------
@@ -4174,139 +1179,64 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
 
     private val qualityOptions = arrayOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
-    private val concurrentOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（高速）")
+    private val concurrentOptions = arrayOf("1 个", "2 个", "3 个", "5 个")
+    private val batchQualityMismatchOptions = arrayOf(
+        "自动降到可用画质",
+        "遇到不匹配时询问",
+        "跳过不匹配项目"
+    )
 
     // ---------------- 状态 ----------------
-    private lateinit var prefs: SharedPreferences
-
-    private val installUpdatePermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            val pendingPath = prefs.getString(PREF_PENDING_UPDATE_FILE, null)
-            prefs.edit().remove(PREF_PENDING_UPDATE_FILE).apply()
-            if (pendingPath.isNullOrBlank()) return@registerForActivityResult
-
-            val apk = File(pendingPath)
-            if (
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                packageManager.canRequestPackageInstalls() &&
-                apk.isFile
-            ) {
-                installUpdateApk(apk)
-            } else {
-                Toast.makeText(this, "未获得安装授权，更新包仍保留在缓存中。", Toast.LENGTH_LONG).show()
-            }
-        }
-
-    private val downloadDirectoryPicker =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-            handleDownloadDirectoryResult(uri)
-        }
-
     private lateinit var pages: List<View>
-    private lateinit var rootFrame: FrameLayout
-    private lateinit var mainContainer: LinearLayout
-    private var detailPage: View? = null
-    private var detailPlayerView: PlayerView? = null
-    private var detailDanmakuOverlay: com.sxsbsxs.bilivdl.ui.DanmakuOverlayView? = null
-    private var savedPlayerScreenBrightness: Float? = null
-    private var detailPlaybackStatus: TextView? = null
-    private var detailQualityLabel: TextView? = null
-    private var currentPlayer: ExoPlayer? = null
-    private var playerRequestToken = 0
-    private var danmakuRequestToken = 0
-    private var detailLoadToken = 0
-    private var commentsRequestToken = 0
-    private var detailSearchItem: BiliSearchVideo? = null
-    private var detailDanmakuVisible = true
-    private var commentsLoading = false
-    private var commentsPage = 1
-    private var commentsHasMore = false
-    private var commentsTotalCount = 0L
-    private val detailComments = ArrayList<BiliComment>()
-    private lateinit var detailCommentsContainer: LinearLayout
-    private lateinit var detailCommentsTitle: TextView
-    private lateinit var detailCommentInput: EditText
-    private lateinit var detailCommentSend: TextView
-    private lateinit var detailCommentsMore: TextView
-    private var detailCommentsList: RecyclerView? = null
-    private var detailCommentsStatus: TextView? = null
-    private var detailCommentSortButton: MaterialButton? = null
-    private var detailCommentEmotePanel: LinearLayout? = null
-    private var detailCommentsAdapter: CommentAdapter? = null
-    private var commentsSort = 2
-    private var replyEmotes = emptyList<BiliReplyEmote>()
-    private var replyEmotesLoaded = false
-    private var replyEmotesLoading = false
-    private var replyEmoteLoadToken = 0
-    private val replyEmoteWaiters = ArrayList<(Result<List<BiliReplyEmote>>) -> Unit>()
-    private val commentLikeRequests = CommentActionGate()
-    private val mediaActionRequests = MediaActionGate()
-    private lateinit var detailRelatedContainer: LinearLayout
-    private lateinit var detailLikeButton: TextView
-    private lateinit var detailFavoriteButton: TextView
-    private val imageExecutor = Executors.newFixedThreadPool(3)
-    private val coverCache = object : LruCache<String, Bitmap>(
-        (Runtime.getRuntime().maxMemory() / 1024L / 8L).toInt().coerceAtLeast(1024)
-    ) {
-        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
-    }
-    private val loadingCovers = ConcurrentHashMap.newKeySet<String>()
-    private val searchResults = ArrayList<BiliSearchVideo>()
-    private var searchKeyword = ""
-    private var searchPage = 1
-    private var searchOrder = "totalrank"
-    private var searchLoading = false
-    private var searchRequestToken = 0
-    private var canLoadMoreSearch = false
-    private lateinit var resultGrid: LinearLayout
-    private lateinit var loadMoreButton: TextView
-    private lateinit var searchSortLabels: List<TextView>
-    private lateinit var searchSortContainer: View
-    private lateinit var feedSectionTitle: TextView
-    private val tabIcon = ArrayList<TextView>()
+    private val tabIcon = ArrayList<ImageView>()
+    private val tabIconContainers = ArrayList<FrameLayout>()
     private val tabText = ArrayList<TextView>()
 
-    @Volatile private var loggedIn = false
-    @Volatile private var currentUserMid = 0L
-    @Volatile private var accountSessionGeneration = 0
+    private var loggedIn = false
     private var userName = ""
     private var userVip = false
     private var userAvatar: Bitmap? = null
 
     private val backgroundExecutor = Executors.newFixedThreadPool(2)
+    private val batchExecutor = Executors.newFixedThreadPool(3)
     private val workManager by lazy { WorkManager.getInstance(applicationContext) }
     private val taskPrefs by lazy {
         getSharedPreferences("download_tasks", Context.MODE_PRIVATE)
     }
     private var parsedVideo: BiliVideo? = null
     private var selectedQualityId = 0
-    private data class BatchStreamSelection(
-        val video: BiliStreamChoice?,
-        val audio: BiliStreamChoice?,
-        val audioOnly: Boolean,
-        val includeAudio: Boolean,
-        val direct: Boolean = false
-    )
-
     private data class DownloadSpec(
         val video: BiliVideo,
         val qualityId: Int,
         val audioOnly: Boolean,
         val downloadDanmaku: Boolean = false,
-        val downloadSubtitles: Boolean = false,
-        val downloadCover: Boolean = false,
-        val videoStreamChoice: BiliStreamChoice? = null,
-        val audioStreamChoice: BiliStreamChoice? = null,
-        val includeAudio: Boolean = true
+        val downloadSubtitles: Boolean = false
     )
     private val downloadSpecs = HashMap<String, DownloadSpec>()
     private val savedFileUris = HashMap<String, Uri>()
 
 
+    // 首页推荐 / 热门
+    private lateinit var homeFeedList: LinearLayout
+    private lateinit var homeFeedStatus: TextView
+    private lateinit var homeFeedContent: LinearLayout
+    private lateinit var homeFeedToggle: TextView
+    private var homeFeedExpanded = false
+    private lateinit var homeFeedMore: TextView
+    private lateinit var homeFeedRecommendTab: TextView
+    private lateinit var homeFeedPopularTab: TextView
+    private var homeFeedType = BiliHomeFeedType.RECOMMEND
+    private var homeFeedPage = 1
+    private var homeFeedHasMore = true
+    private var homeFeedLoading = false
+    private val homeFeedItems = ArrayList<BiliHomeFeedItem>()
+    private val homeFeedExecutor = Executors.newSingleThreadExecutor()
+    private val homeFeedImageExecutor = Executors.newFixedThreadPool(3)
+
     // 首页
+    private lateinit var homeScroll: ScrollView
     private lateinit var input: EditText
     private lateinit var parseBtn: Button
-    private lateinit var loginTip: View
     private lateinit var resultCard: LinearLayout
     private lateinit var coverIv: ImageView
     private lateinit var titleTv: TextView
@@ -4314,7 +1244,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private lateinit var metaTv: TextView
     private lateinit var homeQualityTv: TextView
     private lateinit var dlBtn: Button
+    private lateinit var dlAllPagesBtn: Button
     private lateinit var statusTv: TextView
+    private lateinit var parseStatusRow: LinearLayout
+    private lateinit var parseProgress: ProgressBar
 
     // 下载页
     private class DlItem(val id: String, var title: String, var cover: Bitmap?) {
@@ -4324,9 +1257,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         var sizeText = ""
     }
     private class Row(
-        val root: LinearLayout, val cover: ImageView, val title: TextView,
-        val info: TextView, val bar: ProgressBar, val primary: TextView,
-        val selection: TextView, val resources: TextView, val history: TextView
+        val root: LinearLayout,
+        val cover: ImageView,
+        val title: TextView,
+        val info: TextView,
+        val bar: ProgressBar,
+        val primary: TextView,
+        val selection: TextView,
+        val more: TextView
     )
     private val items = LinkedHashMap<String, DlItem>()
     private val rows = HashMap<String, Row>()
@@ -4353,13 +1291,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     // 登录页
     private lateinit var loginPage: View
+    private lateinit var loginTabsContainer: View
+    private lateinit var loginSegs: List<TextView>
     private lateinit var qrPanel: LinearLayout
+    private lateinit var cookiePanel: LinearLayout
     private lateinit var qrIv: ImageView
     private lateinit var qrOverlay: TextView
     private lateinit var qrStatusTv: TextView
     private lateinit var qrLoginLinkTv: TextView
-    private var currentQrLoginUrl: String? = null
-    private var currentQrLoginKey: String? = null
+    private lateinit var cookieInput: EditText
+    private lateinit var cookieBtn: Button
+    private lateinit var cookieErrTv: TextView
 
     // ---------------- 通用小工具 ----------------
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -4385,9 +1327,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = shape(Color.WHITE, 20)
-        setPadding(dp(18), dp(18), dp(18), dp(18))
-        elevation = dp(2).toFloat()
+        background = shape(Color.WHITE, 18, Color.parseColor("#E8EBF0"))
+        setPadding(dp(16), dp(16), dp(16), dp(16))
+        elevation = 0f
     }
 
     private fun sideMargins(top: Int = 16) = LinearLayout.LayoutParams(match, wrap).apply {
@@ -4397,30 +1339,35 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun pillButton(label: String, filled: Boolean) = Button(this).apply {
         text = label
         isAllCaps = false
-        textSize = 15f
+        textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
         stateListAnimator = null
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(18), 0, dp(18), 0)
+        backgroundTintList = null
         if (filled) {
             setTextColor(Color.WHITE)
-            background = rippleShape(pink, 24)
+            background = rippleShape(pink, 14)
         } else {
-            setTextColor(pink)
-            background = rippleShape(Color.WHITE, 24, pink)
+            setTextColor(ink)
+            background = rippleShape(Color.WHITE, 14, Color.parseColor("#E1E5EB"))
         }
     }
 
     private fun chip(label: String, filled: Boolean) = TextView(this).apply {
         text = label
-        textSize = 13f
+        textSize = 12f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(16), dp(8), dp(16), dp(8))
+        minHeight = dp(36)
+        setPadding(dp(12), dp(8), dp(12), dp(8))
         if (filled) {
             setTextColor(Color.WHITE)
-            background = rippleShape(pink, 18)
+            background = rippleShape(pink, 12)
         } else {
-            setTextColor(sub)
-            background = rippleShape(field, 18)
+            setTextColor(ink)
+            background = rippleShape(Color.WHITE, 12, Color.parseColor("#E5E8ED"))
         }
     }
 
@@ -4443,26 +1390,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun header(title: String, subtitle: String, bottom: Int): LinearLayout {
         val h = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(26), dp(24), dp(bottom))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, intArrayOf(pink, pinkLight)
-            ).apply {
-                val r = dp(32).toFloat()
-                cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
-            }
+            setPadding(dp(22), dp(22), dp(22), dp(bottom.coerceAtMost(22)))
+            setBackgroundColor(Color.TRANSPARENT)
         }
         h.addView(TextView(this).apply {
             text = title
-            textSize = 26f
+            textSize = 23f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
+            setTextColor(ink)
+            includeFontPadding = false
         })
-        if (subtitle.isNotEmpty()) {
+        if (subtitle.isNotBlank()) {
             h.addView(TextView(this).apply {
                 text = subtitle
-                textSize = 13f
-                setTextColor(Color.parseColor("#CCFFFFFF"))
-                setPadding(0, dp(6), 0, 0)
+                textSize = 12f
+                setTextColor(sub)
+                setPadding(0, dp(5), 0, 0)
             })
         }
         return h
@@ -4473,9 +1416,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     ): Pair<LinearLayout, List<TextView>> {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = shape(Color.WHITE, 26)
-            elevation = dp(4).toFloat()
-            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = shape(field, 12)
+            setPadding(dp(3), dp(3), dp(3), dp(3))
         }
         val tvs = labels.mapIndexed { i, l ->
             val t = TextView(this).apply {
@@ -4494,7 +1436,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun styleSegs(tvs: List<TextView>, selected: Int) {
         tvs.forEachIndexed { i, t ->
             if (i == selected) {
-                t.background = shape(pink, 22); t.setTextColor(Color.WHITE)
+                t.background = shape(Color.WHITE, 10, Color.parseColor("#E7EAF0")); t.setTextColor(ink)
             } else {
                 t.background = null; t.setTextColor(sub)
             }
@@ -4505,6 +1447,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         statusTv.text = msg
         statusTv.setTextColor(color)
         statusTv.visibility = if (msg.isEmpty()) View.GONE else View.VISIBLE
+        parseStatusRow.visibility = if (msg.isEmpty()) View.GONE else View.VISIBLE
         statusTv.isClickable = onClick != null
         statusTv.setOnClickListener(if (onClick == null) null else View.OnClickListener { onClick() })
     }
@@ -4543,683 +1486,70 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         return null
     }
 
-    override fun loadPopular(page: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit) {
-        backgroundExecutor.execute {
-            val result = runCatching {
-                repositoryWithSavedCookie().getPopularVideos(page, 20).map { item ->
-                    BiliVdlVideo(
-                        title = item.title,
-                        cover = item.coverUrl.orEmpty(),
-                        author = item.author,
-                        play = formatUiCount(item.viewCount),
-                        duration = item.duration,
-                        bvid = item.bvid,
-                        aid = item.aid,
-                        description = item.description,
-                        authorMid = item.authorMid,
-                        authorAvatarUrl = item.authorAvatarUrl
-                    )
-                }
-            }
-            runOnUiThread { callback(result) }
-        }
-    }
-
-    override fun searchVideos(
-        query: String,
-        page: Int,
-        callback: (Result<List<BiliVdlVideo>>) -> Unit
-    ) {
-        backgroundExecutor.execute {
-            val result = runCatching {
-                val normalized = normalizeBiliInput(query)
-                if (normalized != null) {
-                    val video = repositoryWithSavedCookie().inspect(normalized)
-                    listOf(
-                        BiliVdlVideo(
-                            title = video.title,
-                            cover = video.coverUrl.orEmpty(),
-                            author = video.uploader,
-                            play = formatUiCount(video.viewCount),
-                            duration = formatDuration(video.durationSeconds),
-                            bvid = video.bvid.orEmpty(),
-                            aid = video.aid,
-                            description = video.description,
-                            authorMid = video.ownerMid,
-                            authorAvatarUrl = video.ownerAvatarUrl
-                        )
-                    )
-                } else {
-                    repositoryWithSavedCookie().searchVideos(query, page, "totalrank").map { item ->
-                        BiliVdlVideo(
-                            title = item.title,
-                            cover = item.coverUrl.orEmpty(),
-                            author = item.author,
-                            play = formatUiCount(item.viewCount),
-                            duration = item.duration,
-                            bvid = item.bvid,
-                            aid = item.aid,
-                            description = item.description,
-                            authorMid = item.authorMid,
-                            authorAvatarUrl = item.authorAvatarUrl
-                        )
-                    }
-                }
-            }
-            runOnUiThread { callback(result) }
-        }
-    }
-
-    override fun openVideo(video: BiliVdlVideo) {
-        val identity = video.bvid.takeIf { it.isNotBlank() } ?: ("av" + video.aid)
-        onParseClicked("https://www.bilibili.com/video/" + identity)
-    }
-
-    override fun openUserSpace(mid: Long) {
-        openUserSpacePage(mid)
-    }
-
-    override fun loadUserSpace(mid: Long, callback: (Result<BiliVdlUserSpace>) -> Unit) {
-        backgroundExecutor.execute {
-            val result = runCatching {
-                val profile = repositoryWithSavedCookie().getUserSpaceProfile(mid)
-                BiliVdlUserSpace(
-                    mid = profile.mid,
-                    name = profile.name,
-                    avatarUrl = profile.avatarUrl,
-                    signature = profile.signature,
-                    level = profile.level,
-                    vipLabel = profile.vipLabel,
-                    officialTitle = profile.officialTitle,
-                    followerCount = profile.followerCount,
-                    followingCount = profile.followingCount,
-                    isFollowed = profile.isFollowed,
-                    isSelf = profile.isSelf
-                )
-            }
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) callback(result)
-            }
-        }
-    }
-
-    override fun loadUserSpaceVideos(
-        mid: Long,
-        cursor: String,
-        page: Int,
-        callback: (Result<BiliVdlUserSpaceVideosPage>) -> Unit
-    ) {
-        backgroundExecutor.execute {
-            val result = runCatching {
-                val repository = repositoryWithSavedCookie()
-                val response = repository.getUserSpaceVideos(mid, cursor = cursor, page = page)
-                BiliVdlUserSpaceVideosPage(
-                    videos = response.videos.map { item ->
-                        BiliVdlVideo(
-                            title = item.title,
-                            cover = item.coverUrl.orEmpty(),
-                            author = item.author,
-                            play = formatUiCount(item.viewCount),
-                            duration = item.duration,
-                            bvid = item.bvid,
-                            aid = item.aid,
-                            description = item.description,
-                            authorMid = item.authorMid.takeIf { it > 0L } ?: mid,
-                            authorAvatarUrl = item.authorAvatarUrl
-                        )
-                    },
-                    page = response.page,
-                    pageSize = response.pageSize,
-                    totalCount = response.totalCount,
-                    hasMore = response.hasMore,
-                    nextCursor = response.nextCursor
-                )
-            }
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) callback(result)
-            }
-        }
-    }
-
-    override fun isInteractionReady(): Boolean =
-        loggedIn && BiliQrLoginProtocol.hasInteractiveCredentials(
-            SecureCookieStore.loadCookieHeader(this).orEmpty()
-        )
-
-    override fun modifyUserRelation(
-        mid: Long,
-        follow: Boolean,
-        callback: (Result<Unit>) -> Unit
-    ) {
-        if (!requireInteractionLogin()) {
-            callback(Result.failure(IOException("请先完成 B站账号授权")))
-            return
-        }
-        backgroundExecutor.execute {
-            val result = runCatching { repositoryWithSavedCookie().modifyUserRelation(mid, follow) }
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) {
-                    result.exceptionOrNull()?.let { error ->
-                        if (isConfirmedBiliSessionExpired(error)) {
-                            handleInteractionFailure(error, "关注操作失败")
-                        }
-                    }
-                    callback(result)
-                }
-            }
-        }
-    }
-
-    override fun openDanmakuSettings() {
-        showDanmakuDisplaySettings()
-    }
-
-    override fun chooseDownloadDirectory() {
-        onChoosePathClicked()
-    }
-
-    override fun navigateToDiscover() {
-        supportFragmentManager.beginTransaction()
-            .setReorderingAllowed(true)
-            .replace(
-                com.sxsbsxs.bilivdl.ui.R.id.fragment_container,
-                DiscoverFragment()
-            )
-            .addToBackStack("bilivdl-discover")
-            .commit()
-    }
-
-    override fun loadDownloadTasks(callback: (List<BiliVdlDownloadTask>) -> Unit) {
-        val tasks = items.values.map { item ->
-            val state = when (item.state) {
-                ST_DOWNLOADING -> "downloading"
-                ST_DONE -> "completed"
-                ST_FAILED -> "failed"
-                ST_PAUSED -> "paused"
-                else -> "queued"
-            }
-            val spec = downloadSpecs[item.id]
-            val quality = spec?.video?.qualities?.firstOrNull { it.id == spec.qualityId }?.label
-                ?: spec?.qualityId?.let { "画质 " + it }
-                ?: "自动"
-            BiliVdlDownloadTask(
-                id = item.id,
-                title = item.title,
-                quality = quality,
-                status = state,
-                progress = item.progress,
-                detail = item.info.ifBlank { item.sizeText }
-            )
-        }
-        runOnUiThread { callback(tasks) }
-    }
-
-    override fun pauseDownload(taskId: String) {
-        onPauseClicked(taskId)
-    }
-
-    override fun resumeDownload(taskId: String) {
-        onResumeClicked(taskId)
-    }
-
-    override fun cancelDownload(taskId: String) {
-        removeDownload(taskId)
-        onDeleteClicked(taskId, false)
-    }
-
-    override fun deleteDownload(taskId: String, deleteSavedFile: Boolean) {
-        removeDownload(taskId)
-        onDeleteClicked(taskId, deleteSavedFile)
-    }
-
-    override fun clearCompletedDownloads() {
-        val ids = items.values.filter { it.state == ST_DONE }.map { it.id }
-        ids.forEach { id ->
-            removeDownload(id)
-            onDeleteClicked(id, false)
-        }
-    }
-
-    override fun retryFailedDownloads() {
-        items.values.filter { it.state == ST_FAILED || it.state == ST_PAUSED }
-            .map { it.id }
-            .forEach(::onResumeClicked)
-    }
-
-    override fun clearDownloadHistory() {
-        val ids = items.values.filter { it.state == ST_DONE || it.state == ST_FAILED }
-            .map { it.id }
-        ids.forEach { id ->
-            removeDownload(id)
-            onDeleteClicked(id, false)
-        }
-    }
-
-    override fun loadAccount(callback: (BiliVdlAccount) -> Unit) {
-        val generation = accountSessionGeneration
-        val cookie = SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
-        if (cookie.isNullOrBlank()) {
-            runOnUiThread {
-                if (generation != accountSessionGeneration) return@runOnUiThread
-                loggedIn = false
-                currentUserMid = 0L
-                userName = ""
-                userVip = false
-                renderDetailComments()
-                callback(BiliVdlAccount("未登录", "尚未连接 B 站账号", false))
-            }
-            return
-        }
-        backgroundExecutor.execute {
-            val result = runCatching {
-                BiliRepository(cookieProvider = { cookie }).getAccountProfile(cookie)
-            }
-            runOnUiThread {
-                if (generation != accountSessionGeneration || isFinishing || isDestroyed) return@runOnUiThread
-                result.fold(
-                    onSuccess = { profile ->
-                        loggedIn = true
-                        currentUserMid = profile.mid
-                        userName = profile.name
-                        userVip = profile.vip
-                        renderDetailComments()
-                        callback(
-                            BiliVdlAccount(
-                                name = profile.name,
-                                status = if (profile.vip) "账号已连接 · 大会员" else "账号已连接",
-                                loggedIn = true,
-                                avatarUrl = profile.avatarUrl,
-                                signature = profile.signature,
-                                mid = profile.mid
-                            )
-                        )
-                    },
-                    onFailure = { error ->
-                        if (isConfirmedBiliSessionExpired(error)) {
-                            SecureCookieStore.clear(this)
-                            loggedIn = false
-                            currentUserMid = 0L
-                            userName = ""
-                            userVip = false
-                            renderDetailComments()
-                            callback(BiliVdlAccount("未登录", error.message ?: "登录状态已失效", false))
-                        } else {
-                            // Keep encrypted credentials during network or API outages.
-                            val hasInteractiveCookie = BiliQrLoginProtocol.hasInteractiveCredentials(cookie)
-                            loggedIn = hasInteractiveCookie
-                            val savedMid = SecureCookieStore.cookieValue(cookie, "DedeUserID").toLongOrNull() ?: currentUserMid
-                            if (savedMid > 0L) currentUserMid = savedMid
-                            renderDetailComments()
-                            callback(
-                                BiliVdlAccount(
-                                    name = userName.ifBlank { "B站账号" },
-                                    status = "登录凭据已保存 · 暂时无法验证，点击刷新重试",
-                                    loggedIn = hasInteractiveCookie,
-                                    mid = currentUserMid
-                                )
-                            )
-                        }
-                    }
-                )
-            }
-        }
-    }
-
-    override fun loadSettings(callback: (BiliVdlSettings) -> Unit) {
-        val settings = BiliVdlSettings(
-            qualityIndex = prefs.getInt("quality", 0).coerceIn(0, qualityOptions.lastIndex),
-            concurrencyIndex = prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX).coerceIn(0, concurrentOptions.lastIndex),
-            wifiOnly = prefs.getBoolean("wifi_only", true),
-            downloadDanmaku = prefs.getBoolean("danmaku", false),
-            downloadSubtitles = prefs.getBoolean("subtitles", false),
-            audioOnly = prefs.getBoolean("audio_only", false),
-            downloadPath = prefs.getString("download_tree_label", "Download/BiliDl")
-                ?.takeIf { it.isNotBlank() } ?: "Download/BiliDl",
-            batchQualityMismatchIndex = prefs.getInt("batch_quality_mismatch", 0)
-                .coerceIn(0, BatchQualityMismatchMode.values().lastIndex)
-        )
-        runOnUiThread { callback(settings) }
-    }
-
-    override fun updateSetting(key: String, value: Any) {
-        when (key) {
-            "quality", "concurrent" -> {
-                val index = (value as? Int) ?: return
-                val last = if (key == "quality") qualityOptions.lastIndex else concurrentOptions.lastIndex
-                prefs.edit().putInt(key, index.coerceIn(0, last)).apply()
-                if (key == "quality") refreshQuality()
-            }
-            "batch_quality_mismatch" -> {
-                val index = (value as? Int) ?: return
-                prefs.edit()
-                    .putInt("batch_quality_mismatch", index.coerceIn(0, BatchQualityMismatchMode.values().lastIndex))
-                    .apply()
-            }
-            "wifi_only", "danmaku", "subtitles", "audio_only" -> {
-                val enabled = value as? Boolean ?: return
-                prefs.edit().putBoolean(key, enabled).apply()
-            }
-            else -> return
-        }
-        onSettingChanged(key, value)
-    }
-
-    override fun clearTemporaryCache() {
-        onClearCacheClicked()
-    }
-
-    override fun requestLogin() {
-        showLogin()
-    }
-
-    override fun requestLogout() {
-        onLogoutClicked()
-    }
-
-    override fun openRepository() {
-        openExternalPage(APP_REPOSITORY_URL)
-    }
-
-    override fun checkForUpdates() {
-        checkLatestGitHubRelease()
-    }
-
-    private fun openUserSpacePage(mid: Long) {
-        if (mid <= 0L) {
-            toast("B站没有返回这个用户的 UID")
-            return
-        }
-        // The player is an overlay above the fragment container. Close it before
-        // routing to a user page so avatar taps never disappear behind the player.
-        if (detailPage != null) closeVideoDetail()
-
-        val tag = "bilivdl-user-space-$mid"
-        val current = supportFragmentManager.findFragmentById(
-            com.sxsbsxs.bilivdl.ui.R.id.fragment_container
-        )
-        if (current?.tag == tag) return
-
-        supportFragmentManager.beginTransaction()
-            .setReorderingAllowed(true)
-            .replace(
-                com.sxsbsxs.bilivdl.ui.R.id.fragment_container,
-                UserSpaceFragment.newInstance(mid),
-                tag
-            )
-            .addToBackStack(tag)
-            .commit()
-    }
-
-    private fun openExternalPage(url: String) {
-        runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        }.onFailure {
-            Toast.makeText(this, "无法打开链接，请检查浏览器。", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun checkLatestGitHubRelease() {
-        val checking = ProgressDialog(this).apply {
-            setMessage("正在检查 GitHub Releases…")
-            setCancelable(false)
-            show()
-        }
-        backgroundExecutor.execute {
-            val result = GitHubReleaseUpdater.checkLatest(this)
-            runOnUiThread {
-                if (checking.isShowing) checking.dismiss()
-                if (isFinishing || isDestroyed) return@runOnUiThread
-
-                when (result) {
-                    is GitHubReleaseUpdater.CheckResult.UpdateAvailable -> {
-                        val notes = result.release.notes
-                            .take(1400)
-                            .ifBlank { "仓库已发布新版本。" }
-                        val message = buildString {
-                            append("当前版本：")
-                            append(result.currentVersion.ifBlank { "未知" })
-                            append("\n最新版本：")
-                            append(result.release.tagName)
-                            append("\n安装包：")
-                            append(result.release.assetName)
-                            append("\n\n")
-                            append(notes)
-                        }
-                        AlertDialog.Builder(this)
-                            .setTitle("发现新版本")
-                            .setMessage(message)
-                            .setNegativeButton("稍后", null)
-                            .setPositiveButton("下载并安装") { _, _ ->
-                                downloadAndInstallRelease(result.release)
-                            }
-                            .show()
-                    }
-                    is GitHubReleaseUpdater.CheckResult.AlreadyLatest -> {
-                        AlertDialog.Builder(this)
-                            .setTitle("已经是最新版本")
-                            .setMessage("当前版本 ${result.currentVersion} 已经是仓库发布的最新版本。")
-                            .setPositiveButton("知道了", null)
-                            .show()
-                    }
-                    GitHubReleaseUpdater.CheckResult.NoReleasePublished -> {
-                        AlertDialog.Builder(this)
-                            .setTitle("暂未发布正式安装包")
-                            .setMessage(
-                                "仓库目前还没有发布 GitHub Release，因此暂时没有可供应用内更新的正式 APK。发布带 APK 的正式版本后，这里会自动识别最新版本。"
-                            )
-                            .setNegativeButton("关闭", null)
-                            .setPositiveButton("打开 Releases") { _, _ ->
-                                openExternalPage(APP_RELEASES_URL)
-                            }
-                            .show()
-                    }
-                    is GitHubReleaseUpdater.CheckResult.NoApkAsset -> {
-                        AlertDialog.Builder(this)
-                            .setTitle("没有找到 APK")
-                            .setMessage("Release ${result.releaseTag} 已发布，但没有附带可安装的 APK 文件。")
-                            .setPositiveButton("打开 Releases") { _, _ ->
-                                openExternalPage(APP_RELEASES_URL)
-                            }
-                            .setNegativeButton("关闭", null)
-                            .show()
-                    }
-                    is GitHubReleaseUpdater.CheckResult.Failed -> {
-                        AlertDialog.Builder(this)
-                            .setTitle("检查更新失败")
-                            .setMessage(result.message)
-                            .setNegativeButton("关闭", null)
-                            .setPositiveButton("重试") { _, _ ->
-                                checkLatestGitHubRelease()
-                            }
-                            .show()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun downloadAndInstallRelease(release: GitHubReleaseUpdater.ReleaseInfo) {
-        val progress = ProgressDialog(this).apply {
-            setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
-            max = 100
-            progress = 0
-            setMessage("正在下载更新包…")
-            setCancelable(false)
-            show()
-        }
-
-        backgroundExecutor.execute {
-            try {
-                var lastShown = -2
-                val apk = GitHubReleaseUpdater.download(this, release) { percent ->
-                    if (percent != lastShown) {
-                        lastShown = percent
-                        runOnUiThread {
-                            if (progress.isShowing && percent >= 0) {
-                                progress.progress = percent
-                            } else if (progress.isShowing && percent < 0) {
-                                progress.setMessage("正在下载更新包…")
-                            }
-                        }
-                    }
-                }
-                runOnUiThread {
-                    if (progress.isShowing) progress.dismiss()
-                    if (!isFinishing && !isDestroyed) promptInstallUpdate(apk)
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    if (progress.isShowing) progress.dismiss()
-                    if (!isFinishing && !isDestroyed) {
-                        AlertDialog.Builder(this)
-                            .setTitle("下载更新失败")
-                            .setMessage(error.message ?: "网络异常，请稍后重试。")
-                            .setPositiveButton("重试") { _, _ ->
-                                downloadAndInstallRelease(release)
-                            }
-                            .setNegativeButton("关闭", null)
-                            .show()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun promptInstallUpdate(apk: File) {
-        if (!apk.isFile) {
-            Toast.makeText(this, "更新安装包不存在，请重新下载。", Toast.LENGTH_LONG).show()
-            return
-        }
-
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !packageManager.canRequestPackageInstalls()
-        ) {
-            prefs.edit().putString(PREF_PENDING_UPDATE_FILE, apk.absolutePath).apply()
-            AlertDialog.Builder(this)
-                .setTitle("需要安装授权")
-                .setMessage("Android 需要你允许 BiliDl 安装从 GitHub 下载的更新包。")
-                .setNegativeButton("取消") { _, _ ->
-                    prefs.edit().remove(PREF_PENDING_UPDATE_FILE).apply()
-                }
-                .setPositiveButton("前往授权") { _, _ ->
-                    val intent = Intent(
-                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:$packageName")
-                    )
-                    installUpdatePermissionLauncher.launch(intent)
-                }
-                .show()
-            return
-        }
-
-        installUpdateApk(apk)
-    }
-
-    private fun installUpdateApk(apk: File) {
-        try {
-            val uri = FileProvider.getUriForFile(
-                this,
-                "$packageName.fileprovider",
-                apk
-            )
-            val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(installIntent)
-        } catch (error: Exception) {
-            AlertDialog.Builder(this)
-                .setTitle("无法打开安装程序")
-                .setMessage(error.message ?: "请确认系统允许安装此来源的应用。")
-                .setPositiveButton("知道了", null)
-                .show()
-        }
-    }
-
-    private fun formatUiCount(value: Long): String = when {
-        value >= 100_000_000L -> String.format(java.util.Locale.US, "%.1f亿", value / 100_000_000.0)
-        value >= 10_000L -> String.format(java.util.Locale.US, "%.1f万", value / 10_000.0)
-        else -> value.toString()
-    }
-
     // ---------------- 生命周期 ----------------
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        prefs = getSharedPreferences("ui", Context.MODE_PRIVATE)
-        window.statusBarColor = Color.WHITE
+        window.statusBarColor = bg
         window.navigationBarColor = Color.WHITE
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
-        // The UI shell and its resources are imported from the user's BiliVdl project.
-        rootFrame = FrameLayout(this)
-        mainContainer = layoutInflater.inflate(
-            com.sxsbsxs.bilivdl.ui.R.layout.activity_main,
-            rootFrame,
-            false
-        ) as LinearLayout
-        rootFrame.addView(mainContainer, FrameLayout.LayoutParams(match, match))
-
-        // Retain small invisible compatibility widgets for legacy download/detail
-        // helpers; the visible home/search/download/profile screens belong to bilivdl-ui.
-        input = EditText(this)
-        parseBtn = Button(this)
-        statusTv = TextView(this)
-        resultCard = LinearLayout(this)
-        coverIv = ImageView(this)
-        titleTv = TextView(this)
-        upTv = TextView(this)
-        metaTv = TextView(this)
-        homeQualityTv = TextView(this)
-        dlBtn = Button(this)
-
-        val bottomNavigation = mainContainer.findViewById<BottomNavigationView>(
-            com.sxsbsxs.bilivdl.ui.R.id.bottom_navigation
-        )
-        bottomNavigation.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                com.sxsbsxs.bilivdl.ui.R.id.nav_home -> selectTab(0)
-                com.sxsbsxs.bilivdl.ui.R.id.nav_downloads -> selectTab(1)
-                com.sxsbsxs.bilivdl.ui.R.id.nav_profile -> selectTab(2)
-                else -> false
-            }
-        }
+        val rootFrame = FrameLayout(this)
+        val main = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val content = FrameLayout(this)
+        pages = listOf(buildHome(), buildDownloads(), buildSettings())
+        pages.forEach { content.addView(it, FrameLayout.LayoutParams(match, match)) }
+        main.addView(content, LinearLayout.LayoutParams(match, 0, 1f))
+        main.addView(buildNavBar(), LinearLayout.LayoutParams(match, dp(62)))
+        rootFrame.addView(main, FrameLayout.LayoutParams(match, match))
 
         loginPage = buildLogin()
         loginPage.visibility = View.GONE
         rootFrame.addView(loginPage, FrameLayout.LayoutParams(match, match))
-        setContentView(rootFrame)
 
-        // Initialize the first fragment through the same non-recursive path as later tab taps.
+        setContentView(rootFrame)
+        handleIncomingShare(intent)
+        observeParseState()
+        observeLoginState()
         selectTab(0)
         refreshAccountUi()
+        refreshDownloadList()
         restoreDownloadTasks()
         restoreRoomTasks()
-        setDownloadPathText("Download/BiliDl")
+        val savedTree = settingsViewModel.getString(KEY_DOWNLOAD_TREE_URI)
+        setDownloadPathText(if (savedTree.isBlank()) "Download/BiliDl" else downloadFolderLabel(Uri.parse(savedTree)))
+        loginViewModel.restoreSession()
+    }
 
-        loadAccount { }
+    private fun handleIncomingShare(incoming: Intent?) {
+        val sharedText = when (incoming?.action) {
+            Intent.ACTION_SEND -> incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            Intent.ACTION_VIEW -> incoming.dataString
+            else -> null
+        }?.trim().orEmpty()
+        if (sharedText.isBlank() || !::input.isInitialized) return
+        input.setText(sharedText)
+        input.setSelection(input.text.length)
+        toast("已导入分享内容，点击「解析视频」继续")
+    }
 
-
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingShare(intent)
     }
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
-        when {
-            loginPage.visibility == View.VISIBLE -> hideLogin()
-            detailPage != null -> closeVideoDetail()
-            supportFragmentManager.backStackEntryCount > 0 -> supportFragmentManager.popBackStack()
-            else -> super.onBackPressed()
-        }
+        if (loginPage.visibility == View.VISIBLE) hideLogin() else super.onBackPressed()
     }
 
     override fun onDestroy() {
         stopQrLogin()
-        playerRequestToken++
-        currentPlayer?.release()
-        currentPlayer = null
-        imageExecutor.shutdownNow()
         backgroundExecutor.shutdownNow()
+        batchExecutor.shutdownNow()
+        homeFeedExecutor.shutdownNow()
+        homeFeedImageExecutor.shutdownNow()
         super.onDestroy()
     }
 
@@ -5228,77 +1558,258 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val navBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(Color.WHITE)
-            elevation = dp(8).toFloat()
+            setPadding(0, dp(5), 0, dp(3))
+            elevation = dp(2).toFloat()
         }
         val names = listOf("首页", "下载", "设置")
-        val icons = listOf("🏠", "📥", "⚙️")
-        for (i in 0..2) {
+        val icons = listOf(
+            R.drawable.ic_nav_home,
+            R.drawable.ic_nav_download,
+            R.drawable.ic_nav_settings
+        )
+        for (i in names.indices) {
             val tab = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { selectTab(i) }
             }
-            val ic = TextView(this).apply { text = icons[i]; textSize = 20f; gravity = Gravity.CENTER }
-            val tx = TextView(this).apply { text = names[i]; textSize = 11f; gravity = Gravity.CENTER }
-            tab.addView(ic)
-            tab.addView(tx)
-            tab.setOnClickListener { selectTab(i) }
-            tabIcon.add(ic); tabText.add(tx)
+            val icon = ImageView(this).apply {
+                setImageResource(icons[i])
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = names[i]
+            }
+            val label = TextView(this).apply {
+                text = names[i]
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setPadding(0, dp(3), 0, 0)
+            }
+            val iconContainer = FrameLayout(this).apply {
+                addView(icon, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
+            }
+            tab.addView(iconContainer, LinearLayout.LayoutParams(dp(48), dp(30)))
+            tab.addView(label)
+            tabIcon.add(icon)
+            tabIconContainers.add(iconContainer)
+            tabText.add(label)
             navBar.addView(tab, LinearLayout.LayoutParams(0, match, 1f))
         }
         return navBar
     }
 
-    private fun selectTab(i: Int): Boolean {
-        val targetId = when (i) {
-            0 -> com.sxsbsxs.bilivdl.ui.R.id.nav_home
-            1 -> com.sxsbsxs.bilivdl.ui.R.id.nav_downloads
-            else -> com.sxsbsxs.bilivdl.ui.R.id.nav_profile
+    private fun selectTab(i: Int) {
+        pages.forEachIndexed { idx, page ->
+            page.visibility = if (idx == i) View.VISIBLE else View.GONE
+        }
+        for (index in 0 until 3) {
+            val selected = index == i
+            val tint = if (selected) pink else sub
+            tabIcon[index].imageTintList = ColorStateList.valueOf(tint)
+            tabIconContainers[index].background = if (selected) shape(field, 14) else null
+            tabText[index].setTextColor(tint)
+            tabText[index].typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+    }
+
+    private fun switchHomeFeed(type: BiliHomeFeedType) {
+        if (homeFeedType == type) {
+            loadHomeFeed(reset = true)
+            return
+        }
+        homeFeedType = type
+        homeFeedPage = 1
+        homeFeedHasMore = true
+        homeFeedItems.clear()
+        if (::homeFeedList.isInitialized) homeFeedList.removeAllViews()
+        refreshHomeFeedTabs()
+        loadHomeFeed(reset = true)
+    }
+
+    private fun refreshHomeFeedTabs() {
+        if (!::homeFeedRecommendTab.isInitialized || !::homeFeedPopularTab.isInitialized) return
+        val recommend = homeFeedType == BiliHomeFeedType.RECOMMEND
+        homeFeedRecommendTab.setTextColor(if (recommend) Color.WHITE else ink)
+        homeFeedRecommendTab.background = if (recommend) shape(pink, 18) else shape(field, 18)
+        homeFeedPopularTab.setTextColor(if (!recommend) Color.WHITE else ink)
+        homeFeedPopularTab.background = if (!recommend) shape(pink, 18) else shape(field, 18)
+    }
+
+    private fun loadHomeFeed(reset: Boolean) {
+        if (homeFeedLoading) return
+        if (!reset && !homeFeedHasMore) return
+        val requestedType = homeFeedType
+        val requestedPage = if (reset) 1 else homeFeedPage + 1
+        homeFeedLoading = true
+        homeFeedMore.isEnabled = false
+        homeFeedStatus.text = if (reset) {
+            "正在加载" + requestedType.title + "…"
+        } else {
+            "正在加载更多…"
+        }
+        if (reset) {
+            homeFeedPage = 1
+            homeFeedHasMore = true
+            homeFeedItems.clear()
+            homeFeedList.removeAllViews()
+            homeFeedMore.visibility = View.GONE
         }
 
-        // Check the menu item directly. Setting BottomNavigationView.selectedItemId here
-        // dispatches OnItemSelectedListener again and recursively re-enters selectTab().
-        val navigation = mainContainer.findViewById<BottomNavigationView>(
-            com.sxsbsxs.bilivdl.ui.R.id.bottom_navigation
-        )
-        navigation.menu.findItem(targetId).isChecked = true
+        homeFeedExecutor.execute {
+            val result = runCatching {
+                BiliRepository { SecureCookieStore.load(applicationContext) }
+                    .fetchHomeFeed(requestedType, requestedPage)
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                homeFeedLoading = false
+                homeFeedMore.isEnabled = true
+                if (homeFeedType != requestedType) {
+                    loadHomeFeed(reset = true)
+                    return@runOnUiThread
+                }
+                result.onSuccess { data ->
+                    homeFeedPage = requestedPage
+                    homeFeedHasMore = data.hasMore
+                    val newItems = data.items.filter { incoming ->
+                        homeFeedItems.none { it.url == incoming.url }
+                    }
+                    homeFeedItems += newItems
+                    newItems.forEach(::addHomeFeedItem)
+                    homeFeedStatus.text = when {
+                        homeFeedItems.isNotEmpty() ->
+                            requestedType.title + " · 已加载 " + homeFeedItems.size + " 条"
+                        requestedType == BiliHomeFeedType.RECOMMEND ->
+                            "暂无推荐内容；可切换「热门」浏览公开内容"
+                        else -> "暂时没有热门内容"
+                    }
+                    homeFeedMore.visibility =
+                        if (homeFeedHasMore && homeFeedItems.isNotEmpty()) View.VISIBLE else View.GONE
+                }.onFailure { error ->
+                    val message = error.message.orEmpty()
+                    homeFeedStatus.text = if (
+                        requestedType == BiliHomeFeedType.RECOMMEND &&
+                        (message.contains("-101") || message.contains("未登录"))
+                    ) {
+                        "B站推荐流暂时要求账号授权；登录后可查看个性化推荐，也可先浏览「热门」"
+                    } else {
+                        message.ifBlank { "加载失败，请点击刷新重试" }
+                    }
+                    homeFeedMore.visibility = View.GONE
+                }
+            }
+        }
+    }
 
-        val tag = when (i) {
-            0 -> "bilivdl-home"
-            1 -> "bilivdl-downloads"
-            else -> "bilivdl-profile"
+    private fun addHomeFeedItem(item: BiliHomeFeedItem) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = shape(Color.WHITE, 12, Color.parseColor("#EEF0F4"))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                input.setText(item.url)
+                input.setSelection(input.text.length)
+                resultCard.visibility = View.GONE
+                say("已选择：" + item.title + " · 点击解析视频继续", sub)
+                mainViewModel.parse(item.url)
+            }
         }
-        val current = supportFragmentManager.findFragmentById(
-            com.sxsbsxs.bilivdl.ui.R.id.fragment_container
-        )
-        if (current?.tag == tag) return true
-        val fragment = when (i) {
-            0 -> HomeFragment()
-            1 -> DownloadsFragment()
-            else -> ProfileFragment()
+        val cover = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = shape(field, 8)
+            setImageResource(R.drawable.ic_video_placeholder)
         }
-        supportFragmentManager.beginTransaction()
-            .setReorderingAllowed(true)
-            .replace(com.sxsbsxs.bilivdl.ui.R.id.fragment_container, fragment, tag)
-            .commit()
-        return true
+        row.addView(cover, LinearLayout.LayoutParams(dp(116), dp(76)))
+        val info = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        info.addView(TextView(this).apply {
+            text = item.title
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(match, wrap))
+        val authorLine = TextView(this).apply {
+            text = item.uploader + if (item.duration.isNotBlank()) " · " + item.duration else ""
+            textSize = 11f
+            setTextColor(sub)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(4), 0, 0)
+        }
+        info.addView(authorLine)
+        val stats = TextView(this).apply {
+            text = "▶ " + compactFeedNumber(item.viewCount) +
+                "   弹幕 " + compactFeedNumber(item.danmakuCount) +
+                "   赞 " + compactFeedNumber(item.likeCount)
+            textSize = 10f
+            setTextColor(sub)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(3), 0, 0)
+        }
+        info.addView(stats)
+        if (item.reason.isNotBlank()) {
+            info.addView(TextView(this).apply {
+                text = item.reason
+                textSize = 10f
+                setTextColor(pink)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(0, dp(2), 0, 0)
+            })
+        }
+        row.addView(info, LinearLayout.LayoutParams(0, wrap, 1f))
+        homeFeedList.addView(row, LinearLayout.LayoutParams(match, wrap).apply {
+            bottomMargin = dp(8)
+        })
+
+        val coverUrl = item.coverUrl
+        if (!coverUrl.isNullOrBlank()) {
+            homeFeedImageExecutor.execute {
+                val bitmap = runCatching {
+                    BiliRepository { SecureCookieStore.load(applicationContext) }.fetchCover(coverUrl)
+                }.getOrNull()
+                if (bitmap != null) {
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed && cover.parent != null) {
+                            cover.setImageBitmap(bitmap)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun compactFeedNumber(value: Long): String = when {
+        value >= 100_000_000L -> String.format(java.util.Locale.US, "%.1f亿", value / 100_000_000.0)
+        value >= 10_000L -> String.format(java.util.Locale.US, "%.1f万", value / 10_000.0)
+        value > 0L -> value.toString()
+        else -> "—"
     }
 
     // ================= 首页 =================
     private fun qualityText() =
-        qualityOptions[prefs.getInt("quality", 0).coerceIn(0, qualityOptions.lastIndex)] + "  ›"
+        qualityOptions[settingsViewModel.getInt("quality", 0).coerceIn(0, qualityOptions.lastIndex)] + "  ›"
 
     private fun refreshQuality() {
-        val label = qualityText()
-        if (::homeQualityTv.isInitialized) homeQualityTv.text = label
-        if (::setQualityTv.isInitialized) setQualityTv.text = label
+        homeQualityTv.text = qualityText()
+        setQualityTv.text = qualityText()
     }
 
     private fun pickOption(title: String, key: String, options: Array<String>, def: Int, after: () -> Unit) {
         AlertDialog.Builder(this)
             .setTitle(title)
-            .setSingleChoiceItems(options, prefs.getInt(key, def)) { d, which ->
-                prefs.edit().putInt(key, which).apply()
-                onSettingChanged(key, which)
+            .setSingleChoiceItems(options, settingsViewModel.getInt(key, def)) { d, which ->
+                settingsViewModel.setInt(key, which)
                 after()
                 d.dismiss()
             }
@@ -5310,145 +1821,393 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val scroll = ScrollView(this).apply {
             setBackgroundColor(bg)
             isVerticalScrollBarEnabled = false
+            clipToPadding = false
         }
+        homeScroll = scroll
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(col, match, wrap)
-        col.addView(header("BiliDl", "搜索 B 站视频，点开即可查看详情与播放", 34), match, wrap)
 
-        // Keep the old result widgets initialized for compatibility with existing UI callbacks.
-        resultCard = card()
-        coverIv = ImageView(this)
-        titleTv = TextView(this)
-        upTv = TextView(this)
-        metaTv = TextView(this)
-        homeQualityTv = TextView(this)
-        dlBtn = pillButton("下载视频", true)
-
-        val searchCard = card()
-        val searchRow = LinearLayout(this).apply {
+        val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(18))
         }
-        input = EditText(this).apply {
-            hint = "搜索视频标题、UP主或关键词"
-            setHintTextColor(sub)
+        val brandIcon = ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        brand.addView(brandIcon, LinearLayout.LayoutParams(dp(40), dp(40)))
+        val brandCopy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brandCopy.addView(TextView(this).apply {
+            text = "BiliDl"
+            textSize = 21f
+            typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
-            textSize = 14f
-            isSingleLine = true
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-            inputType = android.text.InputType.TYPE_CLASS_TEXT
-            background = shape(field, 14)
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-        }
-        val pasteButton = chip("粘贴", false)
-        parseBtn = pillButton("搜索", true)
-        searchRow.addView(input, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-            rightMargin = dp(6)
+            includeFontPadding = false
         })
-        searchRow.addView(pasteButton, LinearLayout.LayoutParams(wrap, dp(44)).apply {
-            rightMargin = dp(6)
-        })
-        searchRow.addView(parseBtn, LinearLayout.LayoutParams(dp(70), dp(44)))
-        searchCard.addView(searchRow, LinearLayout.LayoutParams(match, wrap))
-        col.addView(searchCard, sideMargins().apply { topMargin = -dp(20) })
-
-        loginTip = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(3), dp(4), dp(3))
-        }
-        (loginTip as LinearLayout).addView(TextView(this).apply {
-            text = "登录后可按账号权限获取更多画质"
-            textSize = 11f
+        brandCopy.addView(TextView(this).apply {
+            text = "B站视频下载"
+            textSize = 12f
             setTextColor(sub)
-        }, LinearLayout.LayoutParams(0, wrap, 1f))
-        (loginTip as LinearLayout).addView(chip("账号登录", true).apply {
-            setOnClickListener { showLogin() }
+            setPadding(0, dp(3), 0, 0)
         })
-        col.addView(loginTip, sideMargins(12))
+        brand.addView(brandCopy, LinearLayout.LayoutParams(wrap, wrap).apply {
+            leftMargin = dp(11)
+        })
+        col.addView(brand, match, wrap)
 
-        feedSectionTitle = TextView(this).apply {
-            text = "热门推荐"
+        val inputCard = card()
+        val inputHeading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        inputHeading.addView(TextView(this).apply {
+            text = "解析视频"
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
-            setPadding(dp(2), dp(16), dp(2), dp(8))
-        }
-        col.addView(feedSectionTitle, sideMargins(14))
-
-        val (sortBox, sortLabels) = buildSegmented(listOf("综合", "最多播放", "最新发布")) { index ->
-            searchOrder = when (index) {
-                1 -> "click"
-                2 -> "pubdate"
-                else -> "totalrank"
-            }
-            styleSegs(searchSortLabels, index)
-            if (searchKeyword.isNotBlank()) startVideoSearch(searchKeyword, true)
-            else loadHomeFeed(true)
-        }
-        searchSortLabels = sortLabels
-        searchSortContainer = sortBox
-        searchSortContainer.visibility = View.GONE
-        styleSegs(searchSortLabels, 0)
-        col.addView(sortBox, sideMargins(12))
-
-        statusTv = TextView(this).apply {
+        })
+        inputHeading.addView(TextView(this).apply {
+            text = "粘贴 B 站链接，查看视频信息与可用下载选项"
             textSize = 12f
+            setTextColor(sub)
+            setPadding(0, dp(3), 0, 0)
+        })
+        inputCard.addView(inputHeading, LinearLayout.LayoutParams(match, wrap).apply {
+            bottomMargin = dp(12)
+        })
+        input = EditText(this).apply {
+            hint = "粘贴 B 站视频或番剧链接"
+            setHintTextColor(sub)
+            setTextColor(ink)
+            textSize = 15f
+            minLines = 2
+            maxLines = 4
+            gravity = Gravity.TOP or Gravity.START
+            background = shape(Color.WHITE, 13, Color.parseColor("#E1E5EB"))
+            setPadding(dp(14), dp(13), dp(14), dp(13))
+            setSelectAllOnFocus(false)
+            includeFontPadding = false
+        }
+        inputCard.addView(input, LinearLayout.LayoutParams(match, wrap))
+
+        val inputActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val helper = TextView(this).apply {
+            text = "支持 BV / av / ep / ss · 多条链接可批量导入"
+            textSize = 12f
+            setTextColor(sub)
+        }
+        inputActions.addView(helper, LinearLayout.LayoutParams(0, wrap, 1f))
+        val pasteBtn = chip("粘贴", false)
+        inputActions.addView(pasteBtn, LinearLayout.LayoutParams(wrap, dp(38)))
+        inputCard.addView(inputActions, LinearLayout.LayoutParams(match, wrap).apply {
+            topMargin = dp(10)
+        })
+
+        parseBtn = pillButton("解析视频", true)
+        inputCard.addView(parseBtn, LinearLayout.LayoutParams(match, dp(48)).apply {
+            topMargin = dp(12)
+        })
+        col.addView(inputCard, sideMargins(4))
+
+        parseStatusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             visibility = View.GONE
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
         }
-        col.addView(statusTv, sideMargins(12))
+        parseProgress = ProgressBar(this).apply {
+            isIndeterminate = true
+            indeterminateTintList = ColorStateList.valueOf(pink)
+            visibility = View.GONE
+        }
+        parseStatusRow.addView(parseProgress, LinearLayout.LayoutParams(dp(16), dp(16)))
+        statusTv = TextView(this).apply {
+            textSize = 13f
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            maxLines = 3
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(dp(8), 0, dp(4), 0)
+            setLineSpacing(0f, 1.15f)
+        }
+        parseStatusRow.addView(statusTv, LinearLayout.LayoutParams(0, wrap, 1f))
+        col.addView(parseStatusRow, LinearLayout.LayoutParams(match, wrap).apply {
+            topMargin = dp(8)
+            leftMargin = dp(20)
+            rightMargin = dp(20)
+            bottomMargin = dp(4)
+        })
 
-        resultGrid = LinearLayout(this).apply {
+        resultCard = card().apply { visibility = View.GONE }
+        resultCard.addView(TextView(this).apply {
+            text = "解析结果"
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+        }, LinearLayout.LayoutParams(match, wrap).apply {
+            bottomMargin = dp(12)
+        })
+        val previewRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        coverIv = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = shape(Color.parseColor("#E8EAF0"), 12)
+            clipToOutline = true
+        }
+        previewRow.addView(coverIv, LinearLayout.LayoutParams(dp(112), dp(76)))
+        val videoCopy = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        titleTv = TextView(this).apply {
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setLineSpacing(0f, 1.12f)
+            includeFontPadding = false
+        }
+        upTv = TextView(this).apply {
+            textSize = 12f
+            setTextColor(sub)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        metaTv = TextView(this).apply {
+            textSize = 11f
+            setTextColor(sub)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        videoCopy.addView(titleTv, match, wrap)
+        videoCopy.addView(upTv, LinearLayout.LayoutParams(match, wrap).apply {
+            topMargin = dp(5)
+        })
+        videoCopy.addView(metaTv, LinearLayout.LayoutParams(match, wrap).apply {
+            topMargin = dp(3)
+        })
+        previewRow.addView(videoCopy, LinearLayout.LayoutParams(0, wrap, 1f).apply {
+            leftMargin = dp(12)
+        })
+        resultCard.addView(previewRow, match, wrap)
+
+        val qualityRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = shape(field, 12)
+            setPadding(dp(14), 0, dp(14), 0)
+        }
+        qualityRow.addView(TextView(this).apply {
+            text = "下载画质"
+            textSize = 13f
+            setTextColor(ink)
+        }, LinearLayout.LayoutParams(0, wrap, 1f))
+        homeQualityTv = TextView(this).apply {
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(pink)
+            text = qualityText()
+        }
+        qualityRow.addView(homeQualityTv)
+        qualityRow.setOnClickListener { showAvailableQualities() }
+
+        dlBtn = pillButton("下载当前视频", true)
+        dlBtn.setOnClickListener { onDownloadClicked() }
+        dlAllPagesBtn = pillButton("下载全部分P", false).apply {
+            visibility = View.GONE
+            setOnClickListener {
+                val current = parsedVideo
+                if (current == null) toast("请先解析视频")
+                else downloadAllPages(current, current.pages)
+            }
+        }
+        resultCard.addView(qualityRow, LinearLayout.LayoutParams(match, dp(44)).apply {
+            topMargin = dp(14)
+        })
+        resultCard.addView(dlBtn, LinearLayout.LayoutParams(match, dp(48)).apply {
+            topMargin = dp(10)
+        })
+        resultCard.addView(dlAllPagesBtn, LinearLayout.LayoutParams(match, dp(44)).apply {
+            topMargin = dp(8)
+        })
+        col.addView(resultCard, sideMargins(12))
+
+        val feedCard = card().apply {
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        val feedHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        feedHeader.addView(TextView(this).apply {
+            text = "发现视频"
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+        }, LinearLayout.LayoutParams(0, wrap, 1f))
+        homeFeedToggle = chip("展开", false).apply {
+            setOnClickListener {
+                homeFeedExpanded = !homeFeedExpanded
+                homeFeedContent.visibility = if (homeFeedExpanded) View.VISIBLE else View.GONE
+                text = if (homeFeedExpanded) "收起" else "展开"
+                if (homeFeedExpanded && homeFeedItems.isEmpty() && !homeFeedLoading) {
+                    loadHomeFeed(reset = true)
+                }
+            }
+        }
+        feedHeader.addView(homeFeedToggle, LinearLayout.LayoutParams(wrap, dp(36)))
+        feedCard.addView(feedHeader, LinearLayout.LayoutParams(match, dp(40)))
+
+        homeFeedContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        val feedActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        feedActions.addView(chip("站内搜索", false).apply {
+            setOnClickListener {
+                searchLauncher.launch(Intent(this@MainActivity, SearchActivity::class.java))
+            }
+        }, LinearLayout.LayoutParams(wrap, dp(36)))
+        feedActions.addView(chip("刷新", false).apply {
+            setOnClickListener { loadHomeFeed(reset = true) }
+        }, LinearLayout.LayoutParams(wrap, dp(36)).apply {
+            leftMargin = dp(6)
+        })
+        homeFeedContent.addView(feedActions, LinearLayout.LayoutParams(match, wrap))
+
+        val feedTabRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), 0, dp(8))
+        }
+        homeFeedRecommendTab = TextView(this).apply {
+            text = "推荐"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setOnClickListener { switchHomeFeed(BiliHomeFeedType.RECOMMEND) }
+        }
+        homeFeedPopularTab = TextView(this).apply {
+            text = "热门"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setOnClickListener { switchHomeFeed(BiliHomeFeedType.POPULAR) }
+        }
+        feedTabRow.addView(homeFeedRecommendTab)
+        feedTabRow.addView(homeFeedPopularTab)
+        homeFeedContent.addView(feedTabRow)
+
+        homeFeedStatus = TextView(this).apply {
+            text = "展开后加载 B 站发现内容"
+            textSize = 12f
+            setTextColor(sub)
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+            setOnClickListener {
+                if (homeFeedType == BiliHomeFeedType.RECOMMEND && !loggedIn) showLogin()
+            }
+        }
+        homeFeedContent.addView(homeFeedStatus)
+
+        homeFeedList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        col.addView(resultGrid, sideMargins(12))
-        loadMoreButton = TextView(this).apply {
-            text = "继续上滑，自动加载更多"
-            textSize = 12f
+        homeFeedContent.addView(homeFeedList, LinearLayout.LayoutParams(match, wrap))
+
+        homeFeedMore = TextView(this).apply {
+            text = "加载更多"
+            textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(pink)
-            background = shape(Color.WHITE, 14)
-            setPadding(dp(16), dp(13), dp(16), dp(13))
+            background = shape(field, 12)
             visibility = View.GONE
-            isClickable = false
+            setOnClickListener { loadHomeFeed(reset = false) }
         }
-        col.addView(loadMoreButton, sideMargins(12).apply {
-            topMargin = dp(2)
-            bottomMargin = dp(24)
+        homeFeedContent.addView(homeFeedMore, LinearLayout.LayoutParams(match, dp(42)).apply {
+            topMargin = dp(8)
         })
-        renderSearchResults()
-        scroll.setOnScrollChangeListener { view, _, scrollY, _, _ ->
-            val contentView = (view as? ScrollView)?.getChildAt(0) ?: return@setOnScrollChangeListener
-            val nearBottom = scrollY + view.height >= contentView.height - dp(420)
-            if (nearBottom && searchResults.isNotEmpty() && canLoadMoreSearch && !searchLoading) {
-                if (searchKeyword.isBlank()) loadHomeFeed(false)
-                else startVideoSearch(searchKeyword, false)
+        refreshHomeFeedTabs()
+        feedCard.addView(homeFeedContent, LinearLayout.LayoutParams(match, wrap))
+        col.addView(feedCard, sideMargins(12))
+
+        pasteBtn.setOnClickListener {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }
+                ?.getItemAt(0)?.coerceToText(this)?.toString()
+            if (text.isNullOrBlank()) {
+                say("剪贴板是空的", sub)
+            } else {
+                input.setText(text)
+                input.setSelection(input.text.length)
+                say(
+                    if (parsedVideo != null && resultCard.visibility == View.VISIBLE) {
+                        "已粘贴链接；保留上次解析结果，点击“解析视频”更新"
+                    } else {
+                        "已粘贴链接；点击“解析视频”开始解析"
+                    },
+                    sub
+                )
             }
         }
 
-        pasteButton.setOnClickListener {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val value = clipboard.primaryClip?.takeIf { it.itemCount > 0 }
-                ?.getItemAt(0)?.coerceToText(this)?.toString()
-            if (value.isNullOrBlank()) {
-                say("剪贴板是空的", sub)
-            } else {
-                input.setText(value)
-                input.setSelection(input.text.length)
-                runHomeSearch()
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                // IME candidate selection also changes text. Keep the last successful
+                // preview visible; a new result is requested only by tapping Parse.
+                if (parsedVideo != null && resultCard.visibility == View.VISIBLE) {
+                    say("输入已修改；当前仍显示上次解析结果，点击“解析视频”更新", sub)
+                } else if (!s.isNullOrBlank()) {
+                    say("", sub)
+                }
             }
-        }
-        parseBtn.setOnClickListener { runHomeSearch() }
-        input.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
-                runHomeSearch()
-                true
-            } else {
-                false
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+
+        parseBtn.setOnClickListener {
+            val rawInput = input.text.toString()
+            val batchTargets = BiliLinkParser.extractAll(rawInput)
+            if (batchTargets.size > 1) {
+                if (batchTargets.size > MAX_BATCH_LINKS) {
+                    say("一次最多批量添加 " + MAX_BATCH_LINKS + " 个链接", err)
+                    return@setOnClickListener
+                }
+                resultCard.visibility = View.GONE
+                input.isEnabled = false
+                setBusy(parseBtn, true)
+                setParseLoading(true)
+                parseBtn.text = "正在准备批量任务…"
+                say("正在逐条解析，失败项不会影响其他任务", sub)
+                homeScroll.post { homeScroll.smoothScrollTo(0, 0) }
+                downloadBatchLinks(batchTargets)
+                return@setOnClickListener
             }
+
+            val target = normalizeBiliInput(rawInput)
+            if (target == null) {
+                say("请粘贴有效的 B 站链接，或输入 BV / av / ep / ss 编号", err)
+                return@setOnClickListener
+            }
+            input.setText(target)
+            input.setSelection(input.text.length)
+            input.isEnabled = false
+            setBusy(parseBtn, true)
+            setParseLoading(true)
+            parseBtn.text = "正在解析…"
+            // Keep the last successful result on screen while the new URL is loading.
+            // Success replaces it; failure is reported by the normal parse error state.
+            say("正在解析 B 站视频信息…", sub)
+            onParseClicked(target)
         }
         return scroll
     }
@@ -5457,32 +2216,25 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun buildDownloads(): View {
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
 
-        val hdr = FrameLayout(this)
-        hdr.addView(header("下载管理", "任务进度会实时显示在这里", 52), FrameLayout.LayoutParams(match, wrap))
-        clearTv = TextView(this).apply {
-            text = "清空已完成"
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = shape(Color.parseColor("#33FFFFFF"), 16)
+        val hdr = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(22), dp(14), dp(16), dp(10))
+        }
+        val titleBlock = header("下载管理", "管理当前下载与已保存的视频", 0).apply {
+            setPadding(0, 0, dp(8), 0)
+        }
+        hdr.addView(titleBlock, LinearLayout.LayoutParams(0, wrap, 1f))
+        batchTv = chip("批量选择", false).apply {
+            setOnClickListener { setBatchMode(!batchMode) }
+        }
+        hdr.addView(batchTv, LinearLayout.LayoutParams(wrap, dp(36)))
+        clearTv = chip("清空已完成", false).apply {
             visibility = View.GONE
             setOnClickListener { confirmClear() }
         }
-        hdr.addView(clearTv, FrameLayout.LayoutParams(wrap, wrap, Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(28); rightMargin = dp(20)
-        })
-        batchTv = TextView(this).apply {
-            text = "批量选择"
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = shape(Color.parseColor("#33FFFFFF"), 16)
-            setOnClickListener { setBatchMode(!batchMode) }
-        }
-        hdr.addView(batchTv, FrameLayout.LayoutParams(wrap, wrap, Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(28); rightMargin = dp(112)
+        hdr.addView(clearTv, LinearLayout.LayoutParams(wrap, dp(36)).apply {
+            leftMargin = dp(6)
         })
         page.addView(hdr, match, wrap)
 
@@ -5491,7 +2243,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             refreshDownloadList()
         }
         dlSegs = segs
-        page.addView(segBox, sideMargins().apply { topMargin = -dp(26) })
+        page.addView(segBox, sideMargins(8))
 
         batchBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -5522,8 +2274,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setTextColor(ink)
             textSize = 14f
             isSingleLine = true
-            background = shape(Color.WHITE, 14, Color.parseColor("#E8EAF0"))
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = shape(Color.WHITE, 12, Color.parseColor("#E1E5EB"))
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            minHeight = dp(46)
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -5547,29 +2300,29 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun emptyView(): View = TextView(this).apply {
         text = when {
-            downloadQuery.isNotBlank() -> "🔎\n\n没有找到匹配的任务\n试试其他关键词"
-            dlFilter == 0 -> "📭\n\n暂无进行中的任务\n去首页粘贴 B站链接开始下载"
-            dlFilter == 1 -> "📂\n\n还没有已完成的下载"
-            else -> "✨\n\n目前没有失败任务"
+            downloadQuery.isNotBlank() -> "没有找到匹配的任务\n试试其他关键词"
+            dlFilter == 0 -> "暂无下载任务\n粘贴 B 站链接即可开始"
+            dlFilter == 1 -> "这里会显示已完成的视频"
+            else -> "暂无失败任务"
         }
         textSize = 14f
         setTextColor(sub)
         gravity = Gravity.CENTER
-        setLineSpacing(0f, 1.2f)
-        setPadding(0, dp(64), 0, 0)
+        setLineSpacing(0f, 1.25f)
+        setPadding(dp(16), dp(64), dp(16), dp(24))
     }
 
     private fun buildRow(item: DlItem): Row {
-        val root = card().apply { setPadding(dp(14), dp(14), dp(14), dp(12)) }
+        val root = card()
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = shape(Color.parseColor("#E8EAF0"), 12)
+            background = shape(Color.parseColor("#E8EAF0"), 10)
             clipToOutline = true
         }
         val selection = TextView(this).apply {
             text = "○"
-            textSize = 21f
+            textSize = 20f
             gravity = Gravity.CENTER
             setTextColor(pink)
             visibility = View.GONE
@@ -5577,49 +2330,51 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val title = TextView(this).apply {
-            textSize = 15f
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
+            includeFontPadding = false
         }
-        val info = TextView(this).apply { textSize = 12f; setTextColor(sub) }
+        val info = TextView(this).apply {
+            textSize = 12f
+            setTextColor(sub)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
         col.addView(title, match, wrap)
-        col.addView(info, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(6) })
-        top.addView(selection, LinearLayout.LayoutParams(dp(28), dp(70)))
-        top.addView(cover, LinearLayout.LayoutParams(dp(112), dp(70)))
-        top.addView(col, LinearLayout.LayoutParams(0, wrap, 1f).apply { leftMargin = dp(12) })
+        col.addView(info, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(5) })
+        top.addView(selection, LinearLayout.LayoutParams(dp(28), dp(68)))
+        top.addView(cover, LinearLayout.LayoutParams(dp(104), dp(68)))
+        top.addView(col, LinearLayout.LayoutParams(0, wrap, 1f).apply { leftMargin = dp(11) })
 
         val progress = bar()
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
+            gravity = Gravity.CENTER_VERTICAL
         }
         val primary = chip("暂停", true)
-        val resources = chip("资源", false)
-        val history = chip("记录", false)
-        val delete = chip("删除", false)
-        actions.addView(delete, LinearLayout.LayoutParams(wrap, wrap).apply { rightMargin = dp(8) })
-        actions.addView(history, LinearLayout.LayoutParams(wrap, wrap).apply { rightMargin = dp(8) })
-        actions.addView(resources, LinearLayout.LayoutParams(wrap, wrap).apply { rightMargin = dp(8) })
-        actions.addView(primary)
+        val more = chip("更多", false)
+        actions.addView(primary, LinearLayout.LayoutParams(0, dp(38), 1f))
+        actions.addView(more, LinearLayout.LayoutParams(wrap, dp(38)).apply { leftMargin = dp(8) })
 
         root.addView(top, match, wrap)
-        root.addView(progress, LinearLayout.LayoutParams(match, dp(6)).apply { topMargin = dp(12) })
+        root.addView(progress, LinearLayout.LayoutParams(match, dp(5)).apply { topMargin = dp(12) })
         root.addView(actions, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(10) })
 
         primary.setOnClickListener { onPrimary(item.id) }
-        delete.setOnClickListener { confirmDelete(item.id) }
+        more.setOnClickListener { showTaskActions(item.id) }
         selection.setOnClickListener { toggleDownloadSelection(item.id) }
-        resources.setOnClickListener { showTaskResources(item.id) }
-        history.setOnClickListener { showTaskHistory(item.id) }
         root.setOnLongClickListener {
             if (!batchMode) setBatchMode(true)
             if (item.id !in selectedDownloadIds) toggleDownloadSelection(item.id)
             true
         }
-        return Row(root, cover, title, info, progress, primary, selection, resources, history)
+        return Row(root, cover, title, info, progress, primary, selection, more)
     }
+
+
 
     private fun bindRow(item: DlItem) {
         val r = rows[item.id] ?: return
@@ -5629,10 +2384,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         r.selection.text = if (selected) "✓" else "○"
         r.selection.setTextColor(if (selected) Color.WHITE else pink)
         r.selection.background = if (selected) shape(pink, 24) else null
+        r.more.visibility = if (batchMode) View.GONE else View.VISIBLE
         val c = item.cover
-        if (c != null) r.cover.setImageBitmap(c) else r.cover.setImageDrawable(null)
+        if (c != null) r.cover.setImageBitmap(c)
+        else r.cover.setImageResource(R.drawable.ic_video_placeholder)
         r.bar.progress = item.progress
-        r.resources.visibility = if (item.state == ST_DONE) View.VISIBLE else View.GONE
         when (item.state) {
             ST_DOWNLOADING -> {
                 r.bar.visibility = View.VISIBLE
@@ -5663,7 +2419,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 r.info.text = item.sizeText
                 r.info.setTextColor(ok)
                 r.primary.text = "打开"
-                r.resources.visibility = View.VISIBLE
             }
         }
     }
@@ -5724,33 +2479,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("所选任务中没有可重试的项目")
             return
         }
-        backgroundExecutor.execute {
-            val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
+        lifecycleScope.launch {
             var submitted = 0
             targets.forEach { (id, spec) ->
-                val eligible = runCatching {
-                    runBlocking(Dispatchers.IO) {
-                        val task = repository.getTask(id) ?: return@runBlocking false
-                        if (task.status == DownloadTaskStatus.FAILED ||
-                            task.status == DownloadTaskStatus.PAUSED
-                        ) {
-                            repository.retry(id)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                }.getOrDefault(false)
+                val eligible = runCatching { downloadsViewModel.retryTask(id) }.getOrDefault(false)
                 if (eligible) {
+                    enqueueDownload(id, spec)
                     submitted++
-                    runOnUiThread {
-                        if (!isFinishing) enqueueDownload(id, spec)
-                    }
                 }
             }
-            runOnUiThread {
-                toast("已提交 " + submitted + " 个重试任务")
-            }
+            toast("已提交 " + submitted + " 个重试任务")
         }
     }
 
@@ -5779,8 +2517,25 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .show()
     }
 
+    private fun showTaskActions(id: String) {
+        val item = items[id] ?: return
+        val actions = mutableListOf("查看任务记录")
+        if (item.state == ST_DONE) actions += "打开已保存资源"
+        actions += "删除任务"
+        AlertDialog.Builder(this)
+            .setTitle("任务操作")
+            .setItems(actions.toTypedArray()) { _, index ->
+                when (actions[index]) {
+                    "查看任务记录" -> showTaskHistory(id)
+                    "打开已保存资源" -> showTaskResources(id)
+                    "删除任务" -> confirmDelete(id)
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
     private fun refreshDownloadList() {
-        if (!::dlSegs.isInitialized || !::listBox.isInitialized) return
         val done = items.values.count { it.state == ST_DONE }
         val failed = items.values.count { it.state == ST_FAILED }
         val active = items.values.count { it.state == ST_DOWNLOADING || it.state == ST_WAITING || it.state == ST_PAUSED }
@@ -5877,7 +2632,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun choiceRow(title: String, key: String, options: Array<String>, def: Int): View {
         val value = valueText("")
         fun refresh() {
-            value.text = options[prefs.getInt(key, def).coerceIn(0, options.lastIndex)] + "  ›"
+            value.text = options[settingsViewModel.getInt(key, def).coerceIn(0, options.lastIndex)] + "  ›"
         }
         refresh()
         return settingRow(title, null, value) { pickOption(title, key, options, def) { refresh() } }
@@ -5885,13 +2640,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun switchRow(title: String, key: String, def: Boolean, desc: String? = null): View {
         val sw = Switch(this)
-        sw.isChecked = prefs.getBoolean(key, def)
+        sw.isChecked = settingsViewModel.getBoolean(key, def)
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
         sw.thumbTintList = ColorStateList(states, intArrayOf(pink, Color.parseColor("#BFC5D0")))
         sw.trackTintList = ColorStateList(states, intArrayOf(Color.parseColor("#FDB9CC"), Color.parseColor("#E3E6EC")))
         sw.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putBoolean(key, checked).apply()
-            onSettingChanged(key, checked)
+            settingsViewModel.setBoolean(key, checked)
         }
         return settingRow(title, desc, sw) { sw.toggle() }
     }
@@ -5907,9 +2661,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         })
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = shape(Color.WHITE, 20)
+            background = shape(Color.WHITE, 18, Color.parseColor("#E8EBF0"))
             clipToOutline = true
-            elevation = dp(2).toFloat()
+            elevation = 0f
         }
         rowViews.forEachIndexed { i, r ->
             if (i > 0) {
@@ -5926,7 +2680,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val scroll = ScrollView(this).apply { setBackgroundColor(bg); isVerticalScrollBarEnabled = false }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(col, match, wrap)
-        col.addView(header("设置", "", 56), match, wrap)
+        col.addView(header("设置", "下载偏好与账号", 18), match, wrap)
 
         // 账号卡片
         avatarIv = ImageView(this).apply {
@@ -5966,16 +2720,73 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             pickOption("优先画质", "quality", qualityOptions, 0) { refreshQuality() }
         }
         pathTv = valueText("系统下载目录  ›")
-        val pathRow = settingRow("下载位置", "Download/BiliDl", pathTv) { onChoosePathClicked() }
+        val pathRow = settingRow("下载位置", "选择保存文件夹；默认 Download/BiliDl", pathTv) { onChoosePathClicked() }
         col.addView(
             group(
                 "下载",
                 qualityRow,
-                choiceRow("单文件并发连接数", "concurrent", concurrentOptions, DownloadConcurrencyPolicy.DEFAULT_INDEX),
+                choiceRow("同时下载数", "concurrent", concurrentOptions, 1),
+                choiceRow(
+                    "批量画质不匹配",
+                    KEY_BATCH_QUALITY_MISMATCH,
+                    batchQualityMismatchOptions,
+                    BatchQualityMismatchMode.AUTO_FALLBACK.code
+                ),
                 switchRow("仅 Wi-Fi 下载", "wifi_only", true, "使用移动数据时不自动下载"),
                 pathRow
             ), sideMargins(20)
         )
+
+        val videoTemplateTv = valueText(
+            settingsViewModel.getString(
+                BiliDownloadFileNamePolicy.KEY_VIDEO_TEMPLATE,
+                BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE
+            )
+        )
+        val audioTemplateTv = valueText(
+            settingsViewModel.getString(
+                BiliDownloadFileNamePolicy.KEY_AUDIO_TEMPLATE,
+                BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE
+            )
+        )
+        val mixedTemplateTv = valueText(
+            settingsViewModel.getString(
+                BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE,
+                BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE
+            )
+        )
+        col.addView(
+            group(
+                "文件命名",
+                settingRow("视频文件", "用于视频内容及弹幕/字幕文件，可使用 {VideoName}、{PartName}", videoTemplateTv) {
+                    showFileNameTemplateDialog(
+                        "视频文件命名模板",
+                        BiliDownloadFileNamePolicy.KEY_VIDEO_TEMPLATE,
+                        BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE,
+                        videoTemplateTv
+                    )
+                },
+                settingRow("仅音频", "用于单独保存的 M4A 音频", audioTemplateTv) {
+                    showFileNameTemplateDialog(
+                        "音频文件命名模板",
+                        BiliDownloadFileNamePolicy.KEY_AUDIO_TEMPLATE,
+                        BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE,
+                        audioTemplateTv
+                    )
+                },
+                settingRow("音视频合并", "用于视频与音频合并后的 MP4", mixedTemplateTv) {
+                    showFileNameTemplateDialog(
+                        "音视频文件命名模板",
+                        BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE,
+                        BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+                        mixedTemplateTv
+                    )
+                }
+            ), sideMargins(20)
+        )
+
+        // 下载源：沿用 BVD 的内嵌策略单选布局。
+        col.addView(buildDownloadSourceSettingsCard(), sideMargins(20))
 
         // 内容
         col.addView(
@@ -5984,6 +2795,27 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 switchRow("同时下载弹幕", "danmaku", false, "保存为 B站兼容 XML 弹幕文件"),
                 switchRow("同时下载字幕", "subtitles", false, "下载视频提供的字幕并保存为 SRT"),
                 switchRow("仅保存音频", "audio_only", false, "只提取音频，不保留画面")
+            ), sideMargins(20)
+        )
+
+        col.addView(
+            group(
+                "资源管理",
+                settingRow("本地资源", "播放、导出或删除已下载的视频、音频、弹幕和字幕", valueText("打开  ›")) {
+                    startActivity(Intent(this, LocalResourceCenterActivity::class.java))
+                }
+            ), sideMargins(20)
+        )
+
+        col.addView(
+            group(
+                "播放器",
+                switchRow(
+                    "自动画中画",
+                    "picture_in_picture",
+                    true,
+                    "播放视频时离开应用，自动缩小为悬浮小窗（需系统支持）"
+                )
             ), sideMargins(20)
         )
 
@@ -6013,23 +2845,182 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         return scroll
     }
 
-    private fun onAccountClick() {
-        if (!loggedIn) { showLogin(); return }
+    private fun showFileNameTemplateDialog(
+        title: String,
+        key: String,
+        defaultTemplate: String,
+        valueView: TextView
+    ) {
+        val editor = EditText(this).apply {
+            isSingleLine = true
+            setText(settingsViewModel.getString(key, defaultTemplate))
+            setSelection(text.length)
+            hint = defaultTemplate
+        }
+        val editorContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(4), dp(24), dp(4))
+            addView(editor, LinearLayout.LayoutParams(match, dp(48)))
+        }
         AlertDialog.Builder(this)
-            .setTitle("退出登录？")
-            .setPositiveButton("退出") { _, _ -> onLogoutClicked() }
+            .setTitle(title)
+            .setMessage("支持变量：{VideoName}（视频标题）、{PartName}（分 P 标题）。非法文件名字符会自动替换。")
+            .setView(editorContainer)
+            .setPositiveButton("保存") { _, _ ->
+                val template = editor.text?.toString().orEmpty().trim()
+                settingsViewModel.setString(key, template)
+                valueView.text = (template.ifBlank { defaultTemplate }) + "  ›"
+            }
+            .setNeutralButton("恢复默认") { _, _ ->
+                settingsViewModel.setString(key, defaultTemplate)
+                valueView.text = defaultTemplate + "  ›"
+            }
             .setNegativeButton("取消", null)
             .show()
     }
 
+    private fun buildDownloadSourceSettingsCard(): View {
+        downloadSourceModeIndicators.clear()
+        fun indicator(mode: BiliDownloadSourceMode): TextView =
+            TextView(this).apply {
+                textSize = 18f
+                text = "○"
+                setTextColor(sub)
+                gravity = Gravity.CENTER
+                downloadSourceModeIndicators[mode.code] = this
+            }
+
+        val defaultRow = settingRow(
+            "默认",
+            "优先使用 B站返回的主地址和备用地址",
+            indicator(BiliDownloadSourceMode.DEFAULT)
+        ) {
+            selectDownloadSourceMode(BiliDownloadSourceMode.DEFAULT)
+        }
+        val autoProbeRow = settingRow(
+            "自动探测",
+            "下载前并发读取最多 64 KB 样本，按实际速度排序；失败源仍保留回退",
+            indicator(BiliDownloadSourceMode.AUTO_PROBE)
+        ) {
+            selectDownloadSourceMode(BiliDownloadSourceMode.AUTO_PROBE)
+        }
+        val customHostRow = settingRow(
+            "自定义 Host",
+            "优先尝试指定 CDN 节点，失败后回退 B站原始地址",
+            indicator(BiliDownloadSourceMode.CUSTOM_HOST)
+        ) {
+            selectDownloadSourceMode(BiliDownloadSourceMode.CUSTOM_HOST)
+        }
+
+        val customContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(downloadSourceHostRow(), match, wrap)
+            addView(
+                settingRow(
+                    "可用 Host",
+                    "选择 BVD 常用的 B站 CDN 镜像节点",
+                    valueText("选择  ›")
+                ) { showDownloadSourcePresetPicker() },
+                match,
+                wrap
+            )
+        }
+        downloadSourceCustomContent = customContent
+
+        val card = group(
+            "下载源",
+            defaultRow,
+            autoProbeRow,
+            customHostRow,
+            customContent
+        )
+        refreshDownloadSourceModeUi()
+        return card
+    }
+
+    private fun selectDownloadSourceMode(mode: BiliDownloadSourceMode) {
+        settingsViewModel.setInt(BiliDownloadSourcePolicy.KEY_MODE, mode.code)
+        refreshDownloadSourceModeUi()
+    }
+
+    private fun refreshDownloadSourceModeUi() {
+        val selected = BiliDownloadSourceMode.fromCode(
+            settingsViewModel.getInt(
+                BiliDownloadSourcePolicy.KEY_MODE,
+                BiliDownloadSourceMode.DEFAULT.code
+            )
+        )
+        downloadSourceModeIndicators.forEach { (code, view) ->
+            val isSelected = code == selected.code
+            view.text = if (isSelected) "●" else "○"
+            view.setTextColor(if (isSelected) pink else sub)
+        }
+        downloadSourceCustomContent?.visibility =
+            if (selected == BiliDownloadSourceMode.CUSTOM_HOST) View.VISIBLE else View.GONE
+    }
+
+    private fun downloadSourceHostRow(): View {
+        val current = settingsViewModel.getString(BiliDownloadSourcePolicy.KEY_CUSTOM_HOST)
+        downloadSourceHostValue = valueText(current.ifBlank { "选择 Host  ›" })
+        return settingRow(
+            "自定义 CDN Host",
+            "优先尝试替换后的地址，失败后自动回退 B站原始地址",
+            downloadSourceHostValue
+        ) {
+            showDownloadSourceHostDialog()
+        }
+    }
+
+    private fun showDownloadSourceHostDialog() {
+        val input = EditText(this).apply {
+            setSingleLine(true)
+            hint = "upos-sz-mirrorali.bilivideo.com"
+            setText(settingsViewModel.getString(BiliDownloadSourcePolicy.KEY_CUSTOM_HOST))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        AlertDialog.Builder(this)
+            .setTitle("自定义 CDN Host")
+            .setMessage("只允许 bilivideo.com 或 akamaized.net 的 B站 CDN 主机名，不要填写其他网站、https://、路径或查询参数。")
+            .setView(input)
+            .setNeutralButton("选择预设") { _, _ -> showDownloadSourcePresetPicker() }
+            .setPositiveButton("保存") { _, _ -> saveDownloadSourceHost(input.text.toString()) }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showDownloadSourcePresetPicker() {
+        val hosts = BiliDownloadSourcePreset.entries.map { it.host }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("选择 CDN Host")
+            .setItems(hosts) { _, which -> saveDownloadSourceHost(hosts[which]) }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun saveDownloadSourceHost(value: String) {
+        val host = BiliDownloadSourcePolicy.normalizeHost(value)
+        if (host == null) {
+            toast("Host 格式不正确，请只填写域名")
+            return
+        }
+        settingsViewModel.setString(BiliDownloadSourcePolicy.KEY_CUSTOM_HOST, host)
+        downloadSourceHostValue?.text = host
+    }
+
+    private fun onAccountClick() {
+        if (!loggedIn) {
+            showLogin()
+            return
+        }
+        accountCenterLauncher.launch(Intent(this, AccountCenterActivity::class.java))
+    }
+
     private fun refreshAccountUi() {
-        // The account card now lives in the BiliVdl ProfileFragment.
-        // Keep compatibility with legacy settings widgets if they are instantiated.
-        if (!::nameTv.isInitialized || !::loginTip.isInitialized) return
         if (loggedIn) {
             nameTv.text = userName
             subTv.text = if (userVip) "已登录 · 大会员" else "已登录"
-            accountBtn.text = "退出"
+            accountBtn.text = "我的空间"
             avatarTv.text = userName.take(1)
             val a = userAvatar
             if (a != null) {
@@ -6039,13 +3030,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
         } else {
             nameTv.text = "未登录"
-            subTv.text = "登录后可下载高清画质"
+            subTv.text = "未登录 · 可解析并下载公开内容"
             accountBtn.text = "登录"
             avatarTv.text = "?"
             avatarIv.setImageDrawable(null)
             avatarTv.visibility = View.VISIBLE
         }
-        loginTip.visibility = if (loggedIn) View.GONE else View.VISIBLE
     }
 
     // ================= 登录页 =================
@@ -6058,18 +3048,54 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(col, match, wrap)
 
-        val h = header("登录哔哩哔哩", "授权后尝试获取账号可访问的画质", 56)
+        val h = header("登录哔哩哔哩", "登录是可选的，只影响账号可访问的内容", 18)
         h.addView(TextView(this).apply {
             text = "←  返回"
             textSize = 15f
-            setTextColor(Color.WHITE)
+            setTextColor(pink)
             setPadding(0, 0, dp(16), dp(14))
             setOnClickListener { hideLogin() }
         }, 0)
         col.addView(h, match, wrap)
 
-        // QR authorization is the only sign-in route; the session is stored internally after approval.
+        val (segBox, segs) = buildSegmented(listOf("扫码登录", "Cookie 登录")) { i -> selectLoginSeg(i) }
+        loginSegs = segs
+        loginTabsContainer = segBox
+        col.addView(loginTabsContainer, sideMargins(8))
+
+        // 扫码面板
         qrPanel = card()
+        val passwordLoginEntry = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rippleShape(field, 12)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            val labels = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            labels.addView(TextView(this@MainActivity).apply {
+                text = "账号密码登录"
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(ink)
+            })
+            labels.addView(TextView(this@MainActivity).apply {
+                text = "进入 B站官方登录页，完成后自动返回并验证授权"
+                textSize = 12f
+                setTextColor(sub)
+                setPadding(0, dp(3), 0, 0)
+            })
+            addView(labels, LinearLayout.LayoutParams(0, wrap, 1f))
+            addView(TextView(this@MainActivity).apply {
+                text = "›"
+                textSize = 24f
+                setTextColor(sub)
+            })
+            setOnClickListener { openBilibiliPasswordLogin() }
+        }
+        qrPanel.addView(passwordLoginEntry, LinearLayout.LayoutParams(match, wrap).apply {
+            bottomMargin = dp(16)
+        })
         val qrBox = FrameLayout(this).apply {
             background = shape(Color.WHITE, 16, Color.parseColor("#E6E8EE"))
             setPadding(dp(10), dp(10), dp(10), dp(10))
@@ -6095,18 +3121,19 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         qrPanel.addView(qrStatusTv, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(16) })
         qrLoginLinkTv = TextView(this).apply {
-            text = "也可以点击这里，直接打开哔哩哔哩 App 登录"
-            textSize = 12f
+            text = "或者点击此处，跳转哔哩哔哩 App 登录"
+            textSize = 13f
             setTextColor(pink)
             gravity = Gravity.CENTER
             paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
-            isEnabled = false
-            alpha = 0.55f
-            setPadding(0, dp(8), 0, dp(2))
-            setOnClickListener { openCurrentQrLoginLink() }
+            visibility = View.GONE
+            contentDescription = "使用哔哩哔哩 App 完成二维码登录"
+            setPadding(0, dp(8), 0, dp(4))
+            setOnClickListener { openQrLoginInBilibiliApp() }
         }
-        qrPanel.addView(qrLoginLinkTv, LinearLayout.LayoutParams(match, wrap))
-
+        qrPanel.addView(qrLoginLinkTv, LinearLayout.LayoutParams(match, wrap).apply {
+            topMargin = dp(4)
+        })
         val refreshBtn = pillButton("刷新二维码", false)
         refreshBtn.setOnClickListener { refreshQr() }
         qrPanel.addView(refreshBtn, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(14) })
@@ -6119,31 +3146,103 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }, match, wrap)
         col.addView(qrPanel, sideMargins())
 
-        col.addView(TextView(this).apply {
-            text = "使用哔哩哔哩 App 扫描并确认授权，无需手动复制 Cookie。授权信息仅保存在本机，用于访问你账号允许的内容。"
+        // Cookie 面板
+        cookiePanel = card().apply { visibility = View.GONE }
+        cookiePanel.addView(TextView(this).apply {
+            text = "使用 Cookie 登录"
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+        })
+        cookiePanel.addView(TextView(this).apply {
+            text = "粘贴 B站 SESSDATA 进行本机授权。凭据使用 Android Keystore 加密保存，不会上传到本应用服务器；请勿分享给他人。"
             textSize = 12f
             setTextColor(sub)
-            setPadding(dp(4), dp(12), dp(4), dp(28))
-        }, match, wrap)
+            setLineSpacing(0f, 1.2f)
+            setPadding(0, dp(6), 0, dp(12))
+        })
+        cookieInput = EditText(this).apply {
+            hint = "粘贴 SESSDATA 的值"
+            setHintTextColor(sub)
+            setTextColor(ink)
+            textSize = 14f
+            minLines = 3
+            gravity = Gravity.TOP
+            background = shape(field, 14)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+        }
+        cookiePanel.addView(cookieInput, match, wrap)
+        cookieErrTv = TextView(this).apply { textSize = 13f; setTextColor(err) }
+        cookiePanel.addView(cookieErrTv, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(8) })
+        cookieBtn = pillButton("登录", true)
+        cookieBtn.setOnClickListener {
+            val v = cookieInput.text.toString().trim()
+            if (v.isEmpty()) { cookieErrTv.text = "请先粘贴 SESSDATA"; return@setOnClickListener }
+            cookieErrTv.text = ""
+            setBusy(cookieBtn, true)
+            cookieBtn.text = "登录中…"
+            onCookieLogin(v)
+        }
+        cookiePanel.addView(cookieBtn, LinearLayout.LayoutParams(match, dp(48)).apply { topMargin = dp(12) })
+        col.addView(cookiePanel, sideMargins())
+
+        col.addView(View(this), match, dp(32))
+        styleSegs(loginSegs, 0)
         return page
     }
 
+    private fun selectLoginSeg(i: Int) {
+        val changed = activeLoginSegment != i
+        activeLoginSegment = i
+        if (i != 0) stopQrLogin()
+        loginTabsContainer.visibility = View.VISIBLE
+        styleSegs(loginSegs, i)
+        qrPanel.visibility = if (i == 0) View.VISIBLE else View.GONE
+        cookiePanel.visibility = if (i == 1) View.VISIBLE else View.GONE
+        if (i == 0 && changed) refreshQr()
+    }
+
     private fun showLogin() {
+        cookieErrTv.text = ""
         loginPage.visibility = View.VISIBLE
-        loginPage.bringToFront()
-        refreshQr()
+        selectLoginSeg(0)
     }
 
     private fun hideLogin() {
         stopQrLogin()
+        activeLoginSegment = -1
+        loginTabsContainer.visibility = View.VISIBLE
         loginPage.visibility = View.GONE
     }
 
+    /**
+     * Open the same official Passport H5 page used by BVD. The WebView returns
+     * the full cookie header; LoginViewModel verifies it before saving.
+     */
+    private fun openBilibiliPasswordLogin() {
+        stopQrLogin()
+        webLoginLauncher.launch(Intent(this, BiliWebLoginActivity::class.java))
+    }
+
+    /**
+     * BVD opens the generated QR URL through Android's normal URL handler.
+     * If the installed Bilibili App claims this URL, it handles authorization.
+     * Keep polling active while that app is in the foreground.
+     */
+    private fun openQrLoginInBilibiliApp() {
+        val url = activeQrLoginUrl
+        if (url.isNullOrBlank() || !BiliQrAppLoginPolicy.isTrustedQrUrl(url)) {
+            toast("二维码登录链接无效，请刷新二维码")
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: android.content.ActivityNotFoundException) {
+            toast("未找到可以打开 B站登录链接的应用")
+        }
+    }
+
     private fun refreshQr() {
-        currentQrLoginUrl = null
-        currentQrLoginKey = null
-        qrLoginLinkTv.isEnabled = false
-        qrLoginLinkTv.alpha = 0.55f
         qrIv.setImageDrawable(null)
         qrOverlay.text = "加载中…"
         qrOverlay.visibility = View.VISIBLE
