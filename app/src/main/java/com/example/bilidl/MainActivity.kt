@@ -2956,7 +2956,7 @@ class MainActivity : ComponentActivity() {
         refreshDownloadList()
         restoreDownloadTasks()
         restoreRoomTasks()
-        setDownloadPathText("Download/BiliDl")
+        setDownloadPathText(downloadFolderLabel().removeSuffix("  ›"))
         backgroundExecutor.execute {
             val cookie = SecureCookieStore.load(this)
             if (!cookie.isNullOrBlank()) {
