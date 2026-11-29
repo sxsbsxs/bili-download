@@ -1118,8 +1118,7 @@ class BiliRepository(
     private fun checkedData(root: JSONObject, key: String = "data"): JSONObject {
         val code = root.optInt("code", 0)
         if (code != 0) {
-            val message = root.optString("message").ifBlank { "未知错误" }
-            throw IOException("B站接口错误 " + code + "：" + message)
+            throw IOException(BiliApiErrors.messageFor(code, root.optString("message")))
         }
         return root.optJSONObject(key) ?: throw IOException("B站返回内容不完整")
     }
