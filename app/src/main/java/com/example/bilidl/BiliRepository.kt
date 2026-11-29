@@ -98,6 +98,24 @@ data class BiliSearchVideo(
     val tags: List<String>
 )
 
+data class BiliArchivePage(
+    val videos: List<BiliSearchVideo>,
+    val page: Int,
+    val pageSize: Int,
+    val total: Long
+) {
+    val hasMore: Boolean get() = page.toLong() * pageSize < total && videos.isNotEmpty()
+}
+
+data class BiliCreatorCollection(
+    val id: Long,
+    val title: String,
+    val description: String,
+    val coverUrl: String?,
+    val videoCount: Long,
+    val isSeries: Boolean
+)
+
 data class BiliComment(
     val id: Long,
     val userName: String,
@@ -147,6 +165,135 @@ class BiliRepository(
         val name = data.optString("uname").ifBlank { "B站用户" }
         val vip = data.optInt("vipStatus", 0) == 1
         return name to vip
+    }
+
+    /**
+     * Public uploads from a creator space. The current WBI endpoint returns
+     * the creator's vlist and archive count, which is used for safe pagination.
+     */
+    fun getUploaderVideos(mid: Long, page: Int = 1, pageSize: Int = 30): BiliArchivePage {
+        require(mid > 0L) { "UP 主 UID 无效" }
+        val currentPage = page.coerceAtLeast(1)
+        val size = pageSize.coerceIn(1, 50)
+        val parameters = linkedMapOf(
+            "mid" to mid.toString(),
+            "pn" to currentPage.toString(),
+            "ps" to size.toString(),
+            "order" to "pubdate",
+            "tid" to "0",
+            "keyword" to "",
+            "platform" to "web",
+            "web_location" to "1550101"
+        )
+        val root = requestJson(
+            "https://api.bilibili.com/x/space/wbi/arc/search?" + signWbi(parameters)
+        )
+        val data = checkedData(root)
+        val list = data.optJSONObject("list") ?: throw IOException("B站没有返回 UP 主投稿列表")
+        val videos = parseVideoItems(list.optJSONArray("vlist") ?: JSONArray())
+        val total = data.optJSONObject("page")?.optLong("count")
+            ?: list.optJSONObject("page")?.optLong("count")
+            ?: videos.size.toLong()
+        return BiliArchivePage(videos, currentPage, size, total)
+    }
+
+    /**
+     * Lists both Season (合集) and Series (视频列表) owned by a creator.
+     * These public metadata endpoints accept a normal browser User-Agent and Referer.
+     */
+    fun getUploaderCollections(mid: Long, page: Int = 1, pageSize: Int = 20): List<BiliCreatorCollection> {
+        require(mid > 0L) { "UP 主 UID 无效" }
+        val currentPage = page.coerceAtLeast(1)
+        val size = pageSize.coerceIn(1, 50)
+        val parameters = linkedMapOf(
+            "mid" to mid.toString(),
+            "page_num" to currentPage.toString(),
+            "page_size" to size.toString()
+        )
+        val root = requestJson(
+            "https://api.bilibili.com/x/polymer/web-space/seasons_series_list?" +
+                parameters.entries.joinToString("&") { encode(it.key) + "=" + encode(it.value) }
+        )
+        val items = checkedData(root).optJSONObject("items_lists")
+            ?: throw IOException("B站没有返回 UP 主合集列表")
+        val result = ArrayList<BiliCreatorCollection>()
+        fun append(itemsArray: JSONArray?, isSeries: Boolean) {
+            for (index in 0 until (itemsArray?.length() ?: 0)) {
+                val row = itemsArray?.optJSONObject(index) ?: continue
+                val meta = row.optJSONObject("meta") ?: row
+                val id = if (isSeries) {
+                    meta.optLong("series_id", row.optLong("series_id"))
+                } else {
+                    meta.optLong("season_id", row.optLong("season_id"))
+                }
+                if (id <= 0L) continue
+                result += BiliCreatorCollection(
+                    id = id,
+                    title = meta.optString("name").ifBlank {
+                        if (isSeries) "视频列表 $id" else "合集 $id"
+                    },
+                    description = meta.optString("description"),
+                    coverUrl = meta.optString("cover").takeIf { it.startsWith("http") || it.startsWith("//") }
+                        ?.let { if (it.startsWith("//")) "https:$it" else it },
+                    videoCount = meta.optLong("total", row.optLong("total")),
+                    isSeries = isSeries
+                )
+            }
+        }
+        append(items.optJSONArray("seasons_list"), false)
+        append(items.optJSONArray("series_list"), true)
+        if (result.isEmpty()) {
+            throw IOException("这个 UP 主暂时没有公开的合集或视频列表")
+        }
+        return result.distinctBy { it.id to it.isSeries }
+    }
+
+    /**
+     * Loads one page of a creator's Season collection or Series playlist.
+     */
+    fun getCollectionVideos(
+        mid: Long,
+        collectionId: Long,
+        isSeries: Boolean,
+        page: Int = 1,
+        pageSize: Int = 30
+    ): BiliArchivePage {
+        require(mid > 0L && collectionId > 0L) { "合集或 UP 主编号无效" }
+        val currentPage = page.coerceAtLeast(1)
+        val size = pageSize.coerceIn(1, 100)
+        val endpoint: String
+        val query: Map<String, String>
+        if (isSeries) {
+            endpoint = "https://api.bilibili.com/x/series/archives"
+            query = linkedMapOf(
+                "mid" to mid.toString(),
+                "series_id" to collectionId.toString(),
+                "only_normal" to "true",
+                "sort" to "desc",
+                "pn" to currentPage.toString(),
+                "ps" to size.toString()
+            )
+        } else {
+            endpoint = "https://api.bilibili.com/x/polymer/web-space/seasons_archives_list"
+            query = linkedMapOf(
+                "mid" to mid.toString(),
+                "season_id" to collectionId.toString(),
+                "sort_reverse" to "false",
+                "page_num" to currentPage.toString(),
+                "page_size" to size.toString()
+            )
+        }
+        val queryString = query.entries.joinToString("&") {
+            encode(it.key) + "=" + encode(it.value)
+        }
+        val data = checkedData(requestJson("$endpoint?$queryString"))
+        val videos = parseVideoItems(data.optJSONArray("archives") ?: JSONArray())
+        val pageInfo = data.optJSONObject("page")
+        val total = pageInfo?.optLong("count")
+            ?: pageInfo?.optLong("total")
+            ?: data.optJSONArray("aids")?.length()?.toLong()
+            ?: videos.size.toLong()
+        return BiliArchivePage(videos, currentPage, size, total)
     }
 
     /**
