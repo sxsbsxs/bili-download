@@ -65,7 +65,10 @@ class BiliDownloadWorker(
                     qualityId = quality,
                     audioOnly = audioOnly,
                     downloadDanmaku = downloadDanmaku,
-                    downloadSubtitles = downloadSubtitles
+                    downloadSubtitles = downloadSubtitles,
+                    downloadFolder = BiliDownloadFolder.sanitize(
+                        inputData.getString(KEY_DOWNLOAD_FOLDER)
+                    )
                 )
             )
             if (cid <= 0L || (bvid.isNullOrBlank() && aid <= 0L)) {
