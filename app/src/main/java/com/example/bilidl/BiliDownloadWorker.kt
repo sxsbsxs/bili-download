@@ -99,7 +99,7 @@ class BiliDownloadWorker(
                 cid = cid,
                 page = page,
                 title = title,
-                uploader = "",
+                uploader = uploader,
                 durationSeconds = durationSeconds,
                 coverUrl = coverUrl,
                 cover = null,
