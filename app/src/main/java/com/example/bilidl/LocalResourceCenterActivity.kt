@@ -86,7 +86,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
         status = TextView(this).apply {
             text = "正在读取资源…"
             textSize = 12f
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), dp(4), dp(18), dp(10))
         }
         root.addView(status)
@@ -107,11 +107,11 @@ class LocalResourceCenterActivity : ComponentActivity() {
         filters.forEachIndexed { index, view ->
             val selected = filter == index
             view.background = rounded(
-                if (selected) Color.rgb(255, 235, 242) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (selected) Color.rgb(255, 235, 242) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 9,
-                if (selected) Color.rgb(255, 205, 221) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                if (selected) Color.rgb(255, 205, 221) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
-            view.setTextColor(if (selected) BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand_dark) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            view.setTextColor(if (selected) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             view.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
     }
@@ -143,7 +143,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
     private fun addResource(resource: DownloadResourceEntity) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
+            background = rounded(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         val top = LinearLayout(this).apply {
@@ -159,7 +159,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
+            setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
             background = rounded(Color.rgb(255, 239, 245), 10, null)
         }
         top.addView(icon, LinearLayout.LayoutParams(dp(38), dp(38)))
@@ -171,7 +171,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
             text = resource.displayName
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         })

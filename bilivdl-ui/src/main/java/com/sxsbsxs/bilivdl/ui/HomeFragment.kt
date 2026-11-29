@@ -27,7 +27,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val b = FragmentHomeBinding.bind(view)
         binding = b
         adapter = VideoAdapter(host::openVideo, host::openUserSpace)
-        b.homeRecommendations.layoutManager = GridLayoutManager(requireContext(), 2)
+        b.homeRecommendations.layoutManager = GridLayoutManager(requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext()))
         b.homeRecommendations.adapter = adapter
         b.homeRecommendations.isNestedScrollingEnabled = false
         b.homeSearchEntry.setOnClickListener { host.navigateToDiscover() }

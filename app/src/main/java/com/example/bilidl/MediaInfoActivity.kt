@@ -73,7 +73,7 @@ class MediaInfoActivity : ComponentActivity() {
             text = mediaTitle
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            setTextColor(BiliVdlUiKit.color(this@MediaInfoActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             setPadding(dp(18), dp(6), dp(18), dp(8))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -83,7 +83,7 @@ class MediaInfoActivity : ComponentActivity() {
         status = TextView(this).apply {
             text = "正在读取媒体轨道…"
             textSize = 12f
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            setTextColor(BiliVdlUiKit.color(this@MediaInfoActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), 0, dp(18), dp(10))
         }
         root.addView(status)
@@ -101,8 +101,8 @@ class MediaInfoActivity : ComponentActivity() {
             textSize = 14f
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface))
-            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand), 12)
+            setTextColor(BiliVdlUiKit.color(this@MediaInfoActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
+            background = rounded(BiliVdlUiKit.color(this@MediaInfoActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 12)
             isClickable = true
             isFocusable = true
             setOnClickListener { openPlayer() }
@@ -208,7 +208,7 @@ class MediaInfoActivity : ComponentActivity() {
             text = title
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
+            setTextColor(BiliVdlUiKit.color(this@MediaInfoActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
             setPadding(dp(6), dp(12), dp(6), dp(6))
         })
     }
@@ -217,13 +217,13 @@ class MediaInfoActivity : ComponentActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface), 10)
+            background = rounded(BiliVdlUiKit.color(this@MediaInfoActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 10)
             setPadding(dp(12), dp(11), dp(12), dp(11))
         }
         row.addView(TextView(this).apply {
             text = label
             textSize = 12f
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            setTextColor(BiliVdlUiKit.color(this@MediaInfoActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
         }, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(TextView(this).apply {
             text = value

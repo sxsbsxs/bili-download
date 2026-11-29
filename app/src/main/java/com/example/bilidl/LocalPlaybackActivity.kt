@@ -175,7 +175,7 @@ class LocalPlaybackActivity : ComponentActivity() {
     private fun buildAudioPlayer(title: String, uri: Uri): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.app_background))
+            setBackgroundColor(BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.app_background))
         }
         root.addView(buildToolbar(title, dark = false))
         val body = LinearLayout(this).apply {
@@ -187,8 +187,8 @@ class LocalPlaybackActivity : ComponentActivity() {
             text = "♫"
             textSize = 84f
             gravity = Gravity.CENTER
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand))
-            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface), 28)
+            setTextColor(BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
+            background = rounded(BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 28)
         }, LinearLayout.LayoutParams(dp(180), dp(180)).apply {
             bottomMargin = dp(26)
         })
@@ -229,12 +229,12 @@ class LocalPlaybackActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(6), dp(16), dp(6))
-            setBackgroundColor(if (dark) Color.rgb(18, 20, 24) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface))
+            setBackgroundColor(if (dark) Color.rgb(18, 20, 24) else BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
             addView(TextView(this@LocalPlaybackActivity).apply {
                 text = "‹"
                 textSize = 32f
                 gravity = Gravity.CENTER
-                setTextColor(if (dark) Color.WHITE else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+                setTextColor(if (dark) Color.WHITE else BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
                 setOnClickListener { finish() }
             }, LinearLayout.LayoutParams(dp(42), dp(48)))
             addView(TextView(this@LocalPlaybackActivity).apply {

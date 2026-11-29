@@ -21,7 +21,7 @@ class SearchController(
 
     fun bind() {
         adapter = VideoAdapter(host::openVideo, host::openUserSpace)
-        binding.searchResults.layoutManager = GridLayoutManager(fragment.requireContext(), 2)
+        binding.searchResults.layoutManager = GridLayoutManager(fragment.requireContext(), BiliVdlUiKit.videoGridSpanCount(fragment.requireContext()))
         binding.searchResults.adapter = adapter
         binding.searchResults.setHasFixedSize(true)
         binding.searchButton.setOnClickListener { search() }

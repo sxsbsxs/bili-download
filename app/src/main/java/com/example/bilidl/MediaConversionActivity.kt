@@ -67,7 +67,7 @@ class MediaConversionActivity : ComponentActivity() {
             text = sourceTitle
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(dp(18), dp(8), dp(18), dp(4))
@@ -75,7 +75,7 @@ class MediaConversionActivity : ComponentActivity() {
         root.addView(TextView(this).apply {
             text = "选择一种无损处理方式。不会重新压缩，也不会改变原文件。"
             textSize = 12f
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), 0, dp(18), dp(16))
         })
 
@@ -110,7 +110,7 @@ class MediaConversionActivity : ComponentActivity() {
         status = TextView(this).apply {
             text = "选择输出格式后，再选择保存位置"
             textSize = 12f
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), dp(12), dp(18), dp(10))
         }
         root.addView(status)
@@ -126,7 +126,7 @@ class MediaConversionActivity : ComponentActivity() {
         root.addView(TextView(this).apply {
             text = "说明：这是重新封装/提取音轨，不是编码转码。若源文件编码或容器不受 Android 媒体封装器支持，会提示失败；不会损坏原文件。"
             textSize = 11f
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(dp(18), dp(20), dp(18), dp(18))
         })
         return root
@@ -139,19 +139,19 @@ class MediaConversionActivity : ComponentActivity() {
     ): Pair<LinearLayout, TextView> {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
+            background = rounded(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(14), dp(14), dp(14), dp(14))
         }
         card.addView(TextView(this).apply {
             text = title
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
         })
         card.addView(TextView(this).apply {
             text = description
             textSize = 11f
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(0, dp(5), 0, dp(10))
         })
         val action = button("选择保存位置").apply { setOnClickListener { onClick() } }
@@ -236,8 +236,8 @@ class MediaConversionActivity : ComponentActivity() {
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface))
-            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand), 10, null)
+            setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
+            background = rounded(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 10, null)
             isClickable = true
             isFocusable = true
         }

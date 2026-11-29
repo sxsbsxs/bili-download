@@ -21,6 +21,15 @@ object BiliVdlUiKit {
     fun dp(context: Context, value: Int): Int =
         (value * context.resources.displayMetrics.density + 0.5f).toInt()
 
+    /** Keep poster cards readable while using available width on tablets and foldables. */
+    fun videoGridSpanCount(context: Context): Int {
+        val configuredWidth = context.resources.configuration.screenWidthDp
+        val widthDp = if (configuredWidth > 0) configuredWidth else {
+            (context.resources.displayMetrics.widthPixels / context.resources.displayMetrics.density).toInt()
+        }
+        return (widthDp / 180).coerceIn(2, 4)
+    }
+
     fun pageRoot(context: Context): LinearLayout =
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL

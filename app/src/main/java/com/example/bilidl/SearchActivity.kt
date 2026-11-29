@@ -63,9 +63,9 @@ class SearchActivity : ComponentActivity() {
             textSize = 14f
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
-            setHintTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
-            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface), 12, BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
+            setTextColor(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            setHintTextColor(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            background = rounded(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 12, BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(14), 0, dp(14), 0)
             setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -131,7 +131,7 @@ class SearchActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(8))
-            background = rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface), 12, BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
+            background = rounded(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 12, BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             visibility = android.view.View.GONE
         }
         selectionCountText = TextView(this).apply {
@@ -164,9 +164,9 @@ class SearchActivity : ComponentActivity() {
         categoryButtons.forEachIndexed { index, button ->
             val selected = BiliSearchCategory.values()[index] == category
             button.background = rounded(
-                if (selected) Color.rgb(255, 235, 242) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (selected) Color.rgb(255, 235, 242) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 10,
-                if (selected) Color.rgb(255, 205, 221) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                if (selected) Color.rgb(255, 205, 221) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
             button.setTextColor(if (selected) Color.rgb(222, 54, 108) else Color.rgb(93, 102, 116))
             button.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -228,7 +228,7 @@ class SearchActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = rounded(
-                if (item.url in selectedUrls) Color.rgb(255, 246, 249) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (item.url in selectedUrls) Color.rgb(255, 246, 249) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 14,
                 if (item.url in selectedUrls) Color.rgb(255, 204, 220) else Color.rgb(232, 235, 240)
             )
@@ -266,14 +266,14 @@ class SearchActivity : ComponentActivity() {
             text = item.title
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            setTextColor(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(-1, -2))
         info.addView(TextView(this).apply {
             text = item.author
             textSize = 11f
-            setTextColor(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            setTextColor(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(-1, -2).apply {
@@ -295,8 +295,8 @@ class SearchActivity : ComponentActivity() {
             text = if (item.url in selectedUrls) "✓" else "○"
             textSize = 17f
             gravity = Gravity.CENTER
-            setTextColor(if (item.url in selectedUrls) BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(218, 69, 113))
-            background = if (item.url in selectedUrls) rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand), 16, null) else null
+            setTextColor(if (item.url in selectedUrls) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(218, 69, 113))
+            background = if (item.url in selectedUrls) rounded(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 16, null) else null
             tag = "selection"
             setOnClickListener { toggleSelection(item.url) }
         }, LinearLayout.LayoutParams(dp(28), dp(34)))
@@ -342,10 +342,10 @@ class SearchActivity : ComponentActivity() {
             val indicator = row.getChildAt(row.childCount - 1) as? TextView ?: continue
             val selected = url in selectedUrls
             indicator.text = if (selected) "✓" else "○"
-            indicator.setTextColor(if (selected) BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(218, 69, 113))
-            indicator.background = if (selected) rounded(BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand), 16, null) else null
+            indicator.setTextColor(if (selected) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(218, 69, 113))
+            indicator.background = if (selected) rounded(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand), 16, null) else null
             row.background = rounded(
-                if (selected) Color.rgb(255, 246, 249) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (selected) Color.rgb(255, 246, 249) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 14,
                 if (selected) Color.rgb(255, 204, 220) else Color.rgb(232, 235, 240)
             )
@@ -367,9 +367,9 @@ class SearchActivity : ComponentActivity() {
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(if (primary) BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(92, 101, 115))
+            setTextColor(if (primary) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface) else Color.rgb(92, 101, 115))
             background = rounded(
-                if (primary) BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                if (primary) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 12,
                 if (primary) null else Color.rgb(224, 228, 235)
             )

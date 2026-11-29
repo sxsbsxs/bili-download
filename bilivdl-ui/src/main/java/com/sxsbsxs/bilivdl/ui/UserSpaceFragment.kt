@@ -37,7 +37,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         val b = FragmentUserSpaceBinding.bind(view)
         binding = b
         adapter = VideoAdapter(host::openVideo, host::openUserSpace)
-        b.userSpaceVideos.layoutManager = GridLayoutManager(requireContext(), 2)
+        b.userSpaceVideos.layoutManager = GridLayoutManager(requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext()))
         b.userSpaceVideos.adapter = adapter
         b.userSpaceVideos.setHasFixedSize(false)
 

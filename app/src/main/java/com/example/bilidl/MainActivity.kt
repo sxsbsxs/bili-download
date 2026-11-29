@@ -6485,7 +6485,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         // QR authorization is the only sign-in route; the session is stored internally after approval.
         qrPanel = card()
         val qrBox = FrameLayout(this).apply {
-            background = shape(Color.WHITE, 16, BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
+            background = shape(Color.WHITE, 16, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(10), dp(10), dp(10), dp(10))
         }
         qrIv = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
