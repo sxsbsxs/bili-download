@@ -2960,8 +2960,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     downloadCover = coverOption.isChecked,
                     videoStreamChoice = videoChoice,
                     audioStreamChoice = audioChoice,
-                    includeAudio = includeAudio
-                ,
+                    includeAudio = includeAudio,
                     destinationFolder = currentDownloadFolder()
                 )
                 prefs.edit().putBoolean("audio_only", audioOnly).apply()
@@ -3002,6 +3001,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     BiliDownloadWorker.KEY_DURATION to spec.video.durationSeconds,
                     BiliDownloadWorker.KEY_TITLE to spec.video.title,
                     BiliDownloadWorker.KEY_UPLOADER to spec.video.uploader,
+                    BiliDownloadWorker.KEY_DOWNLOAD_FOLDER to spec.destinationFolder,
+                    BiliDownloadWorker.KEY_NOTIFY to prefs.getBoolean("notify", false),
                     BiliDownloadWorker.KEY_COVER_URL to spec.video.coverUrl.orEmpty(),
                     BiliDownloadWorker.KEY_QUALITY to spec.qualityId,
                     BiliDownloadWorker.KEY_AUDIO_ONLY to spec.audioOnly,
@@ -3055,8 +3056,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .put("audioStreamChoice", spec.audioStreamChoice?.toStorage() ?: "")
             .put("downloadDanmaku", spec.downloadDanmaku)
             .put("downloadSubtitles", spec.downloadSubtitles)
-            .put("downloadFolder", spec.destinationFolder)
-.put("downloadCover", spec.downloadCover)
+            .put("downloadCover", spec.downloadCover)
             .put("downloadFolder", spec.destinationFolder)
         taskPrefs.edit().putString(id, value.toString()).apply()
 
@@ -3215,7 +3215,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         downloadSubtitles = task.downloadSubtitles,
                         downloadCover = task.downloadCover,
                         videoStreamChoice = BiliStreamChoice.fromStorage(task.videoStreamChoice),
-                        audioStreamChoice = BiliStreamChoice.fromStorage(task.audioStreamChoice)
+                        audioStreamChoice = BiliStreamChoice.fromStorage(task.audioStreamChoice),
+                        includeAudio = task.includeAudio,
+                        destinationFolder = BiliDownloadFolder.sanitize(task.downloadFolder)
                     )
                     downloadSpecs[task.taskId] = spec
                     if (!items.containsKey(task.taskId)) addDownload(task.taskId, task.title, null, task.coverUrl)
