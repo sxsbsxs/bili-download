@@ -33,6 +33,7 @@ data class DownloadTaskEntity(
     val audioOnly: Boolean,
     val downloadDanmaku: Boolean,
     val downloadSubtitles: Boolean,
+    val downloadFolder: String = "BiliDl",
     val status: Int = DownloadTaskStatus.QUEUED,
     val progress: Int = 0,
     val stage: String = "等待下载",
