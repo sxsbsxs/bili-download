@@ -2291,6 +2291,7 @@ class MainActivity : ComponentActivity() {
     @Volatile private var qrLoginGeneration = 0
     @Volatile private var qrLoginActive = false
     private var activeLoginSegment = -1
+    private var currentQrBitmap: Bitmap? = null
 
     private fun onRequestQrCode() {
         val generation = ++qrLoginGeneration
@@ -3011,6 +3012,7 @@ class MainActivity : ComponentActivity() {
     }
 
     fun showQrCode(bmp: Bitmap) = runOnUiThread {
+        currentQrBitmap = bmp
         qrIv.setImageBitmap(bmp)
         qrOverlay.visibility = View.GONE
         setQrStatus("请使用哔哩哔哩 App 扫码")
@@ -3022,6 +3024,7 @@ class MainActivity : ComponentActivity() {
     }
 
     fun showQrExpired() = runOnUiThread {
+        currentQrBitmap = null
         qrOverlay.text = "二维码已过期\n点击刷新"
         qrOverlay.visibility = View.VISIBLE
         setQrStatus("二维码已过期，请刷新", true)
@@ -4388,8 +4391,11 @@ class MainActivity : ComponentActivity() {
         val refreshBtn = pillButton("刷新二维码", false)
         refreshBtn.setOnClickListener { refreshQr() }
         qrPanel.addView(refreshBtn, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(14) })
+        val saveQrButton = pillButton("保存二维码到相册", true)
+        saveQrButton.setOnClickListener { saveQrToPictures() }
+        qrPanel.addView(saveQrButton, LinearLayout.LayoutParams(match, dp(46)).apply { topMargin = dp(8) })
         qrPanel.addView(TextView(this).apply {
-            text = "只有一台手机？可截图保存二维码，再在哔哩哔哩 App 的扫一扫中从相册选取。"
+            text = "只有一台手机？先保存二维码，再切到哔哩哔哩 App → 扫一扫 → 相册选择刚保存的图片。授权成功后会自动返回并继续当前操作。"
             textSize = 12f
             setTextColor(sub)
             setLineSpacing(0f, 1.2f)
@@ -4442,6 +4448,42 @@ class MainActivity : ComponentActivity() {
         return page
     }
 
+    private fun saveQrToPictures() {
+        val bitmap = currentQrBitmap
+        if (bitmap == null) {
+            toast("二维码尚未生成或已过期，请先刷新")
+            return
+        }
+        var uri: Uri? = null
+        try {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "BiliDl-Login-${System.currentTimeMillis()}.png")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/BiliDl")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("无法创建相册文件")
+            val output = contentResolver.openOutputStream(uri)
+                ?: throw IOException("无法写入相册文件")
+            output.use {
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) {
+                    throw IOException("二维码图片编码失败")
+                }
+            }
+            val published = ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 0)
+            }
+            if (contentResolver.update(uri, published, null, null) <= 0) {
+                throw IOException("二维码已写入，但无法发布到相册")
+            }
+            toast("二维码已保存到相册 Pictures/BiliDl。登录后建议删除这张授权图片。")
+        } catch (error: Exception) {
+            uri?.let { runCatching { contentResolver.delete(it, null, null) } }
+            toast(error.message ?: "保存二维码失败")
+        }
+    }
+
     private fun selectLoginSeg(i: Int) {
         val changed = activeLoginSegment != i
         activeLoginSegment = i
@@ -4465,6 +4507,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshQr() {
+        currentQrBitmap = null
         qrIv.setImageDrawable(null)
         qrOverlay.text = "加载中…"
         qrOverlay.visibility = View.VISIBLE
