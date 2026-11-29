@@ -20,7 +20,7 @@ internal object BiliPlayUrlRequestPolicy {
         if (!bvid.isNullOrBlank()) {
             parameters["bvid"] = bvid
         } else {
-            parameters["aid"] = aid.toString()
+            parameters["avid"] = aid.toString()
         }
         parameters["cid"] = cid.toString()
         // Anonymous discovery is deliberately capped at the ordinary 720P tier.
