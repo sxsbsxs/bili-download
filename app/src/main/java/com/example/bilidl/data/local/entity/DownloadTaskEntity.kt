@@ -36,6 +36,12 @@ data class DownloadTaskEntity(
     val downloadSubtitles: Boolean,
     @ColumnInfo(defaultValue = "'BiliDl'")
     val downloadFolder: String = "BiliDl",
+    @ColumnInfo(defaultValue = "0")
+    val downloadCover: Boolean = false,
+    val videoStreamChoice: String? = null,
+    val audioStreamChoice: String? = null,
+    @ColumnInfo(defaultValue = "1")
+    val includeAudio: Boolean = true,
     val status: Int = DownloadTaskStatus.QUEUED,
     val progress: Int = 0,
     val stage: String = "等待下载",

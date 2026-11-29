@@ -16,7 +16,7 @@ class BiliDownloadRetryPolicyTest {
 
     @Test
     fun explainsAuthenticationAndRateLimitFailures() {
-        assertTrue(BiliHttpException(403, "CDN").message.orEmpty().contains("重新获取地址并重试"))
+        assertTrue(BiliHttpException(403, "CDN").message.orEmpty().contains("重新解析"))
         assertTrue(BiliHttpException(429, "CDN").message.orEmpty().contains("限流"))
         assertTrue(BiliHttpException(503, "CDN").message.orEmpty().contains("稍后重试"))
     }

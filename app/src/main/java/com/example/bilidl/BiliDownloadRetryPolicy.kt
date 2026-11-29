@@ -22,7 +22,7 @@ internal class BiliHttpException(
     companion object {
         private fun messageFor(statusCode: Int, operation: String, detail: String): String {
             val hint = when (statusCode) {
-                401, 403 -> "播放地址可能已过期或 CDN 拒绝请求。点击“重新获取地址并重试”会重新向 B 站请求播放地址；仍失败时再检查账号权限或登录状态"
+                401, 403 -> "播放地址可能已过期、当前账号无权访问或 CDN 拒绝了本次请求；请重新解析并检查登录状态"
                 404 -> "资源不存在或已失效，请重新解析视频"
                 408 -> "服务器响应超时，请检查网络后重试"
                 425, 429 -> "请求过于频繁，已触发服务器限流，请稍后重试"
