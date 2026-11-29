@@ -50,6 +50,7 @@ abstract class BiliDownloadDatabase : RoomDatabase() {
                     BiliDownloadDatabase::class.java,
                     "bili_download.db"
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .build()
                     .also { instance = it }
             }
