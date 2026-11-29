@@ -7,7 +7,6 @@ import com.example.bilidl.data.local.entity.DownloadResourceEntity
 import com.example.bilidl.data.local.entity.DownloadTaskEntity
 import com.example.bilidl.data.local.entity.DownloadTaskEventEntity
 import com.example.bilidl.data.local.entity.DownloadTaskStatus
-import com.example.bilidl.data.local.entity.DownloadResourceEntity
 import kotlinx.coroutines.flow.Flow
 
 /**

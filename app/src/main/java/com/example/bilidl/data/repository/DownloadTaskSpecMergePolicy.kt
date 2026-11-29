@@ -31,7 +31,6 @@ internal object DownloadTaskSpecMergePolicy {
             videoStreamChoice = choose(incoming.videoStreamChoice, existing.videoStreamChoice, preferIncomingSpec),
             audioStreamChoice = choose(incoming.audioStreamChoice, existing.audioStreamChoice, preferIncomingSpec),
             includeAudio = choose(incoming.includeAudio, existing.includeAudio, preferIncomingSpec),
-            downloadFolder = chooseText(incoming.downloadFolder, existing.downloadFolder, preferIncomingSpec),
             createdAt = existing.createdAt,
             status = existing.status,
             progress = existing.progress,
