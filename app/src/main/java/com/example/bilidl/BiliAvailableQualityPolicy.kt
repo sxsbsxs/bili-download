@@ -5,6 +5,12 @@ package com.example.bilidl
  * Bilibili's broader account/codec capability list.
  */
 internal object BiliAvailableQualityPolicy {
+    // Bilibili qn=80 is the standard 1080P rendition.
+    const val ANONYMOUS_MAX_QUALITY_ID = 80
+
+    fun maxQualityId(hasSessionCookie: Boolean): Int? =
+        if (hasSessionCookie) null else ANONYMOUS_MAX_QUALITY_ID
+
     fun fromPlayableStreams(
         dashQualityIds: List<Int>,
         directQualityId: Int?,
