@@ -200,7 +200,7 @@ internal object SegmentedHttpDownloader {
                 downloadOne(url, target, cookie, concurrency, isCancelled, onProgress, onTransferStats, writerFactory)
                 // Persist completion only after the transport validated the entire response.
                 // A following mux/publish retry can reuse this raw media without another GET.
-                runCatching { writeCompleteTransferMarker(target, completeMarker, urls) }
+                runCatching { writeCompleteTransferMarker(target, completeMarker, listOf(url)) }
                 return@withContext
             } catch (cancelled: CancellationException) {
                 throw cancelled
