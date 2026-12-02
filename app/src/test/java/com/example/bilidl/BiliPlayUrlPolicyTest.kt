@@ -76,6 +76,21 @@ class BiliPlayUrlPolicyTest {
     }
 
     @Test
+    fun publicGuestPreviewRequestKeepsTryLookAndOmitsQnForDashDiscovery() {
+        val params = BiliPlayUrlPolicy.publicPlayUrlParameters(
+            aid = 123456L,
+            cid = 654321L,
+            quality = null
+        )
+
+        BiliPlayUrlPolicy.applyTryLook(params, hasSessionCookie = false)
+
+        assertEquals("1", params["try_look"])
+        assertFalse(params.containsKey("qn"))
+        assertEquals("4048", params["fnval"])
+    }
+
+    @Test
     fun authenticatedWbiPlaybackDoesNotIncludeTryLook() {
         val params = mutableMapOf(
             "bvid" to "BV1xx",

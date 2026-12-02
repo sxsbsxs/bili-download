@@ -2481,16 +2481,38 @@ class BiliRepository(
     private fun getPlayInfo(bvid: String?, aid: Long, cid: Long, quality: Int?): JSONObject {
         val playbackCookie = cookieProvider()
         val normalizedCookie = cookieHeader(playbackCookie)
-        // Anonymous visitor cookies (buvid3/buvid4) are not an authenticated
-        // session. try_look must remain enabled until a real SESSDATA exists.
+        // Visitor cookies (buvid3/buvid4) are not an authenticated session.
         val hasSessionCookie = SecureCookieStore.cookieValue(
             normalizedCookie.orEmpty(), "SESSDATA"
         ).isNotBlank()
         val playbackReferer = BiliPlayUrlPolicy.videoReferer(aid)
 
-        // Prefer the current WBI endpoint. The legacy endpoint can return a
-        // playable 480P/360P stream without exposing the guest 720P preview,
-        // so returning its first response would prematurely hide better streams.
+        // Build the public request once. For anonymous users, try the guest
+        // preview route first with try_look=1. The WBI playurl route can be
+        // rejected by Bilibili's edge (HTTP 412); falling back without try_look
+        // silently leaves guests with only the default 480P/360P streams.
+        val publicParameters = BiliPlayUrlPolicy.publicPlayUrlParameters(aid, cid, quality)
+        BiliPlayUrlPolicy.applyTryLook(publicParameters, hasSessionCookie)
+        val publicQuery = publicParameters.entries.joinToString("&") {
+            encode(it.key) + "=" + encode(it.value)
+        }
+        fun requestPublicPlayInfo(): Result<JSONObject> = runCatching {
+            requestJson(
+                "https://api.bilibili.com/x/player/playurl?" + publicQuery,
+                cookieOverride = playbackCookie,
+                referer = playbackReferer,
+                requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT
+            )
+        }
+
+        val guestPreviewAttempt = if (!hasSessionCookie) requestPublicPlayInfo() else null
+        val guestPreviewResponse = guestPreviewAttempt?.getOrNull()
+        if (guestPreviewResponse != null && hasPlayablePlayInfo(guestPreviewResponse)) {
+            return guestPreviewResponse
+        }
+
+        // Keep WBI as the primary route for authenticated users, and as a
+        // fallback if the anonymous preview route cannot produce a media stream.
         val parameters = BiliPlayUrlRequestPolicy.createParameters(
             bvid = bvid,
             aid = aid,
@@ -2518,33 +2540,22 @@ class BiliRepository(
             ?: signedResponse?.let(::describePlayUrlFailure)
             ?: "WBI 播放接口没有返回响应"
 
-        // Keep the legacy endpoint as a compatibility fallback only. It is
-        // intentionally not used to decide which qualities are advertised.
-        val publicParameters = BiliPlayUrlPolicy.publicPlayUrlParameters(aid, cid, quality)
-        val publicQuery = publicParameters.entries.joinToString("&") {
-            encode(it.key) + "=" + encode(it.value)
-        }
-        val publicAttempt = runCatching {
-            requestJson(
-                "https://api.bilibili.com/x/player/playurl?" + publicQuery,
-                cookieOverride = playbackCookie,
-                referer = playbackReferer,
-                requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT
-            )
-        }
+        // For authenticated requests this is the compatibility fallback.
+        // For guests, reuse the preview request (including try_look=1) rather
+        // than silently retrying with a lower-quality anonymous default.
+        val publicAttempt = guestPreviewAttempt ?: requestPublicPlayInfo()
         val publicResponse = publicAttempt.getOrNull()
         if (publicResponse != null && hasPlayablePlayInfo(publicResponse)) {
             return publicResponse
         }
         val publicFailure = publicAttempt.exceptionOrNull()?.message
             ?: publicResponse?.let(::describePlayUrlFailure)
-            ?: "旧版播放接口没有返回响应"
+            ?: "公开播放接口没有返回响应"
         throw IOException(
             "B站播放地址获取失败。WBI 接口：" + signedFailure +
-                "；兼容接口：" + publicFailure
+                "；公开接口：" + publicFailure
         )
     }
-
     private fun describePlayUrlFailure(root: JSONObject): String {
         val code = root.optInt("code", Int.MIN_VALUE)
         val message = root.optString("message")

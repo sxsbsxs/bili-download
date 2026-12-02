@@ -26,7 +26,7 @@ class BiliPlayUrlRequestPolicyTest {
     }
 
     @Test
-    fun anonymousQualityDiscoveryRequestsThe1080pPreviewTier() {
+    fun anonymousQualityDiscoveryOmitsQnAndRequestsPreviewStreams() {
         val parameters = BiliPlayUrlRequestPolicy.createParameters(
             bvid = "BV1xx411c7mD",
             aid = 1L,
@@ -35,8 +35,9 @@ class BiliPlayUrlRequestPolicyTest {
             hasSessionCookie = false
         )
 
-        assertEquals("80", parameters["qn"])
+        assertFalse(parameters.containsKey("qn"))
         assertEquals("1", parameters["try_look"])
+        assertEquals("4048", parameters["fnval"])
     }
 
     @Test

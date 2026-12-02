@@ -23,11 +23,11 @@ internal object BiliPlayUrlRequestPolicy {
             parameters["avid"] = aid.toString()
         }
         parameters["cid"] = cid.toString()
-        // Keep the anonymous playurl request aligned with the quality menu ceiling.
-        // Bilibili qn=80 is standard 1080P; the response must still contain a real stream.
-        val requestedQuality = if (!hasSessionCookie) {
-            if (quality <= 0) BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID
-            else quality.coerceAtMost(BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID)
+        // Bilibili qn=80 is standard 1080P. Only explicit anonymous requests
+        // are capped there; discovery remains unpinned so DASH can return all
+        // playable renditions instead of only a single requested tier.
+        val requestedQuality = if (!hasSessionCookie && quality > 0) {
+            quality.coerceAtMost(BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID)
         } else {
             quality
         }

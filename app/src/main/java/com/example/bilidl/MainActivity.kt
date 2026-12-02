@@ -3229,6 +3229,19 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(4))
         }
+        // The options exceed the height of some phone screens. A bounded
+        // viewport keeps the lower controls reachable by vertical swiping.
+        val scrollHeight = minOf(
+            dp(560),
+            (resources.displayMetrics.heightPixels * 0.62f).toInt()
+        ).coerceAtLeast(dp(180))
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = true
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            addView(content, ScrollView.LayoutParams(match, wrap))
+            layoutParams = ViewGroup.LayoutParams(match, scrollHeight)
+        }
         content.addView(TextView(this).apply {
             text = "分别选择视频流与音频流"
             textSize = 13f
@@ -3459,7 +3472,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("下载内容与流规格")
-            .setView(content)
+            .setView(scroll)
             .setNegativeButton("取消", null)
             .setPositiveButton("加入下载") { _, _ ->
                 val audioOnly = selectedMediaMode == 2
