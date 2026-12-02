@@ -803,10 +803,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             com.sxsbsxs.bilivdl.ui.R.id.more_actions
         ).setOnClickListener { showVideoMoreActions(video) }
 
-        detailLikeButton = content.findViewById(
+        detailLikeButton = content.findViewById<MaterialButton>(
             com.sxsbsxs.bilivdl.ui.R.id.video_like
         )
         detailLikeButton.text = if (video.userLiked) "已点赞" else "点赞"
+        applyDetailToggleStyle(detailLikeButton, video.userLiked)
         detailLikeButton.setOnClickListener {
             parsedVideo?.let { currentVideo -> performVideoLike(currentVideo) }
         }
@@ -815,10 +816,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             com.sxsbsxs.bilivdl.ui.R.id.video_coin
         ).setOnClickListener { showCoinDialog(video) }
 
-        detailFavoriteButton = content.findViewById(
+        detailFavoriteButton = content.findViewById<MaterialButton>(
             com.sxsbsxs.bilivdl.ui.R.id.video_favorite
         )
         detailFavoriteButton.text = if (video.userFavorited) "已收藏" else "收藏"
+        applyDetailToggleStyle(detailFavoriteButton, video.userFavorited)
         detailFavoriteButton.setOnClickListener { showFavoriteFolderPicker(video) }
 
         content.findViewById<MaterialButton>(
@@ -1674,6 +1676,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .show()
     }
 
+    private fun applyDetailToggleStyle(button: MaterialButton, active: Boolean) {
+        val textColor = if (active) {
+            com.sxsbsxs.bilivdl.ui.R.color.brand_dark
+        } else {
+            com.sxsbsxs.bilivdl.ui.R.color.content_primary
+        }
+        val iconColor = if (active) {
+            com.sxsbsxs.bilivdl.ui.R.color.brand
+        } else {
+            com.sxsbsxs.bilivdl.ui.R.color.icon_primary
+        }
+        button.setTextColor(getColor(textColor))
+        button.iconTint = getColorStateList(iconColor)
+    }
     private fun performVideoLike(video: BiliVideo) {
         if (!requireInteractionLogin()) return
         if (!mediaActionRequests.tryBegin(video.aid, "like")) return
@@ -1694,8 +1710,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val nextCount = (latest.likeCount + if (targetLiked) 1L else -1L).coerceAtLeast(0L)
                     parsedVideo = latest.copy(userLiked = targetLiked, likeCount = nextCount)
                     detailLikeButton.text = if (targetLiked) "已点赞" else "点赞"
-                    detailLikeButton.setTextColor(if (targetLiked) Color.WHITE else sub)
-                    detailLikeButton.background = rippleShape(if (targetLiked) pink else field, 18)
+                    applyDetailToggleStyle(detailLikeButton, targetLiked)
                     toast(if (targetLiked) "点赞成功" else "已取消点赞")
                 }.onFailure { error -> handleInteractionFailure(error, "点赞失败") }
             }
@@ -1802,9 +1817,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         val latest = parsedVideo ?: video
                         parsedVideo = latest.copy(userFavorited = isAlreadyFavorited)
                         detailFavoriteButton.text = if (isAlreadyFavorited) "已收藏" else "收藏"
-                        detailFavoriteButton.setTextColor(if (isAlreadyFavorited) Color.WHITE else sub)
-                        detailFavoriteButton.background =
-                            rippleShape(if (isAlreadyFavorited) pink else field, 18)
+                        applyDetailToggleStyle(detailFavoriteButton, isAlreadyFavorited)
                     }
                     val content = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
@@ -1875,8 +1888,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                         val latest = parsedVideo ?: video
                                         parsedVideo = latest.copy(userFavorited = isFavorited)
                                         detailFavoriteButton.text = if (isFavorited) "已收藏" else "收藏"
-                                        detailFavoriteButton.setTextColor(if (isFavorited) Color.WHITE else sub)
-                                        detailFavoriteButton.background = rippleShape(if (isFavorited) pink else field, 18)
+                                        applyDetailToggleStyle(detailFavoriteButton, isFavorited)
                                         toast("收藏夹更新成功")
                                         dialog.dismiss()
                                     }.onFailure { error ->
@@ -4816,8 +4828,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private val commentLikeRequests = CommentActionGate()
     private val mediaActionRequests = MediaActionGate()
     private lateinit var detailRelatedContainer: LinearLayout
-    private lateinit var detailLikeButton: TextView
-    private lateinit var detailFavoriteButton: TextView
+    private lateinit var detailLikeButton: MaterialButton
+    private lateinit var detailFavoriteButton: MaterialButton
     private val imageExecutor = Executors.newFixedThreadPool(3)
     private val coverCache = object : LruCache<String, Bitmap>(
         (Runtime.getRuntime().maxMemory() / 1024L / 8L).toInt().coerceAtLeast(1024)
