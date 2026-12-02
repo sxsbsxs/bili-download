@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_4"
             app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/outline_subtle"
             app:strokeWidth="1dp">
@@ -88,6 +88,10 @@
             android:layout_height="52dp"
             android:layout_marginTop="18dp"
             android:text="B 站扫码登录"
+            app:icon="@drawable/ic_qr_scan"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconTint="@color/action_primary_text"
             android:textAllCaps="false" />
 
         <com.google.android.material.button.MaterialButton
@@ -96,6 +100,10 @@
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:text="检查登录状态"
+            app:icon="@drawable/ic_refresh"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconTint="@color/icon_primary"
             android:textAllCaps="false" />
 
         <com.google.android.material.button.MaterialButton
@@ -104,6 +112,10 @@
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:text="退出登录并清除凭据"
+            app:icon="@drawable/ic_logout"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconTint="@color/status_error"
             android:textAllCaps="false" />
 
         <TextView
@@ -127,6 +139,11 @@
                 android:layout_weight="1"
                 android:layout_marginEnd="5dp"
                 android:text="个人内容"
+                app:icon="@drawable/ic_account"
+                app:iconGravity="textStart"
+                app:iconTint="@color/icon_primary"
+                app:iconSize="18dp"
+                app:iconPadding="5dp"
                 android:textAllCaps="false" />
 
             <com.google.android.material.button.MaterialButton
@@ -137,6 +154,11 @@
                 android:layout_weight="1"
                 android:layout_marginStart="5dp"
                 android:text="站内搜索"
+                app:icon="@drawable/ic_search"
+                app:iconGravity="textStart"
+                app:iconTint="@color/icon_primary"
+                app:iconSize="18dp"
+                app:iconPadding="5dp"
                 android:textAllCaps="false" />
         </LinearLayout>
 
@@ -147,6 +169,10 @@
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
             android:text="本地资源中心 · 播放 / 信息 / 转换"
+            app:icon="@drawable/ic_folder_video"
+            app:iconGravity="textStart"
+            app:iconTint="@color/icon_primary"
+            app:iconPadding="8dp"
             android:textAllCaps="false" />
 
         <TextView
@@ -206,7 +232,12 @@
                         android:layout_height="@dimen/control_min_height"
                         android:minWidth="88dp"
                         android:text="自动"
-                        android:textAllCaps="false" />
+                        android:textAllCaps="false" app:icon="@drawable/ic_expand_more"
+                        app:iconGravity="textEnd"
+                        app:iconTint="@color/icon_secondary"
+                        app:iconSize="18dp"
+                        app:iconPadding="4dp"
+                        />
                 </LinearLayout>
 
                 <View
@@ -248,7 +279,12 @@
                         android:layout_height="@dimen/control_min_height"
                         android:minWidth="88dp"
                         android:text="2 连接"
-                        android:textAllCaps="false" />
+                        android:textAllCaps="false" app:icon="@drawable/ic_expand_more"
+                        app:iconGravity="textEnd"
+                        app:iconTint="@color/icon_secondary"
+                        app:iconSize="18dp"
+                        app:iconPadding="4dp"
+                        />
                 </LinearLayout>
 
                 <View
@@ -290,7 +326,12 @@
                         android:layout_height="@dimen/control_min_height"
                         android:minWidth="116dp"
                         android:text="自动兼容"
-                        android:textAllCaps="false" />
+                        android:textAllCaps="false" app:icon="@drawable/ic_expand_more"
+                        app:iconGravity="textEnd"
+                        app:iconTint="@color/icon_secondary"
+                        app:iconSize="18dp"
+                        app:iconPadding="4dp"
+                        />
                 </LinearLayout>
 
                 <View
@@ -482,6 +523,10 @@
                     android:layout_height="@dimen/control_min_height"
                     android:layout_marginTop="10dp"
                     android:text="弹幕显示设置"
+                    app:icon="@drawable/ic_action_danmaku"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/icon_primary"
+                    app:iconPadding="8dp"
                     android:textAllCaps="false" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -545,6 +590,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/control_min_height"
                     android:text="清理缓存"
+                    app:icon="@drawable/ic_cleanup"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/icon_primary"
+                    app:iconPadding="8dp"
                     android:textAllCaps="false" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
