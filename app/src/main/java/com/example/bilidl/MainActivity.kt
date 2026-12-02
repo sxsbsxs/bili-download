@@ -6043,7 +6043,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(pink)
+            setTextColor(
+                BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary)
+            )
             background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(16), dp(13), dp(16), dp(13))
             visibility = View.GONE
@@ -6261,8 +6263,24 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         r.selection.visibility = if (batchMode) View.VISIBLE else View.GONE
         val selected = item.id in selectedDownloadIds
         r.selection.text = if (selected) "✓" else "○"
-        r.selection.setTextColor(if (selected) Color.WHITE else pink)
-        r.selection.background = if (selected) shape(pink, 24) else null
+        r.selection.setTextColor(
+            BiliVdlUiKit.color(
+                this,
+                if (selected) {
+                    com.sxsbsxs.bilivdl.ui.R.color.action_primary_text
+                } else {
+                    com.sxsbsxs.bilivdl.ui.R.color.icon_secondary
+                }
+            )
+        )
+        r.selection.background = if (selected) {
+            shape(
+                BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg),
+                24
+            )
+        } else {
+            null
+        }
         val c = item.cover
         if (c != null) r.cover.setImageBitmap(c) else r.cover.setImageDrawable(null)
         r.bar.progress = item.progress
