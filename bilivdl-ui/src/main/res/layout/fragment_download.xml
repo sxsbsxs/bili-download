@@ -17,12 +17,36 @@
         android:paddingEnd="@dimen/page_horizontal_padding"
         android:paddingBottom="@dimen/space_8">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="下载"
-            style="@style/BiliVdlPageTitle" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="下载"
+                style="@style/BiliVdlPageTitle" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_local_resources"
+                style="@style/BiliVdlButtonOutlined"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:minWidth="0dp"
+                android:text="本地资源"
+                app:icon="@drawable/ic_folder_video"
+                app:iconGravity="textStart"
+                app:iconTint="@color/icon_primary"
+                app:iconSize="16dp"
+                app:iconPadding="5dp"
+                android:textAllCaps="false"
+                android:insetTop="0dp"
+                android:insetBottom="0dp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/download_summary"

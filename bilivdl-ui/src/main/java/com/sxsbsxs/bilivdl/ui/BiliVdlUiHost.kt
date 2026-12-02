@@ -27,6 +27,8 @@ interface BiliVdlUiHost {
     fun resumeDownload(taskId: String)
     fun cancelDownload(taskId: String)
     fun deleteDownload(taskId: String, deleteSavedFile: Boolean)
+    fun openDownloadedTask(taskId: String)
+    fun shareDownloadedTask(taskId: String)
     fun clearCompletedDownloads()
     fun retryFailedDownloads()
     fun clearDownloadHistory()

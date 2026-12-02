@@ -39,7 +39,13 @@ data class BiliVdlDownloadTask(
     val quality: String,
     val status: String,
     val progress: Int,
-    val detail: String = ""
+    val detail: String = "",
+    val coverUrl: String? = null,
+    val uploader: String = "",
+    val durationSeconds: Int = 0,
+    val sizeText: String = "",
+    val savedUri: String? = null,
+    val mimeType: String = ""
 )
 
 data class BiliVdlAccount(

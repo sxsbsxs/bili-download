@@ -8,15 +8,21 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.load.model.LazyHeaders
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentDownloadBinding
 
 /** BiliVdl download-management presentation backed by the host WorkManager/Room queue. */
@@ -31,14 +37,18 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
     private data class TaskCard(
         val root: MaterialCardView,
+        val cover: ImageView,
+        var boundCoverUrl: String? = null,
         val title: TextView,
         val quality: TextView,
+        val meta: TextView,
         val status: TextView,
         val percent: TextView,
         val progress: ProgressBar,
         val detail: TextView,
         val primary: MaterialButton,
-        val secondary: MaterialButton
+        val secondary: MaterialButton,
+        val tertiary: MaterialButton
     )
 
     private val refreshRunnable = object : Runnable {
@@ -56,6 +66,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         super.onViewCreated(view, savedInstanceState)
         val b = FragmentDownloadBinding.bind(view)
         binding = b
+        b.downloadLocalResources.setOnClickListener { host.openLocalResourceCenter() }
         b.clearCompleted.setOnClickListener { host.clearCompletedDownloads() }
         b.retryFailed.setOnClickListener { host.retryFailedDownloads() }
         b.clearHistory.setOnClickListener { host.clearDownloadHistory() }
@@ -151,7 +162,9 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
 
         val liveIds = allTasks.mapTo(hashSetOf()) { it.id }
-        taskCards.keys.filterNot { it in liveIds }.forEach { id -> taskCards.remove(id) }
+        taskCards.keys.filterNot { it in liveIds }.forEach { id ->
+            taskCards.remove(id)?.let { Glide.with(it.cover).clear(it.cover) }
+        }
         val nextOrder = filtered.map { it.id }
         if (renderedOrder != nextOrder) {
             val scrollY = b.root.scrollY
@@ -201,6 +214,22 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             setPadding(dp(15), dp(14), dp(15), dp(13))
         }
 
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val cover = ImageView(context).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = context.getDrawable(R.drawable.bg_video_cover)
+            contentDescription = "视频封面"
+        }
+        header.addView(cover, LinearLayout.LayoutParams(dp(104), dp(64)))
+        val textColumn = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { marginStart = dp(12) }
+        }
         val heading = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -216,16 +245,26 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         val quality = TextView(context).apply {
             textSize = 11f
             setTextColor(context.getColor(R.color.content_primary))
-            setPadding(dp(9), dp(5), dp(9), dp(5))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
             background = context.getDrawable(R.drawable.bg_quality_pill)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(8) }
+            ).apply { marginStart = dp(7) }
         }
         heading.addView(title)
         heading.addView(quality)
-        content.addView(heading)
+        textColumn.addView(heading)
+        val meta = TextView(context).apply {
+            textSize = 10.5f
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setTextColor(context.getColor(R.color.text_secondary))
+            setPadding(0, dp(5), 0, 0)
+        }
+        textColumn.addView(meta)
+        header.addView(textColumn)
+        content.addView(header)
 
         val statusRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -278,10 +317,14 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         val primary = createActionButton("暂停", true)
         val secondary = createActionButton("取消任务", false)
-        actions.addView(primary, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-            marginEnd = dp(8)
+        val tertiary = createActionButton("删除", false)
+        actions.addView(primary, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            marginEnd = dp(7)
         })
-        actions.addView(secondary, LinearLayout.LayoutParams(0, dp(48), 1f))
+        actions.addView(secondary, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            marginEnd = dp(7)
+        })
+        actions.addView(tertiary, LinearLayout.LayoutParams(0, dp(44), 1f))
         content.addView(actions)
         root.addView(content)
 
@@ -290,22 +333,70 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             when (current.status) {
                 "downloading", "queued" -> host.pauseDownload(taskId)
                 "paused", "failed" -> host.resumeDownload(taskId)
+                "completed" -> host.openDownloadedTask(taskId)
             }
         }
         secondary.setOnClickListener {
             val current = allTasks.firstOrNull { it.id == taskId } ?: return@setOnClickListener
             when (current.status) {
-                "completed", "failed", "cancelled" -> host.deleteDownload(taskId, false)
+                "completed" -> host.shareDownloadedTask(taskId)
+                "failed", "cancelled" -> host.deleteDownload(taskId, false)
                 else -> host.cancelDownload(taskId)
             }
         }
-        return TaskCard(root, title, quality, status, percent, progress, detail, primary, secondary)
+        tertiary.setOnClickListener {
+            val current = allTasks.firstOrNull { it.id == taskId } ?: return@setOnClickListener
+            if (current.status != "completed") return@setOnClickListener
+            AlertDialog.Builder(requireContext())
+                .setTitle("删除已下载文件？")
+                .setMessage("将同时删除本地视频文件和这条下载记录，此操作无法撤销。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("删除") { _, _ -> host.deleteDownload(taskId, true) }
+                .show()
+        }
+        return TaskCard(root, cover, null, title, quality, meta, status, percent, progress, detail,
+            primary, secondary, tertiary)
     }
 
     private fun bindTaskCard(card: TaskCard, task: BiliVdlDownloadTask) {
         val context = requireContext()
         card.title.text = task.title
         card.quality.text = task.quality
+        val rawCoverUrl = task.coverUrl?.trim()?.takeIf { it.isNotBlank() }
+        if (card.boundCoverUrl != rawCoverUrl) {
+            card.boundCoverUrl = rawCoverUrl
+            val coverUrl = rawCoverUrl.orEmpty().let {
+                when {
+                    it.startsWith("//") -> "https:" + it
+                    it.startsWith("http://") -> "https://" + it.removePrefix("http://")
+                    else -> it
+                }
+            }
+            if (coverUrl.isBlank()) {
+                Glide.with(card.cover).clear(card.cover)
+                card.cover.setImageResource(R.drawable.bg_video_cover)
+            } else {
+                val headers = LazyHeaders.Builder()
+                    .addHeader("Referer", "https://www.bilibili.com/")
+                    .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
+                    .build()
+                Glide.with(card.cover)
+                    .load(GlideUrl(coverUrl, headers))
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .override(320, 180)
+                    .centerCrop()
+                    .placeholder(R.drawable.bg_video_cover)
+                    .error(R.drawable.bg_video_cover)
+                    .into(card.cover)
+            }
+        }
+        val metaParts = listOf(
+            task.uploader,
+            task.durationSeconds.takeIf { it > 0 }?.let(::formatDuration),
+            task.sizeText
+        ).filterNot { it.isNullOrBlank() }
+        card.meta.text = metaParts.joinToString(" · ")
+        card.meta.visibility = if (metaParts.isEmpty()) View.GONE else View.VISIBLE
         val progress = task.progress.coerceIn(0, 100)
         val statusPair = when (task.status) {
             "downloading" -> "正在下载" to R.color.content_primary
@@ -355,14 +446,16 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         card.detail.visibility = if (card.detail.text.isNullOrBlank()) View.GONE else View.VISIBLE
 
-        val hasPrimary = task.status in setOf("downloading", "queued", "paused", "failed")
+        val isCompleted = task.status == "completed"
+        val hasPrimary = task.status in setOf("downloading", "queued", "paused", "failed", "completed")
         val hasSecondary = task.status in setOf(
             "downloading", "queued", "paused", "failed", "completed", "cancelled"
         )
         card.primary.visibility = if (hasPrimary) View.VISIBLE else View.GONE
         card.primary.text = when (task.status) {
             "downloading", "queued" -> "暂停"
-            "paused", "failed" -> "继续下载"
+            "paused", "failed" -> "继续"
+            "completed" -> "播放"
             else -> ""
         }
         val primaryIcon = if (task.status == "downloading" || task.status == "queued") {
@@ -371,37 +464,60 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             R.drawable.ic_play
         }
         card.primary.icon = ContextCompat.getDrawable(context, primaryIcon)
-        card.primary.iconTint = ColorStateList.valueOf(context.getColor(R.color.action_primary_text))
+        card.primary.backgroundTintList = ColorStateList.valueOf(
+            context.getColor(if (isCompleted) R.color.action_secondary_bg else R.color.action_primary_bg)
+        )
+        card.primary.iconTint = ColorStateList.valueOf(
+            context.getColor(if (isCompleted) R.color.icon_primary else R.color.action_primary_text)
+        )
+        card.primary.setTextColor(
+            context.getColor(if (isCompleted) R.color.action_secondary_text else R.color.action_primary_text)
+        )
+
         card.secondary.visibility = if (hasSecondary) View.VISIBLE else View.GONE
         card.secondary.text = when (task.status) {
-            "completed", "failed", "cancelled" -> "删除记录"
-            else -> "取消任务"
+            "completed" -> "分享"
+            "failed", "cancelled" -> "删记录"
+            else -> "取消"
         }
-        val deleteAction = task.status in setOf("completed", "failed", "cancelled")
-        card.secondary.icon = ContextCompat.getDrawable(
-            context,
-            if (deleteAction) R.drawable.ic_trash else R.drawable.ic_cancel
-        )
+        val secondaryIcon = when (task.status) {
+            "completed" -> R.drawable.ic_send
+            "failed", "cancelled" -> R.drawable.ic_trash
+            else -> R.drawable.ic_cancel
+        }
+        card.secondary.icon = ContextCompat.getDrawable(context, secondaryIcon)
+        val secondaryIsDelete = task.status in setOf("failed", "cancelled")
         val secondaryTint = context.getColor(
-            if (deleteAction) R.color.status_error else R.color.icon_primary
+            if (secondaryIsDelete) R.color.status_error else R.color.icon_primary
+        )
+        card.secondary.backgroundTintList = ColorStateList.valueOf(
+            context.getColor(if (secondaryIsDelete) R.color.status_error_tint else R.color.action_secondary_bg)
         )
         card.secondary.iconTint = ColorStateList.valueOf(secondaryTint)
         card.secondary.setTextColor(secondaryTint)
-        // Give a single visible action the full row width instead of leaving it half-width.
-        val primaryParams = card.primary.layoutParams as LinearLayout.LayoutParams
-        val secondaryParams = card.secondary.layoutParams as LinearLayout.LayoutParams
-        primaryParams.width = if (hasSecondary) 0 else ViewGroup.LayoutParams.MATCH_PARENT
-        primaryParams.weight = if (hasSecondary) 1f else 0f
-        secondaryParams.width = if (hasPrimary) 0 else ViewGroup.LayoutParams.MATCH_PARENT
-        secondaryParams.weight = if (hasPrimary) 1f else 0f
-        card.primary.layoutParams = primaryParams
-        card.secondary.layoutParams = secondaryParams
+        card.tertiary.visibility = if (isCompleted) View.VISIBLE else View.GONE
+        card.tertiary.text = "删除"
+        card.tertiary.icon = ContextCompat.getDrawable(context, R.drawable.ic_trash)
+        card.tertiary.backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.status_error_tint))
+        card.tertiary.iconTint = ColorStateList.valueOf(context.getColor(R.color.status_error))
+        card.tertiary.setTextColor(context.getColor(R.color.status_error))
+
+        val visibleButtons = listOf(card.primary, card.secondary, card.tertiary)
+            .filter { it.visibility == View.VISIBLE }
+        visibleButtons.forEachIndexed { index, button ->
+            val params = button.layoutParams as LinearLayout.LayoutParams
+            params.width = if (visibleButtons.size == 1) ViewGroup.LayoutParams.MATCH_PARENT else 0
+            params.weight = if (visibleButtons.size == 1) 0f else 1f
+            params.marginEnd = if (index == visibleButtons.lastIndex) 0 else dp(7)
+            button.layoutParams = params
+        }
         val accessibleProgress = if (task.status == "downloading" && isPostProcessing) {
             "处理中"
         } else {
             "$progress%"
         }
-        card.root.contentDescription = task.title + "，" + visibleStatus + "，" + accessibleProgress
+        card.root.contentDescription = task.title + "，" + visibleStatus + "，" + accessibleProgress +
+            (task.uploader.takeIf { it.isNotBlank() }?.let { "，UP主 $it" } ?: "")
     }
 
     private fun createActionButton(label: String, primary: Boolean): MaterialButton {
@@ -432,6 +548,18 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
     }
 
+    private fun formatDuration(seconds: Int): String {
+        val safe = seconds.coerceAtLeast(0)
+        val hours = safe / 3600
+        val minutes = (safe % 3600) / 60
+        val remainder = safe % 60
+        return if (hours > 0) {
+            String.format(java.util.Locale.ROOT, "%d:%02d:%02d", hours, minutes, remainder)
+        } else {
+            String.format(java.util.Locale.ROOT, "%d:%02d", minutes, remainder)
+        }
+    }
+
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
@@ -439,6 +567,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         handler.removeCallbacks(refreshRunnable)
         binding = null
         allTasks = emptyList()
+        taskCards.values.forEach { card -> Glide.with(card.cover).clear(card.cover) }
         taskCards.clear()
         renderedOrder = emptyList()
         lastStats = ""

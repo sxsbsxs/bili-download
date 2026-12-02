@@ -133,7 +133,7 @@ class VideoAdapter(
             }
 
             binding.videoMeta.text = "播放 " + video.play
-            binding.videoDuration.text = video.duration
+            binding.videoDuration.text = formatDuration(video.duration)
             binding.videoCover.contentDescription = video.title
 
             val imageUrl = video.cover.trim().let {
@@ -159,6 +159,22 @@ class VideoAdapter(
                 .into(binding.videoCover)
 
             binding.root.setOnClickListener { onClick(video) }
+        }
+    }
+
+    private fun formatDuration(raw: String): String {
+        val value = raw.trim()
+        if (value.isBlank()) return "--:--"
+        if (value.contains(':')) return value
+        val seconds = value.toLongOrNull() ?: return value
+        val safe = seconds.coerceAtLeast(0L)
+        val hours = safe / 3600L
+        val minutes = (safe % 3600L) / 60L
+        val remainder = safe % 60L
+        return if (hours > 0L) {
+            String.format(java.util.Locale.ROOT, "%d:%02d:%02d", hours, minutes, remainder)
+        } else {
+            String.format(java.util.Locale.ROOT, "%d:%02d", minutes, remainder)
         }
     }
 

@@ -3295,9 +3295,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 minHeight = dp(50)
                 insetTop = 0
                 insetBottom = 0
-                cornerRadius = dp(14)
-                strokeWidth = dp(1)
-                setPadding(dp(16), dp(8), dp(16), dp(8))
+                cornerRadius = dp(12)
+                strokeWidth = 0
+                backgroundTintList = ColorStateList.valueOf(
+                    BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg)
+                )
+                setTextColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text))
+                tag = label
+                setPadding(dp(14), dp(8), dp(14), dp(8))
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 setOnClickListener {
                     if (!enabled) return@setOnClickListener
@@ -3317,31 +3322,23 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         updateMediaOptionStyles = {
             fun style(button: MaterialButton, selected: Boolean, enabled: Boolean) {
-                button.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                button.backgroundTintList = ColorStateList.valueOf(
                     BiliVdlUiKit.color(
                         this@MainActivity,
-                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.brand_tint
-                        else com.sxsbsxs.bilivdl.ui.R.color.surface
+                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg
+                        else com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg
                     )
                 )
-                button.strokeColor = android.content.res.ColorStateList.valueOf(
-                    BiliVdlUiKit.color(
-                        this@MainActivity,
-                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.brand
-                        else com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
-                    )
-                )
+                button.strokeWidth = 0
                 button.setTextColor(
                     BiliVdlUiKit.color(
                         this@MainActivity,
-                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.brand_dark
-                        else com.sxsbsxs.bilivdl.ui.R.color.content_primary
+                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.action_primary_text
+                        else com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text
                     )
                 )
-                button.alpha = if (enabled) 1f else 0.45f
-                button.text = (if (selected) "✓  " else "    ") + button.text.toString()
-                    .removePrefix("✓  ")
-                    .trim()
+                button.alpha = if (enabled) 1f else 0.5f
+                button.text = button.tag?.toString().orEmpty()
             }
             style(combinedOption, selectedMediaMode == 0, combineEnabled)
             style(videoOnlyOption, selectedMediaMode == 1, videoOnlyEnabled)
@@ -3367,6 +3364,61 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         updateMediaOptionStyles()
         updateStreamEnabledState()
 
+        addSection("下载速度 · 并发连接数")
+        var selectedConcurrencyIndex = prefs.getInt(
+            "concurrent",
+            DownloadConcurrencyPolicy.DEFAULT_INDEX
+        ).coerceIn(0, 4)
+        val concurrencyGroup = com.google.android.material.chip.ChipGroup(this).apply {
+            isSingleSelection = true
+            isSelectionRequired = true
+            chipSpacingHorizontal = dp(7)
+            chipSpacingVertical = dp(3)
+        }
+        val concurrencyChips = listOf(1, 2, 3, 5, 8).mapIndexed { index, connections ->
+            com.google.android.material.chip.Chip(this).apply {
+                id = View.generateViewId()
+                text = "$connections 连接"
+                isCheckable = true
+                isClickable = true
+                isChecked = index == selectedConcurrencyIndex
+                chipCornerRadius = dp(18).toFloat()
+                chipStrokeWidth = 0f
+                chipMinHeight = dp(36)
+                textSize = 12f
+                chipBackgroundColor = ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(
+                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg),
+                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg)
+                    )
+                )
+                setTextColor(
+                    ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                        intArrayOf(
+                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_text),
+                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text)
+                        )
+                    )
+                )
+            }.also { concurrencyGroup.addView(it) }
+        }
+        concurrencyGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            val checkedId = checkedIds.firstOrNull()
+            selectedConcurrencyIndex = concurrencyChips.indexOfFirst { it.id == checkedId }
+                .takeIf { it >= 0 } ?: selectedConcurrencyIndex
+        }
+        content.addView(concurrencyGroup, LinearLayout.LayoutParams(match, wrap).apply {
+            topMargin = dp(2)
+        })
+        content.addView(TextView(this).apply {
+            text = "连接数越高不代表固定 MB/s；线路和 CDN 会影响实际速度，过多连接也可能触发限流。"
+            textSize = 11f
+            setTextColor(sub)
+            setPadding(dp(2), dp(4), dp(2), dp(2))
+        }, LinearLayout.LayoutParams(match, wrap))
+
         addSection("附加文件 · 可多选")
         val coverOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "视频封面（JPG）"
@@ -3382,6 +3434,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             text = "字幕文件（SRT）"
             isChecked = prefs.getBoolean("subtitles", false)
             textSize = 14f
+        }
+        val optionTint = ColorStateList.valueOf(
+            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg)
+        )
+        listOf(coverOption, danmakuOption, subtitleOption).forEach {
+            it.buttonTintList = optionTint
+            it.setTextColor(ink)
         }
         content.addView(coverOption)
         content.addView(danmakuOption)
@@ -3431,9 +3490,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     downloadCover = coverOption.isChecked,
                     videoStreamChoice = videoChoice,
                     audioStreamChoice = audioChoice,
-                    includeAudio = includeAudio
+                    includeAudio = includeAudio,
+                    concurrencyIndex = selectedConcurrencyIndex
                 )
-                prefs.edit().putBoolean("audio_only", audioOnly).apply()
+                prefs.edit()
+                    .putBoolean("audio_only", audioOnly)
+                    .putInt("concurrent", selectedConcurrencyIndex)
+                    .apply()
                 if (batchPages.isNullOrEmpty()) {
                     val id = "bili_" + System.currentTimeMillis()
                     downloadSpecs[id] = spec
@@ -3480,7 +3543,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     BiliDownloadWorker.KEY_AUDIO_CHOICE to (spec.audioStreamChoice?.toStorage() ?: ""),
                     BiliDownloadWorker.KEY_INCLUDE_AUDIO to spec.includeAudio,
                     BiliDownloadWorker.KEY_CONCURRENT to DownloadConcurrencyPolicy.connectionsForIndex(
-                        prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX)
+                        spec.concurrencyIndex
                     )
                 )
             )
@@ -3524,6 +3587,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .put("downloadDanmaku", spec.downloadDanmaku)
             .put("downloadSubtitles", spec.downloadSubtitles)
 .put("downloadCover", spec.downloadCover)
+            .put("concurrencyIndex", spec.concurrencyIndex)
         taskPrefs.edit().putString(id, value.toString()).apply()
 
         // Keep SharedPreferences readable for upgrades, while Room becomes the
@@ -3628,7 +3692,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 json.optBoolean("downloadCover", false),
                 BiliStreamChoice.fromStorage(json.optString("videoStreamChoice")),
                 BiliStreamChoice.fromStorage(json.optString("audioStreamChoice")),
-                json.optBoolean("includeAudio", true)
+                json.optBoolean("includeAudio", true),
+                json.optInt("concurrencyIndex", prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX))
             )
             downloadSpecs[id] = spec
             if (!items.containsKey(id)) addDownload(id, video.title, null)
@@ -3684,7 +3749,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         downloadSubtitles = task.downloadSubtitles,
                         downloadCover = task.downloadCover,
                         videoStreamChoice = BiliStreamChoice.fromStorage(task.videoStreamChoice),
-                        audioStreamChoice = BiliStreamChoice.fromStorage(task.audioStreamChoice)
+                        audioStreamChoice = BiliStreamChoice.fromStorage(task.audioStreamChoice),
+                        concurrencyIndex = downloadSpecs[task.taskId]?.concurrencyIndex
+                            ?: prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX)
                     )
                     downloadSpecs[task.taskId] = spec
                     if (!items.containsKey(task.taskId)) addDownload(task.taskId, task.title, null)
@@ -4534,7 +4601,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             downloadCover = preferred.downloadCover,
                             videoStreamChoice = selected.video,
                             audioStreamChoice = selected.audio,
-                            includeAudio = selected.includeAudio
+                            includeAudio = selected.includeAudio,
+                            concurrencyIndex = preferred.concurrencyIndex
                         )
                     }
                 } catch (_: Exception) {
@@ -4883,7 +4951,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val downloadCover: Boolean = false,
         val videoStreamChoice: BiliStreamChoice? = null,
         val audioStreamChoice: BiliStreamChoice? = null,
-        val includeAudio: Boolean = true
+        val includeAudio: Boolean = true,
+        val concurrencyIndex: Int = DownloadConcurrencyPolicy.DEFAULT_INDEX
     )
     private val downloadSpecs = HashMap<String, DownloadSpec>()
     private val savedFileUris = HashMap<String, Uri>()
@@ -5349,7 +5418,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun loadDownloadTasks(callback: (List<BiliVdlDownloadTask>) -> Unit) {
-        val tasks = items.values.map { item ->
+        data class LiveTaskSnapshot(
+            val title: String,
+            val status: String,
+            val progress: Int,
+            val detail: String,
+            val sizeText: String
+        )
+        val live = items.values.associate { item ->
             val state = when (item.state) {
                 ST_DOWNLOADING -> "downloading"
                 ST_DONE -> "completed"
@@ -5357,20 +5433,77 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 ST_PAUSED -> "paused"
                 else -> "queued"
             }
-            val spec = downloadSpecs[item.id]
-            val quality = spec?.video?.qualities?.firstOrNull { it.id == spec.qualityId }?.label
-                ?: spec?.qualityId?.let { "画质 " + it }
-                ?: "自动"
-            BiliVdlDownloadTask(
-                id = item.id,
-                title = item.title,
-                quality = quality,
-                status = state,
-                progress = item.progress,
-                detail = item.info.ifBlank { item.sizeText }
-            )
+            item.id to LiveTaskSnapshot(item.title, state, item.progress, item.info, item.sizeText)
         }
-        runOnUiThread { callback(tasks) }
+        val specs = downloadSpecs.toMap()
+        backgroundExecutor.execute {
+            val records = runCatching {
+                runBlocking(Dispatchers.IO) {
+                    BiliDownloadTaskRepository.getInstance(applicationContext).getAllTasks()
+                }
+            }.getOrDefault(emptyList())
+            val tasksFromRoom = records.map { record ->
+                val current = live[record.taskId]
+                val spec = specs[record.taskId]
+                val qualityId = spec?.qualityId ?: record.qualityId
+                val quality = spec?.video?.qualities?.firstOrNull { it.id == qualityId }?.label
+                    ?: when (qualityId) {
+                        80 -> "1080P"
+                        64 -> "720P"
+                        32 -> "480P"
+                        16 -> "360P"
+                        else -> "画质 $qualityId"
+                    }
+                val status = current?.status ?: when (record.status) {
+                    DownloadTaskStatus.RUNNING -> "downloading"
+                    DownloadTaskStatus.PAUSED -> "paused"
+                    DownloadTaskStatus.FAILED -> "failed"
+                    DownloadTaskStatus.COMPLETED -> "completed"
+                    else -> "queued"
+                }
+                BiliVdlDownloadTask(
+                    id = record.taskId,
+                    title = record.title,
+                    quality = quality,
+                    status = status,
+                    progress = current?.progress ?: record.progress,
+                    detail = current?.detail?.takeIf { it.isNotBlank() }
+                        ?: record.errorMessage?.takeIf { it.isNotBlank() }
+                        ?: record.stage.takeIf { it.isNotBlank() && status != "completed" }
+                        ?: record.detail,
+                    coverUrl = spec?.video?.coverUrl ?: record.coverUrl,
+                    uploader = record.uploader.ifBlank { spec?.video?.uploader.orEmpty() },
+                    durationSeconds = record.durationSeconds,
+                    sizeText = current?.sizeText?.takeIf { it.isNotBlank() }
+                        ?: record.outputSizeBytes?.let(BiliDownloadEngine::formatSize).orEmpty(),
+                    savedUri = record.outputUri,
+                    mimeType = record.outputMimeType.orEmpty()
+                )
+            }
+            val roomIds = records.mapTo(hashSetOf()) { it.taskId }
+            val legacyOnly = live.mapNotNull { (id, current) ->
+                if (id in roomIds) return@mapNotNull null
+                val spec = specs[id]
+                val qualityId = spec?.qualityId ?: 0
+                val quality = spec?.video?.qualities?.firstOrNull { it.id == qualityId }?.label
+                    ?: if (qualityId == 80) "1080P" else "自动"
+                BiliVdlDownloadTask(
+                    id = id,
+                    title = spec?.video?.title ?: current.title,
+                    quality = quality,
+                    status = current.status,
+                    progress = current.progress,
+                    detail = current.detail,
+                    coverUrl = spec?.video?.coverUrl,
+                    uploader = spec?.video?.uploader.orEmpty(),
+                    durationSeconds = spec?.video?.durationSeconds ?: 0,
+                    sizeText = current.sizeText
+                )
+            }
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) callback(tasksFromRoom + legacyOnly)
+            }
+        }
     }
 
     override fun pauseDownload(taskId: String) {
@@ -5389,6 +5522,63 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     override fun deleteDownload(taskId: String, deleteSavedFile: Boolean) {
         removeDownload(taskId)
         onDeleteClicked(taskId, deleteSavedFile)
+    }
+
+    override fun openDownloadedTask(taskId: String) {
+        backgroundExecutor.execute {
+            val task = runCatching {
+                runBlocking(Dispatchers.IO) {
+                    BiliDownloadTaskRepository.getInstance(applicationContext).getTask(taskId)
+                }
+            }.getOrNull()
+            runOnUiThread {
+                val uriText = task?.outputUri
+                if (uriText.isNullOrBlank()) {
+                    toast("这个任务还没有可播放的本地文件")
+                    return@runOnUiThread
+                }
+                val uri = Uri.parse(uriText)
+                runCatching {
+                    startActivity(
+                        LocalPlaybackActivity.intent(
+                            uri,
+                            task.outputName ?: task.title,
+                            task.outputMimeType ?: "video/mp4"
+                        ).setClass(this, LocalPlaybackActivity::class.java)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    )
+                }.onFailure { toast("无法打开本地视频：" + (it.message ?: "未知错误")) }
+            }
+        }
+    }
+
+    override fun shareDownloadedTask(taskId: String) {
+        backgroundExecutor.execute {
+            val task = runCatching {
+                runBlocking(Dispatchers.IO) {
+                    BiliDownloadTaskRepository.getInstance(applicationContext).getTask(taskId)
+                }
+            }.getOrNull()
+            runOnUiThread {
+                val uriText = task?.outputUri
+                if (uriText.isNullOrBlank()) {
+                    toast("这个任务还没有可分享的本地文件")
+                    return@runOnUiThread
+                }
+                val uri = Uri.parse(uriText)
+                val mime = task.outputMimeType?.takeIf { it.isNotBlank() } ?: "video/mp4"
+                val title = task.outputName?.takeIf { it.isNotBlank() } ?: task.title
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = mime
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    clipData = ClipData.newUri(contentResolver, title, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runCatching {
+                    startActivity(Intent.createChooser(send, "分享下载文件"))
+                }.onFailure { toast("无法分享本地文件：" + (it.message ?: "未知错误")) }
+            }
+        }
     }
 
     override fun clearCompletedDownloads() {

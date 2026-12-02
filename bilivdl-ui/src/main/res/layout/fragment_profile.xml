@@ -162,19 +162,6 @@
                 android:textAllCaps="false" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/setting_local_resources"
-            style="@style/BiliVdlButtonOutlined"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:text="本地资源中心 · 播放 / 信息 / 转换"
-            app:icon="@drawable/ic_folder_video"
-            app:iconGravity="textStart"
-            app:iconTint="@color/icon_primary"
-            app:iconPadding="8dp"
-            android:textAllCaps="false" />
-
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

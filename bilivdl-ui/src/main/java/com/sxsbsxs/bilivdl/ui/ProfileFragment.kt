@@ -37,7 +37,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         binding?.settingAccountCenter?.setOnClickListener { host.openAccountCenter() }
         binding?.settingSearchPage?.setOnClickListener { host.openSearchPage() }
-        binding?.settingLocalResources?.setOnClickListener { host.openLocalResourceCenter() }
         binding?.settingDanmakuDisplay?.setOnClickListener { host.openDanmakuSettings() }
         binding?.settingDownloadPathRow?.setOnClickListener { host.chooseDownloadDirectory() }
         binding?.accountLogin?.setOnClickListener { host.requestLogin() }

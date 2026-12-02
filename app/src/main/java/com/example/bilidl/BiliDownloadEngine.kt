@@ -857,15 +857,15 @@ object BiliDownloadEngine {
             muxer.start()
 
             val buffer = sampleBuffer(format)
+            val sampleInfo = MediaCodec.BufferInfo()
             var lastProgress = -1
             onProgress(84)
-            var sample = readNextSample(extractor, buffer)
-            while (sample != null) {
+            while (readNextSample(extractor, buffer, sampleInfo)) {
                 if (isCancelled()) throw CancellationException("下载已暂停")
-                muxer.writeSampleData(outputTrack, buffer, sample)
+                muxer.writeSampleData(outputTrack, buffer, sampleInfo)
                 if (durationUs > 0L) {
                     val percent = (
-                        84L + sample.presentationTimeUs.coerceIn(0L, durationUs) * 11L / durationUs
+                        84L + sampleInfo.presentationTimeUs.coerceIn(0L, durationUs) * 11L / durationUs
                     ).toInt().coerceIn(84, 95)
                     if (percent != lastProgress) {
                         lastProgress = percent
@@ -873,7 +873,6 @@ object BiliDownloadEngine {
                     }
                 }
                 extractor.advance()
-                sample = readNextSample(extractor, buffer)
             }
             if (isCancelled()) throw CancellationException("下载已暂停")
             muxer.stop()
@@ -934,20 +933,20 @@ object BiliDownloadEngine {
 
     private fun readNextSample(
         extractor: MediaExtractor,
-        buffer: java.nio.ByteBuffer
-    ): MediaCodec.BufferInfo? {
+        buffer: java.nio.ByteBuffer,
+        info: MediaCodec.BufferInfo
+    ): Boolean {
         val presentationTimeUs = extractor.sampleTime
-        if (presentationTimeUs < 0L) return null
+        if (presentationTimeUs < 0L) return false
 
         buffer.clear()
         val size = extractor.readSampleData(buffer, 0)
-        if (size < 0) return null
+        if (size < 0) return false
 
-        return MediaCodec.BufferInfo().apply {
-            set(0, size, presentationTimeUs, extractor.sampleFlags)
-            buffer.position(0)
-            buffer.limit(size)
-        }
+        info.set(0, size, presentationTimeUs, extractor.sampleFlags)
+        buffer.position(0)
+        buffer.limit(size)
+        return true
     }
 
     /**
@@ -982,36 +981,35 @@ object BiliDownloadEngine {
             }
         }
 
-        var videoSample = readNextSample(videoExtractor, videoBuffer)
-        var audioSample = if (audioExtractor != null && audioBuffer != null) {
-            readNextSample(audioExtractor, audioBuffer)
+        val videoInfo = MediaCodec.BufferInfo()
+        val audioInfo = MediaCodec.BufferInfo()
+        var hasVideoSample = readNextSample(videoExtractor, videoBuffer, videoInfo)
+        var hasAudioSample = if (audioExtractor != null && audioBuffer != null) {
+            readNextSample(audioExtractor, audioBuffer, audioInfo)
         } else {
-            null
+            false
         }
 
-        while (videoSample != null || audioSample != null) {
+        while (hasVideoSample || hasAudioSample) {
             if (isCancelled()) throw CancellationException("下载已暂停")
             val nextTime = minOf(
-                videoSample?.presentationTimeUs ?: Long.MAX_VALUE,
-                audioSample?.presentationTimeUs ?: Long.MAX_VALUE
+                if (hasVideoSample) videoInfo.presentationTimeUs else Long.MAX_VALUE,
+                if (hasAudioSample) audioInfo.presentationTimeUs else Long.MAX_VALUE
             )
             report(nextTime)
-            val writeVideo = audioSample == null ||
-                (videoSample != null &&
-                    videoSample.presentationTimeUs <= audioSample.presentationTimeUs)
+            val writeVideo = !hasAudioSample ||
+                (hasVideoSample && videoInfo.presentationTimeUs <= audioInfo.presentationTimeUs)
 
             if (writeVideo) {
-                val sample = videoSample ?: break
-                muxer.writeSampleData(videoOutputTrack, videoBuffer, sample)
+                muxer.writeSampleData(videoOutputTrack, videoBuffer, videoInfo)
                 videoExtractor.advance()
-                videoSample = readNextSample(videoExtractor, videoBuffer)
+                hasVideoSample = readNextSample(videoExtractor, videoBuffer, videoInfo)
             } else {
                 val extractor = audioExtractor ?: break
                 val buffer = audioBuffer ?: break
-                val sample = audioSample ?: break
-                muxer.writeSampleData(audioOutputTrack, buffer, sample)
+                muxer.writeSampleData(audioOutputTrack, buffer, audioInfo)
                 extractor.advance()
-                audioSample = readNextSample(extractor, buffer)
+                hasAudioSample = readNextSample(extractor, buffer, audioInfo)
             }
         }
         onProgress(97)
