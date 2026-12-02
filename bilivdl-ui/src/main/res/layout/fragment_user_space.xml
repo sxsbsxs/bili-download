@@ -159,6 +159,10 @@
                             android:layout_height="@dimen/control_min_height"
                             android:layout_marginTop="12dp"
                             android:text="关注"
+                            app:icon="@drawable/ic_account"
+                            app:iconGravity="textStart"
+                            app:iconTint="@color/action_primary_text"
+                            app:iconPadding="7dp"
                             style="@style/BiliVdlButtonPrimary" />
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/user_space_batch_button"
@@ -166,6 +170,10 @@
                             android:layout_height="@dimen/control_min_height"
                             android:layout_marginTop="8dp"
                             android:text="投稿 / 合集批量下载"
+                            app:icon="@drawable/ic_download"
+                            app:iconGravity="textStart"
+                            app:iconTint="@color/icon_primary"
+                            app:iconPadding="7dp"
                             style="@style/BiliVdlButtonOutlined" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -187,7 +195,7 @@
                     android:layout_height="28dp"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="8dp"
-                    android:indeterminateTint="@color/brand"
+                    android:indeterminateTint="@color/content_primary"
                     android:visibility="gone" />
 
                 <TextView
