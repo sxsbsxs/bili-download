@@ -3,6 +3,7 @@ package com.sxsbsxs.bilivdl.ui
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.animation.AlphaAnimation
+import android.view.animation.Animation
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -81,8 +82,8 @@ class VideoAdapter(
             itemView.startAnimation(
                 AlphaAnimation(0.76f, 1f).apply {
                     duration = 950L
-                    repeatMode = AlphaAnimation.REVERSE
-                    repeatCount = AlphaAnimation.INFINITE
+                    repeatMode = Animation.REVERSE
+                    repeatCount = Animation.INFINITE
                 }
             )
         }
