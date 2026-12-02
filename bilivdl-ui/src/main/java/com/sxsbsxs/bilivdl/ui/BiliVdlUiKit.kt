@@ -124,6 +124,6 @@ object BiliVdlUiKit {
             cardElevation = 0f
             setCardBackgroundColor(color(context, R.color.surface))
             strokeWidth = 0
-            
+
         }
 }
