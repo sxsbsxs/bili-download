@@ -94,11 +94,11 @@ object BiliVdlUiKit {
             minHeight = dp(context, 48)
             insetTop = 0
             insetBottom = 0
-            cornerRadius = dp(context, 14)
+            cornerRadius = dp(context, 12)
             backgroundTintList = android.content.res.ColorStateList.valueOf(
-                color(context, R.color.brand)
+                color(context, R.color.action_primary_bg)
             )
-            setTextColor(color(context, R.color.white))
+            setTextColor(color(context, R.color.action_primary_text))
             setOnClickListener { onClick() }
         }
 
@@ -110,16 +110,17 @@ object BiliVdlUiKit {
             insetTop = 0
             insetBottom = 0
             cornerRadius = dp(context, 14)
-            strokeColor = android.content.res.ColorStateList.valueOf(
-                color(context, R.color.outline_subtle)
+            strokeWidth = 0
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                color(context, R.color.action_secondary_bg)
             )
-            setTextColor(color(context, R.color.content_primary))
+            setTextColor(color(context, R.color.action_secondary_text))
             setOnClickListener { onClick() }
         }
 
     fun surfaceCard(context: Context, radiusDp: Int = 18): MaterialCardView =
         MaterialCardView(context).apply {
-            radius = dp(context, radiusDp).toFloat()
+            radius = dp(context, radiusDp.coerceAtMost(16)).toFloat()
             cardElevation = 0f
             setCardBackgroundColor(color(context, R.color.surface))
             strokeWidth = dp(context, 1)
