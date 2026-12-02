@@ -3239,7 +3239,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             isFillViewport = true
             isVerticalScrollBarEnabled = true
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-            addView(content, ScrollView.LayoutParams(match, wrap))
+            addView(content, ViewGroup.LayoutParams(match, wrap))
             layoutParams = ViewGroup.LayoutParams(match, scrollHeight)
         }
         content.addView(TextView(this).apply {
