@@ -75,9 +75,9 @@
         <item name="android:textSize">13sp</item>
     </style>
     <style name="BiliVdlChip" parent="Widget.Material3.Chip.Assist">
-        <item name="chipBackgroundColor">@color/surface_raised</item>
-        <item name="android:textColor">@color/content_primary</item>
-        <item name="chipStrokeColor">@color/surface_raised</item>
+        <item name="chipBackgroundColor">@color/download_filter_bg</item>
+        <item name="android:textColor">@color/download_filter_text</item>
+        <item name="chipStrokeColor">@color/download_filter_bg</item>
         <item name="chipStrokeWidth">0dp</item>
     </style>
 </resources>
