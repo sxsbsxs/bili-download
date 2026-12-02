@@ -1,14 +1,14 @@
 package com.example.bilidl
 
 /**
- * Selects the Bilibili playback request parameters used by the anonymous
- * public playurl and WBI playurl fallback.
- *
- * try_look is a Bilibili preview/anonymous hint, not an authorization bypass
- * and not a grant to premium-only formats.
+ * Mirrors BVD's working Bilibili player request contract:
+ * qn omitted for DASH discovery, fnval=4048, BVID addressing and the
+ * browser request profile used specifically by /x/player/playurl.
  */
 internal object BiliPlayUrlPolicy {
-    const val PLAYER_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_12_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/63.0.3239.84 Safari/537.36"
+    const val PLAYER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Edg/124.0.0.0"
+    const val PLAYBACK_ORIGIN = "https://m.bilibili.com"
+    const val PLAYBACK_REFERER = "https://m.bilibili.com"
 
     fun videoReferer(aid: Long): String = "https://www.bilibili.com/av$aid"
 
@@ -22,26 +22,36 @@ internal object BiliPlayUrlPolicy {
         dashVideoCount > 0 || durlCount > 0
 
     /**
-     * BVD enumerates DASH renditions with qn omitted. The user-selected quality
-     * is supplied only when no stable stream choice has been stored (legacy tasks).
+     * BVD's BiliApiService requestPlayStream contract. It uses bvid + cid,
+     * leaves qn empty for enumeration, and requests the full DASH flag set.
+     * Explicit legacy-task quality requests are capped for anonymous users.
      */
     fun publicPlayUrlParameters(
         aid: Long,
         cid: Long,
-        quality: Int?
-    ): MutableMap<String, String> = linkedMapOf(
-        "avid" to aid.toString(),
-        "cid" to cid.toString(),
-        "fnval" to "4048",
-        "fnver" to "0",
-        "force_host" to "2",
-        "type" to "",
-        "otype" to "json",
-        "fourk" to "1"
-    ).apply {
-        quality?.let { put("qn", it.toString()) }
+        quality: Int?,
+        bvid: String? = null,
+        hasSessionCookie: Boolean = true
+    ): LinkedHashMap<String, String> = linkedMapOf<String, String>().apply {
+        if (!bvid.isNullOrBlank()) {
+            put("bvid", bvid)
+        } else {
+            put("avid", aid.toString())
+        }
+        put("cid", cid.toString())
+        quality?.takeIf { it > 0 }?.let {
+            put(
+                "qn",
+                if (hasSessionCookie) it.toString()
+                else it.coerceAtMost(BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID).toString()
+            )
+        }
+        put("fnval", "4048")
+        put("fnver", "0")
+        put("fourk", "1")
     }
 
+    /** Used only by the WBI fallback, not by BVD's public DASH enumeration request. */
     fun applyTryLook(
         parameters: MutableMap<String, String>,
         hasSessionCookie: Boolean
@@ -51,5 +61,37 @@ internal object BiliPlayUrlPolicy {
         } else {
             parameters["try_look"] = "1"
         }
+    }
+}
+
+/** Extracts visitor cookies from Set-Cookie and merges them with saved cookies. */
+internal object BiliGuestCookiePolicy {
+    fun fromSetCookieHeaders(headers: List<String>): String? {
+        val values = linkedMapOf<String, String>()
+        headers.forEach { header ->
+            val pair = header.substringBefore(';').trim()
+            val separator = pair.indexOf('=')
+            if (separator <= 0) return@forEach
+            val name = pair.substring(0, separator).trim()
+            if (name.isNotBlank()) values[name] = pair
+        }
+        return values.values.takeIf { it.isNotEmpty() }?.joinToString("; ")
+    }
+
+    /** Current app cookies win on duplicate names; guest identifiers fill gaps. */
+    fun merge(guestCookie: String?, currentCookie: String?): String? {
+        val values = linkedMapOf<String, String>()
+        fun append(raw: String?) {
+            raw.orEmpty().split(';').forEach { item ->
+                val pair = item.trim()
+                val separator = pair.indexOf('=')
+                if (separator <= 0) return@forEach
+                val name = pair.substring(0, separator).trim()
+                if (name.isNotBlank()) values[name] = pair
+            }
+        }
+        append(guestCookie)
+        append(currentCookie)
+        return values.values.takeIf { it.isNotEmpty() }?.joinToString("; ")
     }
 }
