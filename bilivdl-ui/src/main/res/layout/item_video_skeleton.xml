@@ -31,7 +31,7 @@
             android:layout_height="12dp"
             android:background="@drawable/bg_skeleton_block" />
         <View
-            android:layout_width="68%"
+            android:layout_width="112dp"
             android:layout_height="12dp"
             android:layout_marginTop="6dp"
             android:background="@drawable/bg_skeleton_block" />
