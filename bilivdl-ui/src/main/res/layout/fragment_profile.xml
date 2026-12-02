@@ -204,6 +204,14 @@
                     android:gravity="center_vertical"
                     android:minHeight="68dp"
                     android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_quality"
+                    android:tint="@color/icon_secondary"
+                    android:importantForAccessibility="no" />
+
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -251,6 +259,14 @@
                     android:gravity="center_vertical"
                     android:minHeight="68dp"
                     android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_speed"
+                    android:tint="@color/icon_secondary"
+                    android:importantForAccessibility="no" />
+
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -298,6 +314,14 @@
                     android:gravity="center_vertical"
                     android:minHeight="68dp"
                     android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_settings"
+                    android:tint="@color/icon_secondary"
+                    android:importantForAccessibility="no" />
+
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -345,6 +369,14 @@
                     android:gravity="center_vertical"
                     android:minHeight="62dp"
                     android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_wifi"
+                    android:tint="@color/icon_secondary"
+                    android:importantForAccessibility="no" />
+
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -383,6 +415,14 @@
                     android:gravity="center_vertical"
                     android:minHeight="62dp"
                     android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_action_danmaku"
+                    android:tint="@color/icon_secondary"
+                    android:importantForAccessibility="no" />
+
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -421,6 +461,14 @@
                     android:gravity="center_vertical"
                     android:minHeight="62dp"
                     android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_subtitles"
+                    android:tint="@color/icon_secondary"
+                    android:importantForAccessibility="no" />
+
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -459,6 +507,14 @@
                     android:gravity="center_vertical"
                     android:minHeight="62dp"
                     android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_audio"
+                    android:tint="@color/icon_secondary"
+                    android:importantForAccessibility="no" />
+
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -559,6 +615,14 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="16dp">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_folder_video"
+                    android:tint="@color/icon_secondary"
+                    android:importantForAccessibility="no" />
+
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -635,6 +699,14 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_code"
+                    android:tint="@color/icon_secondary"
+                    android:importantForAccessibility="no" />
+
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -674,6 +746,14 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_refresh"
+                    android:tint="@color/icon_secondary"
+                    android:importantForAccessibility="no" />
+
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -689,13 +769,13 @@
                             style="@style/BiliVdlCaption" />
                     </LinearLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingStart="12dp"
-                        android:text="›"
-                        android:textColor="@color/brand"
-                        android:textSize="24sp" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginStart="10dp"
+                        android:src="@drawable/ic_chevron_right"
+                        android:tint="@color/icon_secondary"
+                        android:importantForAccessibility="no" />
                 </LinearLayout>
 
                 <View
@@ -734,13 +814,13 @@
                             style="@style/BiliVdlCaption" />
                     </LinearLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingStart="12dp"
-                        android:text="›"
-                        android:textColor="@color/brand"
-                        android:textSize="24sp" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginStart="10dp"
+                        android:src="@drawable/ic_chevron_right"
+                        android:tint="@color/icon_secondary"
+                        android:importantForAccessibility="no" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
