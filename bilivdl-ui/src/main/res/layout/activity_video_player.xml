@@ -186,6 +186,11 @@
                     android:layout_height="@dimen/control_min_height"
                     android:layout_weight="1"
                     android:text="画质"
+                    app:icon="@drawable/ic_quality"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/icon_primary"
+                    app:iconPadding="5dp"
+                    app:iconSize="18dp"
                     style="@style/BiliVdlButtonOutlined" />
 
                 <com.google.android.material.button.MaterialButton
@@ -194,6 +199,11 @@
                     android:layout_height="@dimen/control_min_height"
                     android:layout_marginStart="8dp"
                     android:text="倍速 1.0x"
+                    app:icon="@drawable/ic_speed"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/icon_primary"
+                    app:iconPadding="5dp"
+                    app:iconSize="18dp"
                     style="@style/BiliVdlButtonOutlined" />
 
                 <com.google.android.material.button.MaterialButton
@@ -202,6 +212,11 @@
                     android:layout_height="@dimen/control_min_height"
                     android:layout_marginStart="8dp"
                     android:text="下载"
+                    app:icon="@drawable/ic_download"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/action_primary_text"
+                    app:iconPadding="5dp"
+                    app:iconSize="18dp"
                     style="@style/BiliVdlButtonPrimary" />
             </LinearLayout>
 
@@ -236,10 +251,15 @@
                     app:iconGravity="textStart"
                     app:iconPadding="5dp"
                     app:iconSize="18dp"
-                    app:iconTint="@color/brand" />
+                    app:iconTint="@color/icon_primary" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/danmaku_settings_button"
+                    app:icon="@drawable/ic_settings"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/icon_primary"
+                    app:iconPadding="5dp"
+                    app:iconSize="18dp"
                     style="@style/BiliVdlButtonTextNeutral"
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/control_min_height"
@@ -294,7 +314,7 @@
                         app:iconGravity="textStart"
                         app:iconPadding="5dp"
                         app:iconSize="18dp"
-                        app:iconTint="@color/brand" />
+                        app:iconTint="@color/icon_primary" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_coin"
@@ -309,7 +329,7 @@
                         app:iconGravity="textStart"
                         app:iconPadding="5dp"
                         app:iconSize="18dp"
-                        app:iconTint="@color/brand" />
+                        app:iconTint="@color/icon_primary" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_favorite"
@@ -324,7 +344,7 @@
                         app:iconGravity="textStart"
                         app:iconPadding="5dp"
                         app:iconSize="18dp"
-                        app:iconTint="@color/brand" />
+                        app:iconTint="@color/icon_primary" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_triple"
@@ -339,7 +359,7 @@
                         app:iconGravity="textStart"
                         app:iconPadding="5dp"
                         app:iconSize="18dp"
-                        app:iconTint="@color/brand" />
+                        app:iconTint="@color/icon_primary" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_share"
@@ -354,7 +374,7 @@
                         app:iconGravity="textStart"
                         app:iconPadding="5dp"
                         app:iconSize="18dp"
-                        app:iconTint="@color/brand" />
+                        app:iconTint="@color/icon_primary" />
                 </LinearLayout>
             </HorizontalScrollView>
 
@@ -365,6 +385,11 @@
                 android:layout_height="@dimen/control_min_height"
                 android:layout_marginTop="@dimen/space_2"
                 android:text="发送弹幕"
+                app:icon="@drawable/ic_send"
+                app:iconGravity="textStart"
+                app:iconTint="@color/action_primary_text"
+                app:iconPadding="6dp"
+                app:iconSize="18dp"
                 app:cornerRadius="12dp" />
 
             <TextView
@@ -407,6 +432,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/control_min_height"
                     android:text="按热度"
+                    app:icon="@drawable/ic_sort"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/icon_primary"
+                    app:iconPadding="5dp"
                     app:cornerRadius="12dp" />
             </LinearLayout>
 
@@ -442,6 +471,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/control_min_height"
                     android:text="发送"
+                    app:icon="@drawable/ic_send"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/action_primary_text"
+                    app:iconPadding="5dp"
                     app:cornerRadius="12dp" />
             </LinearLayout>
 
