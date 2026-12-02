@@ -28,7 +28,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/brand"
+            android:textColor="@color/content_primary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -57,7 +57,7 @@
             android:focusable="true"
             android:padding="8dp"
             android:text="删除"
-            android:textColor="@color/brand"
+            android:textColor="@color/content_secondary"
             android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>
