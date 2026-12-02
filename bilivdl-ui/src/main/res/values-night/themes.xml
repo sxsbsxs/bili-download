@@ -13,6 +13,7 @@
         <item name="colorOnSurfaceVariant">@color/content_secondary</item>
         <item name="colorOutline">@color/outline_subtle</item>
         <item name="colorError">@color/status_error</item>
+        <item name="colorControlActivated">@color/action_primary_bg</item>
         <item name="android:colorAccent">@color/brand</item>
         <item name="android:statusBarColor">@color/app_background</item>
         <item name="android:navigationBarColor">@color/surface</item>
