@@ -2,45 +2,103 @@ package com.sxsbsxs.bilivdl.ui
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.view.animation.AlphaAnimation
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.LazyHeaders
 import com.sxsbsxs.bilivdl.ui.databinding.ItemVideoBinding
+import com.sxsbsxs.bilivdl.ui.databinding.ItemVideoSkeletonBinding
 
-/** Shared video poster card used by both home recommendations and search results. */
+/** Shared poster card adapter for home recommendations and inline search results. */
 class VideoAdapter(
     private val onClick: (BiliVdlVideo) -> Unit,
     private val onUserClick: (Long) -> Unit = {}
-) : RecyclerView.Adapter<VideoAdapter.Holder>() {
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private val items = mutableListOf<BiliVdlVideo>()
+    private var skeletonCount = 0
+
+    fun showSkeletons(count: Int = 4) {
+        items.clear()
+        skeletonCount = count.coerceIn(1, 8)
+        notifyDataSetChanged()
+    }
 
     fun submitList(list: List<BiliVdlVideo>) {
+        skeletonCount = 0
         items.clear()
         items.addAll(list)
         notifyDataSetChanged()
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        Holder(ItemVideoBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+    override fun getItemCount() = skeletonCount + items.size
 
-    override fun getItemCount() = items.size
+    override fun getItemViewType(position: Int) =
+        if (position < skeletonCount) VIEW_TYPE_SKELETON else VIEW_TYPE_VIDEO
 
-    override fun onBindViewHolder(holder: Holder, position: Int) = holder.bind(items[position])
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == VIEW_TYPE_SKELETON) {
+            SkeletonHolder(ItemVideoSkeletonBinding.inflate(inflater, parent, false))
+        } else {
+            Holder(ItemVideoBinding.inflate(inflater, parent, false))
+        }
+    }
 
-    override fun onViewRecycled(holder: Holder) {
-        Glide.with(holder.itemView).clear(holder.binding.videoCover)
-        Glide.with(holder.itemView).clear(holder.binding.videoAuthorAvatar)
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (holder) {
+            is SkeletonHolder -> holder.startPulse()
+            is Holder -> holder.bind(items[position - skeletonCount])
+        }
+    }
+
+    override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
+        super.onViewAttachedToWindow(holder)
+        (holder as? SkeletonHolder)?.startPulse()
+    }
+
+    override fun onViewDetachedFromWindow(holder: RecyclerView.ViewHolder) {
+        (holder as? SkeletonHolder)?.stopPulse()
+        super.onViewDetachedFromWindow(holder)
+    }
+
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        when (holder) {
+            is Holder -> {
+                Glide.with(holder.itemView).clear(holder.binding.videoCover)
+                Glide.with(holder.itemView).clear(holder.binding.videoAuthorAvatar)
+            }
+            is SkeletonHolder -> holder.stopPulse()
+        }
         super.onViewRecycled(holder)
+    }
+
+    class SkeletonHolder(binding: ItemVideoSkeletonBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+        fun startPulse() {
+            if (itemView.animation != null) return
+            itemView.startAnimation(
+                AlphaAnimation(0.76f, 1f).apply {
+                    duration = 950L
+                    repeatMode = AlphaAnimation.REVERSE
+                    repeatCount = AlphaAnimation.INFINITE
+                }
+            )
+        }
+
+        fun stopPulse() {
+            itemView.clearAnimation()
+            itemView.alpha = 1f
+        }
     }
 
     inner class Holder(val binding: ItemVideoBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(video: BiliVdlVideo) {
             binding.videoTitle.text = video.title
             binding.videoAuthor.text = video.author
-            binding.videoAuthor.contentDescription = "查看 ${video.author} 的主页"
-            binding.videoAuthorAvatar.contentDescription = "查看 ${video.author} 的主页"
+            binding.videoAuthor.contentDescription = "查看 " + video.author + " 的主页"
+            binding.videoAuthorAvatar.contentDescription = "查看 " + video.author + " 的主页"
             val openAuthor = {
                 if (video.authorMid > 0L) onUserClick(video.authorMid)
             }
@@ -52,8 +110,8 @@ class VideoAdapter(
             val avatarUrl = video.authorAvatarUrl.orEmpty().trim()
             val avatarSource = if (avatarUrl.isBlank()) null else GlideUrl(
                 when {
-                    avatarUrl.startsWith("//") -> "https:$avatarUrl"
-                    avatarUrl.startsWith("http://") -> "https://${avatarUrl.removePrefix("http://")}"
+                    avatarUrl.startsWith("//") -> "https:" + avatarUrl
+                    avatarUrl.startsWith("http://") -> "https://" + avatarUrl.removePrefix("http://")
                     else -> avatarUrl
                 },
                 LazyHeaders.Builder()
@@ -79,7 +137,7 @@ class VideoAdapter(
 
             val imageUrl = video.cover.trim().let {
                 when {
-                    it.startsWith("//") -> "https:$it"
+                    it.startsWith("//") -> "https:" + it
                     it.startsWith("http://") -> "https://" + it.removePrefix("http://")
                     else -> it
                 }
@@ -89,11 +147,11 @@ class VideoAdapter(
                 .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
                 .build()
 
-            binding.videoCover.setImageResource(R.drawable.bg_empty_card)
+            binding.videoCover.setImageResource(R.drawable.bg_video_cover)
             Glide.with(binding.videoCover)
                 .load(GlideUrl(imageUrl, headers))
-                .placeholder(R.drawable.bg_empty_card)
-                .error(R.drawable.bg_empty_card)
+                .placeholder(R.drawable.bg_video_cover)
+                .error(R.drawable.bg_video_cover)
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
                 .override(720, 405)
                 .centerCrop()
@@ -101,5 +159,10 @@ class VideoAdapter(
 
             binding.root.setOnClickListener { onClick(video) }
         }
+    }
+
+    private companion object {
+        const val VIEW_TYPE_VIDEO = 0
+        const val VIEW_TYPE_SKELETON = 1
     }
 }

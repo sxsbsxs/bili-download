@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#C43E72</color>
-    <color name="brand_dark">#A82E5C</color>
-    <color name="brand_tint">#FCEAF1</color>
-    <color name="app_background">#F6F7F9</color>
+    <color name="brand">#FB7299</color>
+    <color name="brand_dark">#E35F86</color>
+    <color name="brand_tint">#FFF0F4</color>
+    <color name="app_background">#FFFFFF</color>
     <color name="surface">#FFFFFF</color>
-    <color name="surface_raised">#F0F2F5</color>
+    <color name="surface_raised">#F5F6F7</color>
     <color name="content_primary">#181A1F</color>
-    <color name="content_secondary">#687180</color>
-    <color name="outline_subtle">#E4E7EC</color>
+    <color name="content_secondary">#9299A3</color>
+    <color name="outline_subtle">#ECEEF0</color>
+    <color name="skeleton_fill">#F0F1F2</color>
+    <color name="skeleton_line">#E8EAED</color>
     <color name="status_success">#187A54</color>
     <color name="status_warning">#986018</color>
     <color name="status_error">#B43B52</color>

@@ -10,7 +10,7 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentHomeBinding
 
-/** Home feed with search expanded in-place so search never destroys feed context. */
+/** Home feed with inline search and content-shaped loading placeholders. */
 class HomeFragment : Fragment(R.layout.fragment_home) {
     private var binding: FragmentHomeBinding? = null
     private var page = 0
@@ -66,7 +66,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         refresh()
     }
 
-    /** Open the search panel without replacing this fragment or clearing the feed. */
+    /** Open search in place without replacing the feed or losing its scroll position. */
     fun expandSearch() {
         val b = binding ?: return
         b.homeSearchPanel.visibility = View.VISIBLE
@@ -109,10 +109,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         manager?.hideSoftInputFromWindow(b.homeSearchInput.windowToken, 0)
         searching = true
         val token = ++searchRequestToken
-        b.homeSearchProgress.visibility = View.VISIBLE
-        b.homeSearchButton.isEnabled = false
         b.homeSearchStatus.text = "正在搜索…"
-        b.homeSearchResults.visibility = View.GONE
+        searchAdapter.showSkeletons(4)
+        b.homeSearchResults.visibility = View.VISIBLE
+        b.homeSearchButton.isEnabled = false
         host.searchVideos(query, 1) { outcome ->
             val live = binding ?: return@searchVideos
             if (!isAdded || token != searchRequestToken) return@searchVideos
@@ -124,14 +124,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                         results.isEmpty() && query.contains("bilibili", ignoreCase = true) ->
                             "未找到可展示的视频，请检查链接或网络"
                         results.isEmpty() -> "没有找到相关视频，试试更换关键词"
-                        else -> "找到 ${results.size} 条结果"
+                        else -> "找到 " + results.size + " 条结果"
                     }
                 },
                 onFailure = { error ->
+                    searchAdapter.submitList(emptyList())
+                    live.homeSearchResults.visibility = View.GONE
                     live.homeSearchStatus.text = "搜索失败：" + (error.message ?: "网络连接异常")
                 }
             )
-            live.homeSearchProgress.visibility = View.GONE
             live.homeSearchButton.isEnabled = true
             searching = false
         }
@@ -144,13 +145,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         hasMore = true
         duplicatePages = 0
         loading = false
-        videos.clear()
-        adapter.submitList(emptyList())
+        // Keep the current feed visible during pull-to-refresh. Only the cold
+        // start uses skeleton cards, so refreshing never makes the screen flash empty.
+        if (videos.isEmpty()) adapter.showSkeletons(4)
         b.homeFeedStatus.visibility = View.GONE
         b.homeFeedStatus.isClickable = false
         b.homeFeedStatus.isFocusable = false
         b.homeFeedStatus.setOnClickListener(null)
-        b.homeSwipe.isRefreshing = true
         loadPage(1)
     }
 
@@ -159,14 +160,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         if (loading || (!hasMore && target > 1)) return
         loading = true
         val token = ++requestToken
-        if (target == 1 && !b.homeSwipe.isRefreshing) b.homeProgress.visibility = View.VISIBLE
+        if (target == 1 && videos.isEmpty() && adapter.itemCount == 0) {
+            adapter.showSkeletons(4)
+        }
         host.loadPopular(target) { outcome ->
             if (token != requestToken || binding == null) return@loadPopular
             outcome.fold(
                 onSuccess = { result ->
                     val known = videos.mapTo(hashSetOf()) { it.bvid }
                     val fresh = result.filter { it.bvid.isNotBlank() && known.add(it.bvid) }
-                    videos.addAll(fresh)
+                    if (target == 1) videos.addAll(0, fresh) else videos.addAll(fresh)
                     page = target
                     duplicatePages = if (fresh.isEmpty() && result.size >= 20) duplicatePages + 1 else 0
                     hasMore = result.size >= 20 && duplicatePages < 3
@@ -190,14 +193,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     }
                 },
                 onFailure = { error ->
-                    b.homeFeedStatus.text = "加载失败：" + (error.message ?: "网络异常") + "\n点击重试"
+                    if (videos.isEmpty()) adapter.submitList(emptyList())
+                    b.homeFeedStatus.text = if (videos.isEmpty()) {
+                        "加载失败：" + (error.message ?: "网络异常") + "\n点击重试"
+                    } else {
+                        "刷新失败，仍显示上次内容 · 点击重试"
+                    }
                     b.homeFeedStatus.visibility = View.VISIBLE
                     b.homeFeedStatus.isClickable = true
                     b.homeFeedStatus.isFocusable = true
                     b.homeFeedStatus.setOnClickListener { refresh() }
                 }
             )
-            b.homeProgress.visibility = View.GONE
             b.homeSwipe.isRefreshing = false
             loading = false
         }
