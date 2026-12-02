@@ -1690,6 +1690,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         button.setTextColor(getColor(textColor))
         button.iconTint = getColorStateList(iconColor)
     }
+
     private fun performVideoLike(video: BiliVideo) {
         if (!requireInteractionLogin()) return
         if (!mediaActionRequests.tryBegin(video.aid, "like")) return
@@ -1745,8 +1746,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         coinCount = (latest.coinCount + 2L).coerceAtLeast(0L)
                     )
                     likeButton.text = "已点赞"
-                    likeButton.setTextColor(Color.WHITE)
-                    likeButton.background = rippleShape(pink, 18)
+                    applyDetailToggleStyle(likeButton, true)
                     toast("一键三连成功")
                 }.onFailure { error -> handleInteractionFailure(error, "一键三连失败") }
             }
