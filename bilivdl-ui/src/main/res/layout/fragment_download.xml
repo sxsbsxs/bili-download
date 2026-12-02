@@ -158,6 +158,9 @@
             android:minHeight="156dp"
             android:padding="24dp"
             android:text="还没有下载任务"
+            android:drawableTop="@drawable/ic_folder_video"
+            android:drawableTint="@color/icon_secondary"
+            android:drawablePadding="12dp"
             android:textColor="@color/content_secondary"
             android:textSize="13sp"
             android:visibility="visible" />
