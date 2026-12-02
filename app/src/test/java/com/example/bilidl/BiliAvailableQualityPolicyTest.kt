@@ -5,6 +5,31 @@ import org.junit.Test
 
 class BiliAvailableQualityPolicyTest {
     @Test
+    fun highestPlayableQualityUsesOnlyActualPlayableRepresentations() {
+        assertEquals(
+            32,
+            BiliAvailableQualityPolicy.highestPlayableQuality(
+                dashQualityIds = listOf(32, 16, 32),
+                directQualityId = 80
+            )
+        )
+        assertEquals(
+            80,
+            BiliAvailableQualityPolicy.highestPlayableQuality(
+                dashQualityIds = emptyList(),
+                directQualityId = 80
+            )
+        )
+        assertEquals(
+            null,
+            BiliAvailableQualityPolicy.highestPlayableQuality(
+                dashQualityIds = emptyList(),
+                directQualityId = null
+            )
+        )
+    }
+
+    @Test
     fun onlyDashRenditionsAreShownEvenWhenAcceptQualityAdvertisesMore() {
         val actual = BiliAvailableQualityPolicy.fromPlayableStreams(
             dashQualityIds = listOf(32, 16, 32),

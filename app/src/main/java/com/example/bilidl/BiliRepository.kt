@@ -2487,10 +2487,9 @@ class BiliRepository(
         ).isNotBlank()
         val playbackReferer = BiliPlayUrlPolicy.videoReferer(aid)
 
-        // Build the public request once. For anonymous users, try the guest
-        // preview route first with try_look=1. The WBI playurl route can be
-        // rejected by Bilibili's edge (HTTP 412); falling back without try_look
-        // silently leaves guests with only the default 480P/360P streams.
+        // Ask the anonymous public endpoint for guest preview streams first.
+        // If it still returns only 480P/360P, probe WBI too and keep the response
+        // with the better real stream instead of returning the first playable one.
         val publicParameters = BiliPlayUrlPolicy.publicPlayUrlParameters(aid, cid, quality)
         BiliPlayUrlPolicy.applyTryLook(publicParameters, hasSessionCookie)
         val publicQuery = publicParameters.entries.joinToString("&") {
@@ -2507,12 +2506,23 @@ class BiliRepository(
 
         val guestPreviewAttempt = if (!hasSessionCookie) requestPublicPlayInfo() else null
         val guestPreviewResponse = guestPreviewAttempt?.getOrNull()
-        if (guestPreviewResponse != null && hasPlayablePlayInfo(guestPreviewResponse)) {
+        val guestPreviewQuality = guestPreviewResponse
+            ?.takeIf(::hasPlayablePlayInfo)
+            ?.let(::highestPlayableQuality) ?: 0
+        val targetQuality = quality?.takeIf { it > 0 }
+            ?.let {
+                if (hasSessionCookie) it
+                else it.coerceAtMost(BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID)
+            }
+            ?: if (hasSessionCookie) 0 else BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID
+
+        if (guestPreviewResponse != null &&
+            guestPreviewQuality > 0 &&
+            (targetQuality <= 0 || guestPreviewQuality >= targetQuality)
+        ) {
             return guestPreviewResponse
         }
 
-        // Keep WBI as the primary route for authenticated users, and as a
-        // fallback if the anonymous preview route cannot produce a media stream.
         val parameters = BiliPlayUrlRequestPolicy.createParameters(
             bvid = bvid,
             aid = aid,
@@ -2534,15 +2544,19 @@ class BiliRepository(
         }
         val signedResponse = signedAttempt.getOrNull()
         if (signedResponse != null && hasPlayablePlayInfo(signedResponse)) {
-            return signedResponse
+            val signedQuality = highestPlayableQuality(signedResponse)
+            if (guestPreviewResponse == null ||
+                !hasPlayablePlayInfo(guestPreviewResponse) ||
+                signedQuality >= guestPreviewQuality
+            ) {
+                return signedResponse
+            }
+            return guestPreviewResponse
         }
+
         val signedFailure = signedAttempt.exceptionOrNull()?.message
             ?: signedResponse?.let(::describePlayUrlFailure)
             ?: "WBI 播放接口没有返回响应"
-
-        // For authenticated requests this is the compatibility fallback.
-        // For guests, reuse the preview request (including try_look=1) rather
-        // than silently retrying with a lower-quality anonymous default.
         val publicAttempt = guestPreviewAttempt ?: requestPublicPlayInfo()
         val publicResponse = publicAttempt.getOrNull()
         if (publicResponse != null && hasPlayablePlayInfo(publicResponse)) {
@@ -2555,6 +2569,27 @@ class BiliRepository(
             "B站播放地址获取失败。WBI 接口：" + signedFailure +
                 "；公开接口：" + publicFailure
         )
+    }
+
+    private fun highestPlayableQuality(root: JSONObject): Int {
+        val data = root.optJSONObject("data") ?: return 0
+        val dashVideos = data.optJSONObject("dash")?.optJSONArray("video") ?: JSONArray()
+        val dashIds = (0 until dashVideos.length()).mapNotNull { index ->
+            val item = dashVideos.optJSONObject(index) ?: return@mapNotNull null
+            item.optInt("id").takeIf { it > 0 && streamUrls(item).isNotEmpty() }
+        }
+        val directItems = data.optJSONArray("durl") ?: JSONArray()
+        val hasDirectUrl = (0 until directItems.length()).any { index ->
+            val item = directItems.optJSONObject(index) ?: return@any false
+            item.optString("url").isNotBlank() ||
+                item.optJSONArray("backup_url")?.let { backups ->
+                    (0 until backups.length()).any { backups.optString(it).isNotBlank() }
+                } == true
+        }
+        val directQuality = if (hasDirectUrl) {
+            data.optInt("quality").takeIf { it > 0 }
+        } else null
+        return BiliAvailableQualityPolicy.highestPlayableQuality(dashIds, directQuality) ?: 0
     }
     private fun describePlayUrlFailure(root: JSONObject): String {
         val code = root.optInt("code", Int.MIN_VALUE)

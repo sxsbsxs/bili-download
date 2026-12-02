@@ -11,6 +11,15 @@ internal object BiliAvailableQualityPolicy {
     fun maxQualityId(hasSessionCookie: Boolean): Int? =
         if (hasSessionCookie) null else ANONYMOUS_MAX_QUALITY_ID
 
+    fun highestPlayableQuality(dashQualityIds: List<Int>, directQualityId: Int?): Int? {
+        val candidates = if (dashQualityIds.any { it > 0 }) {
+            dashQualityIds
+        } else {
+            listOfNotNull(directQualityId?.takeIf { it > 0 })
+        }
+        return candidates.filter { it > 0 }.maxOrNull()
+    }
+
     fun fromPlayableStreams(
         dashQualityIds: List<Int>,
         directQualityId: Int?,
