@@ -20,25 +20,17 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.12"
-            android:text="下载中心"
-            android:textColor="@color/brand_dark"
-            android:textSize="10sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="下载管理"
+            android:text="下载"
             style="@style/BiliVdlPageTitle" />
 
         <TextView
             android:id="@+id/download_summary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:text="正在读取下载任务…"
+            style="@style/BiliVdlSecondary"
             android:textColor="@color/content_secondary"
             android:textSize="13sp" />
 
@@ -108,6 +100,10 @@
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="清理已完成"
+                app:icon="@drawable/ic_cleanup"
+                app:iconTint="@color/icon_primary"
+                app:iconSize="18dp"
+                app:iconPadding="6dp"
                 android:textAllCaps="false"
                 android:insetBottom="0dp"
                 android:insetTop="0dp" />
@@ -121,6 +117,10 @@
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="重试失败"
+                app:icon="@drawable/ic_refresh"
+                app:iconTint="@color/icon_primary"
+                app:iconSize="18dp"
+                app:iconPadding="6dp"
                 android:textAllCaps="false"
                 android:insetBottom="0dp"
                 android:insetTop="0dp" />
@@ -133,6 +133,10 @@
                 android:layout_marginStart="3dp"
                 android:minWidth="0dp"
                 android:text="清空"
+                app:icon="@drawable/ic_trash"
+                app:iconTint="@color/icon_secondary"
+                app:iconSize="17dp"
+                app:iconPadding="4dp"
                 android:textAllCaps="false"
                  />
         </LinearLayout>
@@ -143,9 +147,7 @@
             android:layout_marginTop="22dp"
             android:layout_marginBottom="8dp"
             android:text="下载任务"
-            android:textColor="@color/content_primary"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            style="@style/BiliVdlSectionTitle" />
 
         <TextView
             android:id="@+id/download_tasks"
