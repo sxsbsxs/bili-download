@@ -89,7 +89,12 @@
                             android:layout_width="wrap_content"
                             android:layout_height="40dp"
                             android:minWidth="0dp"
-                            android:text="收起" />
+                            android:text="收起"
+                            app:icon="@drawable/ic_close"
+                            app:iconGravity="textStart"
+                            app:iconTint="@color/icon_primary"
+                            app:iconSize="16dp"
+                            app:iconPadding="4dp" />
                     </LinearLayout>
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -127,7 +132,12 @@
                             android:layout_width="76dp"
                             android:layout_height="@dimen/control_min_height"
                             android:layout_marginStart="@dimen/space_2"
-                            android:text="搜索" />
+                            android:text="搜索"
+                            app:icon="@drawable/ic_search"
+                            app:iconGravity="textStart"
+                            app:iconTint="@color/action_primary_text"
+                            app:iconSize="18dp"
+                            app:iconPadding="5dp" />
                     </LinearLayout>
                     <TextView
                         android:id="@+id/home_search_status"
