@@ -66,7 +66,6 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         super.onViewCreated(view, savedInstanceState)
         val b = FragmentDownloadBinding.bind(view)
         binding = b
-        b.downloadLocalResources.setOnClickListener { host.openLocalResourceCenter() }
         b.clearCompleted.setOnClickListener { host.clearCompletedDownloads() }
         b.retryFailed.setOnClickListener { host.retryFailedDownloads() }
         b.clearHistory.setOnClickListener { host.clearDownloadHistory() }
