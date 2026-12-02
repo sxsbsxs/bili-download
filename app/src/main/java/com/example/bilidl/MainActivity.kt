@@ -4989,23 +4989,26 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         isAllCaps = false
         textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
-        minHeight = dp(48)
+        minHeight = dp(44)
         insetTop = 0
         insetBottom = 0
-        cornerRadius = dp(24)
+        cornerRadius = dp(12)
         stateListAnimator = null
-        if (filled) {
-            backgroundTintList = ColorStateList.valueOf(pink)
-            setTextColor(Color.WHITE)
-            strokeWidth = 0
+        val backgroundColor = if (filled) {
+            com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg
         } else {
-            backgroundTintList = ColorStateList.valueOf(field)
-            setTextColor(pink)
-            strokeWidth = dp(1)
-            strokeColor = ColorStateList.valueOf(
-                BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
-            )
+            com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg
         }
+        val textColor = if (filled) {
+            com.sxsbsxs.bilivdl.ui.R.color.action_primary_text
+        } else {
+            com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text
+        }
+        backgroundTintList = ColorStateList.valueOf(
+            BiliVdlUiKit.color(this@MainActivity, backgroundColor)
+        )
+        setTextColor(BiliVdlUiKit.color(this@MainActivity, textColor))
+        strokeWidth = 0
     }
 
     private fun chip(label: String, filled: Boolean) = TextView(this).apply {
@@ -5013,14 +5016,19 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         textSize = 13f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(16), dp(8), dp(16), dp(8))
-        if (filled) {
-            setTextColor(Color.WHITE)
-            background = rippleShape(pink, 18)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        val backgroundColor = if (filled) {
+            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg)
         } else {
-            setTextColor(sub)
-            background = rippleShape(field, 18)
+            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg)
         }
+        val textColor = if (filled) {
+            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_text)
+        } else {
+            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text)
+        }
+        setTextColor(textColor)
+        background = rippleShape(backgroundColor, 12)
     }
 
     private fun setBusy(v: View, busy: Boolean) {
@@ -5031,8 +5039,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun bar(): ProgressBar =
         ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
-            val track = shape(field, 4)
-            val fill = ClipDrawable(shape(pink, 4), Gravity.START, ClipDrawable.HORIZONTAL)
+            val trackColor = BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg)
+            val fillColor = BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg)
+            val track = shape(trackColor, 4)
+            val fill = ClipDrawable(shape(fillColor, 4), Gravity.START, ClipDrawable.HORIZONTAL)
             progressDrawable = LayerDrawable(arrayOf<Drawable>(track, fill)).apply {
                 setId(0, android.R.id.background)
                 setId(1, android.R.id.progress)
@@ -5065,9 +5075,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun styleSegs(tvs: List<TextView>, selected: Int) {
         tvs.forEachIndexed { i, t ->
             if (i == selected) {
-                t.background = shape(pink, 22); t.setTextColor(Color.WHITE)
+                val selectedColor = BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg)
+                val selectedText = BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_text)
+                t.background = shape(selectedColor, 12)
+                t.setTextColor(selectedText)
             } else {
-                t.background = null; t.setTextColor(sub)
+                val idleText = BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary)
+                t.background = null
+                t.setTextColor(idleText)
             }
         }
     }
