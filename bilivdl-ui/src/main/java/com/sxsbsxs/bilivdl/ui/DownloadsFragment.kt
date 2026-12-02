@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -94,7 +95,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         if (lastStats != statsKey) {
             lastStats = statsKey
             b.downloadStats.removeAllViews()
-            addStat(b.downloadStats, "进行中", active, R.color.brand)
+            addStat(b.downloadStats, "进行中", active, R.color.content_primary)
             addStat(b.downloadStats, "已完成", completed, R.color.status_success)
             addStat(b.downloadStats, "需处理", attention, R.color.status_warning)
         }
@@ -185,7 +186,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private fun createTaskCard(taskId: String): TaskCard {
         val context = requireContext()
         val root = MaterialCardView(context).apply {
-            radius = dp(16).toFloat()
+            radius = dp(14).toFloat()
             cardElevation = 0f
             setCardBackgroundColor(context.getColor(R.color.surface))
             strokeWidth = dp(1)
@@ -214,9 +215,9 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         val quality = TextView(context).apply {
             textSize = 11f
-            setTextColor(context.getColor(R.color.brand_dark))
+            setTextColor(context.getColor(R.color.content_primary))
             setPadding(dp(9), dp(5), dp(9), dp(5))
-            background = context.getDrawable(R.drawable.bg_search_button)
+            background = context.getDrawable(R.drawable.bg_quality_pill)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -251,7 +252,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             android.R.attr.progressBarStyleHorizontal
         ).apply {
             max = 100
-            progressTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
+            progressTintList = ColorStateList.valueOf(context.getColor(R.color.content_primary))
             progressBackgroundTintList =
                 ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
             this.progress = 0
@@ -307,7 +308,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         card.quality.text = task.quality
         val progress = task.progress.coerceIn(0, 100)
         val statusPair = when (task.status) {
-            "downloading" -> "正在下载" to R.color.brand_dark
+            "downloading" -> "正在下载" to R.color.content_primary
             "queued" -> "等待下载" to R.color.status_warning
             "paused" -> "已暂停" to R.color.status_warning
             "failed" -> "下载失败" to R.color.status_error
@@ -364,11 +365,28 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             "paused", "failed" -> "继续下载"
             else -> ""
         }
+        val primaryIcon = if (task.status == "downloading" || task.status == "queued") {
+            R.drawable.ic_pause
+        } else {
+            R.drawable.ic_play
+        }
+        card.primary.icon = ContextCompat.getDrawable(context, primaryIcon)
+        card.primary.iconTint = ColorStateList.valueOf(context.getColor(R.color.action_primary_text))
         card.secondary.visibility = if (hasSecondary) View.VISIBLE else View.GONE
         card.secondary.text = when (task.status) {
             "completed", "failed", "cancelled" -> "删除记录"
             else -> "取消任务"
         }
+        val deleteAction = task.status in setOf("completed", "failed", "cancelled")
+        card.secondary.icon = ContextCompat.getDrawable(
+            context,
+            if (deleteAction) R.drawable.ic_trash else R.drawable.ic_cancel
+        )
+        val secondaryTint = context.getColor(
+            if (deleteAction) R.color.status_error else R.color.icon_primary
+        )
+        card.secondary.iconTint = ColorStateList.valueOf(secondaryTint)
+        card.secondary.setTextColor(secondaryTint)
         // Give a single visible action the full row width instead of leaving it half-width.
         val primaryParams = card.primary.layoutParams as LinearLayout.LayoutParams
         val secondaryParams = card.secondary.layoutParams as LinearLayout.LayoutParams
@@ -395,16 +413,22 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             minHeight = dp(48)
             insetTop = 0
             insetBottom = 0
-            cornerRadius = dp(14)
+            cornerRadius = dp(12)
             if (primary) {
-                backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
-                setTextColor(context.getColor(R.color.white))
+                backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.action_primary_bg))
+                setTextColor(context.getColor(R.color.action_primary_text))
+                icon = ContextCompat.getDrawable(context, R.drawable.ic_pause)
+                iconTint = ColorStateList.valueOf(context.getColor(R.color.action_primary_text))
             } else {
-                backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.surface))
-                strokeColor = ColorStateList.valueOf(context.getColor(R.color.outline_subtle))
-                strokeWidth = dp(1)
-                setTextColor(context.getColor(R.color.content_primary))
+                backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.action_secondary_bg))
+                strokeWidth = 0
+                setTextColor(context.getColor(R.color.action_secondary_text))
+                icon = ContextCompat.getDrawable(context, R.drawable.ic_cancel)
+                iconTint = ColorStateList.valueOf(context.getColor(R.color.icon_primary))
             }
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            iconPadding = dp(6)
+            iconSize = dp(16)
         }
     }
 
