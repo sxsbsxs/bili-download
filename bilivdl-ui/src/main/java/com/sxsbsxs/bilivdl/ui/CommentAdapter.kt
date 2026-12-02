@@ -129,6 +129,12 @@ class CommentAdapter(
                 ), null, null, null
             )
             binding.commentLikes.compoundDrawablePadding = dp(5)
+            binding.commentLikes.setTextColor(
+                ContextCompat.getColor(
+                    binding.root.context,
+                    if (comment.liked) R.color.brand_dark else R.color.content_secondary
+                )
+            )
             val likePending = isLikePending(comment.id)
             binding.commentLikes.isEnabled = !likePending
             binding.commentLikes.alpha = if (likePending) 0.55f else 1f
