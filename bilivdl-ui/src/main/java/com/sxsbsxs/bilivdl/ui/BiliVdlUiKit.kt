@@ -109,7 +109,7 @@ object BiliVdlUiKit {
             minHeight = dp(context, 48)
             insetTop = 0
             insetBottom = 0
-            cornerRadius = dp(context, 14)
+            cornerRadius = dp(context, 12)
             strokeWidth = 0
             backgroundTintList = android.content.res.ColorStateList.valueOf(
                 color(context, R.color.action_secondary_bg)
@@ -123,7 +123,7 @@ object BiliVdlUiKit {
             radius = dp(context, radiusDp.coerceAtMost(16)).toFloat()
             cardElevation = 0f
             setCardBackgroundColor(color(context, R.color.surface))
-            strokeWidth = dp(context, 1)
-            setStrokeColor(color(context, R.color.outline_subtle))
+            strokeWidth = 0
+            
         }
 }
