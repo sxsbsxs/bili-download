@@ -279,7 +279,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         val percent = TextView(context).apply {
             textSize = 12f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setTextColor(context.getColor(R.color.brand_dark))
+            setTextColor(context.getColor(R.color.content_primary))
         }
         statusRow.addView(status)
         statusRow.addView(percent)

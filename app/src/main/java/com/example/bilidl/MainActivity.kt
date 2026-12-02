@@ -3384,7 +3384,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 isChecked = index == selectedConcurrencyIndex
                 chipCornerRadius = dp(18).toFloat()
                 chipStrokeWidth = 0f
-                chipMinHeight = dp(36)
+                chipMinHeight = dp(36).toFloat()
                 textSize = 12f
                 chipBackgroundColor = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
