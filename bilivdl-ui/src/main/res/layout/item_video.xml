@@ -82,6 +82,9 @@
             android:layout_marginTop="1dp"
             android:maxLines="1"
             android:ellipsize="end"
-            style="@style/BiliVdlCaption" />
+            style="@style/BiliVdlCaption"
+            android:drawableStart="@drawable/ic_view"
+            android:drawableTint="@color/icon_secondary"
+            android:drawablePadding="4dp" />
     </LinearLayout>
 </LinearLayout>
