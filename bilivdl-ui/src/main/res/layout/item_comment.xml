@@ -57,7 +57,7 @@
             android:focusable="true"
             android:padding="8dp"
             android:text="删除"
-            android:textColor="@color/content_secondary"
+            android:textColor="@color/status_error"
             android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>
@@ -101,7 +101,7 @@
             android:clickable="true"
             android:focusable="true"
             android:padding="7dp"
-            android:textColor="@color/brand"
+            android:textColor="@color/content_secondary"
             android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>
