@@ -89,6 +89,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         binding?.settingAudioOnly?.setOnCheckedChangeListener { _, checked ->
             host.updateSetting("audio_only", checked)
         }
+        binding?.settingDownloadCover?.setOnCheckedChangeListener { _, checked ->
+            host.updateSetting("download_cover", checked)
+        }
     }
 
     private fun chooseSetting(
@@ -126,10 +129,12 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             b.settingDanmaku.setOnCheckedChangeListener(null)
             b.settingSubtitles.setOnCheckedChangeListener(null)
             b.settingAudioOnly.setOnCheckedChangeListener(null)
+            b.settingDownloadCover.setOnCheckedChangeListener(null)
             b.settingWifiOnly.isChecked = settings.wifiOnly
             b.settingDanmaku.isChecked = settings.downloadDanmaku
             b.settingSubtitles.isChecked = settings.downloadSubtitles
             b.settingAudioOnly.isChecked = settings.audioOnly
+            b.settingDownloadCover.isChecked = settings.downloadCover
             bindSwitches()
         }
     }

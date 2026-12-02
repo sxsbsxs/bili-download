@@ -3422,6 +3422,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         addSection("附加文件 · 可多选")
         val coverOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "视频封面（JPG）"
+            isChecked = prefs.getBoolean("download_cover", false)
             isEnabled = !video.coverUrl.isNullOrBlank()
             textSize = 14f
         }
@@ -5682,6 +5683,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             downloadDanmaku = prefs.getBoolean("danmaku", false),
             downloadSubtitles = prefs.getBoolean("subtitles", false),
             audioOnly = prefs.getBoolean("audio_only", false),
+            downloadCover = prefs.getBoolean("download_cover", false),
             downloadPath = prefs.getString("download_tree_label", "Download/BiliDl")
                 ?.takeIf { it.isNotBlank() } ?: "Download/BiliDl",
             batchQualityMismatchIndex = prefs.getInt("batch_quality_mismatch", 0)
@@ -5704,7 +5706,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     .putInt("batch_quality_mismatch", index.coerceIn(0, BatchQualityMismatchMode.values().lastIndex))
                     .apply()
             }
-            "wifi_only", "danmaku", "subtitles", "audio_only" -> {
+            "wifi_only", "danmaku", "subtitles", "audio_only", "download_cover" -> {
                 val enabled = value as? Boolean ?: return
                 prefs.edit().putBoolean(key, enabled).apply()
             }
