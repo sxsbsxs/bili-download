@@ -3385,10 +3385,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             isDash = !options.direct
         )
         val outputExtensionChoices = outputFormat?.allowedExtensions.orEmpty()
-        val configuredMp4Extension = prefs.getString("mp4_output_extension", "mp4")
-            ?.removePrefix(".")
-            .orEmpty()
-        var selectedOutputExtension = configuredMp4Extension
+        val configuredOutputExtension = outputFormat?.let {
+            BiliDownloadOutputFormatPolicy.configuredDefaultExtension(
+                it,
+                mp4Preference = prefs.getString("mp4_output_extension", "mp4"),
+                flvPreference = prefs.getString("flv_output_extension", "flv")
+            )
+        }.orEmpty()
+        var selectedOutputExtension = configuredOutputExtension
             .takeIf { it in outputExtensionChoices }
             ?: outputFormat?.defaultExtension.orEmpty()
         val outputExtensionLabels = when {
@@ -5923,7 +5927,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             defaultDownloadDanmaku = prefs.getBoolean("default_download_danmaku", false),
             defaultDownloadSubtitles = prefs.getBoolean("default_download_subtitles", false),
             mp4OutputExtension = prefs.getString("mp4_output_extension", "mp4")
-                ?.takeIf { it in setOf("mp4", "m4v", "mpeg4") } ?: "mp4"
+                ?.takeIf { it in setOf("mp4", "m4v", "mpeg4") } ?: "mp4",
+            flvOutputExtension = prefs.getString("flv_output_extension", "flv")
+                ?.takeIf { it in setOf("flv", "blv", "hlv") } ?: "flv"
         )
         runOnUiThread { callback(settings) }
     }
@@ -6005,6 +6011,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 val extension = (value as? String)?.trim()?.removePrefix(".") ?: return
                 if (extension !in setOf("mp4", "m4v", "mpeg4")) return
                 prefs.edit().putString("mp4_output_extension", extension).apply()
+            }
+            "flv_output_extension" -> {
+                val extension = (value as? String)?.trim()?.removePrefix(".") ?: return
+                if (extension !in setOf("flv", "blv", "hlv")) return
+                prefs.edit().putString("flv_output_extension", extension).apply()
             }
             else -> return
         }

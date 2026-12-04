@@ -82,6 +82,20 @@ internal object BiliDownloadOutputFormatPolicy {
         }
     }
 
+    fun configuredDefaultExtension(
+        format: BiliDownloadOutputFormat,
+        mp4Preference: String?,
+        flvPreference: String?
+    ): String {
+        val preferred = when (format.family) {
+            "mp4" -> mp4Preference
+            "flv" -> flvPreference
+            else -> null
+        }
+        val normalized = preferred.orEmpty().trim().removePrefix(".").lowercase(Locale.ROOT)
+        return normalized.takeIf { it in format.allowedExtensions } ?: format.defaultExtension
+    }
+
     fun resolveOutputExtension(
         format: BiliDownloadOutputFormat,
         requestedExtension: String?

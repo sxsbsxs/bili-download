@@ -98,15 +98,18 @@ object BiliDownloadEngine {
         ) ?: throw IOException(
             "B站返回了暂不支持的媒体容器（format=${source.format}, mime=${source.videoMime}），已停止以避免文件后缀与内容不符"
         )
+        val configuredOutputExtension = BiliDownloadOutputFormatPolicy.configuredDefaultExtension(
+            outputFormat,
+            mp4Preference = namePreferences.getString("mp4_output_extension", "mp4"),
+            flvPreference = namePreferences.getString("flv_output_extension", "flv")
+        )
         val preferredOutputExtension = outputExtension
             .takeIf { it.isNotBlank() && !it.equals("auto", ignoreCase = true) }
-            ?: namePreferences.getString("mp4_output_extension", "mp4").orEmpty()
-        val selectedOutputExtension = preferredOutputExtension
-            .trim()
-            .removePrefix(".")
-            .lowercase(Locale.ROOT)
-            .takeIf { it in outputFormat.allowedExtensions }
-            ?: outputFormat.defaultExtension
+            ?: configuredOutputExtension
+        val selectedOutputExtension = BiliDownloadOutputFormatPolicy.resolveOutputExtension(
+            outputFormat,
+            preferredOutputExtension
+        )
         val effectivePageCount = video.pageCount.coerceAtLeast(video.pages.size).coerceAtLeast(1)
         val partName = video.pages.firstOrNull { it.pageNumber == video.page }?.part
             ?: video.pages.firstOrNull()?.part.orEmpty()

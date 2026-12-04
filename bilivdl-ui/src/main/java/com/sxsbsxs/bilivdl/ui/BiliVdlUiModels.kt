@@ -98,5 +98,6 @@ data class BiliVdlSettings(
     val defaultDownloadCover: Boolean = false,
     val defaultDownloadDanmaku: Boolean = false,
     val defaultDownloadSubtitles: Boolean = false,
-    val mp4OutputExtension: String = "mp4"
+    val mp4OutputExtension: String = "mp4",
+    val flvOutputExtension: String = "flv"
 )

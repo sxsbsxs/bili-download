@@ -47,6 +47,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private val retryCountOptions = arrayOf("关闭", "1 次", "3 次", "5 次")
     private val mp4OutputExtensions = arrayOf("mp4", "m4v", "mpeg4")
     private val mp4OutputExtensionOptions = arrayOf(".mp4（推荐）", ".m4v", ".mpeg4")
+    private val flvOutputExtensions = arrayOf("flv", "blv", "hlv")
+    private val flvOutputExtensionOptions = arrayOf(".flv（推荐）", ".blv", ".hlv")
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -77,6 +79,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         binding?.settingVideoCodecValue?.setOnClickListener { chooseVideoCodecPreference() }
         binding?.settingMp4OutputExtensionRow?.setOnClickListener { chooseMp4OutputExtension() }
         binding?.settingMp4OutputExtensionValue?.setOnClickListener { chooseMp4OutputExtension() }
+        binding?.settingFlvOutputExtensionRow?.setOnClickListener { chooseFlvOutputExtension() }
+        binding?.settingFlvOutputExtensionValue?.setOnClickListener { chooseFlvOutputExtension() }
         binding?.settingDownloadSourceValue?.setOnClickListener { chooseDownloadSource() }
         binding?.settingRetryCountValue?.setOnClickListener {
             val selected = retryCountValues.indexOf(currentRetryCount).takeIf { it >= 0 } ?: 2
@@ -139,6 +143,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var currentBatchMismatchIndex = 0
     private var currentVideoCodecIndex = 0
     private var currentMp4OutputExtension = "mp4"
+    private var currentFlvOutputExtension = "flv"
     private var currentDownloadSourceMode = 1
     private var currentDownloadSourceHost = ""
     private var currentDownloadSourcePresets: List<String> = emptyList()
@@ -251,6 +256,19 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
     }
 
+    private fun chooseFlvOutputExtension() {
+        val selected = flvOutputExtensions.indexOf(currentFlvOutputExtension)
+            .takeIf { it >= 0 } ?: 0
+        chooseSetting(
+            "FLV 容器默认后缀",
+            flvOutputExtensionOptions,
+            selected
+        ) {
+            currentFlvOutputExtension = flvOutputExtensions[it]
+            host.updateSetting("flv_output_extension", currentFlvOutputExtension)
+        }
+    }
+
     private fun chooseDownloadSource() {
         AlertDialog.Builder(requireContext())
             .setTitle("下载线路策略")
@@ -356,6 +374,11 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             val extensionIndex = mp4OutputExtensions.indexOf(currentMp4OutputExtension)
                 .coerceAtLeast(0)
             b.settingMp4OutputExtensionValue.text = mp4OutputExtensionOptions[extensionIndex]
+            currentFlvOutputExtension = settings.flvOutputExtension
+                .takeIf { it in flvOutputExtensions } ?: "flv"
+            val flvExtensionIndex = flvOutputExtensions.indexOf(currentFlvOutputExtension)
+                .coerceAtLeast(0)
+            b.settingFlvOutputExtensionValue.text = flvOutputExtensionOptions[flvExtensionIndex]
             currentDownloadSourceMode = settings.downloadSourceMode.coerceIn(downloadSourceOptions.indices)
             currentDownloadSourceHost = settings.downloadSourceHost
             currentDownloadSourcePresets = settings.downloadSourcePresets

@@ -40,6 +40,19 @@ class BiliDownloadOutputFormatPolicyTest {
     }
 
     @Test
+    fun configuredDefaultExtensionIsScopedToTheReturnedContainerFamily() {
+        val flv = BiliDownloadOutputFormatPolicy.resolve("flv", "video/x-flv")!!
+        val mp4 = BiliDownloadOutputFormatPolicy.resolve("dash", "video/mp4", isDash = true)!!
+        val webm = BiliDownloadOutputFormatPolicy.resolve("webm", "video/webm")!!
+
+        assertEquals("blv", BiliDownloadOutputFormatPolicy.configuredDefaultExtension(flv, "m4v", "blv"))
+        assertEquals("m4v", BiliDownloadOutputFormatPolicy.configuredDefaultExtension(mp4, "m4v", "hlv"))
+        assertEquals("webm", BiliDownloadOutputFormatPolicy.configuredDefaultExtension(webm, "m4v", "hlv"))
+        assertEquals("flv", BiliDownloadOutputFormatPolicy.configuredDefaultExtension(flv, "m4v", "unknown"))
+        assertEquals("mp4", BiliDownloadOutputFormatPolicy.configuredDefaultExtension(mp4, "unknown", "hlv"))
+    }
+
+    @Test
     fun dashM4sTracksAreMuxedAndNotPublishedAsFinalM4sVideo() {
         val format = BiliDownloadOutputFormatPolicy.resolve("dash", "video/mp4", isDash = true)
         assertNotNull(format)
