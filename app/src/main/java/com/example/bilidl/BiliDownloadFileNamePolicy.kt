@@ -80,6 +80,15 @@ internal object BiliDownloadFileNamePolicy {
         }
     }
 
+    /** Accept a user-entered base name with or without one known media extension. */
+    fun normalizeOverride(value: String): String {
+        val withoutExtension = value.trim().replace(
+            Regex("""(?i)\\.(flv|mp4|hlv|blv|m4s|avi|wmv|mov|webm|mpeg4|ts|mpg|rm|rmvb|mkv|m4v)$"""),
+            ""
+        )
+        return sanitizeBaseName(withoutExtension)
+    }
+
     fun nameWithSuffix(desiredName: String, suffix: Int): String {
         if (suffix <= 0) return desiredName
         val extensionStart = desiredName.lastIndexOf('.').takeIf { it > 0 }
