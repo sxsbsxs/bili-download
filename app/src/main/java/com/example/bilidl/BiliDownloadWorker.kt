@@ -52,6 +52,9 @@ class BiliDownloadWorker(
             val aid = inputData.getLong(KEY_AID, 0L)
             val cid = inputData.getLong(KEY_CID, 0L)
             val title = inputData.getString(KEY_TITLE).orEmpty()
+            val uploader = inputData.getString(KEY_UPLOADER).orEmpty()
+            val partName = inputData.getString(KEY_PART_NAME).orEmpty()
+            val pageCount = inputData.getInt(KEY_PAGE_COUNT, 1).coerceAtLeast(1)
             val quality = inputData.getInt(KEY_QUALITY, 80)
             val audioOnly = inputData.getBoolean(KEY_AUDIO_ONLY, false)
             val downloadDanmaku = inputData.getBoolean(KEY_DOWNLOAD_DANMAKU, false)
@@ -77,7 +80,7 @@ class BiliDownloadWorker(
                     cid = cid,
                     pageNumber = page,
                     title = title,
-                    uploader = "",
+                    uploader = uploader,
                     durationSeconds = durationSeconds,
                     coverUrl = coverUrl,
                     qualityId = quality,
@@ -124,11 +127,16 @@ class BiliDownloadWorker(
                 cid = cid,
                 page = page,
                 title = title,
-                uploader = "",
+                uploader = uploader,
                 durationSeconds = durationSeconds,
                 coverUrl = coverUrl,
                 cover = null,
-                qualities = emptyList()
+                qualities = emptyList(),
+                pages = if (pageCount > 1 && partName.isNotBlank()) {
+                    listOf(BiliPage(page, cid, partName, durationSeconds))
+                } else {
+                    emptyList()
+                }
             )
             var lastReportedPercent = -1
             var lastReportedDetail = ""
@@ -327,6 +335,9 @@ class BiliDownloadWorker(
         const val KEY_AID = "aid"
         const val KEY_CID = "cid"
         const val KEY_TITLE = "title"
+        const val KEY_UPLOADER = "uploader"
+        const val KEY_PART_NAME = "part_name"
+        const val KEY_PAGE_COUNT = "page_count"
         const val KEY_QUALITY = "quality"
         const val KEY_AUDIO_ONLY = "audio_only"
         const val KEY_DOWNLOAD_DANMAKU = "download_danmaku"
