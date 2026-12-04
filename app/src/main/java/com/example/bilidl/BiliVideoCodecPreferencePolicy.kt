@@ -16,7 +16,8 @@ internal object BiliVideoCodecPreferencePolicy {
     fun preferredIndex(
         choices: List<BiliStreamChoice>,
         requestedQuality: Int,
-        preference: Int
+        preference: Int,
+        supportsAv1Muxing: Boolean = true
     ): Int? {
         if (choices.isEmpty()) return null
 
@@ -30,7 +31,7 @@ internal object BiliVideoCodecPreferencePolicy {
         val preferredFamily = when (preference) {
             AVC -> "avc"
             HEVC -> "hevc"
-            AV1 -> "av1"
+            AV1 -> "av1".takeIf { supportsAv1Muxing }
             else -> null
         }
 
@@ -38,10 +39,21 @@ internal object BiliVideoCodecPreferencePolicy {
             sameQuality.filter { choices[it].codecFamily() == family }
         }.orEmpty()
 
-        // The preference never trades resolution for codec. When the requested
-        // codec is absent at the best quality, keep the API's highest-bandwidth
-        // representation at that same quality.
-        val candidates = preferred.ifEmpty { sameQuality }
+        // "Auto" favours AVC when it exists at the best quality. On older
+        // Android releases AV1 is not accepted by the platform MP4 muxer, so
+        // it is excluded from the automatic fallback as well.
+        val candidates = when {
+            preferred.isNotEmpty() -> preferred
+            preference == AUTO || (preference == AV1 && !supportsAv1Muxing) -> {
+                val avc = sameQuality.filter { choices[it].codecFamily() == "avc" }
+                avc.ifEmpty {
+                    sameQuality.filterNot {
+                        !supportsAv1Muxing && choices[it].codecFamily() == "av1"
+                    }.ifEmpty { sameQuality }
+                }
+            }
+            else -> sameQuality
+        }
         return candidates.maxByOrNull { choices[it].bandwidth }
     }
 }
