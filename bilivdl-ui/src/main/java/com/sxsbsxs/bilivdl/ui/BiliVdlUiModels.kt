@@ -97,5 +97,6 @@ data class BiliVdlSettings(
     val preferredVideoCodecIndex: Int = 0,
     val defaultDownloadCover: Boolean = false,
     val defaultDownloadDanmaku: Boolean = false,
-    val defaultDownloadSubtitles: Boolean = false
+    val defaultDownloadSubtitles: Boolean = false,
+    val mp4OutputExtension: String = "mp4"
 )
