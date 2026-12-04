@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="0dp"
             app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/outline_subtle"
             app:strokeWidth="1dp">
@@ -49,8 +49,8 @@
 
                 <ImageView
                     android:id="@+id/account_avatar"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
                     android:contentDescription="B站账号头像"
                     android:scaleType="centerCrop"
                     android:src="@drawable/ic_account_placeholder" />
@@ -147,9 +147,7 @@
             android:text="登录说明：使用 B 站 APP 扫描二维码并确认登录。应用会验证登录状态后保存会话信息，请勿向任何人分享登录凭据。"
             style="@style/BiliVdlSecondary" />
 
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="下载" style="@style/BiliVdlSectionTitle" />
-
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="8dp" android:text="默认下载行为" style="@style/BiliVdlSectionTitle" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:layout_marginBottom="8dp" android:text="默认下载行为" style="@style/BiliVdlSectionTitle" />
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="@color/surface" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="0dp" app:strokeColor="@color/outline_subtle" app:strokeWidth="1dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="68dp" android:orientation="horizontal">
