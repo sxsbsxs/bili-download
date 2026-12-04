@@ -6522,15 +6522,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun pickOption(title: String, key: String, options: Array<String>, def: Int, after: () -> Unit) {
+        val selectedIndex = prefs.getInt(key, def).coerceIn(options.indices)
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(title)
-            .setItems(options.mapIndexed { index, value ->
-                if (index == prefs.getInt(key, def)) "✓  $value" else value
-            }.toTypedArray()) { d, which ->
+            .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
                 prefs.edit().putInt(key, which).apply()
                 onSettingChanged(key, which)
                 after()
-                d.dismiss()
+                dialog.dismiss()
             }
             .setNegativeButton("取消", null)
             .show()

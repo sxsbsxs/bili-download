@@ -50,7 +50,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="16dp">
+                        android:padding="18dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -60,8 +60,8 @@
 
                             <ImageView
                                 android:id="@+id/user_space_avatar"
-                                android:layout_width="72dp"
-                                android:layout_height="72dp"
+                                android:layout_width="76dp"
+                                android:layout_height="76dp"
                                 android:contentDescription="UP 主头像"
                                 android:scaleType="centerCrop"
                                 android:src="@drawable/ic_account_placeholder" />
@@ -97,7 +97,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="5dp"
                                     android:textColor="@color/content_secondary"
-                                    android:textSize="11sp" />
+                                    android:textSize="12sp" />
                             </LinearLayout>
                         </LinearLayout>
 

@@ -236,57 +236,61 @@
                 android:textAllCaps="false"
                 android:visibility="gone" />
 
-            <LinearLayout
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/danmaku_button"
-                    style="@style/BiliVdlButtonCompact"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+                <LinearLayout
                     android:layout_width="wrap_content"
-                    android:layout_height="@dimen/control_min_height"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="10dp"
-                    android:text="弹幕：开"
-                    app:icon="@drawable/ic_action_danmaku"
-                    app:iconGravity="textStart"
-                    app:iconPadding="5dp"
-                    app:iconSize="18dp"
-                    app:iconTint="@color/icon_primary" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/danmaku_settings_button"
-                    app:icon="@drawable/ic_settings"
-                    app:iconGravity="textStart"
-                    app:iconTint="@color/icon_primary"
-                    app:iconPadding="5dp"
-                    app:iconSize="18dp"
-                    style="@style/BiliVdlButtonCompact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="@dimen/control_min_height"
-                    android:layout_marginStart="2dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="10dp"
-                    android:text="弹幕设置" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/more_actions"
-                    style="@style/BiliVdlButtonCompact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="@dimen/control_min_height"
-                    android:layout_marginStart="4dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="10dp"
-                    android:text="更多"
-                    app:icon="@drawable/ic_action_more"
-                    app:iconGravity="textStart"
-                    app:iconPadding="5dp"
-                    app:iconSize="18dp"
-                    app:iconTint="@color/content_secondary" />
-            </LinearLayout>
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/danmaku_button"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="弹幕：开"
+                        app:icon="@drawable/ic_action_danmaku"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/icon_primary" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/danmaku_settings_button"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:layout_marginStart="6dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="弹幕设置"
+                        app:icon="@drawable/ic_settings"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/icon_primary"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/more_actions"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:layout_marginStart="6dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="更多"
+                        app:icon="@drawable/ic_action_more"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/content_secondary" />
+                </LinearLayout>
+            </HorizontalScrollView>
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

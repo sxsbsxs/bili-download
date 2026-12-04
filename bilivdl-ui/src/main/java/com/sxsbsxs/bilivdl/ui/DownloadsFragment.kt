@@ -70,10 +70,18 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         binding = b
         b.clearCompleted.setOnClickListener { host.clearCompletedDownloads() }
         b.retryFailed.setOnClickListener { host.retryFailedDownloads() }
-        b.clearHistory.contentDescription = "更多下载操作"
+        b.clearHistory.contentDescription = "下载管理操作"
         b.clearHistory.setOnClickListener { anchor ->
             PopupMenu(requireContext(), anchor).apply {
-                menu.add("清理已完成和失败记录").setOnMenuItemClickListener {
+                menu.add("重试所有失败任务").setOnMenuItemClickListener {
+                    host.retryFailedDownloads()
+                    true
+                }
+                menu.add("清理已完成任务").setOnMenuItemClickListener {
+                    host.clearCompletedDownloads()
+                    true
+                }
+                menu.add("清理历史记录").setOnMenuItemClickListener {
                     host.clearDownloadHistory()
                     true
                 }
