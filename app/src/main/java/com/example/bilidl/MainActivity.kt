@@ -5565,6 +5565,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         page: Int,
         category: String,
         order: String,
+        duration: Int,
         callback: (Result<List<BiliVdlVideo>>) -> Unit
     ) {
         when (val target = BiliLinkParser.parseTarget(query)) {
@@ -5623,7 +5624,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         )
                     )
                 } else if (category == "video") {
-                    repositoryWithSavedCookie().searchVideos(query, page, order).map { item ->
+                    repositoryWithSavedCookie().searchVideos(query, page, order, duration).map { item ->
                         BiliVdlVideo(
                             title = item.title,
                             cover = item.coverUrl.orEmpty(),
@@ -5649,7 +5650,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         else -> BiliSearchCategory.VIDEO
                     }
                     repositoryWithSavedCookie()
-                        .searchBilibili(query, page, searchCategory, order)
+                        .searchBilibili(query, page, searchCategory, order, duration)
                         .map { item ->
                             BiliVdlVideo(
                                 title = item.title,
