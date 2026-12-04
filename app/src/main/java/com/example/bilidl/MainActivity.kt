@@ -3269,7 +3269,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             prefs.getInt(
                 BiliVideoCodecPreferencePolicy.PREF_KEY,
                 BiliVideoCodecPreferencePolicy.AUTO
-            )
+            ),
+            supportsAv1Muxing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
         ) ?: 0
         val videoChoiceButton = buildChoiceButton("视频流规格", videoLabels) {
             selectedVideoIndex = it
