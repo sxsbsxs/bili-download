@@ -942,30 +942,40 @@ class BiliRepository(
             "web_location" to "1430650"
         )
 
-        val wbiResults = runCatching {
-            val root = requestJson(
-                "https://api.bilibili.com/x/web-interface/wbi/search/type?" + signWbi(parameters)
-            )
-            parseVideoSearchResults(root)
-        }.getOrNull()
-        if (!wbiResults.isNullOrEmpty()) return wbiResults
-
-        val legacyResults = runCatching {
-            val queryString = parameters.entries.joinToString("&") {
-                encode(it.key) + "=" + encode(it.value)
-            }
+        // Query the aggregate endpoint as well as the video-only endpoint. The
+        // aggregate route is important for identifiers and mixed-result searches:
+        // the type endpoint alone can collapse an AV/BV query to one exact hit.
+        val aggregateResults = runCatching {
+            val aggregateParameters = "keyword=" + encode(query) +
+                "&page=" + pageNumber + "&pagesize=20"
             parseVideoSearchResults(
-                requestJson("https://api.bilibili.com/x/web-interface/search/type?$queryString")
+                requestJson(
+                    "https://api.bilibili.com/x/web-interface/search/all/v2?$aggregateParameters"
+                )
             )
-        }.getOrNull()
-        if (!legacyResults.isNullOrEmpty()) return legacyResults
+        }.getOrDefault(emptyList())
 
-        val aggregateParameters = "keyword=" + encode(query) +
-            "&page=" + pageNumber + "&pagesize=20"
-        val aggregate = requestJson(
-            "https://api.bilibili.com/x/web-interface/search/all/v2?$aggregateParameters"
-        )
-        val results = parseVideoSearchResults(aggregate)
+        val wbiResults = runCatching {
+            parseVideoSearchResults(
+                requestJson(
+                    "https://api.bilibili.com/x/web-interface/wbi/search/type?" + signWbi(parameters)
+                )
+            )
+        }.getOrDefault(emptyList())
+
+        val legacyResults = if (aggregateResults.isEmpty() && wbiResults.isEmpty()) {
+            runCatching {
+                val queryString = parameters.entries.joinToString("&") {
+                    encode(it.key) + "=" + encode(it.value)
+                }
+                parseVideoSearchResults(
+                    requestJson("https://api.bilibili.com/x/web-interface/search/type?$queryString")
+                )
+            }.getOrDefault(emptyList())
+        } else emptyList()
+
+        val results = (aggregateResults + wbiResults + legacyResults)
+            .distinctBy { it.bvid.takeIf(String::isNotBlank) ?: "av${it.aid}" }
         if (results.isEmpty()) throw IOException("没有找到相关视频，请更换关键词后重试")
         return results
     }
@@ -1294,6 +1304,26 @@ class BiliRepository(
         val cleanKeyword = keyword.trim()
         require(cleanKeyword.isNotEmpty()) { "请输入搜索关键词" }
         require(page >= 1) { "搜索页码无效" }
+
+        if (category == BiliSearchCategory.VIDEO) {
+            return searchVideos(cleanKeyword, page).map { video ->
+                BiliSearchResult(
+                    url = if (video.bvid.isNotBlank()) {
+                        "https://www.bilibili.com/video/${video.bvid}"
+                    } else {
+                        "https://www.bilibili.com/video/av${video.aid}"
+                    },
+                    title = video.title,
+                    author = video.author,
+                    coverUrl = video.coverUrl,
+                    detail = buildList {
+                        video.duration.takeIf { it.isNotBlank() }?.let(::add)
+                        if (video.viewCount > 0L) add("播放 ${video.viewCount}")
+                        if (video.danmakuCount > 0L) add("弹幕 ${video.danmakuCount}")
+                    }.joinToString(" · ")
+                )
+            }
+        }
 
         val parameters = linkedMapOf(
             "search_type" to category.apiType,
