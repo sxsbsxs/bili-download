@@ -42,7 +42,7 @@ class VideoAdapter(
             override fun getNewListSize() = nextItems.size
 
             override fun areItemsTheSame(oldPosition: Int, newPosition: Int): Boolean =
-                items[oldPosition].bvid == nextItems[newPosition].bvid
+                identity(items[oldPosition]) == identity(nextItems[newPosition])
 
             override fun areContentsTheSame(oldPosition: Int, newPosition: Int): Boolean {
                 val old = items[oldPosition]
@@ -190,6 +190,11 @@ class VideoAdapter(
             binding.root.setOnClickListener { onClick(video) }
         }
     }
+
+    private fun identity(video: BiliVdlVideo): String =
+        video.targetUrl?.takeIf { it.isNotBlank() }
+            ?: video.bvid.takeIf { it.isNotBlank() }
+            ?: "av${video.aid}"
 
     private fun formatDuration(raw: String): String {
         val value = raw.trim()
