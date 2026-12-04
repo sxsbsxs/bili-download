@@ -22,6 +22,7 @@ import android.app.AlertDialog
 import android.Manifest
 import android.content.pm.PackageManager
 import java.io.File
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
