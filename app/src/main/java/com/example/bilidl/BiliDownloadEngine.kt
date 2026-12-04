@@ -88,6 +88,41 @@ object BiliDownloadEngine {
             includeAudio = includeAudio,
             audioOnly = audioOnly
         )
+        val namePreferences = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
+        val partName = video.pages.firstOrNull()?.part.orEmpty()
+        val pageNumber = if (video.pages.isNotEmpty()) video.page.toString() else ""
+        val videoFileName = BiliDownloadFileNamePolicy.render(
+            namePreferences.getString(BiliDownloadFileNamePolicy.KEY_VIDEO_TEMPLATE, null),
+            BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE,
+            video.title,
+            partName,
+            video.bvid.orEmpty(),
+            video.uploader,
+            pageNumber
+        )
+        val audioFileName = BiliDownloadFileNamePolicy.render(
+            namePreferences.getString(BiliDownloadFileNamePolicy.KEY_AUDIO_TEMPLATE, null),
+            BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE,
+            video.title,
+            partName,
+            video.bvid.orEmpty(),
+            video.uploader,
+            pageNumber
+        )
+        val mixedFileName = BiliDownloadFileNamePolicy.render(
+            namePreferences.getString(BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE, null),
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            video.title,
+            partName,
+            video.bvid.orEmpty(),
+            video.uploader,
+            pageNumber
+        )
+        val mediaFileName = when {
+            audioOnly -> audioFileName
+            includeAudio -> mixedFileName
+            else -> videoFileName
+        }
         val workDir = File(context.filesDir, "bilidl_transfers").apply { mkdirs() }
         val safeId = transferId.replace(Regex("[^A-Za-z0-9_-]"), "_").take(80)
         val prefix = "task_" + safeId
@@ -155,7 +190,7 @@ object BiliDownloadEngine {
                     val saved = publishFile(
                         context,
                         audioOutputTemp,
-                        video.title,
+                        audioFileName,
                         "m4a",
                         "audio/mp4",
                         isCancelled = isCancelled,
@@ -307,7 +342,7 @@ object BiliDownloadEngine {
                     val saved = publishFile(
                         context,
                         finalTemp,
-                        video.title,
+                        mediaFileName,
                         "mp4",
                         "video/mp4",
                         isCancelled = isCancelled,
@@ -453,7 +488,7 @@ object BiliDownloadEngine {
                     val saved = publishFile(
                         context,
                         audioOutputTemp,
-                        video.title,
+                        audioFileName,
                         "m4a",
                         "audio/mp4",
                         isCancelled = isCancelled,
@@ -495,7 +530,7 @@ object BiliDownloadEngine {
                     val saved = publishFile(
                         context,
                         directTemp,
-                        video.title,
+                        mediaFileName,
                         ext,
                         mime,
                         isCancelled = isCancelled,
