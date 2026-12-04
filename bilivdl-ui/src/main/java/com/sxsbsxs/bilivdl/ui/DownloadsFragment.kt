@@ -228,7 +228,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private fun createTaskCard(taskId: String): TaskCard {
         val context = requireContext()
         val root = MaterialCardView(context).apply {
-            radius = dp(14).toFloat()
+            radius = dp(16).toFloat()
             cardElevation = 0f
             setCardBackgroundColor(context.getColor(R.color.surface))
             strokeWidth = dp(1)
