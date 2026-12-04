@@ -159,9 +159,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     private fun validateNameTemplate(value: String): String? {
         if (value.isBlank()) return null
-        val pattern = Regex("""\\{([^{}]+)}""")
+        val pattern = Regex("""\{([^{}]+)}""")
         val matches = pattern.findAll(value).toList()
-        val remainder = value.replace(matches.joinToString("") { it.value }, "")
+        val remainder = pattern.replace(value, "")
         if ('{' in remainder || '}' in remainder) return "命名模板中的变量括号不完整"
         val allowed = setOf("VideoName", "PartName", "BVID", "UPName", "Page")
         val unknown = matches.map { it.groupValues[1] }.firstOrNull { it !in allowed }
