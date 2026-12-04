@@ -261,7 +261,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             background = context.getDrawable(R.drawable.bg_video_cover)
             contentDescription = "视频封面"
         }
-        header.addView(cover, LinearLayout.LayoutParams(dp(112), dp(68)))
+        header.addView(cover, LinearLayout.LayoutParams(dp(120), dp(68)))
         val textColumn = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
@@ -273,7 +273,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             gravity = Gravity.CENTER_VERTICAL
         }
         val title = TextView(context).apply {
-            textSize = 14.5f
+            textSize = 15.5f
+            setLineSpacing(dp(2).toFloat(), 1f)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -329,14 +330,14 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             android.R.attr.progressBarStyleHorizontal
         ).apply {
             max = 100
-            progressTintList = ColorStateList.valueOf(context.getColor(R.color.brand_dark))
-            indeterminateTintList = ColorStateList.valueOf(context.getColor(R.color.brand_dark))
+            progressTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
+            indeterminateTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
             progressBackgroundTintList =
                 ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
             this.progress = 0
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(5)
+                dp(6)
             ).apply { bottomMargin = dp(10) }
         }
         content.addView(progress)

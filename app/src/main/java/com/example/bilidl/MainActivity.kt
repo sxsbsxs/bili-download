@@ -1393,7 +1393,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 if (options.isEmpty()) return@setOnClickListener
                 com.google.android.material.dialog.MaterialAlertDialogBuilder(this@MainActivity)
                     .setTitle(title)
-                    .setItems(options.toTypedArray()) { dialog, which ->
+                    .setSingleChoiceItems(options.toTypedArray(), selected) { dialog, which ->
                         if (which in options.indices) {
                             text = options[which]
                             onSelected(which)
@@ -3275,6 +3275,47 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             addView(content, ViewGroup.LayoutParams(match, wrap))
             layoutParams = ViewGroup.LayoutParams(match, scrollHeight)
         }
+        val videoSummary = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = shape(
+                BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised),
+                14,
+                BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+            )
+            setPadding(dp(10), dp(10), dp(12), dp(10))
+        }
+        val coverPreview = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = shape(field, 9)
+            setImageBitmap(video.cover)
+            contentDescription = "当前视频封面"
+        }
+        videoSummary.addView(coverPreview, LinearLayout.LayoutParams(dp(92), dp(56)))
+        val summaryText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        summaryText.addView(TextView(this).apply {
+            text = video.title
+            textSize = 13f
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+        }, LinearLayout.LayoutParams(match, wrap))
+        summaryText.addView(TextView(this).apply {
+            text = "视频流 ${options.videoChoices.size} 项  ·  音频流 ${options.audioChoices.size} 项"
+            textSize = 11f
+            setTextColor(sub)
+            setPadding(0, dp(4), 0, 0)
+        }, LinearLayout.LayoutParams(match, wrap))
+        videoSummary.addView(summaryText, LinearLayout.LayoutParams(0, wrap, 1f))
+        content.addView(videoSummary, LinearLayout.LayoutParams(match, wrap).apply {
+            bottomMargin = dp(14)
+        })
+
         content.addView(TextView(this).apply {
             text = "分别选择视频流与音频流"
             textSize = 13f
@@ -3285,10 +3326,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         fun addSection(title: String): TextView {
             return TextView(this).apply {
                 text = title
-                textSize = 12f
+                textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(sub)
-                setPadding(0, dp(12), 0, dp(5))
+                setTextColor(ink)
+                setPadding(0, dp(16), 0, dp(7))
             }.also { content.addView(it, LinearLayout.LayoutParams(match, wrap)) }
         }
 
@@ -3672,10 +3713,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }, LinearLayout.LayoutParams(match, wrap))
 
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("下载内容与流规格")
+            .setTitle("下载设置")
             .setView(scroll)
             .setNegativeButton("取消", null)
-            .setPositiveButton("加入下载") { _, _ ->
+            .setPositiveButton("开始下载") { _, _ ->
                 val audioOnly = selectedMediaMode == 2
                 val videoOnly = selectedMediaMode == 1
                 val includeAudio = !videoOnly
