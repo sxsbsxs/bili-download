@@ -17,7 +17,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             ?: error("Host Activity must implement BiliVdlUiHost")
 
     private val qualityOptions = arrayOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
-    private val concurrencyOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（高速）")
     private val batchMismatchOptions = arrayOf(
         "自动兼容较低规格",
         "不兼容时逐P选择",
@@ -35,9 +34,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
                 host.requestLogin()
             }
         }
-        binding?.settingAccountCenter?.setOnClickListener { host.openAccountCenter() }
-        binding?.settingSearchPage?.setOnClickListener { host.openSearchPage() }
-        binding?.settingDanmakuDisplay?.setOnClickListener { host.openDanmakuSettings() }
         binding?.settingDownloadPathRow?.setOnClickListener { host.chooseDownloadDirectory() }
         binding?.accountLogin?.setOnClickListener { host.requestLogin() }
         binding?.accountRefresh?.setOnClickListener { refreshAccount() }
@@ -47,11 +43,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             qualityOptions,
             currentQualityIndex
         ) { host.updateSetting("quality", it) } }
-        binding?.settingConcurrencyValue?.setOnClickListener { chooseSetting(
-            "单文件并发连接数",
-            concurrencyOptions,
-            currentConcurrencyIndex
-        ) { host.updateSetting("concurrent", it) } }
         binding?.settingBatchMismatchValue?.setOnClickListener { chooseSetting(
             "批量分P规格不一致时",
             batchMismatchOptions,
@@ -73,7 +64,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     }
 
     private var currentQualityIndex = 0
-    private var currentConcurrencyIndex = 1
     private var currentBatchMismatchIndex = 0
 
     private fun bindSwitches() {
@@ -85,9 +75,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         binding?.settingSubtitles?.setOnCheckedChangeListener { _, checked ->
             host.updateSetting("subtitles", checked)
-        }
-        binding?.settingAudioOnly?.setOnCheckedChangeListener { _, checked ->
-            host.updateSetting("audio_only", checked)
         }
         binding?.settingDownloadCover?.setOnCheckedChangeListener { _, checked ->
             host.updateSetting("download_cover", checked)
@@ -115,10 +102,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         host.loadSettings { settings ->
             val b = binding ?: return@loadSettings
             currentQualityIndex = settings.qualityIndex.coerceIn(qualityOptions.indices)
-            currentConcurrencyIndex =
-                settings.concurrencyIndex.coerceIn(concurrencyOptions.indices)
             b.settingQualityValue.text = qualityOptions[currentQualityIndex]
-            b.settingConcurrencyValue.text = concurrencyOptions[currentConcurrencyIndex]
             currentBatchMismatchIndex = settings.batchQualityMismatchIndex
                 .coerceIn(batchMismatchOptions.indices)
             b.settingBatchMismatchValue.text = batchMismatchOptions[currentBatchMismatchIndex]
@@ -128,12 +112,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             b.settingWifiOnly.setOnCheckedChangeListener(null)
             b.settingDanmaku.setOnCheckedChangeListener(null)
             b.settingSubtitles.setOnCheckedChangeListener(null)
-            b.settingAudioOnly.setOnCheckedChangeListener(null)
             b.settingDownloadCover.setOnCheckedChangeListener(null)
             b.settingWifiOnly.isChecked = settings.wifiOnly
             b.settingDanmaku.isChecked = settings.downloadDanmaku
             b.settingSubtitles.isChecked = settings.downloadSubtitles
-            b.settingAudioOnly.isChecked = settings.audioOnly
             b.settingDownloadCover.isChecked = settings.downloadCover
             bindSwitches()
         }

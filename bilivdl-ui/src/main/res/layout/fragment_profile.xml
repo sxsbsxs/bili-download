@@ -125,43 +125,6 @@
             android:text="登录说明：使用 B 站 APP 扫描二维码并确认登录。应用会验证登录状态后保存会话信息，请勿向任何人分享登录凭据。"
             style="@style/BiliVdlSecondary" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/setting_account_center"
-                style="@style/BiliVdlButtonOutlined"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:layout_marginEnd="5dp"
-                android:text="个人内容"
-                app:icon="@drawable/ic_account"
-                app:iconGravity="textStart"
-                app:iconTint="@color/icon_primary"
-                app:iconSize="18dp"
-                app:iconPadding="5dp"
-                android:textAllCaps="false" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/setting_search_page"
-                style="@style/BiliVdlButtonOutlined"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="1"
-                android:layout_marginStart="5dp"
-                android:text="站内搜索"
-                app:icon="@drawable/ic_search"
-                app:iconGravity="textStart"
-                app:iconTint="@color/icon_primary"
-                app:iconSize="18dp"
-                app:iconPadding="5dp"
-                android:textAllCaps="false" />
-        </LinearLayout>
-
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="下载设置" style="@style/BiliVdlSectionTitle" />
 
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="8dp" android:text="默认下载" style="@style/BiliVdlSectionTitle" />
@@ -180,23 +143,7 @@
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="新任务优先使用；实际档位取决于视频源与账号权限" style="@style/BiliVdlCaption" />
             </LinearLayout>
             <com.google.android.material.button.MaterialButton android:id="@+id/setting_quality_value" style="@style/BiliVdlButtonOutlined" android:layout_width="wrap_content" android:layout_height="@dimen/control_min_height" android:minWidth="92dp" android:text="自动" android:textAllCaps="false" app:icon="@drawable/ic_expand_more" app:iconGravity="textEnd" app:iconTint="@color/icon_secondary" app:iconSize="18dp" app:iconPadding="4dp" />
-        </LinearLayout>
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline_subtle" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="68dp" android:orientation="horizontal">
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_marginEnd="12dp"
-                android:src="@drawable/ic_speed"
-                android:tint="@color/icon_secondary"
-                android:importantForAccessibility="no" />
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="默认分段连接数" style="@style/BiliVdlCardTitle" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="只影响单文件并发；实际速度仍受 CDN 与网络限制" style="@style/BiliVdlCaption" />
-            </LinearLayout>
-            <com.google.android.material.button.MaterialButton android:id="@+id/setting_concurrency_value" style="@style/BiliVdlButtonOutlined" android:layout_width="wrap_content" android:layout_height="@dimen/control_min_height" android:minWidth="92dp" android:text="2 连接" android:textAllCaps="false" app:icon="@drawable/ic_expand_more" app:iconGravity="textEnd" app:iconTint="@color/icon_secondary" app:iconSize="18dp" app:iconPadding="4dp" />
-        </LinearLayout>
-            </LinearLayout>
+        </LinearLayout>            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:layout_marginBottom="8dp" android:text="批量下载" style="@style/BiliVdlSectionTitle" />
@@ -250,23 +197,7 @@
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="保存当前视频实际提供的字幕" style="@style/BiliVdlCaption" />
             </LinearLayout>
             <androidx.appcompat.widget.SwitchCompat android:id="@+id/setting_subtitles" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-        </LinearLayout>
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline_subtle" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="62dp" android:orientation="horizontal">
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_marginEnd="12dp"
-                android:src="@drawable/ic_audio"
-                android:tint="@color/icon_secondary"
-                android:importantForAccessibility="no" />
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="仅保存音频" style="@style/BiliVdlCardTitle" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="新建任务时默认只下载音频流" style="@style/BiliVdlCaption" />
-            </LinearLayout>
-            <androidx.appcompat.widget.SwitchCompat android:id="@+id/setting_audio_only" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-        </LinearLayout>
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline_subtle" />
+        </LinearLayout>                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline_subtle" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="62dp" android:orientation="horizontal">
             <ImageView
                 android:layout_width="22dp"
@@ -301,49 +232,6 @@
             </LinearLayout>
             <androidx.appcompat.widget.SwitchCompat android:id="@+id/setting_wifi_only" android:layout_width="wrap_content" android:layout_height="wrap_content" />
         </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="@dimen/card_corner_radius"
-            app:strokeColor="@color/outline_subtle"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="播放器与弹幕"
-                    style="@style/BiliVdlSectionTitle" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_1"
-                    android:text="调整视频弹幕的类型、字号、透明度和滚动速度"
-                    style="@style/BiliVdlCaption" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/setting_danmaku_display"
-                    style="@style/BiliVdlButtonOutlined"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/control_min_height"
-                    android:layout_marginTop="10dp"
-                    android:text="弹幕显示设置"
-                    app:icon="@drawable/ic_action_danmaku"
-                    app:iconGravity="textStart"
-                    app:iconTint="@color/icon_primary"
-                    app:iconPadding="8dp"
-                    android:textAllCaps="false" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

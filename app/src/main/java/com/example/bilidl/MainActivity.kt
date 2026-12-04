@@ -3284,7 +3284,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         content.addView(audioChoiceButton, LinearLayout.LayoutParams(match, dp(48)))
 
         var selectedMediaMode = when {
-            prefs.getBoolean("audio_only", false) && options.audioChoices.isNotEmpty() -> 2
             !options.direct && options.videoChoices.isNotEmpty() && options.audioChoices.isNotEmpty() -> 0
             options.direct || options.videoChoices.isNotEmpty() -> 1
             else -> 2
@@ -3508,7 +3507,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     concurrencyIndex = selectedConcurrencyIndex
                 )
                 prefs.edit()
-                    .putBoolean("audio_only", audioOnly)
                     .putInt("concurrent", selectedConcurrencyIndex)
                     .apply()
                 if (batchPages.isNullOrEmpty()) {
