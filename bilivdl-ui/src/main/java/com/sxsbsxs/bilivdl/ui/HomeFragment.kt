@@ -22,7 +22,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var searchRequestToken = 0
     private var searching = false
     private var selectedSearchOrder = "totalrank"
-    private var selectedSearchCategory = "video"
+    private var selectedSearchCategory = "all"
     private var searchPage = 0
     private var searchHasMore = false
     private var currentSearchQuery = ""
@@ -54,13 +54,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchEntry.setOnClickListener { expandSearch() }
         b.homeSearchClose.setOnClickListener { collapseSearch() }
         b.homeSearchButton.setOnClickListener { submitSearch() }
-        b.homeSearchCategoryGroup.check(R.id.home_search_category_video)
+        b.homeSearchCategoryGroup.check(R.id.home_search_category_all)
+        b.homeSearchOrderGroup.visibility = View.GONE
         b.homeSearchCategoryGroup.setOnCheckedStateChangeListener { _, checkedIds ->
             selectedSearchCategory = when (checkedIds.firstOrNull()) {
+                R.id.home_search_category_video -> "video"
                 R.id.home_search_category_anime -> "media_bangumi"
+                R.id.home_search_category_user -> "bili_user"
                 R.id.home_search_category_film -> "media_ft"
-                else -> "video"
+                else -> "all"
             }
+            val supportsVideoSort = selectedSearchCategory == "video"
+            b.homeSearchOrderGroup.visibility = if (supportsVideoSort) View.VISIBLE else View.GONE
+            if (!supportsVideoSort) selectedSearchOrder = "totalrank"
             if (b.homeSearchInput.text?.isNotBlank() == true) {
                 searchRequestToken++
                 searching = false
