@@ -71,6 +71,30 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         binding?.settingRepository?.setOnClickListener { host.openRepository() }
         binding?.settingCheckUpdates?.setOnClickListener { host.checkForUpdates() }
+        binding?.settingVideoNameTemplateRow?.setOnClickListener {
+            editFileNameTemplate(
+                "视频文件名模板",
+                "file_name_template_video",
+                currentVideoNameTemplate,
+                DEFAULT_VIDEO_NAME_TEMPLATE
+            )
+        }
+        binding?.settingAudioNameTemplateRow?.setOnClickListener {
+            editFileNameTemplate(
+                "音频文件名模板",
+                "file_name_template_audio",
+                currentAudioNameTemplate,
+                DEFAULT_AUDIO_NAME_TEMPLATE
+            )
+        }
+        binding?.settingMixedNameTemplateRow?.setOnClickListener {
+            editFileNameTemplate(
+                "音视频合并文件名模板",
+                "file_name_template_mixed",
+                currentMixedNameTemplate,
+                DEFAULT_MIXED_NAME_TEMPLATE
+            )
+        }
         bindNetworkSwitches()
         // onResume performs the initial load and subsequent refreshes;
         // avoid issuing the same account/settings requests twice at startup.
@@ -82,6 +106,67 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var currentDownloadSourceHost = ""
     private var currentDownloadSourcePresets: List<String> = emptyList()
     private var currentRetryCount = 3
+    private var currentVideoNameTemplate = DEFAULT_VIDEO_NAME_TEMPLATE
+    private var currentAudioNameTemplate = DEFAULT_AUDIO_NAME_TEMPLATE
+    private var currentMixedNameTemplate = DEFAULT_MIXED_NAME_TEMPLATE
+
+    private fun editFileNameTemplate(
+        title: String,
+        key: String,
+        currentValue: String,
+        defaultValue: String
+    ) {
+        val input = android.widget.EditText(requireContext()).apply {
+            setSingleLine(true)
+            hint = "{VideoName}-{PartName}"
+            setText(currentValue)
+            setSelection(text.length)
+        }
+        val dialog = AlertDialog.Builder(requireContext())
+            .setTitle(title)
+            .setMessage(
+                "可用变量：{VideoName} 视频标题、{PartName} 分P标题、{BVID} BV号、{UPName} UP主、{Page} 分P序号"
+            )
+            .setView(input)
+            .setNegativeButton("取消", null)
+            .setNeutralButton("恢复默认", null)
+            .setPositiveButton("保存", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val value = input.text.toString().trim()
+                val error = validateNameTemplate(value)
+                if (error != null) {
+                    android.widget.Toast.makeText(
+                        requireContext(),
+                        error,
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    host.updateSetting(key, value.ifBlank { defaultValue })
+                    dialog.dismiss()
+                    refreshSettings()
+                }
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                host.updateSetting(key, defaultValue)
+                dialog.dismiss()
+                refreshSettings()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun validateNameTemplate(value: String): String? {
+        if (value.isBlank()) return null
+        val pattern = Regex("""\\{([^{}]+)}""")
+        val matches = pattern.findAll(value).toList()
+        val remainder = value.replace(matches.joinToString("") { it.value }, "")
+        if ('{' in remainder || '}' in remainder) return "命名模板中的变量括号不完整"
+        val allowed = setOf("VideoName", "PartName", "BVID", "UPName", "Page")
+        val unknown = matches.map { it.groupValues[1] }.firstOrNull { it !in allowed }
+        return unknown?.let { "不支持的命名变量：{$it}" }
+    }
 
     private fun bindNetworkSwitches() {
         binding?.settingWifiOnly?.setOnCheckedChangeListener { _, checked ->
@@ -201,6 +286,12 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             val retryIndex = retryCountValues.indexOf(currentRetryCount).takeIf { it >= 0 } ?: 2
             b.settingRetryCountValue.text = retryCountOptions[retryIndex]
             b.settingDownloadPath.text = settings.downloadPath
+            currentVideoNameTemplate = settings.videoNameTemplate.ifBlank { DEFAULT_VIDEO_NAME_TEMPLATE }
+            currentAudioNameTemplate = settings.audioNameTemplate.ifBlank { DEFAULT_AUDIO_NAME_TEMPLATE }
+            currentMixedNameTemplate = settings.mixedNameTemplate.ifBlank { DEFAULT_MIXED_NAME_TEMPLATE }
+            b.settingVideoNameTemplate.text = currentVideoNameTemplate
+            b.settingAudioNameTemplate.text = currentAudioNameTemplate
+            b.settingMixedNameTemplate.text = currentMixedNameTemplate
 
             // Prevent loading stored values from firing preference writes.
             b.settingWifiOnly.setOnCheckedChangeListener(null)
