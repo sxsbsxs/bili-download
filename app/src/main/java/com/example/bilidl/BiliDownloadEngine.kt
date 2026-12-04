@@ -77,6 +77,7 @@ object BiliDownloadEngine {
         sourceMode: BiliDownloadSourceMode = BiliDownloadSourceMode.AUTO_PROBE,
         customHost: String = "",
         fileNameOverride: String = "",
+        outputExtension: String = "auto",
         isCancelled: () -> Boolean = { false },
         progress: (Int, String) -> Unit
     ): SavedDownload = withContext(Dispatchers.IO) {
@@ -90,6 +91,22 @@ object BiliDownloadEngine {
             audioOnly = audioOnly
         )
         val namePreferences = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
+        val outputFormat = BiliDownloadOutputFormatPolicy.resolve(
+            source.format,
+            source.videoMime,
+            isDash = source.format.equals("dash", ignoreCase = true)
+        ) ?: throw IOException(
+            "B站返回了暂不支持的媒体容器（format=${source.format}, mime=${source.videoMime}），已停止以避免文件后缀与内容不符"
+        )
+        val preferredOutputExtension = outputExtension
+            .takeIf { it.isNotBlank() && !it.equals("auto", ignoreCase = true) }
+            ?: namePreferences.getString("mp4_output_extension", "mp4").orEmpty()
+        val selectedOutputExtension = preferredOutputExtension
+            .trim()
+            .removePrefix(".")
+            .lowercase(Locale.ROOT)
+            .takeIf { it in outputFormat.allowedExtensions }
+            ?: outputFormat.defaultExtension
         val effectivePageCount = video.pageCount.coerceAtLeast(video.pages.size).coerceAtLeast(1)
         val partName = video.pages.firstOrNull { it.pageNumber == video.page }?.part
             ?: video.pages.firstOrNull()?.part.orEmpty()
@@ -148,7 +165,7 @@ object BiliDownloadEngine {
             }.orEmpty()
         }
         val directSegmentTemps = directSegments.mapIndexed { index, _ ->
-            File(workDir, prefix + "_durl_${index.toString().padStart(3, '0')}.flv")
+            File(workDir, prefix + "_durl_${index.toString().padStart(3, '0')}.segment")
         }
         try {
             if (source.videoUrls.isNotEmpty() || (audioOnly && source.audioUrls.isNotEmpty())) {
@@ -352,8 +369,11 @@ object BiliDownloadEngine {
                         context,
                         finalTemp,
                         mediaFileName,
-                        "mp4",
-                        "video/mp4",
+                        selectedOutputExtension,
+                        BiliDownloadOutputFormatPolicy.mimeTypeForExtension(
+                            selectedOutputExtension,
+                            "video/mp4"
+                        ),
                         isCancelled = isCancelled,
                         onCopyProgress = { value -> progress(98, "正在保存 MP4 文件 · $value%") }
                     )
@@ -383,7 +403,7 @@ object BiliDownloadEngine {
             } else {
                 val segments = directSegments
                 if (segments.isEmpty()) throw IOException("B站没有返回可下载的直连分段")
-                val isFlv = source.format.contains("flv", true)
+                val isFlv = outputFormat.family == "flv"
                 if (segments.size > 1) {
                     if (audioOnly) throw IOException("多段旧式 FLV 暂不支持无损提取单独音频")
                     if (!isFlv) {
@@ -476,6 +496,9 @@ object BiliDownloadEngine {
                 }
 
                 if (audioOnly) {
+                    if (outputFormat.family != "mp4") {
+                        throw IOException("当前返回的 ${outputFormat.sourceDescription} 不支持可靠的无损音频提取")
+                    }
                     inspectMp4OrThrow(directTemp, "源 MP4")
                     if (BiliMediaMuxer.isValidM4a(audioOutputTemp)) {
                         progress(97, "已复用已封装的 M4A 文件")
@@ -526,15 +549,23 @@ object BiliDownloadEngine {
                         warnings = sidecars.warnings
                     )
                 } else {
-                    val ext = if (source.format.contains("flv", true)) "flv" else "mp4"
-                    val mime = if (ext == "flv") "video/x-flv" else "video/mp4"
-                    if (ext == "flv") {
-                        if (!BiliFlvSegmentMerger.isValid(directTemp)) {
-                            throw IOException("FLV 文件结构校验失败")
+                    when (outputFormat.family) {
+                        "flv" -> if (!BiliFlvSegmentMerger.isValid(directTemp)) {
+                            throw IOException("源文件标记为 FLV/BLV/HLV，但 FLV 文件头校验失败")
                         }
-                    } else {
-                        inspectMp4OrThrow(directTemp, "源 MP4")
+                        "mp4" -> inspectMp4OrThrow(directTemp, "源 MP4")
+                        else -> if (!BiliDownloadOutputFormatPolicy.hasValidContainerHeader(
+                                directTemp,
+                                outputFormat.family
+                            )
+                        ) {
+                            throw IOException(
+                                "B站返回的容器文件头校验失败（${outputFormat.sourceDescription}），已停止发布"
+                            )
+                        }
                     }
+                    val ext = selectedOutputExtension
+                    val mime = BiliDownloadOutputFormatPolicy.mimeTypeForExtension(ext, source.videoMime)
                     progress(98, "正在保存视频文件")
                     val saved = publishFile(
                         context,
