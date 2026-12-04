@@ -322,7 +322,13 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             textSize = 11.5f
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setPadding(dp(9), dp(5), dp(9), dp(5))
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val spacer = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         }
         val percent = TextView(context).apply {
             textSize = 12f
@@ -330,6 +336,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             setTextColor(context.getColor(R.color.content_primary))
         }
         statusRow.addView(status)
+        statusRow.addView(spacer)
         statusRow.addView(percent)
         content.addView(statusRow)
 
