@@ -16,6 +16,10 @@ internal object BiliDownloadFileNamePolicy {
     const val KEY_VIDEO_TEMPLATE = "file_name_template_video"
     const val KEY_AUDIO_TEMPLATE = "file_name_template_audio"
     const val KEY_MIXED_TEMPLATE = "file_name_template_mixed"
+    const val KEY_DUPLICATE_FILE_POLICY = "duplicate_file_policy"
+
+    const val DUPLICATE_APPEND_SUFFIX = 0
+    const val DUPLICATE_KEEP_NAME = 1
 
     const val DEFAULT_VIDEO_TEMPLATE = "Video-$VIDEO_NAME_TOKEN-$PART_NAME_TOKEN"
     const val DEFAULT_AUDIO_TEMPLATE = "Audio-$VIDEO_NAME_TOKEN-$PART_NAME_TOKEN"
@@ -74,6 +78,15 @@ internal object BiliDownloadFileNamePolicy {
         return sanitizeBaseName(rendered).ifBlank {
             sanitizeBaseName(videoName).ifBlank { "BiliDl media" }
         }
+    }
+
+    fun nameWithSuffix(desiredName: String, suffix: Int): String {
+        if (suffix <= 0) return desiredName
+        val extensionStart = desiredName.lastIndexOf('.').takeIf { it > 0 }
+            ?: desiredName.length
+        val base = desiredName.substring(0, extensionStart)
+        val extension = desiredName.substring(extensionStart)
+        return "$base ($suffix)$extension"
     }
 
     fun sanitizeBaseName(value: String, maxBytes: Int = MAX_BASE_NAME_BYTES): String {
