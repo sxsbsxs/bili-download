@@ -52,7 +52,6 @@ internal object BiliDownloadOutputFormatPolicy {
             "mpg", "mpeg", "mpegps", "mp2p" -> single("mpg", "video/mpeg", "MPEG Program Stream")
             "rm" -> single("rm", "video/vnd.rn-realmedia", "RealMedia")
             "rmvb" -> single("rmvb", "video/vnd.rn-realmedia", "RealMedia Variable Bitrate")
-            "m4s" -> mp4("m4s")
             else -> null
         }
         if (byFormat != null) return byFormat
