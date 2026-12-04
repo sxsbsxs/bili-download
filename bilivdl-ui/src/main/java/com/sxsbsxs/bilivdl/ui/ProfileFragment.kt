@@ -126,6 +126,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             }
         }
         bindNetworkSwitches()
+        bindDownloadDefaultSwitches()
         // onResume performs the initial load and subsequent refreshes;
         // avoid issuing the same account/settings requests twice at startup.
     }
@@ -206,6 +207,18 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         binding?.settingAutoRefreshExpiredUrls?.setOnCheckedChangeListener { _, checked ->
             host.updateSetting("auto_refresh_expired_urls", checked)
+        }
+    }
+
+    private fun bindDownloadDefaultSwitches() {
+        binding?.settingDefaultDownloadCover?.setOnCheckedChangeListener { _, checked ->
+            host.updateSetting("default_download_cover", checked)
+        }
+        binding?.settingDefaultDownloadDanmaku?.setOnCheckedChangeListener { _, checked ->
+            host.updateSetting("default_download_danmaku", checked)
+        }
+        binding?.settingDefaultDownloadSubtitles?.setOnCheckedChangeListener { _, checked ->
+            host.updateSetting("default_download_subtitles", checked)
         }
     }
 
@@ -335,9 +348,16 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             // Prevent loading stored values from firing preference writes.
             b.settingWifiOnly.setOnCheckedChangeListener(null)
             b.settingAutoRefreshExpiredUrls.setOnCheckedChangeListener(null)
+            b.settingDefaultDownloadCover.setOnCheckedChangeListener(null)
+            b.settingDefaultDownloadDanmaku.setOnCheckedChangeListener(null)
+            b.settingDefaultDownloadSubtitles.setOnCheckedChangeListener(null)
             b.settingWifiOnly.isChecked = settings.wifiOnly
             b.settingAutoRefreshExpiredUrls.isChecked = settings.autoRefreshExpiredUrls
+            b.settingDefaultDownloadCover.isChecked = settings.defaultDownloadCover
+            b.settingDefaultDownloadDanmaku.isChecked = settings.defaultDownloadDanmaku
+            b.settingDefaultDownloadSubtitles.isChecked = settings.defaultDownloadSubtitles
             bindNetworkSwitches()
+            bindDownloadDefaultSwitches()
         }
     }
 
