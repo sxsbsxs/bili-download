@@ -20,6 +20,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.model.GlideUrl
@@ -556,7 +557,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             "completed" -> {
                 addAction("分享视频") { host.shareDownloadedTask(taskId) }
                 addAction("删除本地视频") {
-                    AlertDialog.Builder(requireContext())
+                    MaterialAlertDialogBuilder(requireContext())
                         .setTitle("删除已下载视频？")
                         .setMessage("将同时删除本地视频文件和这条下载记录，此操作无法撤销。")
                         .setNegativeButton("取消", null)

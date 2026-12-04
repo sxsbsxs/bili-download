@@ -10,8 +10,8 @@
     <color name="content_secondary">#6F7782</color>
     <color name="icon_primary">#17191D</color>
     <color name="icon_secondary">#59616C</color>
-    <color name="action_primary_bg">#C93F6A</color>
-    <color name="action_primary_text">#FFFFFF</color>
+    <color name="action_primary_bg">#FB7299</color>
+    <color name="action_primary_text">#17191D</color>
     <color name="action_secondary_bg">#FFFFFF</color>
     <color name="action_secondary_text">#17191D</color>
     <color name="outline_subtle">#E6E8ED</color>

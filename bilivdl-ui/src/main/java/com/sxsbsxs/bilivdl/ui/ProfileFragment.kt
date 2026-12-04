@@ -5,6 +5,7 @@ import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import com.bumptech.glide.Glide
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentProfileBinding
 
 private const val DOWNLOAD_SOURCE_MODE_CUSTOM_HOST = 2
@@ -90,7 +91,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             }
         }
         binding?.settingClearCache?.setOnClickListener {
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                 .setTitle("清理临时缓存")
                 .setMessage("仅清除临时下载缓存，不会删除已经下载完成的视频。")
                 .setNegativeButton("取消", null)
@@ -165,7 +166,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             setText(currentValue)
             setSelection(text.length)
         }
-        val dialog = AlertDialog.Builder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(title)
             .setMessage(
                 "可用变量：{VideoName} 视频标题、{PartName} 分P标题、{BVID} BV号、{UPName} UP主、{Page} 分P序号"
@@ -270,7 +271,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     }
 
     private fun chooseDownloadSource() {
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle("下载线路策略")
             .setSingleChoiceItems(downloadSourceOptions, currentDownloadSourceMode) { dialog, which ->
                 dialog.dismiss()
@@ -291,7 +292,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         val choices = (hosts + "手动输入 Host…").toTypedArray()
         val selected = hosts.indexOf(currentDownloadSourceHost).coerceAtLeast(0)
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle("选择 B 站 CDN Host")
             .setSingleChoiceItems(choices, selected) { dialog, which ->
                 dialog.dismiss()
@@ -314,7 +315,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             setText(currentDownloadSourceHost)
             setSelection(text.length)
         }
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle("手动输入 CDN Host")
             .setMessage("只接受 Bilibili CDN 域名（bilivideo.com / akamaized.net），不需要填写 https://")
             .setView(input)
@@ -347,7 +348,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         selectedIndex: Int,
         onSelected: (Int) -> Unit
     ) {
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(title)
             .setSingleChoiceItems(options, selectedIndex.coerceIn(options.indices)) { dialog, which ->
                 onSelected(which)

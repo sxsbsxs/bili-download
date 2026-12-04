@@ -4908,9 +4908,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val selected = video.qualities.indexOfFirst { it.id == selectedQualityId }.coerceAtLeast(0)
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("当前视频实际可用画质")
-            .setItems(labels.mapIndexed { index, label ->
-                if (index == selected) "✓  $label" else label
-            }.toTypedArray()) { dialog, which ->
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
                 selectedQualityId = video.qualities[which].id
                 homeQualityTv.text = video.qualities[which].label + "  ›"
                 detailQualityLabel?.text = video.qualities[which].label + "  ▾"

@@ -118,12 +118,12 @@
         <item name="android:minHeight">40dp</item>
     </style>
     <style name="ThemeOverlay.BiliVdl.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorPrimary">@color/brand_dark</item>
-        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimary">@color/brand</item>
+        <item name="colorOnPrimary">@color/content_primary</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/content_primary</item>
         <item name="colorSurfaceVariant">@color/surface_raised</item>
         <item name="colorOnSurfaceVariant">@color/content_secondary</item>
-        <item name="android:colorAccent">@color/brand_dark</item>
+        <item name="android:colorAccent">@color/brand</item>
     </style>
 </resources>

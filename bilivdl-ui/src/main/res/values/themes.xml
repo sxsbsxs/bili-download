@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.BiliVdl" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/brand_dark</item>
-        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimary">@color/brand</item>
+        <item name="colorOnPrimary">@color/content_primary</item>
         <item name="colorPrimaryContainer">@color/brand_tint</item>
         <item name="colorOnPrimaryContainer">@color/brand_dark</item>
         <item name="colorSecondary">@color/brand_dark</item>
@@ -16,8 +16,8 @@
         <item name="colorOutline">@color/outline_subtle</item>
         <item name="colorOutlineVariant">@color/outline_subtle</item>
         <item name="colorError">@color/status_error</item>
-        <item name="colorControlActivated">@color/brand_dark</item>
-        <item name="android:colorAccent">@color/brand_dark</item>
+        <item name="colorControlActivated">@color/brand</item>
+        <item name="android:colorAccent">@color/brand</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.BiliVdl.AlertDialog</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.BiliVdl.AlertDialog</item>
         <item name="android:statusBarColor">@color/app_background</item>
