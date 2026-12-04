@@ -5505,6 +5505,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     override fun searchVideos(
         query: String,
         page: Int,
+        category: String,
         order: String,
         callback: (Result<List<BiliVdlVideo>>) -> Unit
     ) {
@@ -5563,7 +5564,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             authorAvatarUrl = video.ownerAvatarUrl
                         )
                     )
-                } else {
+                } else if (category == "video") {
                     repositoryWithSavedCookie().searchVideos(query, page, order).map { item ->
                         BiliVdlVideo(
                             title = item.title,
@@ -5578,6 +5579,26 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             authorAvatarUrl = item.authorAvatarUrl
                         )
                     }
+                } else {
+                    val searchCategory = when (category) {
+                        "media_bangumi" -> BiliSearchCategory.ANIME
+                        "media_ft" -> BiliSearchCategory.FILM_TV
+                        else -> BiliSearchCategory.VIDEO
+                    }
+                    repositoryWithSavedCookie()
+                        .searchBilibili(query, page, searchCategory, order)
+                        .map { item ->
+                            BiliVdlVideo(
+                                title = item.title,
+                                cover = item.coverUrl.orEmpty(),
+                                author = item.author,
+                                play = item.detail,
+                                duration = "",
+                                bvid = "",
+                                aid = 0L,
+                                targetUrl = item.url
+                            )
+                        }
                 }
             }
             runOnUiThread { callback(result) }
@@ -5585,6 +5606,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun openVideo(video: BiliVdlVideo) {
+        video.targetUrl?.takeIf { it.isNotBlank() }?.let {
+            onParseClicked(it)
+            return
+        }
         val identity = video.bvid.takeIf { it.isNotBlank() } ?: ("av" + video.aid)
         onParseClicked("https://www.bilibili.com/video/" + identity)
     }
