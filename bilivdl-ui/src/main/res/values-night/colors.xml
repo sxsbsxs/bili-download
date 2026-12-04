@@ -27,7 +27,6 @@
     <color name="download_filter_bg">#242932</color>
     <color name="download_filter_text">#E4E8EF</color>
     <color name="download_filter_stroke">#454D59</color>
-    <color name="nav_item_tint">#B5BEC9</color>
     <color name="background_dark">@color/app_background</color>
     <color name="surface_dark">@color/surface</color>
     <color name="surface_elevated">@color/surface_raised</color>
