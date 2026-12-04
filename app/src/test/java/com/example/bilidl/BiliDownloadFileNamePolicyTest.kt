@@ -68,6 +68,14 @@ class BiliDownloadFileNamePolicyTest {
     }
 
     @Test
+    fun normalizesTaskFilenameOverrideAndStripsKnownMediaSuffix() {
+        assertEquals("My video", BiliDownloadFileNamePolicy.normalizeOverride("My video.mp4"))
+        assertEquals("原片", BiliDownloadFileNamePolicy.normalizeOverride("原片.mkv"))
+        assertEquals("Clip", BiliDownloadFileNamePolicy.normalizeOverride("Clip"))
+        assertEquals("Safe_Name", BiliDownloadFileNamePolicy.normalizeOverride("Safe/Name.flv"))
+    }
+
+    @Test
     fun rejectsUnknownAndIncompleteTokens() {
         assertEquals(
             "不支持的命名变量：{Unknown}",
