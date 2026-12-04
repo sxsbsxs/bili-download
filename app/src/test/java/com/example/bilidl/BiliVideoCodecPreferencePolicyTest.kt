@@ -94,6 +94,24 @@ class BiliVideoCodecPreferencePolicyTest {
     }
 
     @Test
+    fun explicitAvcPreferenceNeverFallsBackToUnsupportedAv1() {
+        val choices = listOf(
+            choice(80, "av01.0.08M.08", 8_000_000),
+            choice(80, "hev1.1.6.L120", 6_000_000)
+        )
+
+        assertEquals(
+            1,
+            BiliVideoCodecPreferencePolicy.preferredIndex(
+                choices,
+                80,
+                BiliVideoCodecPreferencePolicy.AVC,
+                supportsAv1Muxing = false
+            )
+        )
+    }
+
+    @Test
     fun requestedQualityNeverSilentlyUpgrades() {
         val choices = listOf(
             choice(80, "avc1.640028", 5_000_000),
