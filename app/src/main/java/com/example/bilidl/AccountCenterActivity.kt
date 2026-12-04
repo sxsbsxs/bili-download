@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -286,7 +287,7 @@ class AccountCenterActivity : ComponentActivity() {
 
     private fun showSubmissionPartitionPicker() {
         val names = listOf("全部分区") + submissionPartitions.map { it.name }
-        android.app.AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("选择投稿分区")
             .setItems(names.toTypedArray()) { _, which ->
                 submissionTid = if (which == 0) 0L else submissionPartitions[which - 1].tid
