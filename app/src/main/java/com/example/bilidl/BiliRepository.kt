@@ -922,10 +922,6 @@ class BiliRepository(
         return results
     }
 
-    /**
-     * Search public Bilibili videos. Keep one endpoint's ranking intact per page:
-     * merging aggregate and type-search results mixes different ranking systems.
-     */
     /** Fetch Bilibili's public keyword suggestions for the inline search box. */
     fun getSearchSuggestions(keyword: String): List<String> {
         val query = keyword.trim()
@@ -946,6 +942,10 @@ class BiliRepository(
         }.distinct().take(8)
     }
 
+    /**
+     * Search public Bilibili videos. Keep one endpoint's ranking intact per page:
+     * merging aggregate and type-search results mixes different ranking systems.
+     */
     fun searchVideos(keyword: String, page: Int = 1, order: String = "totalrank"): List<BiliSearchVideo> {
         val query = keyword.trim()
         if (query.isEmpty()) throw IOException("请输入搜索关键词")
