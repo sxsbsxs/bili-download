@@ -427,7 +427,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         card.meta.visibility = if (metaParts.isEmpty()) View.GONE else View.VISIBLE
         val progress = task.progress.coerceIn(0, 100)
         val statusPair = when (task.status) {
-            "downloading" -> "正在下载" to R.color.content_primary
+            "downloading" -> "正在下载" to R.color.brand_dark
             "queued" -> "等待下载" to R.color.status_warning
             "paused" -> "已暂停" to R.color.status_warning
             "failed" -> "下载失败" to R.color.status_error
@@ -453,7 +453,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         card.status.text = visibleStatus
         card.status.setTextColor(context.getColor(statusPair.second))
         val statusContainer = when (task.status) {
-            "downloading" -> R.color.surface_raised
+            "downloading" -> R.color.brand_tint
             "completed" -> R.color.surface_raised
             "failed" -> R.color.status_error_tint
             else -> R.color.surface_raised
@@ -499,15 +499,24 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             R.drawable.ic_play
         }
         card.primary.icon = ContextCompat.getDrawable(context, primaryIcon)
+        val primaryIsEmphasized = task.status in setOf("paused", "failed", "completed")
         card.primary.backgroundTintList = ColorStateList.valueOf(
-            context.getColor(R.color.action_secondary_bg)
+            context.getColor(
+                if (primaryIsEmphasized) R.color.action_primary_bg else R.color.action_secondary_bg
+            )
         )
-        card.primary.strokeWidth = dp(1)
-        card.primary.strokeColor = ColorStateList.valueOf(context.getColor(R.color.outline_control))
+        card.primary.strokeWidth = if (primaryIsEmphasized) 0 else dp(1)
+        card.primary.strokeColor = ColorStateList.valueOf(context.getColor(R.color.outline_subtle))
         card.primary.iconTint = ColorStateList.valueOf(
-            context.getColor(R.color.icon_primary)
+            context.getColor(
+                if (primaryIsEmphasized) R.color.action_primary_text else R.color.icon_primary
+            )
         )
-        card.primary.setTextColor(context.getColor(R.color.action_secondary_text))
+        card.primary.setTextColor(
+            context.getColor(
+                if (primaryIsEmphasized) R.color.action_primary_text else R.color.action_secondary_text
+            )
+        )
 
         card.more.visibility = View.VISIBLE
         card.more.contentDescription = when (task.status) {
