@@ -24,7 +24,6 @@
         app:itemIconSize="22dp"
         app:itemIconTint="@color/nav_item_tint"
         app:itemTextColor="@color/nav_item_tint"
-        app:itemActiveIndicatorColor="@color/brand_tint"
         app:itemRippleColor="@color/brand_tint"
         app:itemHorizontalTranslationEnabled="false"
         app:labelVisibilityMode="labeled"
