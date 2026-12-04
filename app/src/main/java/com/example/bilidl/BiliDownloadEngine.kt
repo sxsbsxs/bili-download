@@ -267,10 +267,35 @@ object BiliDownloadEngine {
         onPublished: (Uri) -> Unit,
         progress: (Int, String) -> Unit
     ): SidecarSummary {
-        if (!downloadDanmaku && !downloadSubtitles) return SidecarSummary(emptyList(), emptyList())
-
         val files = ArrayList<SavedResource>()
         val warnings = ArrayList<String>()
+
+        // NFO metadata is a lightweight companion file. It is exported for every
+        // completed media item so local media libraries can identify Bilibili videos.
+        try {
+            if (isCancelled()) throw CancellationException("下载已取消")
+            val temp = File(workDir, "${prefix}_metadata.nfo")
+            try {
+                temp.writeText(BiliNfoExporter.toXml(video), Charsets.UTF_8)
+                val published = publishFile(
+                    context, temp, video.title + ".nfo", "nfo", "application/xml", destinationFolder
+                )
+                onPublished(published.uri)
+                files += SavedResource(
+                    uri = published.uri,
+                    displayName = published.displayName,
+                    sizeBytes = published.sizeBytes,
+                    mimeType = published.mimeType,
+                    resourceType = com.example.bilidl.data.local.entity.DownloadResourceType.NFO
+                )
+            } finally {
+                temp.delete()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            warnings += "元数据 NFO 导出失败：" + (error.message ?: "未知错误")
+        }
 
         if (downloadDanmaku) {
             try {
