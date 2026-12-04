@@ -22,8 +22,8 @@
         android:padding="12dp">
 
         <FrameLayout
-            android:layout_width="124dp"
-            android:layout_height="78dp"
+            android:layout_width="132dp"
+            android:layout_height="84dp"
             android:background="@drawable/bg_video_cover"
             android:clipToOutline="true">
 
@@ -54,7 +54,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="14dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -71,7 +71,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -98,7 +98,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/content_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <TextView
