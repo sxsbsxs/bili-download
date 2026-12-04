@@ -40,18 +40,28 @@ internal object BiliDownloadOutputFormatPolicy {
         val normalized = format.trim().lowercase(Locale.ROOT)
             .substringBefore('-')
             .substringBefore('_')
-        val byFormat = when (normalized) {
-            "flv", "blv", "hlv" -> flv(normalized)
-            "mp4", "m4v", "mpeg4" -> mp4(normalized)
-            "mov", "quicktime" -> single("mov", "video/quicktime", "QuickTime / MOV")
-            "avi" -> single("avi", "video/x-msvideo", "AVI")
-            "wmv", "asf" -> single("wmv", "video/x-ms-wmv", "Windows Media / WMV")
-            "webm" -> single("webm", "video/webm", "WebM")
-            "mkv", "matroska" -> single("mkv", "video/x-matroska", "Matroska / MKV")
-            "ts", "mpegts", "mp2t" -> single("ts", "video/mp2t", "MPEG Transport Stream")
-            "mpg", "mpeg", "mpegps", "mp2p" -> single("mpg", "video/mpeg", "MPEG Program Stream")
-            "rm" -> single("rm", "video/vnd.rn-realmedia", "RealMedia")
-            "rmvb" -> single("rmvb", "video/vnd.rn-realmedia", "RealMedia Variable Bitrate")
+        val byFormat = when {
+            normalized == "flv" || normalized.startsWith("flv") -> flv("flv")
+            normalized == "blv" || normalized.startsWith("blv") -> flv("blv")
+            normalized == "hlv" || normalized.startsWith("hlv") -> flv("hlv")
+            normalized == "mp4" || normalized.startsWith("mp4") -> mp4("mp4")
+            normalized == "m4v" -> mp4("m4v")
+            normalized == "mpeg4" -> mp4("mpeg4")
+            normalized in setOf("mov", "quicktime") ->
+                single("mov", "video/quicktime", "QuickTime / MOV")
+            normalized == "avi" -> single("avi", "video/x-msvideo", "AVI")
+            normalized in setOf("wmv", "asf") ->
+                single("wmv", "video/x-ms-wmv", "Windows Media / WMV")
+            normalized == "webm" -> single("webm", "video/webm", "WebM")
+            normalized in setOf("mkv", "matroska") ->
+                single("mkv", "video/x-matroska", "Matroska / MKV")
+            normalized in setOf("ts", "mpegts", "mp2t") ->
+                single("ts", "video/mp2t", "MPEG Transport Stream")
+            normalized in setOf("mpg", "mpeg", "mpegps", "mp2p") ->
+                single("mpg", "video/mpeg", "MPEG Program Stream")
+            normalized == "rm" -> single("rm", "video/vnd.rn-realmedia", "RealMedia")
+            normalized == "rmvb" ->
+                single("rmvb", "video/vnd.rn-realmedia", "RealMedia Variable Bitrate")
             else -> null
         }
         if (byFormat != null) return byFormat
