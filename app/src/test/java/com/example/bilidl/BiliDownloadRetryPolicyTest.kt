@@ -8,6 +8,7 @@ import java.net.SocketTimeoutException
 class BiliDownloadRetryPolicyTest {
     @Test
     fun fallsBackToSequentialWhenCdnRejectsRangeRequests() {
+        assertTrue(BiliDownloadRetryPolicy.shouldFallbackToSequential(200))
         assertTrue(BiliDownloadRetryPolicy.shouldFallbackToSequential(400))
         assertTrue(BiliDownloadRetryPolicy.shouldFallbackToSequential(403))
         assertTrue(BiliDownloadRetryPolicy.shouldFallbackToSequential(405))
