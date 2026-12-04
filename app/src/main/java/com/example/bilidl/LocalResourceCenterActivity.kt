@@ -181,7 +181,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
                 com.sxsbsxs.bilivdl.ui.R.drawable.ic_folder_video
             }
         }
-        val icon = android.widget.ImageView(this).apply {
+        val resourceIcon = android.widget.ImageView(this).apply {
             setImageResource(iconRes)
             scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
             setPadding(dp(9), dp(9), dp(9), dp(9))
@@ -199,7 +199,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
                 else -> if (resource.mimeType.startsWith("audio/")) "音频文件" else "视频文件"
             }
         }
-        top.addView(icon, LinearLayout.LayoutParams(dp(44), dp(44)))
+        top.addView(resourceIcon, LinearLayout.LayoutParams(dp(44), dp(44)))
         val copy = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), 0, 0, 0)

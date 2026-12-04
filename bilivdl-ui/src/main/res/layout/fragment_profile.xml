@@ -355,7 +355,7 @@
                             android:text="新任务默认同时保存 JPG 封面"
                             style="@style/BiliVdlCaption" />
                     </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat
+                    <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/setting_default_download_cover"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
@@ -387,7 +387,7 @@
                             android:text="新任务默认导出 XML 弹幕"
                             style="@style/BiliVdlCaption" />
                     </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat
+                    <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/setting_default_download_danmaku"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
@@ -419,7 +419,7 @@
                             android:text="新任务默认保存可用字幕"
                             style="@style/BiliVdlCaption" />
                     </LinearLayout>
-                    <androidx.appcompat.widget.SwitchCompat
+                    <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/setting_default_download_subtitles"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
@@ -587,7 +587,7 @@
                     android:text="CDN 返回 401/403 时重新获取播放地址"
                     style="@style/BiliVdlCaption" />
             </LinearLayout>
-            <androidx.appcompat.widget.SwitchCompat
+            <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/setting_auto_refresh_expired_urls"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
@@ -647,7 +647,7 @@
                     android:text="连接移动网络时让任务等待，避免消耗流量"
                     style="@style/BiliVdlCaption" />
             </LinearLayout>
-            <androidx.appcompat.widget.SwitchCompat
+            <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/setting_wifi_only"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
