@@ -113,7 +113,9 @@ object BiliDownloadEngine {
             video.bvid.orEmpty(),
             video.uploader,
             pageNumber
-        ).let { defaultName -> fileNameOverride.trim().ifBlank { defaultName } }
+        ).let { defaultName ->
+            BiliDownloadFileNamePolicy.normalizeOverride(fileNameOverride).ifBlank { defaultName }
+        }
         val mixedFileName = BiliDownloadFileNamePolicy.render(
             namePreferences.getString(BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE, null),
             BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
@@ -122,7 +124,9 @@ object BiliDownloadEngine {
             video.bvid.orEmpty(),
             video.uploader,
             pageNumber
-        ).let { defaultName -> fileNameOverride.trim().ifBlank { defaultName } }
+        ).let { defaultName ->
+            BiliDownloadFileNamePolicy.normalizeOverride(fileNameOverride).ifBlank { defaultName }
+        }
         val mediaFileName = when {
             audioOnly -> audioFileName
             includeAudio -> mixedFileName
