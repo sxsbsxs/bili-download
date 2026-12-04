@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.animation.AlphaAnimation
 import android.view.animation.Animation
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -27,10 +28,38 @@ class VideoAdapter(
     }
 
     fun submitList(list: List<BiliVdlVideo>) {
-        skeletonCount = 0
+        val nextItems = list.toList()
+        if (skeletonCount > 0) {
+            skeletonCount = 0
+            items.clear()
+            items.addAll(nextItems)
+            notifyDataSetChanged()
+            return
+        }
+
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = items.size
+            override fun getNewListSize() = nextItems.size
+
+            override fun areItemsTheSame(oldPosition: Int, newPosition: Int): Boolean =
+                items[oldPosition].bvid == nextItems[newPosition].bvid
+
+            override fun areContentsTheSame(oldPosition: Int, newPosition: Int): Boolean {
+                val old = items[oldPosition]
+                val new = nextItems[newPosition]
+                return old.title == new.title &&
+                    old.author == new.author &&
+                    old.authorMid == new.authorMid &&
+                    old.authorAvatarUrl == new.authorAvatarUrl &&
+                    old.play == new.play &&
+                    old.duration == new.duration &&
+                    old.cover == new.cover
+            }
+        })
+
         items.clear()
-        items.addAll(list)
-        notifyDataSetChanged()
+        items.addAll(nextItems)
+        diff.dispatchUpdatesTo(this)
     }
 
     override fun getItemCount() = skeletonCount + items.size
