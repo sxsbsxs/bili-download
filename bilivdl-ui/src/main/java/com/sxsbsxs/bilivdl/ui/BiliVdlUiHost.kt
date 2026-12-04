@@ -6,7 +6,7 @@ package com.sxsbsxs.bilivdl.ui
  */
 interface BiliVdlUiHost {
     fun loadPopular(page: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
-    fun searchVideos(query: String, page: Int, category: String, order: String, callback: (Result<List<BiliVdlVideo>>) -> Unit)
+    fun searchVideos(query: String, page: Int, category: String, order: String, duration: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
     fun loadSearchHistory(callback: (List<String>) -> Unit)
     fun saveSearchHistory(query: String)
     fun clearSearchHistory()
