@@ -1794,6 +1794,20 @@ class BiliRepository(
                 BiliAccountLibraryPage(items = parseAccountItems(rows, "最近点赞"))
             }
 
+            BiliAccountSection.COINED -> {
+                val data = checkedData(
+                    requestJson(
+                        "https://api.bilibili.com/x/space/coin/video?vmid=$mid&pn=$page&ps=20"
+                    )
+                )
+                val rows = data.optJSONArray("list") ?: JSONArray()
+                val count = data.optLong("count", rows.length().toLong())
+                BiliAccountLibraryPage(
+                    items = parseAccountItems(rows, "已投币"),
+                    hasMore = (page * 20L) < count && rows.length() > 0
+                )
+            }
+
             BiliAccountSection.FAVORITES -> {
                 if (favoriteFolderId <= 0L) {
                     val data = checkedData(
