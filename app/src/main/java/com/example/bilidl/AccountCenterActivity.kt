@@ -504,7 +504,7 @@ class AccountCenterActivity : ComponentActivity() {
             runOnUiThread {
                 val names = result.getOrNull()
                 if (names == null) {
-                    statusText.text = "$title加载失败"
+                    statusText.text = "${title}加载失败"
                     MaterialAlertDialogBuilder(this)
                         .setTitle(title)
                         .setMessage(result.exceptionOrNull()?.message ?: "暂时无法读取列表")
