@@ -82,10 +82,11 @@ class BiliDownloadWorker(
             if (persistedStatus == DownloadTaskStatus.FAILED || persistedStatus == DownloadTaskStatus.PAUSED) {
                 taskRepository.markQueued(taskId, "任务已重新加入队列", countAttempt = true)
             }
-            taskRepository.markRunning(taskId)
-            // Keep the last durable progress visible while the range downloader
-            // validates and resumes its on-disk checkpoint after pause/retry.
+            // Capture the previous durable percentage before the new attempt clears
+            // the stale database snapshot. The range engine will report the validated
+            // on-disk checkpoint shortly after it starts.
             val startingProgress = taskRepository.getTask(taskId)?.progress ?: 0
+            taskRepository.markRunning(taskId)
             setProgress(workDataOf(KEY_PROGRESS to startingProgress, KEY_DETAIL to "正在恢复下载"))
             setForeground(foregroundInfo(startingProgress, "正在恢复下载"))
 
