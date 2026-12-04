@@ -203,6 +203,55 @@ class SegmentedHttpDownloaderTest {
 
             assertArrayEquals(original, target.readBytes())
             assertTrue(staging.isFile)
+            val checkpointBytes = staging.length()
+            assertTrue(checkpointBytes in 1L until bytes.size.toLong())
+
+            val resumedProgress = CopyOnWriteArrayList<Int>()
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 1,
+                isCancelled = { false },
+                onProgress = { resumedProgress += it },
+                writerFactory = TestFileWriterFactory
+            )
+
+            assertTrue(
+                "Resume progress should start beyond zero; got $resumedProgress",
+                resumedProgress.firstOrNull { it > 0 }?.let { it >= (checkpointBytes * 100 / bytes.size).toInt() } == true
+            )
+            assertArrayEquals(bytes, target.readBytes())
+            assertFalse(staging.exists())
+        }
+    }
+
+    @Test
+    fun sequentialResumeReplacesCheckpointWhenTheRemotePrefixChanged() = runBlocking {
+        val firstBytes = payload(768 * 1024)
+        val nextBytes = payload(768 * 1024) { index -> ((index * 19 + 23) % 251).toByte() }
+        LocalRangeServer(payload = firstBytes, ignoreRanges = true).use { server ->
+            val target = File(temporaryFolder.root, "sequential-changed-resource.bin")
+            val staging = File(target.absolutePath + ".sequential")
+
+            try {
+                SegmentedHttpDownloader.download(
+                    urls = listOf(server.url),
+                    target = target,
+                    cookie = null,
+                    concurrency = 1,
+                    isCancelled = { staging.isFile && staging.length() > 0L },
+                    onProgress = { _ -> },
+                    writerFactory = TestFileWriterFactory
+                )
+                throw AssertionError("Expected cancellation during the full GET")
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                // Expected; the partial response is retained as a checkpoint.
+            }
+
+            assertTrue(staging.isFile)
+            assertTrue(staging.length() > 0L)
+            server.replacePayload(nextBytes)
 
             SegmentedHttpDownloader.download(
                 urls = listOf(server.url),
@@ -214,7 +263,7 @@ class SegmentedHttpDownloaderTest {
                 writerFactory = TestFileWriterFactory
             )
 
-            assertArrayEquals(bytes, target.readBytes())
+            assertArrayEquals(nextBytes, target.readBytes())
             assertFalse(staging.exists())
         }
     }
@@ -413,7 +462,7 @@ private object TestFileWriterFactory : PositionalFileWriterFactory {
  * path without touching Bilibili's CDN or requiring native-library loading.
  */
 private class LocalRangeServer(
-    private val payload: ByteArray,
+    @Volatile private var payload: ByteArray,
     private val etag: String = "\"test-etag\"",
     private val ignoreRanges: Boolean = false,
     private val statusCode: Int? = null,
@@ -440,6 +489,10 @@ private class LocalRangeServer(
     val requests = CopyOnWriteArrayList<String>()
     val referers = CopyOnWriteArrayList<String>()
     private val truncated = AtomicBoolean(false)
+
+    fun replacePayload(value: ByteArray) {
+        payload = value
+    }
 
     private fun handle(socket: Socket) {
         socket.use { client ->
