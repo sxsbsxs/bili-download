@@ -114,7 +114,7 @@ class BiliVideoCodecPreferencePolicyTest {
         assertNull(
             BiliVideoCodecPreferencePolicy.preferredIndex(
                 listOf(choice(32, "avc1.64001e", 1_000_000)),
-                64,
+                16,
                 BiliVideoCodecPreferencePolicy.AUTO
             )
         )
