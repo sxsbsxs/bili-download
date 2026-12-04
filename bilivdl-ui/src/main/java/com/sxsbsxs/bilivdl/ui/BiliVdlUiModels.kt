@@ -93,5 +93,6 @@ data class BiliVdlSettings(
     val videoNameTemplate: String = "Video-{VideoName}-{PartName}",
     val audioNameTemplate: String = "Audio-{VideoName}-{PartName}",
     val mixedNameTemplate: String = "{VideoName}-{PartName}",
-    val duplicateFilePolicyIndex: Int = 0
+    val duplicateFilePolicyIndex: Int = 0,
+    val preferredVideoCodecIndex: Int = 0
 )
