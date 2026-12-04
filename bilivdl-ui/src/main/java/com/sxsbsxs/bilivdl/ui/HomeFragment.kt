@@ -22,6 +22,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var searching = false
     private var selectedSearchOrder = "totalrank"
     private var selectedSearchCategory = "video"
+    private var searchPage = 0
+    private var searchHasMore = false
+    private var currentSearchQuery = ""
+    private val searchResults = mutableListOf<BiliVdlVideo>()
+    private val knownSearchIds = hashSetOf<String>()
     private val videos = mutableListOf<BiliVdlVideo>()
     private lateinit var adapter: VideoAdapter
     private lateinit var searchAdapter: VideoAdapter
@@ -86,8 +91,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeScroll.setOnScrollChangeListener(
             NestedScrollView.OnScrollChangeListener { scroll, _, y, _, _ ->
                 val child = scroll.getChildAt(0) ?: return@OnScrollChangeListener
-                if (!loading && hasMore && y + scroll.height >= child.measuredHeight - 700) {
-                    loadPage(page + 1)
+                if (y + scroll.height >= child.measuredHeight - 700) {
+                    if (b.homeSearchPanel.visibility == View.VISIBLE &&
+                        searchResults.isNotEmpty() && searchHasMore && !searching
+                    ) {
+                        loadSearchPage(searchPage + 1, searchRequestToken)
+                    } else if (b.homeSearchPanel.visibility != View.VISIBLE &&
+                        !loading && hasMore
+                    ) {
+                        loadPage(page + 1)
+                    }
                 }
             }
         )
@@ -135,32 +148,72 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchInputLayout.error = null
         val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         manager?.hideSoftInputFromWindow(b.homeSearchInput.windowToken, 0)
-        searching = true
-        val token = ++searchRequestToken
-        b.homeSearchStatus.text = "正在搜索…"
-        searchAdapter.showSkeletons(4)
+        currentSearchQuery = query
+        searchPage = 0
+        searchHasMore = false
+        searchResults.clear()
+        knownSearchIds.clear()
+        searchAdapter.submitList(emptyList())
         b.homeSearchResults.visibility = View.VISIBLE
+        val token = ++searchRequestToken
+        loadSearchPage(1, token)
+    }
+
+    private fun loadSearchPage(targetPage: Int, token: Int) {
+        val b = binding ?: return
+        if (searching || token != searchRequestToken || targetPage < 1) return
+        searching = true
+        b.homeSearchStatus.text = if (targetPage == 1) "正在搜索…" else "正在加载更多结果…"
+        if (targetPage == 1) {
+            searchAdapter.showSkeletons(4)
+            b.homeSearchResults.visibility = View.VISIBLE
+        }
         b.homeSearchButton.isEnabled = false
-        host.searchVideos(query, 1, selectedSearchCategory, selectedSearchOrder) { outcome ->
+        host.searchVideos(
+            currentSearchQuery,
+            targetPage,
+            selectedSearchCategory,
+            selectedSearchOrder
+        ) { outcome ->
             val live = binding ?: return@searchVideos
             if (!isAdded || token != searchRequestToken) return@searchVideos
             outcome.fold(
-                onSuccess = { results ->
-                    searchAdapter.submitList(results)
-                    live.homeSearchResults.visibility = if (results.isEmpty()) View.GONE else View.VISIBLE
+                onSuccess = { pageResults ->
+                    pageResults.forEach { video ->
+                        val identity = video.targetUrl?.takeIf { it.isNotBlank() }
+                            ?: video.bvid.takeIf { it.isNotBlank() }
+                            ?: "av${video.aid}"
+                        if (knownSearchIds.add(identity)) searchResults.add(video)
+                    }
+                    searchPage = targetPage
+                    searchHasMore = pageResults.size >= 20
+                    searchAdapter.submitList(searchResults.toList())
+                    live.homeSearchResults.visibility =
+                        if (searchResults.isEmpty()) View.GONE else View.VISIBLE
                     live.homeSearchStatus.text = when {
-                        results.isEmpty() && query.contains("bilibili", ignoreCase = true) ->
-                            "未找到可展示的视频，请检查链接或网络"
-                        results.isEmpty() -> "没有找到相关视频，试试更换关键词"
-                        else -> "找到 " + results.size + " 条结果"
+                        searchResults.isEmpty() && currentSearchQuery.contains("bilibili", ignoreCase = true) ->
+                            "未找到可展示的结果，请检查链接或网络"
+                        searchResults.isEmpty() -> "没有找到相关结果，试试更换关键词"
+                        searchHasMore -> "已找到 ${searchResults.size} 条 · 上滑加载更多"
+                        else -> "共找到 ${searchResults.size} 条结果"
                     }
                 },
                 onFailure = { error ->
-                    searchAdapter.submitList(emptyList())
-                    live.homeSearchResults.visibility = View.GONE
-                    live.homeSearchStatus.text = "搜索失败：" + (error.message ?: "网络连接异常")
+                    if (targetPage == 1) {
+                        searchAdapter.submitList(emptyList())
+                        live.homeSearchResults.visibility = View.GONE
+                    }
+                    live.homeSearchStatus.text = if (searchResults.isEmpty()) {
+                        "搜索失败：${error.message ?: "网络连接异常"}"
+                    } else {
+                        "已找到 ${searchResults.size} 条 · 加载更多失败，点击重试"
+                    }
+                    live.homeSearchStatus.setOnClickListener {
+                        loadSearchPage(targetPage, token)
+                    }
                 }
             )
+            if (outcome.isSuccess) live.homeSearchStatus.setOnClickListener(null)
             live.homeSearchButton.isEnabled = true
             searching = false
         }
