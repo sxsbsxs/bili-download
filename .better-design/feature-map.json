@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "product": "bili-download Android app",
+  "features": [
+    {
+      "id": "home-and-discovery",
+      "name": "Home and discovery",
+      "description": "Home feed, inline search, search categories, sorting and pagination.",
+      "flows": [
+        {
+          "id": "browse-recommendations",
+          "name": "Browse recommendations",
+          "steps": [
+            {
+              "name": "Home feed",
+              "screen": "HomeFragment",
+              "components": ["HomeFragment", "VideoAdapter"],
+              "data": ["BiliHomeFeedModels"]
+            }
+          ]
+        },
+        {
+          "id": "search-bilibili-content",
+          "name": "Search Bilibili content",
+          "steps": [
+            {
+              "name": "Inline search",
+              "screen": "HomeFragment",
+              "components": ["SearchController", "ChipGroup", "VideoAdapter"],
+              "data": ["BiliSearchModels", "BiliRepository"]
+            }
+          ]
+        }
+      ],
+      "components": []
+    },
+    {
+      "id": "video-inspection-and-playback",
+      "name": "Video inspection and playback",
+      "description": "Parse Bilibili URLs, inspect media metadata, choose quality and play videos.",
+      "flows": [
+        {
+          "id": "parse-and-inspect-a-video",
+          "name": "Parse and inspect a video",
+          "steps": [
+            {
+              "name": "Parse result",
+              "screen": "MainActivity parse result",
+              "components": ["MainActivity", "BiliRepository"],
+              "data": ["VideoParseState", "BiliAvailableQualityPolicy"]
+            },
+            {
+              "name": "Video player",
+              "screen": "activity_video_player",
+              "components": ["BiliPlayerGestureView", "DanmakuOverlayView"],
+              "data": ["BiliPlayUrlPolicy", "BiliDanmakuRequestPolicy"]
+            }
+          ]
+        }
+      ],
+      "components": []
+    },
+    {
+      "id": "download-management",
+      "name": "Download management",
+      "description": "Create and monitor downloads, pause, resume, retry, open local files and manage completed tasks.",
+      "flows": [
+        {
+          "id": "manage-downloads",
+          "name": "Manage downloads",
+          "steps": [
+            {
+              "name": "Downloads list",
+              "screen": "DownloadsFragment",
+              "components": ["DownloadsFragment", "TaskCard"],
+              "data": ["DownloadsViewModel", "BiliDownloadTaskRepository"]
+            },
+            {
+              "name": "Local resources",
+              "screen": "LocalResourceCenterActivity",
+              "components": ["LocalResourceCenterActivity"],
+              "data": ["DownloadStoragePolicy"]
+            }
+          ]
+        }
+      ],
+      "components": []
+    },
+    {
+      "id": "account-and-preferences",
+      "name": "Account and preferences",
+      "description": "Bilibili QR login, account profile, download defaults, network and file naming settings, update check.",
+      "flows": [
+        {
+          "id": "account-and-settings",
+          "name": "Account and settings",
+          "steps": [
+            {
+              "name": "Profile and settings",
+              "screen": "ProfileFragment",
+              "components": ["ProfileFragment"],
+              "data": ["SettingsViewModel"]
+            },
+            {
+              "name": "QR login",
+              "screen": "BiliWebLoginActivity",
+              "components": ["BiliQrLoginClient", "SecureCookieStore"],
+              "data": ["LoginViewModel"]
+            }
+          ]
+        }
+      ],
+      "components": []
+    },
+    {
+      "id": "creator-and-community-interactions",
+      "name": "Creator and community interactions",
+      "description": "User space, comments, likes, favorites, coins and danmaku.",
+      "flows": [
+        {
+          "id": "browse-a-creator",
+          "name": "Browse a creator",
+          "steps": [
+            {
+              "name": "User space",
+              "screen": "UserSpaceFragment",
+              "components": ["UserSpaceFragment"],
+              "data": ["BiliUserSpaceCursorPolicy"]
+            }
+          ]
+        },
+        {
+          "id": "interact-with-video",
+          "name": "Interact with video",
+          "steps": [
+            {
+              "name": "Comments and actions",
+              "screen": "activity_video_player",
+              "components": ["CommentAdapter", "DanmakuOverlayView"],
+              "data": ["BiliCommentEndpoints", "CommentActionGate"]
+            }
+          ]
+        }
+      ],
+      "components": []
+    }
+  ]
+}
