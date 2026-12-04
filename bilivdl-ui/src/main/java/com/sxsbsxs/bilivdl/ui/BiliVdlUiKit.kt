@@ -1,6 +1,8 @@
 package com.sxsbsxs.bilivdl.ui
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.util.TypedValue
 import android.graphics.Typeface
 import android.view.MenuItem
 import android.view.ViewGroup
@@ -97,6 +99,9 @@ object BiliVdlUiKit {
             insetTop = 0
             insetBottom = 0
             cornerRadius = dp(context, 12)
+            rippleColor = ColorStateList.valueOf(color(context, R.color.ripple_neutral))
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             backgroundTintList = android.content.res.ColorStateList.valueOf(
                 color(context, R.color.action_primary_bg)
             )
@@ -111,10 +116,13 @@ object BiliVdlUiKit {
             minHeight = dp(context, 48)
             insetTop = 0
             insetBottom = 0
-            cornerRadius = dp(context, 14)
+            cornerRadius = dp(context, 12)
+            rippleColor = ColorStateList.valueOf(color(context, R.color.ripple_neutral))
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             strokeWidth = dp(context, 1)
             strokeColor = android.content.res.ColorStateList.valueOf(
-                color(context, R.color.outline_subtle)
+                color(context, R.color.outline_control)
             )
             backgroundTintList = android.content.res.ColorStateList.valueOf(
                 color(context, R.color.surface)

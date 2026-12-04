@@ -4,14 +4,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="3dp"
-    android:layout_marginEnd="3dp"
+    android:layout_marginStart="@dimen/space_1"
+    android:layout_marginEnd="@dimen/space_1"
     android:layout_marginBottom="@dimen/space_3"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
     app:cardBackgroundColor="@color/surface"
-    app:cardCornerRadius="14dp"
+    app:cardCornerRadius="@dimen/card_corner_radius"
     app:cardElevation="0dp"
     app:strokeColor="@color/outline_subtle"
     app:strokeWidth="1dp">
@@ -51,10 +51,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="9dp"
-        android:paddingStart="3dp"
-        android:paddingEnd="3dp"
-        android:paddingBottom="10dp">
+        android:paddingTop="@dimen/space_3"
+        android:paddingStart="@dimen/space_2"
+        android:paddingEnd="@dimen/space_2"
+        android:paddingBottom="@dimen/space_3">
         <TextView
             android:id="@+id/video_title"
             android:layout_width="match_parent"
@@ -66,8 +66,9 @@
         <LinearLayout
             android:id="@+id/video_author_row"
             android:layout_width="match_parent"
-            android:layout_height="32dp"
-            android:layout_marginTop="3dp"
+            android:layout_height="wrap_content"
+            android:minHeight="32dp"
+            android:layout_marginTop="@dimen/space_1"
             android:gravity="center_vertical"
             android:orientation="horizontal">
             <ImageView

@@ -6670,7 +6670,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         val messageView = TextView(this).apply {
             text = message
-            textSize = 13f
+            setTextAppearance(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.style.BiliVdlSecondary)
             setTextColor(sub)
             setPadding(0, 0, 0, dp(16))
         }
@@ -6680,17 +6680,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             com.google.android.material.progressindicator.LinearProgressIndicator(this).apply {
                 this.max = max.coerceAtLeast(1)
                 isIndeterminate = false
-                trackCornerRadius = dp(4)
+                trackCornerRadius = dp(2)
+                trackThickness = dp(4)
                 trackColor = BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised)
                 setIndicatorColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
             }.also {
-                body.addView(it, LinearLayout.LayoutParams(match, dp(6)))
+                body.addView(it, LinearLayout.LayoutParams(match, dp(4)))
             }
         } else {
             val holder = FrameLayout(this).apply {
                 addView(
                     com.google.android.material.progressindicator.CircularProgressIndicator(this@MainActivity).apply {
-                        indicatorSize = dp(34)
+                        indicatorSize = dp(32)
                         trackThickness = dp(3)
                         setIndicatorColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
                     },

@@ -177,7 +177,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         cell.addView(TextView(context).apply {
             text = count.toString()
-            textSize = 21f
+            textSize = 18f
             includeFontPadding = false
             typeface = android.graphics.Typeface.create(
                 "sans-serif-medium",
@@ -187,7 +187,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         })
         cell.addView(TextView(context).apply {
             text = label
-            textSize = 11.5f
+            textSize = 12f
             includeFontPadding = false
             setPadding(0, dp(3), 0, 0)
             setTextColor(context.getColor(R.color.content_secondary))
@@ -252,11 +252,11 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(11) }
+            ).apply { bottomMargin = dp(12) }
         }
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(15), dp(14), dp(15), dp(14))
+            setPadding(dp(16), dp(16), dp(16), dp(16))
         }
 
         val header = LinearLayout(context).apply {
@@ -280,7 +280,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             gravity = Gravity.CENTER_VERTICAL
         }
         val title = TextView(context).apply {
-            textSize = 15.5f
+            textSize = 15f
             setLineSpacing(dp(2).toFloat(), 1f)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
@@ -289,7 +289,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val quality = TextView(context).apply {
-            textSize = 11f
+            textSize = 12f
             setTextColor(context.getColor(R.color.content_primary))
             setPadding(dp(8), dp(4), dp(8), dp(4))
             background = context.getDrawable(R.drawable.bg_quality_pill)
@@ -343,18 +343,19 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             max = 100
             this.progress = 0
             isIndeterminate = false
-            trackCornerRadius = dp(3)
+            trackCornerRadius = dp(2)
+            trackThickness = dp(4)
             trackColor = context.getColor(R.color.surface_elevated)
             setIndicatorColor(context.getColor(R.color.brand))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(6)
+                dp(4)
             ).apply { bottomMargin = dp(10) }
         }
         content.addView(progress)
 
         val detail = TextView(context).apply {
-            textSize = 12f
+            textSize = 13f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             setTextColor(context.getColor(R.color.text_secondary))
@@ -426,7 +427,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         card.meta.visibility = if (metaParts.isEmpty()) View.GONE else View.VISIBLE
         val progress = task.progress.coerceIn(0, 100)
         val statusPair = when (task.status) {
-            "downloading" -> "正在下载" to R.color.brand_dark
+            "downloading" -> "正在下载" to R.color.content_primary
             "queued" -> "等待下载" to R.color.status_warning
             "paused" -> "已暂停" to R.color.status_warning
             "failed" -> "下载失败" to R.color.status_error
@@ -452,7 +453,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         card.status.text = visibleStatus
         card.status.setTextColor(context.getColor(statusPair.second))
         val statusContainer = when (task.status) {
-            "downloading" -> R.color.brand_tint
+            "downloading" -> R.color.surface_raised
             "completed" -> R.color.surface_raised
             "failed" -> R.color.status_error_tint
             else -> R.color.surface_raised
@@ -499,13 +500,14 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         card.primary.icon = ContextCompat.getDrawable(context, primaryIcon)
         card.primary.backgroundTintList = ColorStateList.valueOf(
-            context.getColor(R.color.action_primary_bg)
+            context.getColor(R.color.action_secondary_bg)
         )
-        card.primary.strokeWidth = 0
+        card.primary.strokeWidth = dp(1)
+        card.primary.strokeColor = ColorStateList.valueOf(context.getColor(R.color.outline_control))
         card.primary.iconTint = ColorStateList.valueOf(
-            context.getColor(R.color.action_primary_text)
+            context.getColor(R.color.icon_primary)
         )
-        card.primary.setTextColor(context.getColor(R.color.action_primary_text))
+        card.primary.setTextColor(context.getColor(R.color.action_secondary_text))
 
         card.more.visibility = View.VISIBLE
         card.more.contentDescription = when (task.status) {
@@ -532,10 +534,15 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             insetTop = 0
             insetBottom = 0
             cornerRadius = dp(12)
-            backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.action_primary_bg))
-            setTextColor(context.getColor(R.color.action_primary_text))
+            backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.action_secondary_bg))
+            strokeWidth = dp(1)
+            strokeColor = ColorStateList.valueOf(context.getColor(R.color.outline_control))
+            rippleColor = ColorStateList.valueOf(context.getColor(R.color.ripple_neutral))
+            setTextColor(context.getColor(R.color.action_secondary_text))
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
             icon = ContextCompat.getDrawable(context, R.drawable.ic_pause)
-            iconTint = ColorStateList.valueOf(context.getColor(R.color.action_primary_text))
+            iconTint = ColorStateList.valueOf(context.getColor(R.color.icon_primary))
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
             iconPadding = dp(7)
             iconSize = dp(17)

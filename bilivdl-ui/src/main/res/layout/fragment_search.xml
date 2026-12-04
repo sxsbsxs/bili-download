@@ -38,7 +38,7 @@
             android:hint="关键词、BV 号或 AV 号"
             app:boxBackgroundColor="@color/surface"
             app:boxBackgroundMode="outline"
-            app:boxStrokeColor="@color/outline_subtle"
+            app:boxStrokeColor="@color/outline_control"
             app:boxStrokeWidth="1dp"
             app:boxStrokeWidthFocused="2dp"
             app:boxCornerRadiusBottomEnd="@dimen/control_corner_radius"
