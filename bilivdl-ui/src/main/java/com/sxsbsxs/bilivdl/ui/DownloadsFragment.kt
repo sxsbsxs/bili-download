@@ -84,6 +84,16 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         b.clearHistory.contentDescription = "下载管理操作"
         b.clearHistory.setOnClickListener { anchor ->
             PopupMenu(requireContext(), anchor).apply {
+                menu.add("暂停所有进行中任务").setOnMenuItemClickListener {
+                    allTasks.filter { it.status == "downloading" || it.status == "queued" }
+                        .forEach { host.pauseDownload(it.id) }
+                    true
+                }
+                menu.add("继续所有暂停/失败任务").setOnMenuItemClickListener {
+                    allTasks.filter { it.status == "paused" || it.status == "failed" }
+                        .forEach { host.resumeDownload(it.id) }
+                    true
+                }
                 menu.add("重试所有失败任务").setOnMenuItemClickListener {
                     host.retryFailedDownloads()
                     true
