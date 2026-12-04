@@ -3,12 +3,15 @@ package com.example.bilidl
 import java.nio.charset.StandardCharsets
 
 /**
- * BVD-compatible filename templates for media and sidecar resources.
- * Supported tokens are deliberately small and stable for existing settings.
+ * BVD-style filename templates for media and sidecar resources.
+ * Keep the token set small, documented, and stable for saved preferences.
  */
 internal object BiliDownloadFileNamePolicy {
     const val VIDEO_NAME_TOKEN = "{VideoName}"
     const val PART_NAME_TOKEN = "{PartName}"
+    const val BVID_TOKEN = "{BVID}"
+    const val UP_NAME_TOKEN = "{UPName}"
+    const val PAGE_TOKEN = "{Page}"
 
     const val KEY_VIDEO_TEMPLATE = "file_name_template_video"
     const val KEY_AUDIO_TEMPLATE = "file_name_template_audio"
@@ -18,23 +21,57 @@ internal object BiliDownloadFileNamePolicy {
     const val DEFAULT_AUDIO_TEMPLATE = "Audio-$VIDEO_NAME_TOKEN-$PART_NAME_TOKEN"
     const val DEFAULT_MIXED_TEMPLATE = "$VIDEO_NAME_TOKEN-$PART_NAME_TOKEN"
 
+    const val TEMPLATE_HINT =
+        "可用变量：{VideoName}、{PartName}、{BVID}、{UPName}、{Page}"
+
     private const val MAX_BASE_NAME_BYTES = 200
+    private val tokenPattern = Regex("""\{([^{}]+)}""")
     private val illegalChars = Regex("""[\\/:*?"<>|\u0000-\u001F]""")
     private val whitespace = Regex("""\s+""")
     private val duplicateUnderscores = Regex("""_+""")
     private val underscoreBeforeDash = Regex("""_-""")
     private val underscoreAfterDash = Regex("""-_""")
+    private val allowedTokens = setOf(
+        VIDEO_NAME_TOKEN.removeSurrounding("{", "}"),
+        PART_NAME_TOKEN.removeSurrounding("{", "}"),
+        BVID_TOKEN.removeSurrounding("{", "}"),
+        UP_NAME_TOKEN.removeSurrounding("{", "}"),
+        PAGE_TOKEN.removeSurrounding("{", "}")
+    )
+
+    fun validateTemplate(template: String): String? {
+        if (template.isBlank()) return null
+        val matches = tokenPattern.findAll(template).toList()
+        val tokenText = matches.joinToString("") { it.value }
+        val remainder = template.replace(tokenText, "")
+        if ('{' in remainder || '}' in remainder) {
+            return "命名模板中的变量括号不完整"
+        }
+        val unknown = matches
+            .map { it.groupValues[1] }
+            .firstOrNull { it !in allowedTokens }
+        return unknown?.let { "不支持的命名变量：{$it}" }
+    }
 
     fun render(
         template: String?,
         defaultTemplate: String,
         videoName: String,
-        partName: String
+        partName: String,
+        bvid: String = "",
+        upName: String = "",
+        page: String = ""
     ): String {
-        val selected = template.orEmpty().trim().ifBlank { defaultTemplate }
+        val requested = template.orEmpty().trim()
+        val selected = requested
+            .takeIf { it.isNotBlank() && validateTemplate(it) == null }
+            ?: defaultTemplate
         val rendered = selected
             .replace(VIDEO_NAME_TOKEN, videoName)
             .replace(PART_NAME_TOKEN, partName)
+            .replace(BVID_TOKEN, bvid)
+            .replace(UP_NAME_TOKEN, upName)
+            .replace(PAGE_TOKEN, page)
         return sanitizeBaseName(rendered).ifBlank {
             sanitizeBaseName(videoName).ifBlank { "BiliDl media" }
         }
