@@ -1,5 +1,8 @@
 package com.sxsbsxs.bilivdl.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.graphics.drawable.GradientDrawable
@@ -14,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
@@ -588,6 +592,22 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
                 addAction("取消任务") { host.cancelDownload(taskId) }
             }
             "failed", "cancelled" -> {
+                if (current.status == "failed") {
+                    addAction("查看失败详情") {
+                        val message = current.detail.ifBlank { "没有保存可用的错误详情" }
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle("下载失败详情")
+                            .setMessage(message)
+                            .setNeutralButton("复制详情") { _, _ ->
+                                val clipboard = requireContext()
+                                    .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("下载失败详情", message))
+                                Toast.makeText(requireContext(), "错误详情已复制", Toast.LENGTH_SHORT).show()
+                            }
+                            .setPositiveButton("关闭", null)
+                            .show()
+                    }
+                }
                 addAction("删除记录") { host.deleteDownload(taskId, false) }
             }
             "completed" -> {
