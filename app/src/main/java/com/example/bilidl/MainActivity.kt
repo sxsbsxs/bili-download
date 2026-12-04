@@ -5730,7 +5730,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             mixedNameTemplate = prefs.getString(
                 BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE,
                 BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE
-            )?.takeIf { it.isNotBlank() } ?: BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE
+            )?.takeIf { it.isNotBlank() } ?: BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            duplicateFilePolicyIndex = prefs.getInt(
+                BiliDownloadFileNamePolicy.KEY_DUPLICATE_FILE_POLICY,
+                BiliDownloadFileNamePolicy.DUPLICATE_APPEND_SUFFIX
+            ).coerceIn(
+                BiliDownloadFileNamePolicy.DUPLICATE_APPEND_SUFFIX,
+                BiliDownloadFileNamePolicy.DUPLICATE_KEEP_NAME
+            )
         )
         runOnUiThread { callback(settings) }
     }
@@ -5783,6 +5790,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE -> {
                 if (!updateFileNameTemplate(BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE, value)) return
+            }
+            BiliDownloadFileNamePolicy.KEY_DUPLICATE_FILE_POLICY -> {
+                val index = (value as? Int) ?: return
+                if (index !in BiliDownloadFileNamePolicy.DUPLICATE_APPEND_SUFFIX..BiliDownloadFileNamePolicy.DUPLICATE_KEEP_NAME) {
+                    return
+                }
+                prefs.edit()
+                    .putInt(BiliDownloadFileNamePolicy.KEY_DUPLICATE_FILE_POLICY, index)
+                    .apply()
             }
             else -> return
         }
