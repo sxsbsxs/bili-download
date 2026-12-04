@@ -1299,14 +1299,15 @@ class BiliRepository(
     fun searchBilibili(
         keyword: String,
         page: Int = 1,
-        category: BiliSearchCategory = BiliSearchCategory.VIDEO
+        category: BiliSearchCategory = BiliSearchCategory.VIDEO,
+        order: String = "totalrank"
     ): List<BiliSearchResult> {
         val cleanKeyword = keyword.trim()
         require(cleanKeyword.isNotEmpty()) { "请输入搜索关键词" }
         require(page >= 1) { "搜索页码无效" }
 
         if (category == BiliSearchCategory.VIDEO) {
-            return searchVideos(cleanKeyword, page).map { video ->
+            return searchVideos(cleanKeyword, page, order).map { video ->
                 BiliSearchResult(
                     url = if (video.bvid.isNotBlank()) {
                         "https://www.bilibili.com/video/${video.bvid}"
@@ -1328,7 +1329,8 @@ class BiliRepository(
         val parameters = linkedMapOf(
             "search_type" to category.apiType,
             "keyword" to cleanKeyword,
-            "page" to page.toString()
+            "page" to page.toString(),
+            "order" to order
         )
         val signedQuery = signWbi(parameters)
         val root = requestJson(
