@@ -946,7 +946,12 @@ class BiliRepository(
      * Search public Bilibili videos. Keep one endpoint's ranking intact per page:
      * merging aggregate and type-search results mixes different ranking systems.
      */
-    fun searchVideos(keyword: String, page: Int = 1, order: String = "totalrank"): List<BiliSearchVideo> {
+    fun searchVideos(
+        keyword: String,
+        page: Int = 1,
+        order: String = "totalrank",
+        duration: Int = 0
+    ): List<BiliSearchVideo> {
         val query = keyword.trim()
         if (query.isEmpty()) throw IOException("请输入搜索关键词")
         if (query.length > 100) throw IOException("搜索关键词不能超过 100 个字符")
@@ -957,7 +962,7 @@ class BiliRepository(
             "keyword" to query,
             "page" to pageNumber.toString(),
             "order" to safeOrder,
-            "duration" to "0",
+            "duration" to duration.coerceIn(0, 4).toString(),
             "tids" to "0",
             "page_size" to "20",
             "web_location" to "1430650"
@@ -1355,7 +1360,8 @@ class BiliRepository(
         keyword: String,
         page: Int = 1,
         category: BiliSearchCategory = BiliSearchCategory.VIDEO,
-        order: String = "totalrank"
+        order: String = "totalrank",
+        duration: Int = 0
     ): List<BiliSearchResult> {
         val cleanKeyword = keyword.trim()
         require(cleanKeyword.isNotEmpty()) { "请输入搜索关键词" }
@@ -1372,7 +1378,7 @@ class BiliRepository(
         }
 
         if (category == BiliSearchCategory.VIDEO) {
-            return searchVideos(cleanKeyword, page, order).map { video ->
+            return searchVideos(cleanKeyword, page, order, duration).map { video ->
                 BiliSearchResult(
                     url = if (video.bvid.isNotBlank()) {
                         "https://www.bilibili.com/video/${video.bvid}"
