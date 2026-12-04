@@ -3972,6 +3972,20 @@ class MainActivity : ComponentActivity() {
         dlSegs = segs
         page.addView(segBox, sideMargins().apply { topMargin = -dp(26) })
 
+        // Queue-wide controls inspired by mature downloader task managers.
+        val queueControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(4), dp(16), 0)
+        }
+        queueControls.addView(chip("全部暂停", false).apply {
+            setOnClickListener { pauseAllDownloads() }
+        }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { rightMargin = dp(8) })
+        queueControls.addView(chip("恢复暂停/失败", true).apply {
+            setOnClickListener { resumeAllDownloads() }
+        }, LinearLayout.LayoutParams(0, dp(38), 1f))
+        page.addView(queueControls, LinearLayout.LayoutParams(match, wrap))
+
         batchBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -4225,6 +4239,26 @@ class MainActivity : ComponentActivity() {
             .filter { it.state == ST_DOWNLOADING || it.state == ST_WAITING }
         targets.forEach { onPauseClicked(it.id) }
         toast("已暂停 " + targets.size + " 个任务")
+    }
+
+    private fun pauseAllDownloads() {
+        val targets = items.values.filter {
+            it.state == ST_DOWNLOADING || it.state == ST_WAITING
+        }
+        targets.forEach { onPauseClicked(it.id) }
+        toast("已暂停全部任务（${targets.size} 个）")
+    }
+
+    private fun resumeAllDownloads() {
+        val targets = items.values.filter {
+            (it.state == ST_PAUSED || it.state == ST_FAILED) && downloadSpecs.containsKey(it.id)
+        }
+        if (targets.isEmpty()) {
+            toast("没有可恢复的暂停或失败任务")
+            return
+        }
+        targets.forEach { onResumeClicked(it.id) }
+        toast("已重新加入 ${targets.size} 个任务")
     }
 
     private fun retrySelectedDownloads() {
