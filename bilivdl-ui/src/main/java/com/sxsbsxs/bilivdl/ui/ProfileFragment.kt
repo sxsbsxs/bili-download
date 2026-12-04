@@ -447,10 +447,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         host.loadAccount { account ->
             val b = binding ?: return@loadAccount
             currentAccount = account
-            b.accountName.text = account.name
-            b.accountStatus.text = account.status
+            b.accountName.text = if (account.loggedIn) account.name else "未登录 · 游客模式"
+            b.accountStatus.text = if (account.loggedIn) account.status else "登录 B 站账号，解锁个人内容同步"
             b.accountSignature.text = account.signature.ifBlank {
-                if (account.loggedIn) "Bilibili 账号已连接" else "登录后同步你的账号信息"
+                if (account.loggedIn) "Bilibili 账号已连接" else "基础解析与下载无需登录；登录后同步收藏、历史和稍后再看"
             }
             b.accountAvatar.contentDescription = if (account.loggedIn) {
                 "B站账号头像"
