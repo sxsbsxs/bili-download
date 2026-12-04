@@ -2,6 +2,7 @@ package com.sxsbsxs.bilivdl.ui
 
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
@@ -157,34 +158,42 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
     private fun addStat(parent: LinearLayout, label: String, count: Int, accent: Int) {
         val context = requireContext()
-        if (parent.childCount > 0) {
-            parent.addView(View(context).apply {
-                setBackgroundColor(context.getColor(R.color.outline_subtle))
-            }, LinearLayout.LayoutParams(dp(1), dp(34)).apply {
-                marginStart = dp(8)
-                marginEnd = dp(8)
-                gravity = Gravity.CENTER_VERTICAL
-            })
+        val highlighted = label == "进行中"
+        val tile = MaterialCardView(context).apply {
+            radius = dp(14).toFloat()
+            cardElevation = 0f
+            setCardBackgroundColor(
+                context.getColor(if (highlighted) R.color.brand_tint else R.color.surface_raised)
+            )
+            strokeWidth = dp(1)
+            setStrokeColor(context.getColor(R.color.outline_subtle))
+            layoutParams = LinearLayout.LayoutParams(
+                0, dp(76), 1f
+            ).apply {
+                if (parent.childCount > 0) marginStart = dp(8)
+            }
         }
         val cell = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding(dp(12), dp(9), dp(8), dp(9))
         }
         cell.addView(TextView(context).apply {
-            text = count.toString()
-            textSize = 19f
-            includeFontPadding = false
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setTextColor(context.getColor(accent))
-        })
-        cell.addView(TextView(context).apply {
             text = label
-            textSize = 11f
-            setPadding(0, dp(3), 0, 0)
+            textSize = 11.5f
+            includeFontPadding = false
             setTextColor(context.getColor(R.color.text_secondary))
         })
-        parent.addView(cell)
+        cell.addView(TextView(context).apply {
+            text = count.toString()
+            textSize = 22f
+            includeFontPadding = false
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            setTextColor(context.getColor(accent))
+            setPadding(0, dp(5), 0, 0)
+        })
+        tile.addView(cell)
+        parent.addView(tile)
     }
 
     private fun renderVisibleTasks() {
@@ -236,8 +245,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private fun createTaskCard(taskId: String): TaskCard {
         val context = requireContext()
         val root = MaterialCardView(context).apply {
-            radius = dp(16).toFloat()
-            cardElevation = 0f
+            radius = dp(18).toFloat()
+            cardElevation = dp(1).toFloat()
             setCardBackgroundColor(context.getColor(R.color.surface))
             strokeWidth = dp(1)
             setStrokeColor(context.getColor(R.color.outline_subtle))
@@ -248,7 +257,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(15), dp(16), dp(15))
+            setPadding(dp(15), dp(14), dp(15), dp(14))
         }
 
         val header = LinearLayout(context).apply {
@@ -260,7 +269,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             background = context.getDrawable(R.drawable.bg_video_cover)
             contentDescription = "视频封面"
         }
-        header.addView(cover, LinearLayout.LayoutParams(dp(120), dp(68)))
+        header.addView(cover, LinearLayout.LayoutParams(dp(116), dp(76)))
         val textColumn = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
@@ -310,8 +319,9 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             setPadding(0, dp(12), 0, dp(9))
         }
         val status = TextView(context).apply {
-            textSize = 12.5f
-            setTextColor(context.getColor(R.color.text_secondary))
+            textSize = 11.5f
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setPadding(dp(9), dp(5), dp(9), dp(5))
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val percent = TextView(context).apply {
@@ -439,6 +449,17 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         card.status.text = visibleStatus
         card.status.setTextColor(context.getColor(statusPair.second))
+        val statusContainer = when (task.status) {
+            "downloading" -> R.color.brand_tint
+            "completed" -> R.color.surface_raised
+            "failed" -> R.color.status_error_tint
+            else -> R.color.surface_raised
+        }
+        card.status.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(18).toFloat()
+            setColor(context.getColor(statusContainer))
+        }
         card.percent.text = when (task.status) {
             "completed" -> "100%"
             "downloading" -> if (isPostProcessing) "处理中" else "$progress%"
