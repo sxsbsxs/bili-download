@@ -215,7 +215,8 @@ data class BiliVideo(
     val userCoin: Int = 0,
     val userFavorited: Boolean = false,
     val ownerAvatarUrl: String? = null,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    val pageCount: Int = pages.size
 )
 
 data class BiliStreamChoice(
