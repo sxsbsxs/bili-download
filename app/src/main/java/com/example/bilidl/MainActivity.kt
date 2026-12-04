@@ -6521,8 +6521,30 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         setDownloadPathText("Download/BiliDl")
 
         loadAccount { }
+        handleIncomingShareIntent(intent)
 
+    }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingShareIntent(intent)
+    }
+
+    /**
+     * Accept a Bilibili link shared from Bilibili or another app.
+     * Keep the existing parser and navigation flow as the single source of truth.
+     */
+    private fun handleIncomingShareIntent(source: Intent?) {
+        if (source?.action != Intent.ACTION_SEND) return
+        val sharedText = source.getCharSequenceExtra(Intent.EXTRA_TEXT)
+            ?.toString()
+            ?.trim()
+            .orEmpty()
+        if (sharedText.isBlank() || BiliLinkParser.parseTarget(sharedText) == null) return
+
+        input.setText(sharedText)
+        runHomeSearch()
     }
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
