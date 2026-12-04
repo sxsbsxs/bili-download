@@ -151,7 +151,17 @@ class LocalPlaybackActivity : ComponentActivity() {
             setPadding(dp(12), dp(4), dp(12), dp(8))
             setBackgroundColor(Color.rgb(18, 20, 24))
         }
-        progressBar = SeekBar(this)
+        progressBar = SeekBar(this).apply {
+            progressTintList = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.brand)
+            )
+            thumbTintList = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.brand)
+            )
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised)
+            )
+        }
         durationText = TextView(this).apply {
             text = "00:00 / 00:00"
             textSize = 11f
@@ -183,12 +193,15 @@ class LocalPlaybackActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(24), dp(24), dp(24))
         }
-        body.addView(TextView(this).apply {
-            text = "♫"
-            textSize = 84f
-            gravity = Gravity.CENTER
-            setTextColor(BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
-            background = rounded(BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 28)
+        body.addView(android.widget.ImageView(this).apply {
+            setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_audio)
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark)
+            )
+            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(54), dp(54), dp(54), dp(54))
+            contentDescription = "音频播放器"
+            background = rounded(BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint), 28)
         }, LinearLayout.LayoutParams(dp(180), dp(180)).apply {
             bottomMargin = dp(26)
         })
@@ -200,7 +213,17 @@ class LocalPlaybackActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             maxLines = 2
         }, LinearLayout.LayoutParams(-1, -2))
-        progressBar = SeekBar(this)
+        progressBar = SeekBar(this).apply {
+            progressTintList = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.brand)
+            )
+            thumbTintList = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.brand)
+            )
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised)
+            )
+        }
         durationText = TextView(this).apply {
             text = "00:00 / 00:00"
             textSize = 12f
@@ -241,6 +264,10 @@ class LocalPlaybackActivity : ComponentActivity() {
                 else BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary)
             )
             setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = rounded(
+                if (dark) Color.argb(34, 255, 255, 255) else BiliVdlUiKit.color(this@LocalPlaybackActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                12
+            )
             minWidth = dp(54)
             setOnClickListener { showPlaybackSpeedMenu(this) }
             contentDescription = "播放速度"

@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
+import androidx.appcompat.widget.PopupMenu
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -85,9 +87,9 @@ class LocalResourceCenterActivity : ComponentActivity() {
         root.addView(filterRow)
         status = TextView(this).apply {
             text = "正在读取资源…"
-            textSize = 12f
+            textSize = 13f
             setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
-            setPadding(dp(18), dp(4), dp(18), dp(10))
+            setPadding(dp(18), dp(6), dp(18), dp(12))
         }
         root.addView(status)
 
@@ -108,7 +110,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
             val selected = filter == index
             view.background = rounded(
                 if (selected) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
-                9,
+                12,
                 if (selected) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
             view.setTextColor(if (selected) BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark) else BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
@@ -136,50 +138,86 @@ class LocalResourceCenterActivity : ComponentActivity() {
             }
             list.removeAllViews()
             status.text = if (filtered.isEmpty()) "暂无资源" else "共 ${filtered.size} 个资源"
-            filtered.forEach(::addResource)
+            if (filtered.isEmpty()) {
+                val empty = TextView(this@LocalResourceCenterActivity).apply {
+                    text = if (all.isEmpty()) {
+                        "还没有本地资源\n\n完成下载后，视频、音频、弹幕和字幕会显示在这里"
+                    } else {
+                        "当前分类暂无资源"
+                    }
+                    gravity = Gravity.CENTER
+                    textSize = 13f
+                    setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+                    setPadding(dp(24), dp(36), dp(24), dp(36))
+                    background = rounded(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 16, BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
+                }
+                list.addView(empty, LinearLayout.LayoutParams(-1, -2))
+            } else {
+                filtered.forEach(::addResource)
+            }
         }
     }
 
     private fun addResource(resource: DownloadResourceEntity) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = rounded(
+                BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                16,
+                BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+            )
+            setPadding(dp(14), dp(14), dp(14), dp(14))
         }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val icon = TextView(this).apply {
-            text = when (resource.resourceType) {
-                DownloadResourceType.DANMAKU_XML -> "弹"
-                DownloadResourceType.SUBTITLE_SRT -> "字"
-                else -> if (resource.mimeType.startsWith("audio/")) "音" else "影"
+        val iconRes = when (resource.resourceType) {
+            DownloadResourceType.DANMAKU_XML -> com.sxsbsxs.bilivdl.ui.R.drawable.ic_action_danmaku
+            DownloadResourceType.SUBTITLE_SRT -> com.sxsbsxs.bilivdl.ui.R.drawable.ic_subtitles
+            else -> if (resource.mimeType.startsWith("audio/")) {
+                com.sxsbsxs.bilivdl.ui.R.drawable.ic_audio
+            } else {
+                com.sxsbsxs.bilivdl.ui.R.drawable.ic_folder_video
             }
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
-            background = rounded(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint), 10, null)
         }
-        top.addView(icon, LinearLayout.LayoutParams(dp(38), dp(38)))
+        val icon = android.widget.ImageView(this).apply {
+            setImageResource(iconRes)
+            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(9), dp(9), dp(9), dp(9))
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark)
+            )
+            background = rounded(
+                BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint),
+                12,
+                null
+            )
+            contentDescription = when (resource.resourceType) {
+                DownloadResourceType.DANMAKU_XML -> "弹幕文件"
+                DownloadResourceType.SUBTITLE_SRT -> "字幕文件"
+                else -> if (resource.mimeType.startsWith("audio/")) "音频文件" else "视频文件"
+            }
+        }
+        top.addView(icon, LinearLayout.LayoutParams(dp(44), dp(44)))
         val copy = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), 0, 0, 0)
+            setPadding(dp(12), 0, 0, 0)
         }
         copy.addView(TextView(this).apply {
             text = resource.displayName
-            textSize = 13f
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
+            setLineSpacing(dp(2).toFloat(), 1f)
         })
         copy.addView(TextView(this).apply {
             text = resource.mimeType + " · " + BiliDownloadEngine.formatSize(resource.sizeBytes)
-            textSize = 10f
+            textSize = 11.5f
             setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
-            setPadding(0, dp(3), 0, 0)
+            setPadding(0, dp(4), 0, 0)
         })
         top.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(top)
@@ -188,23 +226,48 @@ class LocalResourceCenterActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        if (resource.resourceType == DownloadResourceType.MEDIA) {
-            actions.addView(action("信息") { showMediaInfo(resource) }, LinearLayout.LayoutParams(0, dp(48), 1f))
-            actions.addView(action("播放") { playResource(resource) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                leftMargin = dp(6)
-            })
-            actions.addView(action("转换") { openConversion(resource) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                leftMargin = dp(6)
-            })
+        val primaryLabel = if (resource.resourceType == DownloadResourceType.MEDIA) "播放" else "导出"
+        val primaryAction = BiliVdlUiKit.primaryButton(this, primaryLabel) {
+            if (resource.resourceType == DownloadResourceType.MEDIA) playResource(resource)
+            else exportResource(resource)
         }
-        actions.addView(action("导出") { exportResource(resource) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-            leftMargin = dp(6)
+        val moreAction = BiliVdlUiKit.outlinedButton(this, "更多") { }.apply {
+            icon = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.ic_action_more)
+            iconTint = android.content.res.ColorStateList.valueOf(
+                BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.icon_primary)
+            )
+            iconPadding = dp(5)
+        }
+        actions.addView(primaryAction, LinearLayout.LayoutParams(0, dp(48), 1f))
+        actions.addView(moreAction, LinearLayout.LayoutParams(dp(104), dp(48)).apply {
+            leftMargin = dp(8)
         })
-        actions.addView(action("删除", true) { confirmDelete(resource) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-            leftMargin = dp(6)
-        })
-        card.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        moreAction.setOnClickListener { anchor ->
+            PopupMenu(this@LocalResourceCenterActivity, anchor).apply {
+                if (resource.resourceType == DownloadResourceType.MEDIA) {
+                    menu.add("媒体信息").setOnMenuItemClickListener {
+                        showMediaInfo(resource)
+                        true
+                    }
+                    menu.add("转换 / 提取音轨").setOnMenuItemClickListener {
+                        openConversion(resource)
+                        true
+                    }
+                }
+                if (resource.resourceType != DownloadResourceType.MEDIA) {
+                    menu.add("导出文件").setOnMenuItemClickListener {
+                        exportResource(resource)
+                        true
+                    }
+                }
+                menu.add("删除资源").setOnMenuItemClickListener {
+                    confirmDelete(resource)
+                    true
+                }
+            }.show()
+        }
+        card.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
     }
 
     private fun openConversion(resource: DownloadResourceEntity) {
@@ -267,7 +330,7 @@ class LocalResourceCenterActivity : ComponentActivity() {
     }
 
     private fun confirmDelete(resource: DownloadResourceEntity) {
-        android.app.AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("删除资源？")
             .setMessage("这会删除本地文件，但保留原下载任务记录。")
             .setNegativeButton("取消", null)
@@ -285,32 +348,6 @@ class LocalResourceCenterActivity : ComponentActivity() {
                 }
             }
             .show()
-    }
-
-    private fun action(label: String, destructive: Boolean = false, onClick: () -> Unit): TextView {
-        val button = if (destructive) {
-            TextView(this).apply {
-                text = label
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setTextColor(BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.status_error))
-                background = rounded(
-                    BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.status_error_tint),
-                    9,
-                    BiliVdlUiKit.color(this@LocalResourceCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.status_error)
-                )
-                minHeight = dp(48)
-                isClickable = true
-                isFocusable = true
-            }
-        } else {
-            BiliVdlUiKit.outlinedButton(this, label) { }
-        }
-        return button.apply {
-            minHeight = dp(48)
-            setOnClickListener { onClick() }
-        }
     }
 
     private fun rounded(color: Int, radius: Int, stroke: Int?): android.graphics.drawable.Drawable =

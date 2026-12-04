@@ -9,7 +9,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ProgressBar
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -29,7 +29,7 @@ class MediaConversionActivity : ComponentActivity() {
     private var completedUri: Uri? = null
 
     private lateinit var status: TextView
-    private lateinit var progress: ProgressBar
+    private lateinit var progress: LinearProgressIndicator
     private lateinit var convertButtons: List<TextView>
     private lateinit var openResultButton: TextView
 
@@ -99,9 +99,13 @@ class MediaConversionActivity : ComponentActivity() {
             leftMargin = dp(14); rightMargin = dp(14)
         })
 
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+        progress = LinearProgressIndicator(this).apply {
             max = 100
             progress = 0
+            isIndeterminate = false
+            trackCornerRadius = dp(3)
+            trackColor = BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised)
+            setIndicatorColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
             visibility = View.GONE
         }
         root.addView(progress, LinearLayout.LayoutParams(-1, dp(6)).apply {
@@ -139,18 +143,18 @@ class MediaConversionActivity : ComponentActivity() {
     ): Pair<LinearLayout, TextView> {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
-            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = rounded(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 16, BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
+            setPadding(dp(18), dp(18), dp(18), dp(18))
         }
         card.addView(TextView(this).apply {
             text = title
-            textSize = 14f
+            textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
         })
         card.addView(TextView(this).apply {
             text = description
-            textSize = 11f
+            textSize = 12f
             setTextColor(BiliVdlUiKit.color(this@MediaConversionActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(0, dp(5), 0, dp(10))
         })
