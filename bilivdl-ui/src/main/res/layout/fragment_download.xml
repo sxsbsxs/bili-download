@@ -189,13 +189,64 @@
                 android:insetTop="0dp" />
         </LinearLayout>
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_5"
             android:layout_marginBottom="@dimen/space_3"
-            android:text="任务列表"
-            style="@style/BiliVdlSectionTitle" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="任务列表"
+                style="@style/BiliVdlSectionTitle" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_task_sort"
+                style="@style/BiliVdlButtonCompact"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/control_min_height"
+                android:minWidth="0dp"
+                android:text="最新优先"
+                android:textAllCaps="false"
+                app:icon="@drawable/ic_sort"
+                app:iconGravity="textStart"
+                app:iconTint="@color/icon_primary"
+                app:iconSize="16dp"
+                app:iconPadding="5dp" />
+        </LinearLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_3"
+            android:hint="搜索任务名称或 UP 主"
+            app:boxBackgroundColor="@color/surface"
+            app:boxBackgroundMode="outline"
+            app:boxStrokeColor="@color/outline_subtle"
+            app:boxStrokeWidth="1dp"
+            app:boxStrokeWidthFocused="2dp"
+            app:boxCornerRadiusTopStart="@dimen/control_corner_radius"
+            app:boxCornerRadiusTopEnd="@dimen/control_corner_radius"
+            app:boxCornerRadiusBottomStart="@dimen/control_corner_radius"
+            app:boxCornerRadiusBottomEnd="@dimen/control_corner_radius"
+            app:startIconDrawable="@drawable/ic_search"
+            app:startIconTint="@color/icon_secondary"
+            app:endIconMode="clear_text">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/download_task_search_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="@color/content_primary"
+                android:textColorHint="@color/content_secondary" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <TextView
             android:id="@+id/download_tasks"
