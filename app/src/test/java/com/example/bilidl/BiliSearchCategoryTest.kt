@@ -31,4 +31,12 @@ class BiliSearchCategoryTest {
         assertEquals("totalrank", BiliSearchOrderPolicy.normalize(" "))
     }
 
+    @Test
+    fun recognizesBareAvAndBvIdentifiersWithoutTreatingUrlsAsSearchIds() {
+        assertEquals(true, BiliSearchOrderPolicy.isBareVideoIdentifier("BV1xx411c7mD"))
+        assertEquals(true, BiliSearchOrderPolicy.isBareVideoIdentifier("av170001"))
+        assertEquals(false, BiliSearchOrderPolicy.isBareVideoIdentifier("https://www.bilibili.com/video/BV1xx411c7mD"))
+        assertEquals(false, BiliSearchOrderPolicy.isBareVideoIdentifier("火影忍者"))
+    }
+
 }
