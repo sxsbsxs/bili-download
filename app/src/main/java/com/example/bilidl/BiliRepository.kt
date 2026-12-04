@@ -292,7 +292,9 @@ data class BiliStreamChoice(
 data class BiliDownloadStreamOptions(
     val videoChoices: List<BiliStreamChoice>,
     val audioChoices: List<BiliStreamChoice>,
-    val direct: Boolean = false
+    val direct: Boolean = false,
+    val directFormat: String = "",
+    val directMimeType: String = ""
 )
 
 data class BiliAccountProfile(
@@ -1218,10 +1220,20 @@ class BiliRepository(
                     urls.optJSONObject(index)?.optString("url")?.isNotBlank() == true
                 }
             } == true
+            val sourceFormat = data.optString("format").ifBlank {
+                if (hasDirectUrl) "mp4" else ""
+            }
             return BiliDownloadStreamOptions(
                 videoChoices = emptyList(),
                 audioChoices = emptyList(),
-                direct = hasDirectUrl
+                direct = hasDirectUrl,
+                directFormat = sourceFormat,
+                directMimeType = BiliDownloadOutputFormatPolicy.resolve(
+                    sourceFormat,
+                    data.optString("mime_type"),
+                    isDash = false
+                )?.let { BiliDownloadOutputFormatPolicy.mimeTypeForExtension(it.defaultExtension, "") }
+                    .orEmpty()
             )
         }
         val videos = dash.optJSONArray("video") ?: JSONArray()
@@ -1261,7 +1273,14 @@ class BiliRepository(
             )
         }.distinctBy { Triple(it.id, it.codecs, it.bandwidth) }
             .sortedByDescending { it.bandwidth }
-        return BiliDownloadStreamOptions(videoChoices, audioChoices)
+        val sourceVideoMime = videos.optJSONObject(0)?.optString("mimeType").orEmpty()
+        return BiliDownloadStreamOptions(
+            videoChoices,
+            audioChoices,
+            direct = false,
+            directFormat = "dash",
+            directMimeType = sourceVideoMime.ifBlank { "video/mp4" }
+        )
     }
 
     fun searchBilibili(
@@ -1789,8 +1808,14 @@ class BiliRepository(
                 videoUrls = emptyList(),
                 audioUrls = emptyList(),
                 directUrls = directSegments.firstOrNull()?.urls.orEmpty(),
-                format = data.optString("format").ifBlank { "flv" },
-                videoMime = "video/mp4",
+                format = data.optString("format").ifBlank { "mp4" },
+                videoMime = BiliDownloadOutputFormatPolicy.resolve(
+                    data.optString("format").ifBlank { "mp4" },
+                    data.optString("mime_type"),
+                    isDash = false
+                )?.let {
+                    BiliDownloadOutputFormatPolicy.mimeTypeForExtension(it.defaultExtension, "video/mp4")
+                } ?: data.optString("mime_type").ifBlank { "video/mp4" },
                 audioMime = "",
                 qualityId = returnedQuality.takeIf { it > 0 },
                 directSegments = directSegments
