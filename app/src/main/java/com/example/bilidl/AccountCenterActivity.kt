@@ -49,6 +49,9 @@ class AccountCenterActivity : ComponentActivity() {
     private var historyCursor: BiliHistoryCursorState? = null
     private var favoriteFolderId = 0L
     private var favoriteFolderTitle = ""
+    private var collectionId = 0L
+    private var collectionIsSeries = false
+    private var collectionTitle = ""
     private var submissionOrder = BiliSubmissionOrder.LATEST
     private var submissionTid = 0L
     private var submissionKeyword = ""
@@ -163,6 +166,9 @@ class AccountCenterActivity : ComponentActivity() {
                         section = value
                         favoriteFolderId = 0L
                         favoriteFolderTitle = ""
+                        collectionId = 0L
+                        collectionTitle = ""
+                        collectionIsSeries = false
                         historyCursor = null
                         clearSelection()
                         page = 1
@@ -262,7 +268,7 @@ class AccountCenterActivity : ComponentActivity() {
         root.addView(submissionControls)
 
         folderBackButton = TextView(this).apply {
-            text = "‹  返回收藏夹"
+            text = "‹  返回上一级"
             textSize = 12f
             setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
             setPadding(dp(18), dp(4), dp(18), dp(8))
@@ -270,6 +276,9 @@ class AccountCenterActivity : ComponentActivity() {
             setOnClickListener {
                 favoriteFolderId = 0L
                 favoriteFolderTitle = ""
+                collectionId = 0L
+                collectionTitle = ""
+                collectionIsSeries = false
                 clearSelection()
                 page = 1
                 loadContent(reset = true)
@@ -432,6 +441,8 @@ class AccountCenterActivity : ComponentActivity() {
         val requestedPage = if (reset) 1 else page + 1
         val requestedCursor = if (reset) null else historyCursor
         val requestedFolderId = favoriteFolderId
+        val requestedCollectionId = collectionId
+        val requestedCollectionIsSeries = collectionIsSeries
         val requestedSubmissionOrder = submissionOrder
         val requestedSubmissionTid = submissionTid
         val requestedSubmissionKeyword = submissionKeyword
@@ -452,7 +463,9 @@ class AccountCenterActivity : ComponentActivity() {
                     favoriteFolderId = requestedFolderId,
                     submissionOrder = requestedSubmissionOrder,
                     submissionTid = requestedSubmissionTid,
-                    submissionKeyword = requestedSubmissionKeyword
+                    submissionKeyword = requestedSubmissionKeyword,
+                    collectionId = requestedCollectionId,
+                    collectionIsSeries = requestedCollectionIsSeries
                 )
                 runOnUiThread {
                     isLoading = false
@@ -471,6 +484,9 @@ class AccountCenterActivity : ComponentActivity() {
                     if (requestedSection == BiliAccountSection.FAVORITES && requestedFolderId == 0L) {
                         data.folders.forEach(::addFavoriteFolder)
                         statusText.text = "收藏夹 · " + data.folders.size + " 个"
+                    } else if (requestedSection == BiliAccountSection.COLLECTIONS && requestedCollectionId == 0L) {
+                        data.collections.forEach(::addCreatorCollection)
+                        statusText.text = "合集与视频列表 · " + data.collections.size + " 个"
                     } else {
                         data.items.forEach(::addContentItem)
                         val total = contentList.childCount
@@ -479,11 +495,12 @@ class AccountCenterActivity : ComponentActivity() {
                     }
                     loadMoreButton.visibility =
                         if (data.hasMore) android.view.View.VISIBLE else android.view.View.GONE
-                    if (data.items.isEmpty() && data.folders.isEmpty() && reset) {
+                    if (data.items.isEmpty() && data.folders.isEmpty() && data.collections.isEmpty() && reset) {
                         statusText.text = "暂无内容"
                     }
                     folderBackButton.visibility =
-                        if (requestedSection == BiliAccountSection.FAVORITES && requestedFolderId > 0L) {
+                        if ((requestedSection == BiliAccountSection.FAVORITES && requestedFolderId > 0L) ||
+                            (requestedSection == BiliAccountSection.COLLECTIONS && requestedCollectionId > 0L)) {
                             android.view.View.VISIBLE
                         } else android.view.View.GONE
                 }
@@ -504,6 +521,61 @@ class AccountCenterActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun addCreatorCollection(collection: BiliCreatorCollection) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(
+                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                14,
+                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+            )
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                collectionId = collection.id
+                collectionIsSeries = collection.isSeries
+                collectionTitle = collection.title
+                page = 1
+                clearSelection()
+                folderBackButton.text = "‹  返回合集列表"
+                loadContent(reset = true)
+            }
+        }
+        val cover = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised), 9, null)
+        }
+        row.addView(cover, LinearLayout.LayoutParams(dp(76), dp(60)))
+        val copy = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        copy.addView(TextView(this).apply {
+            text = collection.title
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        copy.addView(TextView(this).apply {
+            text = (if (collection.isSeries) "视频列表" else "合集") + "  ·  ${collection.videoCount} 个视频"
+            textSize = 11f
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            setPadding(0, dp(5), 0, 0)
+        })
+        row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(TextView(this).apply {
+            text = "›"
+            textSize = 24f
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+        })
+        contentList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        loadCover(cover, collection.coverUrl)
     }
 
     private fun addFavoriteFolder(folder: BiliFavoriteFolder) {
