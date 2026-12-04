@@ -3922,6 +3922,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         cover = null,
                         qualities = emptyList()
                     )
+                    val previousSpec = downloadSpecs[task.taskId]
                     val spec = DownloadSpec(
                         video = video,
                         qualityId = task.qualityId,
@@ -3931,8 +3932,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         downloadCover = task.downloadCover,
                         videoStreamChoice = BiliStreamChoice.fromStorage(task.videoStreamChoice),
                         audioStreamChoice = BiliStreamChoice.fromStorage(task.audioStreamChoice),
-                        concurrencyIndex = downloadSpecs[task.taskId]?.concurrencyIndex
-                            ?: prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX)
+                        concurrencyIndex = previousSpec?.concurrencyIndex
+                            ?: prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX),
+                        fileNameOverride = previousSpec?.fileNameOverride.orEmpty(),
+                        retryCount = previousSpec?.retryCount ?: -1,
+                        outputExtension = previousSpec?.outputExtension ?: "auto"
                     )
                     downloadSpecs[task.taskId] = spec
                     if (!items.containsKey(task.taskId)) addDownload(task.taskId, task.title, null)
