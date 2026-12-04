@@ -46,7 +46,7 @@ class SearchController(
         binding.searchButton.isEnabled = false
         binding.searchStatus.text = "正在搜索…"
         val token = ++requestToken
-        host.searchVideos(query, 1, "totalrank") { outcome ->
+        host.searchVideos(query, 1, "video", "totalrank") { outcome ->
             if (!fragment.isAdded || token != requestToken) return@searchVideos
             outcome.fold(
                 onSuccess = { videos ->
