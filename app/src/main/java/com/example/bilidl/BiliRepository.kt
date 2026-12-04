@@ -923,61 +923,76 @@ class BiliRepository(
     }
 
     /**
-     * Search public Bilibili video results. WBI is preferred; older and aggregate
-     * endpoints are fallbacks so basic search still works when one route is gated.
+     * Search public Bilibili videos. Keep one endpoint's ranking intact per page:
+     * merging aggregate and type-search results mixes different ranking systems.
      */
     fun searchVideos(keyword: String, page: Int = 1, order: String = "totalrank"): List<BiliSearchVideo> {
         val query = keyword.trim()
         if (query.isEmpty()) throw IOException("请输入搜索关键词")
         if (query.length > 100) throw IOException("搜索关键词不能超过 100 个字符")
         val pageNumber = page.coerceAtLeast(1)
+        val safeOrder = BiliSearchOrderPolicy.normalize(order)
         val parameters = linkedMapOf(
             "search_type" to "video",
             "keyword" to query,
             "page" to pageNumber.toString(),
-            "order" to order,
+            "order" to safeOrder,
             "duration" to "0",
             "tids" to "0",
             "page_size" to "20",
             "web_location" to "1430650"
         )
 
-        // Query the aggregate endpoint as well as the video-only endpoint. The
-        // aggregate route is important for identifiers and mixed-result searches:
-        // the type endpoint alone can collapse an AV/BV query to one exact hit.
-        val aggregateResults = runCatching {
-            val aggregateParameters = "keyword=" + encode(query) +
-                "&page=" + pageNumber + "&pagesize=20"
-            parseVideoSearchResults(
-                requestJson(
-                    "https://api.bilibili.com/x/web-interface/search/all/v2?$aggregateParameters"
-                )
-            )
-        }.getOrDefault(emptyList())
-
-        val wbiResults = runCatching {
+        // First use Bilibili's video-only WBI endpoint. This is the only source
+        // used for click/pubdate/danmaku/favorite sorting, so results cannot be
+        // reordered by concatenating a separately ranked aggregate search.
+        val wbiAttempt = runCatching {
             parseVideoSearchResults(
                 requestJson(
                     "https://api.bilibili.com/x/web-interface/wbi/search/type?" + signWbi(parameters)
                 )
             )
-        }.getOrDefault(emptyList())
+        }
+        wbiAttempt.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
 
-        val legacyResults = if (aggregateResults.isEmpty() && wbiResults.isEmpty()) {
-            runCatching {
-                val queryString = parameters.entries.joinToString("&") {
-                    encode(it.key) + "=" + encode(it.value)
-                }
+        // Older type search is a compatible fallback and preserves the requested order.
+        val legacyQuery = parameters.entries.joinToString("&") {
+            encode(it.key) + "=" + encode(it.value)
+        }
+        val legacyAttempt = runCatching {
+            parseVideoSearchResults(
+                requestJson("https://api.bilibili.com/x/web-interface/search/type?$legacyQuery")
+            )
+        }
+        legacyAttempt.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
+
+        // Aggregate search is a useful unauthenticated fallback for comprehensive
+        // ranking and bare AV/BV queries. It has no matching sort parameter, so
+        // never silently use it for an explicit non-default sort.
+        if (safeOrder == "totalrank") {
+            val aggregateParameters = "keyword=" + encode(query) +
+                "&page=" + pageNumber + "&pagesize=20"
+            val aggregateAttempt = runCatching {
                 parseVideoSearchResults(
-                    requestJson("https://api.bilibili.com/x/web-interface/search/type?$queryString")
+                    requestJson(
+                        "https://api.bilibili.com/x/web-interface/search/all/v2?$aggregateParameters"
+                    )
                 )
-            }.getOrDefault(emptyList())
-        } else emptyList()
+            }
+            aggregateAttempt.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
+        }
 
-        val results = (aggregateResults + wbiResults + legacyResults)
-            .distinctBy { it.bvid.takeIf(String::isNotBlank) ?: "av${it.aid}" }
-        if (results.isEmpty()) throw IOException("没有找到相关视频，请更换关键词后重试")
-        return results
+        val failures = listOfNotNull(
+            wbiAttempt.exceptionOrNull(),
+            legacyAttempt.exceptionOrNull()
+        )
+        if (failures.isNotEmpty()) {
+            throw IOException(
+                "B站搜索接口暂不可用：" + (failures.last().message ?: "请求被限制，请稍后重试"),
+                failures.last()
+            )
+        }
+        throw IOException("没有找到相关视频，请更换关键词后重试")
     }
 
     private fun parseVideoSearchResults(root: JSONObject): List<BiliSearchVideo> {
