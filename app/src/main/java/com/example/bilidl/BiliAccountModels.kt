@@ -6,6 +6,7 @@ enum class BiliAccountSection(val title: String) {
     WATCH_LATER("稍后再看"),
     RECENT_LIKES("最近点赞"),
     COINED("投币视频"),
+    COLLECTIONS("我的合集"),
     FAVORITES("收藏夹")
 }
 
@@ -38,6 +39,7 @@ data class BiliHistoryCursorState(
 data class BiliAccountLibraryPage(
     val items: List<BiliAccountLibraryItem> = emptyList(),
     val folders: List<BiliFavoriteFolder> = emptyList(),
+    val collections: List<BiliCreatorCollection> = emptyList(),
     val partitions: List<BiliSubmissionPartition> = emptyList(),
     val nextHistoryCursor: BiliHistoryCursorState? = null,
     val hasMore: Boolean = false
