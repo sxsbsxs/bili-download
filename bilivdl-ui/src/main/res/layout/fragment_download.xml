@@ -43,6 +43,20 @@
             android:textColor="@color/content_secondary"
             android:textSize="13sp" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/download_local_resources"
+            style="@style/BiliVdlButtonOutlined"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/control_min_height"
+            android:layout_marginTop="16dp"
+            android:text="本地资源"
+            android:textAllCaps="false"
+            app:icon="@drawable/ic_folder_video"
+            app:iconGravity="textStart"
+            app:iconTint="@color/icon_primary"
+            app:iconPadding="8dp"
+            app:iconSize="20dp" />
+
         <LinearLayout
             android:id="@+id/download_stats"
             android:layout_width="match_parent"

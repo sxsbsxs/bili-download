@@ -35,7 +35,6 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.media3.common.util.UnstableApi
 import androidx.appcompat.app.AlertDialog
-import android.app.ProgressDialog
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
@@ -4368,15 +4367,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .setMessage("将向 B 站提交退出请求。服务端确认成功后，才会清除本机保存的登录凭据。")
             .setNegativeButton("取消", null)
             .setPositiveButton("确认退出") { _, _ ->
-                val progress = ProgressDialog(this).apply {
-                    setMessage("正在向 B 站退出账号…")
-                    setCancelable(false)
-                    show()
-                }
+                val progress = showMaterialProgress("正在退出账号", "正在向 B 站提交退出请求…")
                 backgroundExecutor.execute {
                     val result = runCatching { BiliRepository { cookie }.logout() }
                     runOnUiThread {
-                        if (progress.isShowing) progress.dismiss()
+                        if (progress.dialog.isShowing) progress.dialog.dismiss()
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         result.onSuccess {
                             SecureCookieStore.clear(this)
@@ -4780,19 +4775,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val ordered = pages.distinctBy { it.cid }.sortedBy { it.pageNumber }
         if (ordered.isEmpty()) return
         val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
-        val progressDialog = ProgressDialog(this).apply {
-            setTitle("准备批量下载")
-            setMessage("正在逐P匹配音视频规格…")
-            setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
-            max = ordered.size
-            progress = 0
-            setCancelable(false)
-            setButton(
-                ProgressDialog.BUTTON_NEGATIVE,
-                "取消准备"
-            ) { _, _ -> cancelled.set(true) }
-        }
-        progressDialog.show()
+        val progressDialog = showMaterialProgress(
+            title = "准备批量下载",
+            message = "正在逐 P 匹配音视频规格…",
+            max = ordered.size,
+            cancelLabel = "取消准备",
+            onCancel = { cancelled.set(true) }
+        )
 
         backgroundExecutor.execute {
             val prepared = ArrayList<DownloadSpec>()
@@ -4896,17 +4885,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
                 val completed = index + 1
                 runOnUiThread {
-                    if (!isFinishing && progressDialog.isShowing) {
-                        progressDialog.progress = completed
-                        progressDialog.setMessage(
-                            "正在匹配 P${page.pageNumber}（$completed/${ordered.size}）"
-                        )
+                    if (!isFinishing && progressDialog.dialog.isShowing) {
+                        progressDialog.progress?.progress = completed
+                        progressDialog.message.text = "正在匹配 P${page.pageNumber}（$completed/${ordered.size}）"
                     }
                 }
             }
 
             runOnUiThread {
-                if (progressDialog.isShowing) progressDialog.dismiss()
+                if (progressDialog.dialog.isShowing) progressDialog.dialog.dismiss()
                 if (cancelled.get()) {
                     toast("已取消批量准备，尚未加入新的下载任务")
                     return@runOnUiThread
@@ -6205,15 +6192,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun checkLatestGitHubRelease() {
-        val checking = ProgressDialog(this).apply {
-            setMessage("正在检查 GitHub Releases…")
-            setCancelable(false)
-            show()
-        }
+        val checking = showMaterialProgress("检查更新", "正在检查 GitHub Releases…")
         backgroundExecutor.execute {
             val result = GitHubReleaseUpdater.checkLatest(this)
             runOnUiThread {
-                if (checking.isShowing) checking.dismiss()
+                if (checking.dialog.isShowing) checking.dialog.dismiss()
                 if (isFinishing || isDestroyed) return@runOnUiThread
 
                 when (result) {
@@ -6285,14 +6268,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun downloadAndInstallRelease(release: GitHubReleaseUpdater.ReleaseInfo) {
-        val progress = ProgressDialog(this).apply {
-            setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
-            max = 100
-            progress = 0
-            setMessage("正在下载更新包…")
-            setCancelable(false)
-            show()
-        }
+        val progress = showMaterialProgress("下载更新", "正在下载更新包…", max = 100)
 
         backgroundExecutor.execute {
             try {
@@ -6301,21 +6277,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (percent != lastShown) {
                         lastShown = percent
                         runOnUiThread {
-                            if (progress.isShowing && percent >= 0) {
-                                progress.progress = percent
-                            } else if (progress.isShowing && percent < 0) {
-                                progress.setMessage("正在下载更新包…")
+                            if (progress.dialog.isShowing && percent >= 0) {
+                                progress.progress?.progress = percent
+                            } else if (progress.dialog.isShowing && percent < 0) {
+                                progress.progress?.isIndeterminate = true
+                                progress.message.text = "正在下载更新包…"
                             }
                         }
                     }
                 }
                 runOnUiThread {
-                    if (progress.isShowing) progress.dismiss()
+                    if (progress.dialog.isShowing) progress.dialog.dismiss()
                     if (!isFinishing && !isDestroyed) promptInstallUpdate(apk)
                 }
             } catch (error: Exception) {
                 runOnUiThread {
-                    if (progress.isShowing) progress.dismiss()
+                    if (progress.dialog.isShowing) progress.dialog.dismiss()
                     if (!isFinishing && !isDestroyed) {
                         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                             .setTitle("下载更新失败")
@@ -6560,6 +6537,70 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val label = qualityText()
         if (::homeQualityTv.isInitialized) homeQualityTv.text = label
         if (::setQualityTv.isInitialized) setQualityTv.text = label
+    }
+
+    private data class MaterialProgressHandle(
+        val dialog: AlertDialog,
+        val message: TextView,
+        val progress: com.google.android.material.progressindicator.LinearProgressIndicator?
+    )
+
+    private fun showMaterialProgress(
+        title: String,
+        message: String,
+        max: Int? = null,
+        cancelLabel: String? = null,
+        onCancel: (() -> Unit)? = null
+    ): MaterialProgressHandle {
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(12), dp(24), dp(12))
+        }
+        val messageView = TextView(this).apply {
+            text = message
+            textSize = 13f
+            setTextColor(sub)
+            setPadding(0, 0, 0, dp(16))
+        }
+        body.addView(messageView, LinearLayout.LayoutParams(match, wrap))
+
+        val progress = if (max != null) {
+            com.google.android.material.progressindicator.LinearProgressIndicator(this).apply {
+                this.max = max.coerceAtLeast(1)
+                isIndeterminate = false
+                trackCornerRadius = dp(4)
+                trackColor = BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised)
+                setIndicatorColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
+            }.also {
+                body.addView(it, LinearLayout.LayoutParams(match, dp(6)))
+            }
+        } else {
+            val holder = FrameLayout(this).apply {
+                addView(
+                    com.google.android.material.progressindicator.CircularProgressIndicator(this@MainActivity).apply {
+                        indicatorSize = dp(34)
+                        trackThickness = dp(3)
+                        setIndicatorColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
+                    },
+                    FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER)
+                )
+            }
+            body.addView(holder, LinearLayout.LayoutParams(match, dp(44)))
+            null
+        }
+
+        val builder = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setView(body)
+        if (cancelLabel != null && onCancel != null) {
+            builder.setNegativeButton(cancelLabel) { _, _ -> onCancel() }
+        }
+        val dialog = builder.create().apply {
+            setCancelable(false)
+            setCanceledOnTouchOutside(false)
+            show()
+        }
+        return MaterialProgressHandle(dialog, messageView, progress)
     }
 
     private fun pickOption(title: String, key: String, options: Array<String>, def: Int, after: () -> Unit) {
