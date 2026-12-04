@@ -5592,7 +5592,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     }
                 } else {
                     val searchCategory = when (category) {
+                        "all" -> BiliSearchCategory.ALL
                         "media_bangumi" -> BiliSearchCategory.ANIME
+                        "bili_user" -> BiliSearchCategory.USER
                         "media_ft" -> BiliSearchCategory.FILM_TV
                         else -> BiliSearchCategory.VIDEO
                     }
@@ -5607,8 +5609,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 duration = "",
                                 bvid = "",
                                 aid = 0L,
-                                targetUrl = item.url,
-                                kindLabel = if (searchCategory == BiliSearchCategory.ANIME) "番剧" else "影视"
+                                targetUrl = item.url.takeUnless { item.kindLabel == "UP主" },
+                                kindLabel = item.kindLabel,
+                                authorMid = item.authorMid
                             )
                         }
                 }
@@ -5618,6 +5621,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun openVideo(video: BiliVdlVideo) {
+        if (video.kindLabel == "UP主" && video.authorMid > 0L) {
+            openUserSpace(video.authorMid)
+            return
+        }
         video.targetUrl?.takeIf { it.isNotBlank() }?.let {
             onParseClicked(it)
             return
