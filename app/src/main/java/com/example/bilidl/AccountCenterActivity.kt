@@ -168,6 +168,11 @@ class AccountCenterActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(13), dp(12), dp(14))
         }
+        profileStats.apply {
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showRelationPicker() }
+        }
         profileCard.addView(profileStats)
         val spaceAction = TextView(this).apply {
             text = "打开 B站个人空间  ›"
@@ -475,6 +480,43 @@ class AccountCenterActivity : ComponentActivity() {
                     profileStats.text = ""
                     profileSignature.text = error.message ?: "读取账号失败"
                     statusText.text = "账号资料加载失败"
+                }
+            }
+        }
+    }
+
+    private fun showRelationPicker() {
+        val account = profile ?: return
+        MaterialAlertDialogBuilder(this)
+            .setTitle("B站关系")
+            .setItems(arrayOf("关注列表", "粉丝列表")) { _, which ->
+                loadRelationList(account.mid, followers = which == 1)
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun loadRelationList(mid: Long, followers: Boolean) {
+        val title = if (followers) "粉丝列表" else "关注列表"
+        statusText.text = "正在加载$title…"
+        dataExecutor.execute {
+            val result = runCatching { repository.getUserRelationNames(mid, followers) }
+            runOnUiThread {
+                val names = result.getOrNull()
+                if (names == null) {
+                    statusText.text = "$title加载失败"
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(title)
+                        .setMessage(result.exceptionOrNull()?.message ?: "暂时无法读取列表")
+                        .setPositiveButton("知道了", null)
+                        .show()
+                } else {
+                    statusText.text = "个人内容"
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("$title（${names.size}）")
+                        .setItems(names.toTypedArray(), null)
+                        .setPositiveButton("关闭", null)
+                        .show()
                 }
             }
         }
