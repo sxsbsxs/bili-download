@@ -42,10 +42,11 @@ class BiliDownloadWorker(
             BiliDownloadRetryPolicy.PREF_AUTO_REFRESH_EXPIRED_URLS,
             true
         )
-        val maxRetries = settings.getInt(
-            BiliDownloadRetryPolicy.PREF_RETRY_COUNT,
-            3
-        ).coerceIn(0, 5)
+        val maxRetries = (inputData.getInt(KEY_RETRY_COUNT, -1).takeIf { it >= 0 }
+            ?: settings.getInt(
+                BiliDownloadRetryPolicy.PREF_RETRY_COUNT,
+                3
+            )).coerceIn(0, 5)
         return try {
             setForeground(foregroundInfo())
             val bvid = inputData.getString(KEY_BVID)
@@ -356,6 +357,7 @@ class BiliDownloadWorker(
         const val KEY_CONTENT_WARNINGS = "content_warnings"
         const val KEY_CONCURRENT = "concurrent"
         const val KEY_FILE_NAME_OVERRIDE = "file_name_override"
+        const val KEY_RETRY_COUNT = "retry_count"
         const val KEY_PROGRESS = "progress"
         const val KEY_DETAIL = "detail"
         const val KEY_ERROR = "error"
