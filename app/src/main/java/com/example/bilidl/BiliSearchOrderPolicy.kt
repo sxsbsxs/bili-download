@@ -13,4 +13,10 @@ internal object BiliSearchOrderPolicy {
 
     fun normalize(order: String): String =
         order.trim().lowercase().takeIf { it in supportedOrders } ?: "totalrank"
+
+    /** Bare IDs stay in search mode; the aggregate endpoint can return related matches. */
+    fun isBareVideoIdentifier(query: String): Boolean {
+        val value = query.trim()
+        return Regex("""(?i)^(?:BV[0-9A-Za-z]{10}|av[0-9]{1,20})$""").matches(value)
+    }
 }
