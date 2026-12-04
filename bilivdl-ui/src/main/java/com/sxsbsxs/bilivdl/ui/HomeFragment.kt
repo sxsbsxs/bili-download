@@ -8,6 +8,7 @@ import android.view.inputmethod.InputMethodManager
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentHomeBinding
 
 /** Home feed with inline search and content-shaped loading placeholders. */
@@ -29,7 +30,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val knownSearchIds = hashSetOf<String>()
     private val videos = mutableListOf<BiliVdlVideo>()
     private lateinit var adapter: VideoAdapter
-    private lateinit var searchAdapter: VideoAdapter
+    private lateinit var searchAdapter: SearchResultAdapter
 
     private val host: BiliVdlUiHost
         get() = requireActivity() as? BiliVdlUiHost
@@ -40,15 +41,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val b = FragmentHomeBinding.bind(view)
         binding = b
         adapter = VideoAdapter(host::openVideo, host::openUserSpace)
-        searchAdapter = VideoAdapter(host::openVideo, host::openUserSpace)
+        searchAdapter = SearchResultAdapter(host::openVideo, host::openUserSpace)
         b.homeRecommendations.layoutManager = GridLayoutManager(
             requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext())
         )
         b.homeRecommendations.adapter = adapter
         b.homeRecommendations.isNestedScrollingEnabled = false
-        b.homeSearchResults.layoutManager = GridLayoutManager(
-            requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext())
-        )
+        b.homeSearchResults.layoutManager = LinearLayoutManager(requireContext())
         b.homeSearchResults.adapter = searchAdapter
         b.homeSearchResults.isNestedScrollingEnabled = false
 
@@ -73,6 +72,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             selectedSearchOrder = when (checkedIds.firstOrNull()) {
                 R.id.home_search_order_play -> "click"
                 R.id.home_search_order_new -> "pubdate"
+                R.id.home_search_order_danmaku -> "dm"
+                R.id.home_search_order_favorite -> "stow"
                 else -> "totalrank"
             }
             if (b.homeSearchInput.text?.isNotBlank() == true) {
@@ -165,8 +166,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         searching = true
         b.homeSearchStatus.text = if (targetPage == 1) "正在搜索…" else "正在加载更多结果…"
         if (targetPage == 1) {
-            searchAdapter.showSkeletons(4)
-            b.homeSearchResults.visibility = View.VISIBLE
+            searchAdapter.submitList(emptyList())
+            b.homeSearchResults.visibility = View.GONE
         }
         b.homeSearchButton.isEnabled = false
         host.searchVideos(
@@ -194,7 +195,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                         searchResults.isEmpty() && currentSearchQuery.contains("bilibili", ignoreCase = true) ->
                             "未找到可展示的结果，请检查链接或网络"
                         searchResults.isEmpty() -> "没有找到相关结果，试试更换关键词"
-                        searchHasMore -> "已找到 ${searchResults.size} 条 · 上滑加载更多"
+                        searchHasMore -> "已加载 ${searchResults.size} 条 · 继续滚动查看更多"
                         else -> "共找到 ${searchResults.size} 条结果"
                     }
                 },
