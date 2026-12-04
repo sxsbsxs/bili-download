@@ -2652,6 +2652,40 @@ class BiliRepository(
         return hasDashUrl || hasDirectUrl
     }
 
+    /**
+     * Returns the highest quality represented by an actual playable URL in this
+     * response. accept_quality/support_formats are account capability metadata
+     * and must not be used to claim a stream that was not returned.
+     */
+    private fun highestPlayableQuality(root: JSONObject): Int {
+        if (root.optInt("code", -1) != 0) return 0
+        val data = root.optJSONObject("data") ?: return 0
+        val dash = data.optJSONObject("dash")?.optJSONArray("video") ?: JSONArray()
+        val actualDashIds = (0 until dash.length()).mapNotNull { index ->
+            val representation = dash.optJSONObject(index) ?: return@mapNotNull null
+            representation.optInt("id").takeIf {
+                it > 0 && streamUrls(representation).isNotEmpty()
+            }
+        }
+        val durl = data.optJSONArray("durl") ?: JSONArray()
+        val hasDirectUrl = (0 until durl.length()).any { index ->
+            val item = durl.optJSONObject(index) ?: return@any false
+            item.optString("url").isNotBlank() ||
+                item.optJSONArray("backup_url")?.let { backups ->
+                    (0 until backups.length()).any { backups.optString(it).isNotBlank() }
+                } == true
+        }
+        val directQuality = if (hasDirectUrl) {
+            data.optInt("quality").takeIf { it > 0 }
+        } else {
+            null
+        }
+        return BiliAvailableQualityPolicy.highestPlayableQuality(
+            dashQualityIds = actualDashIds,
+            directQualityId = directQuality
+        ) ?: 0
+    }
+
     private fun parseQualities(
         play: JSONObject,
         hasSessionCookie: Boolean
