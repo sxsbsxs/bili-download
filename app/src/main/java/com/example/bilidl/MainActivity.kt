@@ -1884,6 +1884,59 @@ class MainActivity : ComponentActivity() {
             toast("请先解析一个 B站视频")
             return
         }
+        val pages = video.pages.sortedBy { it.pageNumber }
+        if (pages.size <= 1) {
+            enqueueVideoDownload(video)
+            return
+        }
+
+        // Multi-part selection: one independent, resumable WorkManager task per CID.
+        val checked = BooleanArray(pages.size) { true }
+        val labels = pages.map { page ->
+            val duration = formatDuration(page.durationSeconds)
+            "P${page.pageNumber}  ${page.part.ifBlank { "第 ${page.pageNumber} P" }}  ·  $duration"
+        }.toTypedArray()
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("选择要下载的分P（${pages.size}P）")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setNegativeButton("取消", null)
+            .setNeutralButton("仅当前P", null)
+            .setPositiveButton("下载所选", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                dialog.dismiss()
+                enqueueVideoDownload(video)
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val selected = pages.filterIndexed { index, _ -> checked[index] }
+                if (selected.isEmpty()) {
+                    toast("至少选择一个分P")
+                    return@setOnClickListener
+                }
+                val currentPart = pages.firstOrNull { it.pageNumber == video.page }?.part.orEmpty()
+                val baseTitle = if (currentPart.isNotBlank()) video.title.removeSuffix(" - $currentPart") else video.title
+                selected.forEach { part ->
+                    val partVideo = video.copy(
+                        cid = part.cid,
+                        page = part.pageNumber,
+                        durationSeconds = part.durationSeconds,
+                        title = "$baseTitle - ${part.part.ifBlank { "P${part.pageNumber}" }}"
+                    )
+                    enqueueVideoDownload(partVideo, navigateAfterEnqueue = false)
+                }
+                dialog.dismiss()
+                closeVideoDetail()
+                selectTab(1)
+                toast("已加入 ${selected.size} 个分P下载任务")
+            }
+        }
+        dialog.show()
+    }
+
+    private fun enqueueVideoDownload(video: BiliVideo, navigateAfterEnqueue: Boolean = true) {
         val spec = DownloadSpec(
             video = video,
             qualityId = selectedQualityId.takeIf { it > 0 } ?: video.qualities.firstOrNull()?.id ?: 80,
@@ -1894,14 +1947,16 @@ class MainActivity : ComponentActivity() {
                 prefs.getString(BiliDownloadFolder.PREFERENCE_KEY, BiliDownloadFolder.DEFAULT)
             )
         )
-        val id = "bili_" + System.currentTimeMillis()
+        val id = "bili_${System.currentTimeMillis()}_${video.page}_${System.nanoTime()}"
         downloadSpecs[id] = spec
         persistDownloadSpec(id, spec)
         addDownload(id, video.title, video.cover, video.coverUrl)
         enqueueDownload(id, spec)
-        closeVideoDetail()
-        selectTab(1)
-        toast("已加入下载任务")
+        if (navigateAfterEnqueue) {
+            closeVideoDetail()
+            selectTab(1)
+            toast("已加入下载任务")
+        }
     }
 
     private fun enqueueDownload(id: String, spec: DownloadSpec) {
