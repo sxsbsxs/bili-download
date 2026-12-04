@@ -44,7 +44,7 @@ class AccountCenterActivity : ComponentActivity() {
     private val selectedUrls = LinkedHashSet<String>()
 
     private var profile: BiliAccountProfile? = null
-    private var section = BiliAccountSection.WATCH_LATER
+    private var section = BiliAccountSection.SUBMISSIONS
     private var page = 1
     private var historyCursor: BiliHistoryCursorState? = null
     private var favoriteFolderId = 0L
@@ -105,7 +105,7 @@ class AccountCenterActivity : ComponentActivity() {
             setPadding(0, 0, dp(18), 0)
         }
         coverBanner.addView(coverDecoration, android.widget.FrameLayout.LayoutParams(-1, -1))
-        profileCard.addView(coverBanner, LinearLayout.LayoutParams(-1, dp(112)))
+        profileCard.addView(coverBanner, LinearLayout.LayoutParams(-1, dp(132)))
 
         val profileTop = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -123,7 +123,7 @@ class AccountCenterActivity : ComponentActivity() {
             contentDescription = "B站账号头像"
             setPadding(dp(3), dp(3), dp(3), dp(3))
         }
-        profileTop.addView(profileAvatar, LinearLayout.LayoutParams(dp(82), dp(82)).apply {
+        profileTop.addView(profileAvatar, LinearLayout.LayoutParams(dp(92), dp(92)).apply {
             topMargin = dp(-30)
         })
         val profileCopy = LinearLayout(this).apply {
@@ -169,10 +169,37 @@ class AccountCenterActivity : ComponentActivity() {
             setPadding(dp(12), dp(13), dp(12), dp(14))
         }
         profileCard.addView(profileStats)
+        val spaceAction = TextView(this).apply {
+            text = "打开 B站个人空间  ›"
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
+            background = rounded(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint), 10, null)
+            setOnClickListener {
+                val mid = profile?.mid ?: return@setOnClickListener
+                runCatching {
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://space.bilibili.com/$mid")))
+                }.onFailure {
+                    android.widget.Toast.makeText(this@AccountCenterActivity, "无法打开 B站个人空间", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        profileCard.addView(spaceAction, LinearLayout.LayoutParams(-1, dp(40)).apply {
+            leftMargin = dp(16); rightMargin = dp(16); bottomMargin = dp(14)
+        })
         root.addView(profileCard, LinearLayout.LayoutParams(-1, -2).apply {
             leftMargin = dp(14); rightMargin = dp(14); bottomMargin = dp(12)
         })
 
+        val sectionHeading = TextView(this).apply {
+            text = "个人内容"
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        root.addView(sectionHeading)
         val sectionRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(12), 0, dp(12), dp(8))
@@ -421,7 +448,7 @@ class AccountCenterActivity : ComponentActivity() {
                         if (space.vipLabel.isNotBlank()) identity.add(space.vipLabel)
                         if (space.officialTitle.isNotBlank()) identity.add(space.officialTitle)
                         profileMeta.text = identity.joinToString("  ·  ")
-                        profileStats.text = "关注 ${formatAccountCount(space.followingCount)}     粉丝 ${formatAccountCount(space.followerCount)}"
+                        profileStats.text = "关注  ${formatAccountCount(space.followingCount)}     ·     粉丝  ${formatAccountCount(space.followerCount)}"
                         profileSignature.text = space.signature.ifBlank { "这个人很神秘，还没有填写个性签名" }
                         profileSignature.visibility = android.view.View.VISIBLE
                     } else {
@@ -513,7 +540,7 @@ class AccountCenterActivity : ComponentActivity() {
                         data.items.forEach(::addContentItem)
                         val total = contentList.childCount
                         statusText.text = if (total == 0) "这里还没有内容"
-                            else requestedSection.title + " · 已加载 " + total + " 条"
+                            else requestedSection.title + " · " + total + " 条内容"
                     }
                     loadMoreButton.visibility =
                         if (data.hasMore) android.view.View.VISIBLE else android.view.View.GONE
