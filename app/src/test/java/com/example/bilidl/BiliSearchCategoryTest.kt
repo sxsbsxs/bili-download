@@ -15,4 +15,20 @@ class BiliSearchCategoryTest {
     fun exposesConciseChineseLabels() {
         assertEquals(listOf("视频", "番剧", "影视"), BiliSearchCategory.values().map { it.displayName })
     }
+    @Test
+    fun acceptsAllDocumentedVideoSortOrders() {
+        assertEquals("totalrank", BiliSearchOrderPolicy.normalize("totalrank"))
+        assertEquals("click", BiliSearchOrderPolicy.normalize("click"))
+        assertEquals("pubdate", BiliSearchOrderPolicy.normalize("pubdate"))
+        assertEquals("dm", BiliSearchOrderPolicy.normalize("dm"))
+        assertEquals("stow", BiliSearchOrderPolicy.normalize("stow"))
+        assertEquals("scores", BiliSearchOrderPolicy.normalize("scores"))
+    }
+
+    @Test
+    fun fallsBackToComprehensiveRankingForUnknownSortKeys() {
+        assertEquals("totalrank", BiliSearchOrderPolicy.normalize("unexpected"))
+        assertEquals("totalrank", BiliSearchOrderPolicy.normalize(" "))
+    }
+
 }
