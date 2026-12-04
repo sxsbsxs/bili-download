@@ -86,7 +86,7 @@ class BiliDownloadOutputFormatPolicyTest {
 
     @Test
     fun unknownOrUnverifiedContainerIsNotGuessedAsMp4() {
-        assertNull(BiliDownloadOutputFormatPolicy.resolve("hlv-unknown", "application/octet-stream"))
+        assertNull(BiliDownloadOutputFormatPolicy.resolve("unknown-format", "application/octet-stream"))
     }
 
     @Test
