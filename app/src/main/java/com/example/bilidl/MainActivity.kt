@@ -2238,7 +2238,7 @@ class MainActivity : ComponentActivity() {
                         val resource = resources[index]
                         AlertDialog.Builder(this)
                             .setTitle(resource.displayName)
-                            .setItems(arrayOf("打开", "分享", "复制文件名")) { _, action ->
+                            .setItems(arrayOf("打开", "分享", "复制文件名", "删除")) { _, action ->
                                 when (action) {
                                     0 -> openSavedResource(Uri.parse(resource.contentUri), resource.mimeType)
                                     1 -> shareSavedResource(resource.contentUri, resource.mimeType, resource.displayName)
@@ -2247,6 +2247,44 @@ class MainActivity : ComponentActivity() {
                                         clipboard.setPrimaryClip(ClipData.newPlainText("文件名", resource.displayName))
                                         toast("已复制文件名")
                                     }
+                                    3 -> AlertDialog.Builder(this)
+                                        .setTitle(if (resource.resourceType == com.example.bilidl.data.local.entity.DownloadResourceType.MEDIA) "删除整个下载？" else "删除这个文件？")
+                                        .setMessage(
+                                            if (resource.resourceType == com.example.bilidl.data.local.entity.DownloadResourceType.MEDIA)
+                                                "将删除主视频、关联的弹幕/字幕/NFO 文件和下载记录。此操作无法撤销。"
+                                            else
+                                                "将从设备中删除 ${resource.displayName}。此操作无法撤销。"
+                                        )
+                                        .setNegativeButton("取消", null)
+                                        .setPositiveButton("删除") { _, _ ->
+                                            backgroundExecutor.execute {
+                                                val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
+                                                val deleted = runCatching {
+                                                    if (resource.resourceType == com.example.bilidl.data.local.entity.DownloadResourceType.MEDIA) {
+                                                        resources.distinctBy { it.contentUri }.forEach { item ->
+                                                            runCatching { contentResolver.delete(Uri.parse(item.contentUri), null, null) }
+                                                        }
+                                                        runBlocking(Dispatchers.IO) { repository.deleteTask(id) }
+                                                    } else {
+                                                        val count = contentResolver.delete(Uri.parse(resource.contentUri), null, null)
+                                                        if (count > 0) {
+                                                            runBlocking(Dispatchers.IO) { repository.deleteResource(resource.resourceId) }
+                                                        }
+                                                        count > 0
+                                                    }
+                                                    true
+                                                }.getOrDefault(false)
+                                                runOnUiThread {
+                                                    if (deleted) {
+                                                        toast("已删除")
+                                                        showTaskResources(id)
+                                                    } else {
+                                                        toast("删除失败，请检查文件权限")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        .show()
                                 }
                             }
                             .setNegativeButton("返回", null)

@@ -24,6 +24,9 @@ interface DownloadResourceDao {
     @Query("DELETE FROM download_resources WHERE taskId = :taskId")
     suspend fun deleteByTask(taskId: String)
 
+    @Query("DELETE FROM download_resources WHERE resourceId = :resourceId")
+    suspend fun deleteById(resourceId: String)
+
     @Query("SELECT COUNT(*) FROM download_resources WHERE taskId = :taskId")
     suspend fun countByTask(taskId: String): Int
 }
