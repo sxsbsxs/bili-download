@@ -102,7 +102,9 @@ object BiliDownloadEngine {
             video.bvid.orEmpty(),
             video.uploader,
             pageNumber
-        ).let { defaultName -> fileNameOverride.trim().ifBlank { defaultName } }
+        ).let { defaultName ->
+            BiliDownloadFileNamePolicy.normalizeOverride(fileNameOverride).ifBlank { defaultName }
+        }
         val audioFileName = BiliDownloadFileNamePolicy.render(
             namePreferences.getString(BiliDownloadFileNamePolicy.KEY_AUDIO_TEMPLATE, null),
             BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE,
