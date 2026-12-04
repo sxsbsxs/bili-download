@@ -83,8 +83,11 @@ class BiliDownloadWorker(
                 taskRepository.markQueued(taskId, "任务已重新加入队列", countAttempt = true)
             }
             taskRepository.markRunning(taskId)
-            setProgress(workDataOf(KEY_PROGRESS to 0, KEY_DETAIL to "正在准备下载"))
-            setForeground(foregroundInfo(0, "正在准备下载"))
+            // Keep the last durable progress visible while the range downloader
+            // validates and resumes its on-disk checkpoint after pause/retry.
+            val startingProgress = taskRepository.getTask(taskId)?.progress ?: 0
+            setProgress(workDataOf(KEY_PROGRESS to startingProgress, KEY_DETAIL to "正在恢复下载"))
+            setForeground(foregroundInfo(startingProgress, "正在恢复下载"))
 
             val video = BiliVideo(
                 bvid = bvid,
