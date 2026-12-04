@@ -92,7 +92,7 @@ internal object BiliDownloadFileNamePolicy {
     fun nameWithSuffix(desiredName: String, suffix: Int): String {
         if (suffix <= 0) return desiredName
         val extensionStart = desiredName.lastIndexOf('.').takeIf { it > 0 }
-            ?: desiredName.length
+            ?: return desiredName
         val rawBase = desiredName.substring(0, extensionStart)
         val extension = desiredName.substring(extensionStart)
         // Re-numbering an already suffixed candidate must not stack suffixes:
