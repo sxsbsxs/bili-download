@@ -25,9 +25,6 @@
     <color name="status_error">#A52F45</color>
     <color name="status_error_tint">#FCECEF</color>
     <color name="status_error_outline">#E7C3CA</color>
-    <color name="download_filter_bg">#FFFFFF</color>
-    <color name="download_filter_text">#535D69</color>
-    <color name="download_filter_stroke">#DDE2E8</color>
     <color name="background_dark">@color/app_background</color>
     <color name="surface_dark">@color/surface</color>
     <color name="surface_elevated">@color/surface_raised</color>
@@ -36,5 +33,4 @@
     <color name="stroke_dark">@color/outline_subtle</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
-    <color name="nav_item_tint">#68717E</color>
 </resources>
