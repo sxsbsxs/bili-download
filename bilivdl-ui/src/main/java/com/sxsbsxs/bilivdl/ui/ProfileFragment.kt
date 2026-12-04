@@ -57,7 +57,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         binding?.accountCard?.setOnClickListener {
             val account = currentAccount
             if (account?.loggedIn == true) {
-                if (account.mid > 0L) host.openUserSpace(account.mid) else refreshAccount()
+                host.openAccountCenter()
             } else {
                 host.requestLogin()
             }
