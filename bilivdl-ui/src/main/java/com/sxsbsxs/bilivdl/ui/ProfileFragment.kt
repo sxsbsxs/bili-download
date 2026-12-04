@@ -45,6 +45,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private val downloadSourceOptions = arrayOf("默认线路顺序", "自动测速选择较快线路", "指定 CDN Host")
     private val retryCountValues = intArrayOf(0, 1, 3, 5)
     private val retryCountOptions = arrayOf("关闭", "1 次", "3 次", "5 次")
+    private val mp4OutputExtensions = arrayOf("mp4", "m4v", "mpeg4")
+    private val mp4OutputExtensionOptions = arrayOf(".mp4（推荐）", ".m4v", ".mpeg4")
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -73,6 +75,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         ) { host.updateSetting("batch_quality_mismatch", it) } }
         binding?.settingVideoCodecRow?.setOnClickListener { chooseVideoCodecPreference() }
         binding?.settingVideoCodecValue?.setOnClickListener { chooseVideoCodecPreference() }
+        binding?.settingMp4OutputExtensionRow?.setOnClickListener { chooseMp4OutputExtension() }
+        binding?.settingMp4OutputExtensionValue?.setOnClickListener { chooseMp4OutputExtension() }
         binding?.settingDownloadSourceValue?.setOnClickListener { chooseDownloadSource() }
         binding?.settingRetryCountValue?.setOnClickListener {
             val selected = retryCountValues.indexOf(currentRetryCount).takeIf { it >= 0 } ?: 2
@@ -134,6 +138,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var currentQualityIndex = 0
     private var currentBatchMismatchIndex = 0
     private var currentVideoCodecIndex = 0
+    private var currentMp4OutputExtension = "mp4"
     private var currentDownloadSourceMode = 1
     private var currentDownloadSourceHost = ""
     private var currentDownloadSourcePresets: List<String> = emptyList()
@@ -230,6 +235,19 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         ) {
             currentVideoCodecIndex = it
             host.updateSetting("preferred_video_codec", it)
+        }
+    }
+
+    private fun chooseMp4OutputExtension() {
+        val selected = mp4OutputExtensions.indexOf(currentMp4OutputExtension)
+            .takeIf { it >= 0 } ?: 0
+        chooseSetting(
+            "MP4 容器默认后缀",
+            mp4OutputExtensionOptions,
+            selected
+        ) {
+            currentMp4OutputExtension = mp4OutputExtensions[it]
+            host.updateSetting("mp4_output_extension", currentMp4OutputExtension)
         }
     }
 
@@ -333,6 +351,11 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             currentVideoCodecIndex = settings.preferredVideoCodecIndex
                 .coerceIn(videoCodecOptions.indices)
             b.settingVideoCodecValue.text = videoCodecOptions[currentVideoCodecIndex]
+            currentMp4OutputExtension = settings.mp4OutputExtension
+                .takeIf { it in mp4OutputExtensions } ?: "mp4"
+            val extensionIndex = mp4OutputExtensions.indexOf(currentMp4OutputExtension)
+                .coerceAtLeast(0)
+            b.settingMp4OutputExtensionValue.text = mp4OutputExtensionOptions[extensionIndex]
             currentDownloadSourceMode = settings.downloadSourceMode.coerceIn(downloadSourceOptions.indices)
             currentDownloadSourceHost = settings.downloadSourceHost
             currentDownloadSourcePresets = settings.downloadSourcePresets
