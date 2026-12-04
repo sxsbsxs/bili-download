@@ -110,9 +110,12 @@ object BiliVdlUiKit {
             insetTop = 0
             insetBottom = 0
             cornerRadius = dp(context, 12)
-            strokeWidth = 0
+            strokeWidth = dp(context, 1)
+            strokeColor = android.content.res.ColorStateList.valueOf(
+                color(context, R.color.outline_subtle)
+            )
             backgroundTintList = android.content.res.ColorStateList.valueOf(
-                color(context, R.color.action_secondary_bg)
+                color(context, R.color.surface)
             )
             setTextColor(color(context, R.color.action_secondary_text))
             setOnClickListener { onClick() }

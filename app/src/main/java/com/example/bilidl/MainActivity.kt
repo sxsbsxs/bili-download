@@ -3320,7 +3320,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 insetTop = 0
                 insetBottom = 0
                 cornerRadius = dp(12)
-                strokeWidth = 0
+                strokeWidth = dp(1)
+                strokeColor = ColorStateList.valueOf(
+                    BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                )
                 backgroundTintList = ColorStateList.valueOf(
                     BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg)
                 )
@@ -3353,7 +3356,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         else com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg
                     )
                 )
-                button.strokeWidth = 0
+                button.strokeWidth = if (selected) 0 else dp(1)
+                button.strokeColor = ColorStateList.valueOf(
+                    BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                )
                 button.setTextColor(
                     BiliVdlUiKit.color(
                         this@MainActivity,
@@ -5271,7 +5277,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             BiliVdlUiKit.color(this@MainActivity, backgroundColor)
         )
         setTextColor(BiliVdlUiKit.color(this@MainActivity, textColor))
-        strokeWidth = 0
+        strokeWidth = if (filled) 0 else dp(1)
+        strokeColor = ColorStateList.valueOf(
+            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+        )
     }
 
     private fun chip(label: String, filled: Boolean) = TextView(this).apply {
@@ -5291,7 +5300,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text)
         }
         setTextColor(textColor)
-        background = rippleShape(backgroundColor, 12)
+        background = rippleShape(
+            backgroundColor,
+            12,
+            if (filled) null else BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+        )
     }
 
     private fun setBusy(v: View, busy: Boolean) {
@@ -5318,7 +5331,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 26, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
-            elevation = dp(4).toFloat()
+            elevation = 0f
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         val tvs = labels.mapIndexed { i, l ->

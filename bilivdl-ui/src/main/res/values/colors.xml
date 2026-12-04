@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="brand">#FB7299</color>
-    <color name="brand_dark">#E6537F</color>
+    <color name="brand_dark">#C93F6A</color>
     <color name="brand_tint">#FFF0F4</color>
     <color name="app_background">#FFFFFF</color>
     <color name="surface">#FFFFFF</color>
-    <color name="surface_raised">#F4F5F7</color>
-    <color name="content_primary">#202329</color>
-    <color name="content_secondary">#777F8A</color>
-    <color name="icon_primary">#252A31</color>
-    <color name="icon_secondary">#7D858F</color>
-    <color name="action_primary_bg">#252A31</color>
+    <color name="surface_raised">#F7F8FA</color>
+    <color name="content_primary">#17191D</color>
+    <color name="content_secondary">#6F7782</color>
+    <color name="icon_primary">#17191D</color>
+    <color name="icon_secondary">#59616C</color>
+    <color name="action_primary_bg">#C93F6A</color>
     <color name="action_primary_text">#FFFFFF</color>
-    <color name="action_secondary_bg">#F1F3F5</color>
-    <color name="action_secondary_text">#252A31</color>
-    <color name="outline_subtle">#E8EAEE</color>
-    <color name="skeleton_fill">#F0F1F2</color>
-    <color name="skeleton_line">#E8EAED</color>
+    <color name="action_secondary_bg">#FFFFFF</color>
+    <color name="action_secondary_text">#17191D</color>
+    <color name="outline_subtle">#E6E8ED</color>
+    <color name="skeleton_fill">#F2F3F5</color>
+    <color name="skeleton_line">#E7E9ED</color>
     <color name="status_success">#187A54</color>
     <color name="status_warning">#986018</color>
     <color name="status_error">#B43B52</color>

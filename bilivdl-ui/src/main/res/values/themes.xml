@@ -1,25 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.BiliVdl" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/brand</item>
+        <item name="colorPrimary">@color/brand_dark</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorPrimaryContainer">@color/brand_tint</item>
         <item name="colorOnPrimaryContainer">@color/brand_dark</item>
         <item name="colorSecondary">@color/brand_dark</item>
         <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/brand_tint</item>
+        <item name="colorOnSecondaryContainer">@color/brand_dark</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/content_primary</item>
         <item name="colorSurfaceVariant">@color/surface_raised</item>
         <item name="colorOnSurfaceVariant">@color/content_secondary</item>
         <item name="colorOutline">@color/outline_subtle</item>
+        <item name="colorOutlineVariant">@color/outline_subtle</item>
         <item name="colorError">@color/status_error</item>
-        <item name="colorControlActivated">@color/action_primary_bg</item>
-        <item name="android:colorAccent">@color/brand</item>
+        <item name="colorControlActivated">@color/brand_dark</item>
+        <item name="android:colorAccent">@color/brand_dark</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.BiliVdl.AlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.BiliVdl.AlertDialog</item>
         <item name="android:statusBarColor">@color/app_background</item>
         <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:navigationBarDividerColor">@color/outline_subtle</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:forceDarkAllowed">false</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
