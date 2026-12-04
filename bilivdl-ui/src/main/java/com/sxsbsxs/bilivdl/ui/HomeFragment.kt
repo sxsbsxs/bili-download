@@ -142,6 +142,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             } else false
         }
         b.homeSwipe.setOnRefreshListener { refresh() }
+        b.homeFeedRefresh.setOnClickListener { refresh() }
         b.homeScroll.setOnScrollChangeListener(
             NestedScrollView.OnScrollChangeListener { scroll, _, y, _, _ ->
                 val child = scroll.getChildAt(0) ?: return@OnScrollChangeListener
