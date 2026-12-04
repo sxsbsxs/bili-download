@@ -5,6 +5,7 @@ enum class BiliAccountSection(val title: String) {
     HISTORY("观看历史"),
     WATCH_LATER("稍后再看"),
     RECENT_LIKES("最近点赞"),
+    COINED("投币视频"),
     FAVORITES("收藏夹")
 }
 
