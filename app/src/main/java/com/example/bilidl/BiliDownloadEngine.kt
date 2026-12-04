@@ -1123,8 +1123,15 @@ object BiliDownloadEngine {
             .take(80)
             .ifBlank { "BiliDl video" }
         val displayName = safeTitle + "." + extension
-        val selectedTree = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
-            .getString("download_tree_uri", null)
+        val uiPreferences = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
+        val duplicateFilePolicy = uiPreferences.getInt(
+            BiliDownloadFileNamePolicy.KEY_DUPLICATE_FILE_POLICY,
+            BiliDownloadFileNamePolicy.DUPLICATE_APPEND_SUFFIX
+        ).coerceIn(
+            BiliDownloadFileNamePolicy.DUPLICATE_APPEND_SUFFIX,
+            BiliDownloadFileNamePolicy.DUPLICATE_KEEP_NAME
+        )
+        val selectedTree = uiPreferences.getString("download_tree_uri", null)
         if (selectedTree.isNullOrBlank()) {
             // MediaStore needs a second copy while the verified temporary file is
             // still retained for rollback/retry. Detect low storage before creating
@@ -1141,16 +1148,25 @@ object BiliDownloadEngine {
                 displayName,
                 mimeType,
                 selectedTree,
+                duplicateFilePolicy,
                 isCancelled,
                 onCopyProgress
             )
         }
+        val relativePath = Environment.DIRECTORY_DOWNLOADS + "/BiliDl/"
+        val outputName = if (
+            duplicateFilePolicy == BiliDownloadFileNamePolicy.DUPLICATE_APPEND_SUFFIX
+        ) {
+            uniqueMediaStoreName(context, displayName, relativePath)
+        } else {
+            displayName
+        }
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+            put(MediaStore.MediaColumns.DISPLAY_NAME, outputName)
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(
                 MediaStore.MediaColumns.RELATIVE_PATH,
-                Environment.DIRECTORY_DOWNLOADS + "/BiliDl"
+                relativePath
             )
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
@@ -1178,7 +1194,7 @@ object BiliDownloadEngine {
             if (resolver.update(uri, complete, null, null) <= 0) {
                 throw IOException("下载文件已写入，但无法完成 MediaStore 发布")
             }
-            return SavedDownload(uri, displayName, copiedBytes, mimeType)
+            return SavedDownload(uri, outputName, copiedBytes, mimeType)
         } catch (cancelled: CancellationException) {
             resolver.delete(uri, null, null)
             throw cancelled
@@ -1199,6 +1215,7 @@ object BiliDownloadEngine {
         displayName: String,
         mimeType: String,
         treeUriValue: String,
+        duplicateFilePolicy: Int,
         isCancelled: () -> Boolean,
         onCopyProgress: (Int) -> Unit
     ): SavedDownload {
@@ -1218,7 +1235,13 @@ object BiliDownloadEngine {
             throw IOException("所选目录不可写或授权已失效，请回到设置重新选择保存位置")
         }
 
-        val uniqueName = uniqueDocumentName(folder, displayName)
+        val uniqueName = if (
+            duplicateFilePolicy == BiliDownloadFileNamePolicy.DUPLICATE_APPEND_SUFFIX
+        ) {
+            uniqueDocumentName(folder, displayName)
+        } else {
+            displayName
+        }
         val target = try {
             folder.createFile(mimeType, uniqueName)
         } catch (error: SecurityException) {
@@ -1289,6 +1312,49 @@ object BiliDownloadEngine {
             }
         }
         return copied
+    }
+
+    private fun uniqueMediaStoreName(
+        context: Context,
+        desiredName: String,
+        relativePath: String
+    ): String {
+        val resolver = context.contentResolver
+        val pathWithoutSlash = relativePath.trimEnd('/')
+        val pathWithSlash = "$pathWithoutSlash/"
+        val existingNames = HashSet<String>()
+        val projection = arrayOf(
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.RELATIVE_PATH
+        )
+        val selection = MediaStore.MediaColumns.RELATIVE_PATH + " IN (?, ?)"
+        resolver.query(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            projection,
+            selection,
+            arrayOf(pathWithSlash, pathWithoutSlash),
+            null
+        )?.use { cursor ->
+            val nameColumn = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+            val pathColumn = cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
+            if (nameColumn >= 0 && pathColumn >= 0) {
+                while (cursor.moveToNext()) {
+                    val storedPath = cursor.getString(pathColumn).orEmpty().trimEnd('/')
+                    if (storedPath == pathWithoutSlash) {
+                        cursor.getString(nameColumn)?.let(existingNames::add)
+                    }
+                }
+            }
+        }
+        if (desiredName !in existingNames) return desiredName
+
+        var suffix = 1
+        var candidate: String
+        do {
+            candidate = BiliDownloadFileNamePolicy.nameWithSuffix(desiredName, suffix)
+            suffix++
+        } while (candidate in existingNames)
+        return candidate
     }
 
     private fun uniqueDocumentName(folder: DocumentFile, desiredName: String): String {
