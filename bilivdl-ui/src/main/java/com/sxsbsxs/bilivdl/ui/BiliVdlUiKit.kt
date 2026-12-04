@@ -96,7 +96,7 @@ object BiliVdlUiKit {
             minHeight = dp(context, 48)
             insetTop = 0
             insetBottom = 0
-            cornerRadius = dp(context, 14)
+            cornerRadius = dp(context, 12)
             backgroundTintList = android.content.res.ColorStateList.valueOf(
                 color(context, R.color.action_primary_bg)
             )
