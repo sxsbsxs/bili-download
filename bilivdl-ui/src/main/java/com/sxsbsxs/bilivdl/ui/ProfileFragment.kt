@@ -28,12 +28,20 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         "不兼容时逐P选择",
         "不兼容时跳过"
     )
-    private val videoCodecOptions = arrayOf(
-        "自动（推荐）",
-        "AVC（兼容性优先）",
-        "HEVC（压缩效率）",
-        "AV1（更高压缩效率）"
-    )
+    private val videoCodecOptions = if (android.os.Build.VERSION.SDK_INT >= 34) {
+        arrayOf(
+            "自动（兼容性优先）",
+            "AVC（兼容性优先）",
+            "HEVC（压缩效率）",
+            "AV1（Android 14+）"
+        )
+    } else {
+        arrayOf(
+            "自动（兼容性优先）",
+            "AVC（兼容性优先）",
+            "HEVC（压缩效率）"
+        )
+    }
     private val downloadSourceOptions = arrayOf("默认线路顺序", "自动测速选择较快线路", "指定 CDN Host")
     private val retryCountValues = intArrayOf(0, 1, 3, 5)
     private val retryCountOptions = arrayOf("关闭", "1 次", "3 次", "5 次")
