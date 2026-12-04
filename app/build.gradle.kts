@@ -113,6 +113,23 @@ android {
         jvmTarget = "17"
     }
 
+    buildTypes {
+        getByName("debug") {
+            // Keep debug builds debuggable and easy to diagnose.
+            isMinifyEnabled = false
+        }
+        getByName("release") {
+            // Ship a genuinely optimized APK instead of treating the debug APK
+            // as the product-size baseline.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
