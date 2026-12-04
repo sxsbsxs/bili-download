@@ -1228,12 +1228,15 @@ class BiliRepository(
                 audioChoices = emptyList(),
                 direct = hasDirectUrl,
                 directFormat = sourceFormat,
-                directMimeType = BiliDownloadOutputFormatPolicy.resolve(
-                    sourceFormat,
-                    data.optString("mime_type"),
-                    isDash = false
-                )?.let { BiliDownloadOutputFormatPolicy.mimeTypeForExtension(it.defaultExtension, "") }
-                    .orEmpty()
+                directMimeType = data.optString("mime_type").ifBlank {
+                    BiliDownloadOutputFormatPolicy.resolve(
+                        sourceFormat,
+                        "",
+                        isDash = false
+                    )?.let {
+                        BiliDownloadOutputFormatPolicy.mimeTypeForExtension(it.defaultExtension, "")
+                    }.orEmpty()
+                }
             )
         }
         val videos = dash.optJSONArray("video") ?: JSONArray()
