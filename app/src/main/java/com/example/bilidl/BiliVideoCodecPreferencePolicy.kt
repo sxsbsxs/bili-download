@@ -48,7 +48,7 @@ internal object BiliVideoCodecPreferencePolicy {
         // bandwidth codec that this Android version can mux.
         val candidates = when {
             preferred.isNotEmpty() -> preferred
-            preference == AUTO -> {
+            preference == AUTO || (preference == AV1 && !supportsAv1Muxing) -> {
                 val avc = platformCompatible.filter { choices[it].codecFamily() == "avc" }
                 avc.ifEmpty { platformCompatible }
             }
