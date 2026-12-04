@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="BiliVdlToolbarTitle">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textColor">@color/content_primary</item>
+    </style>
+    <style name="BiliVdlNavigationLabel">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/content_secondary</item>
+    </style>
+    <style name="BiliVdlNavigationLabelActive">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/brand_dark</item>
+    </style>
     <style name="BiliVdlPageTitle">
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">26sp</item>
