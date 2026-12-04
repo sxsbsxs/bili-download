@@ -575,6 +575,22 @@ class BiliRepository(
         )
     }
 
+    /** Read the current user's public following/follower names for the account center. */
+    fun getUserRelationNames(mid: Long, followers: Boolean, page: Int = 1): List<String> {
+        require(mid > 0L) { "B站用户 UID 无效" }
+        val endpoint = if (followers) "followers" else "followings"
+        val orderType = if (followers) "" else "&order_type=attention"
+        val url = "https://api.bilibili.com/x/relation/$endpoint?vmid=$mid&pn=${page.coerceAtLeast(1)}&ps=50&order=desc$orderType"
+        val data = checkedData(requestJson(url, cookieOverride = cookieHeader(cookieProvider())))
+        val users = data.optJSONArray("list") ?: JSONArray()
+        return (0 until users.length()).mapNotNull { index ->
+            val user = users.optJSONObject(index) ?: return@mapNotNull null
+            val name = cleanSearchText(user.optString("uname")).ifBlank { return@mapNotNull null }
+            val sign = cleanSearchText(user.optString("sign"))
+            if (sign.isBlank()) name else "$name  ·  $sign"
+        }
+    }
+
     /** Follow or unfollow a creator from their profile page. */
     fun modifyUserRelation(mid: Long, follow: Boolean) {
         val csrf = requireCsrf()
