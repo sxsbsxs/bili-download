@@ -278,7 +278,7 @@ object BiliDownloadEngine {
             try {
                 temp.writeText(BiliNfoExporter.toXml(video), Charsets.UTF_8)
                 val published = publishFile(
-                    context, temp, video.title + ".nfo", "nfo", "application/xml", destinationFolder
+                    context, temp, video.title, "nfo", "application/xml", destinationFolder
                 )
                 onPublished(published.uri)
                 files += SavedResource(

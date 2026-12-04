@@ -1,16 +1,17 @@
 package com.example.bilidl
 
-import java.util.Calendar
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 /** Kodi-compatible NFO metadata for a downloaded Bilibili video. */
 internal object BiliNfoExporter {
     fun toXml(video: BiliVideo): String {
         val id = video.bvid?.takeIf { it.isNotBlank() } ?: video.aid.toString()
-        val year = if (video.publishTime > 0L) {
-            Calendar.getInstance().apply { timeInMillis = video.publishTime * 1000L }
-                .get(Calendar.YEAR).toString()
+        val premiered = if (video.publishTime > 0L) {
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(video.publishTime * 1000L))
         } else ""
+        val year = premiered.take(4)
         return buildString {
             appendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
             appendLine("<movie>")
@@ -22,7 +23,7 @@ internal object BiliNfoExporter {
             element("year", year)
             element("runtime", ((video.durationSeconds + 30) / 60).toString())
             element("studio", video.uploader)
-            element("premiered", if (year.isNotBlank()) year else "")
+            element("premiered", premiered)
             element("uniqueid", id, " type=\"bilibili\" default=\"true\"")
             element("id", id)
             element("tag", "Bilibili")
@@ -32,8 +33,6 @@ internal object BiliNfoExporter {
                 ?.let { element("thumb", it) }
             if (video.bvid != null) element("website", "https://www.bilibili.com/video/${video.bvid}")
             else if (video.aid > 0L) element("website", "https://www.bilibili.com/video/av${video.aid}")
-            element("playcount", video.viewCount.toString())
-            element("criticrating", video.likeCount.toString())
             appendLine("</movie>")
         }
     }
