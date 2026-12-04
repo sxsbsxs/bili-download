@@ -1027,7 +1027,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 13f
             minLines = 1
             maxLines = 3
-            background = shape(field, 12)
+            minHeight = dp(48)
+            background = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_outline)
             setPadding(dp(12), dp(9), dp(12), dp(9))
         }
         detailCommentSend = chip("发送", true)
@@ -1468,10 +1469,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 15f
             minLines = 2
             maxLines = 3
+            minHeight = dp(88)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(android.text.InputFilter.LengthFilter(50))
-            background = shape(field, 12)
+            background = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_outline)
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         val modeOptions = listOf("滚动弹幕", "顶部弹幕", "底部弹幕")
@@ -2204,7 +2206,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setHintTextColor(sub)
             minLines = 1
             maxLines = 3
-            background = shape(field, 12)
+            minHeight = dp(48)
+            background = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_outline)
             setPadding(dp(12), dp(9), dp(12), dp(9))
         }
         body.addView(editor, LinearLayout.LayoutParams(match, wrap).apply {
@@ -2508,8 +2511,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         minLines = 2
                         maxLines = 4
                         textSize = 14f
+                        minHeight = dp(88)
                         setPadding(dp(12), dp(9), dp(12), dp(9))
-                        background = shape(field, 10)
+                        background = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_outline)
                     }
                     com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                         .setTitle("其他举报原因")
@@ -5343,6 +5347,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text)
         }
         setTextColor(textColor)
+        minHeight = dp(48)
+        minimumWidth = dp(48)
         background = rippleShape(
             backgroundColor,
             12,
@@ -6766,7 +6772,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = shape(field, 12)
+            background = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_outline)
             clipToOutline = true
         }
         val selection = TextView(this).apply {
