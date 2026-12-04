@@ -148,11 +148,12 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private fun addStat(parent: LinearLayout, label: String, count: Int, accent: Int) {
         val context = requireContext()
         val card = MaterialCardView(context).apply {
-            radius = dp(14).toFloat()
+            radius = dp(16).toFloat()
             cardElevation = 0f
-            setCardBackgroundColor(context.getColor(R.color.surface_elevated))
-            strokeWidth = 0
-            layoutParams = LinearLayout.LayoutParams(0, dp(74), 1f).apply {
+            setCardBackgroundColor(context.getColor(R.color.surface))
+            strokeWidth = dp(1)
+            setStrokeColor(context.getColor(R.color.outline_subtle))
+            layoutParams = LinearLayout.LayoutParams(0, dp(78), 1f).apply {
                 if (parent.childCount > 0) marginStart = dp(8)
             }
         }
@@ -163,14 +164,14 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         content.addView(TextView(context).apply {
             text = count.toString()
-            textSize = 21f
+            textSize = 22f
             includeFontPadding = false
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(context.getColor(accent))
         })
         content.addView(TextView(context).apply {
             text = label
-            textSize = 11f
+            textSize = 12f
             setPadding(0, dp(3), 0, 0)
             setTextColor(context.getColor(R.color.text_secondary))
         })
@@ -239,7 +240,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(15), dp(14), dp(15), dp(13))
+            setPadding(dp(16), dp(15), dp(16), dp(15))
         }
 
         val header = LinearLayout(context).apply {
@@ -251,7 +252,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             background = context.getDrawable(R.drawable.bg_video_cover)
             contentDescription = "视频封面"
         }
-        header.addView(cover, LinearLayout.LayoutParams(dp(104), dp(64)))
+        header.addView(cover, LinearLayout.LayoutParams(dp(112), dp(68)))
         val textColumn = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
@@ -263,7 +264,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             gravity = Gravity.CENTER_VERTICAL
         }
         val title = TextView(context).apply {
-            textSize = 14f
+            textSize = 14.5f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -284,7 +285,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         heading.addView(quality)
         textColumn.addView(heading)
         val meta = TextView(context).apply {
-            textSize = 10.5f
+            textSize = 11.5f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             setTextColor(context.getColor(R.color.text_secondary))
@@ -297,10 +298,10 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         val statusRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(10), 0, dp(8))
+            setPadding(0, dp(12), 0, dp(9))
         }
         val status = TextView(context).apply {
-            textSize = 12f
+            textSize = 12.5f
             setTextColor(context.getColor(R.color.text_secondary))
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -326,13 +327,13 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             this.progress = 0
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(6)
-            ).apply { bottomMargin = dp(8) }
+                dp(5)
+            ).apply { bottomMargin = dp(10) }
         }
         content.addView(progress)
 
         val detail = TextView(context).apply {
-            textSize = 11f
+            textSize = 12f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             setTextColor(context.getColor(R.color.text_secondary))
