@@ -6453,37 +6453,63 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun selectTab(i: Int): Boolean {
-        val targetId = when (i) {
+        val selectedTab = i.coerceIn(0, 2)
+        val targetId = when (selectedTab) {
             0 -> com.sxsbsxs.bilivdl.ui.R.id.nav_home
             1 -> com.sxsbsxs.bilivdl.ui.R.id.nav_downloads
             else -> com.sxsbsxs.bilivdl.ui.R.id.nav_profile
         }
+        val containerId = com.sxsbsxs.bilivdl.ui.R.id.fragment_container
 
-        // Check the menu item directly. Setting BottomNavigationView.selectedItemId here
-        // dispatches OnItemSelectedListener again and recursively re-enters selectTab().
+        // Check the menu item directly. Setting selectedItemId here dispatches
+        // OnItemSelectedListener again and recursively re-enters selectTab().
         val navigation = mainContainer.findViewById<BottomNavigationView>(
             com.sxsbsxs.bilivdl.ui.R.id.bottom_navigation
         )
         navigation.menu.findItem(targetId).isChecked = true
 
-        val tag = when (i) {
+        val tag = when (selectedTab) {
             0 -> "bilivdl-home"
             1 -> "bilivdl-downloads"
             else -> "bilivdl-profile"
         }
-        val current = supportFragmentManager.findFragmentById(
-            com.sxsbsxs.bilivdl.ui.R.id.fragment_container
-        )
-        if (current?.tag == tag) return true
-        val fragment = when (i) {
+        val fragmentManager = supportFragmentManager
+        fragmentManager.executePendingTransactions()
+
+        // User-space pages are pushed on the back stack above the selected tab.
+        // Pop that route before switching tabs so it cannot remain over a tab or
+        // unexpectedly reappear when the user presses Back.
+        val current = fragmentManager.findFragmentById(containerId)
+        if (current?.tag?.startsWith("bilivdl-user-space-") == true &&
+            fragmentManager.backStackEntryCount > 0
+        ) {
+            fragmentManager.popBackStackImmediate(
+                null,
+                androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
+            )
+        }
+
+        val target = fragmentManager.findFragmentByTag(tag) ?: when (selectedTab) {
             0 -> HomeFragment()
             1 -> DownloadsFragment()
             else -> ProfileFragment()
         }
-        supportFragmentManager.beginTransaction()
+        if (fragmentManager.findFragmentById(containerId)?.tag == tag) return true
+
+        // Keep each top-level tab attached and only change visibility. This
+        // preserves its view tree, adapter data, scroll position and input state.
+        val transaction = fragmentManager.beginTransaction()
             .setReorderingAllowed(true)
-            .replace(com.sxsbsxs.bilivdl.ui.R.id.fragment_container, fragment, tag)
-            .commit()
+        fragmentManager.fragments
+            .filter { it.isAdded && it.id == containerId && it !== target && !it.isHidden }
+            .forEach { transaction.hide(it) }
+
+        if (target.isAdded) {
+            transaction.show(target)
+        } else {
+            transaction.add(containerId, target, tag)
+        }
+        transaction.commit()
         return true
     }
 
