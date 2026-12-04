@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.BiliVdl" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.BiliVdl" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/brand</item>
-        <item name="colorOnPrimary">@color/content_primary</item>
+        <item name="colorOnPrimary">@color/action_primary_text</item>
         <item name="colorPrimaryContainer">@color/brand_tint</item>
         <item name="colorOnPrimaryContainer">@color/brand_dark</item>
         <item name="colorSecondary">@color/brand_dark</item>
-        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorOnSecondary">@color/action_primary_text</item>
         <item name="colorSecondaryContainer">@color/brand_tint</item>
         <item name="colorOnSecondaryContainer">@color/brand_dark</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/content_primary</item>
         <item name="colorSurfaceVariant">@color/surface_raised</item>
         <item name="colorOnSurfaceVariant">@color/content_secondary</item>
-        <item name="colorOutline">@color/outline_subtle</item>
+        <item name="colorOutline">@color/outline_control</item>
         <item name="colorOutlineVariant">@color/outline_subtle</item>
         <item name="colorError">@color/status_error</item>
         <item name="colorControlActivated">@color/brand</item>
+        <item name="colorControlHighlight">@color/ripple_neutral</item>
         <item name="android:colorAccent">@color/brand</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.BiliVdl.AlertDialog</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.BiliVdl.AlertDialog</item>
