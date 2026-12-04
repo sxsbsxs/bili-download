@@ -135,13 +135,22 @@ object BiliDownloadEngine {
                         audioPercent.set(value)
                         reportAudioProgress()
                     }
-                    progress(84, "正在封装 M4A")
-                    muxAudioToM4a(
-                        audioTemp,
-                        audioOutputTemp,
-                        isCancelled,
-                        onProgress = { value -> progress(value, "正在封装 M4A · $value%") }
-                    )
+                    if (BiliMediaMuxer.isValidM4a(audioOutputTemp)) {
+                        progress(97, "已复用已封装的 M4A 文件")
+                    } else {
+                        DownloadStoragePolicy.ensureMuxAvailable(
+                            workDir,
+                            videoBytes = 0L,
+                            audioBytes = audioTemp.length()
+                        )
+                        progress(84, "正在封装 M4A")
+                        muxAudioToM4a(
+                            audioTemp,
+                            audioOutputTemp,
+                            isCancelled,
+                            onProgress = { value -> progress(value, "正在封装 M4A · $value%") }
+                        )
+                    }
                     progress(98, "正在保存 M4A")
                     val saved = publishFile(
                         context,
@@ -275,16 +284,25 @@ object BiliDownloadEngine {
                             reportVideoProgress()
                         }
                     }
-                    progress(93, "正在封装 MP4")
-                    muxToMp4(
-                        videoTemp,
-                        audioTemp.takeIf { it.exists() },
-                        finalTemp,
-                        isCancelled = isCancelled,
-                        onProgress = { value ->
-                            progress(value, "正在封装 MP4 · 媒体样本处理 ${value - 93}/4")
-                        }
-                    )
+                    if (BiliMediaMuxer.isValidMp4(finalTemp)) {
+                        progress(97, "已复用已封装的 MP4 文件")
+                    } else {
+                        DownloadStoragePolicy.ensureMuxAvailable(
+                            workDir,
+                            videoBytes = videoTemp.length(),
+                            audioBytes = audioTemp.takeIf { it.isFile }?.length() ?: 0L
+                        )
+                        progress(93, "正在封装 MP4")
+                        muxToMp4(
+                            videoTemp,
+                            audioTemp.takeIf { it.exists() },
+                            finalTemp,
+                            isCancelled = isCancelled,
+                            onProgress = { value ->
+                                progress(value, "正在封装 MP4 · 媒体样本处理 ${value - 93}/4")
+                            }
+                        )
+                    }
                     progress(98, "正在保存 MP4")
                     val saved = publishFile(
                         context,
@@ -415,13 +433,22 @@ object BiliDownloadEngine {
 
                 if (audioOnly) {
                     inspectMp4OrThrow(directTemp, "源 MP4")
-                    progress(84, "正在提取并封装 AAC 音频")
-                    muxAudioToM4a(
-                        directTemp,
-                        audioOutputTemp,
-                        isCancelled,
-                        onProgress = { value -> progress(value, "正在提取音频 · $value%") }
-                    )
+                    if (BiliMediaMuxer.isValidM4a(audioOutputTemp)) {
+                        progress(97, "已复用已封装的 M4A 文件")
+                    } else {
+                        DownloadStoragePolicy.ensureMuxAvailable(
+                            workDir,
+                            videoBytes = directTemp.length(),
+                            audioBytes = 0L
+                        )
+                        progress(84, "正在提取并封装 AAC 音频")
+                        muxAudioToM4a(
+                            directTemp,
+                            audioOutputTemp,
+                            isCancelled,
+                            onProgress = { value -> progress(value, "正在提取音频 · $value%") }
+                        )
+                    }
                     progress(98, "正在保存 M4A")
                     val saved = publishFile(
                         context,
@@ -798,6 +825,10 @@ object BiliDownloadEngine {
             } ?: 0L
             val totalDurationUs = maxOf(videoDuration, audioDuration).coerceAtLeast(0L)
 
+            output.parentFile?.mkdirs()
+            if (output.exists() && !output.delete()) {
+                throw IOException("无法清理上一次未完成的 MP4 临时文件")
+            }
             muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val outVideo = muxer.addTrack(videoFormat)
             val outAudio = if (audioTrack >= 0 && audioExtractor != null && audioFormat != null) {
@@ -869,7 +900,9 @@ object BiliDownloadEngine {
             }.getOrDefault(0L).coerceAtLeast(0L)
 
             output.parentFile?.mkdirs()
-            output.delete()
+            if (output.exists() && !output.delete()) {
+                throw IOException("无法清理上一次未完成的 M4A 临时文件")
+            }
             muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val outputTrack = muxer.addTrack(format)
             muxer.start()
@@ -1055,6 +1088,15 @@ object BiliDownloadEngine {
         val displayName = safeTitle + "." + extension
         val selectedTree = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
             .getString("download_tree_uri", null)
+        if (selectedTree.isNullOrBlank()) {
+            // MediaStore needs a second copy while the verified temporary file is
+            // still retained for rollback/retry. Detect low storage before creating
+            // an IS_PENDING row, instead of failing at 98% with a half-written file.
+            DownloadStoragePolicy.ensureAvailable(
+                Environment.getExternalStorageDirectory(),
+                source.length()
+            )
+        }
         if (!selectedTree.isNullOrBlank()) {
             return publishFileToTree(
                 context,
