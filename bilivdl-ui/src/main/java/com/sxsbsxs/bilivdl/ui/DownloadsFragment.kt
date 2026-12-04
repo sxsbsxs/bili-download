@@ -157,36 +157,34 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
     private fun addStat(parent: LinearLayout, label: String, count: Int, accent: Int) {
         val context = requireContext()
-        val card = MaterialCardView(context).apply {
-            radius = dp(16).toFloat()
-            cardElevation = 0f
-            setCardBackgroundColor(context.getColor(R.color.surface))
-            strokeWidth = dp(1)
-            setStrokeColor(context.getColor(R.color.outline_subtle))
-            layoutParams = LinearLayout.LayoutParams(0, dp(78), 1f).apply {
-                if (parent.childCount > 0) marginStart = dp(8)
-            }
+        if (parent.childCount > 0) {
+            parent.addView(View(context).apply {
+                setBackgroundColor(context.getColor(R.color.outline_subtle))
+            }, LinearLayout.LayoutParams(dp(1), dp(34)).apply {
+                marginStart = dp(8)
+                marginEnd = dp(8)
+                gravity = Gravity.CENTER_VERTICAL
+            })
         }
-        val content = LinearLayout(context).apply {
+        val cell = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(8), dp(8), dp(8))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        content.addView(TextView(context).apply {
+        cell.addView(TextView(context).apply {
             text = count.toString()
-            textSize = 22f
+            textSize = 19f
             includeFontPadding = false
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(context.getColor(accent))
         })
-        content.addView(TextView(context).apply {
+        cell.addView(TextView(context).apply {
             text = label
-            textSize = 12f
+            textSize = 11f
             setPadding(0, dp(3), 0, 0)
             setTextColor(context.getColor(R.color.text_secondary))
         })
-        card.addView(content)
-        parent.addView(card)
+        parent.addView(cell)
     }
 
     private fun renderVisibleTasks() {
