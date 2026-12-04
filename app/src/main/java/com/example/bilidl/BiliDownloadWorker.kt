@@ -68,6 +68,7 @@ class BiliDownloadWorker(
             val page = inputData.getInt(KEY_PAGE, 1)
             val transferId = inputData.getString(KEY_TASK_ID).orEmpty()
             val concurrency = inputData.getInt(KEY_CONCURRENT, 2)
+            val fileNameOverride = inputData.getString(KEY_FILE_NAME_OVERRIDE).orEmpty()
             if (taskId.isBlank()) {
                 return Result.failure(workDataOf(KEY_ERROR to "任务编号缺失"))
             }
@@ -162,6 +163,7 @@ class BiliDownloadWorker(
                 includeAudio = includeAudio,
                 sourceMode = sourceMode,
                 customHost = customHost,
+                fileNameOverride = fileNameOverride,
                 isCancelled = { isStopped }
             ) { percent, detail ->
                 synchronized(progressLock) {
@@ -353,6 +355,7 @@ class BiliDownloadWorker(
         const val KEY_CONTENT_FILES = "content_files"
         const val KEY_CONTENT_WARNINGS = "content_warnings"
         const val KEY_CONCURRENT = "concurrent"
+        const val KEY_FILE_NAME_OVERRIDE = "file_name_override"
         const val KEY_PROGRESS = "progress"
         const val KEY_DETAIL = "detail"
         const val KEY_ERROR = "error"
