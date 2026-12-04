@@ -746,12 +746,11 @@ internal object SegmentedHttpDownloader {
                                 val verifyOutput = verifyFile.buffered()
                                 val remoteBuffer = ByteArray(BUFFER_SIZE)
                                 val existingBuffer = ByteArray(BUFFER_SIZE)
-                                while (compared < existingLength) {
-                                    if (isCancelled()) {
-                                        verifyOutput.flush()
-                                        verifyFile.fd.sync()
-                                        throw CancellationException("下载已暂停")
-                                    }
+                                try {
+                                    while (compared < existingLength) {
+                                        if (isCancelled()) {
+                                            throw CancellationException("下载已暂停")
+                                        }
                                     val count = input.read(
                                         remoteBuffer,
                                         0,
@@ -793,10 +792,14 @@ internal object SegmentedHttpDownloader {
                                             ((compared * 100L) / total).toInt().coerceIn(0, 99)
                                         )
                                     }
-                                    if (!prefixMatches) break
+                                        if (!prefixMatches) break
+                                    }
+                                } finally {
+                                    // Flush the verifier even when cancellation or a socket
+                                    // error interrupts prefix comparison.
+                                    verifyOutput.flush()
+                                    verifyFile.fd.sync()
                                 }
-                                verifyOutput.flush()
-                                verifyFile.fd.sync()
                             }
                         }
 
@@ -835,12 +838,11 @@ internal object SegmentedHttpDownloader {
                     }
                     var nextSyncAt = ((copied / CHUNK_SIZE) + 1L) * CHUNK_SIZE
 
-                    while (true) {
-                        if (isCancelled()) {
-                            output.flush()
-                            fileOutput.fd.sync()
-                            throw CancellationException("下载已暂停")
-                        }
+                    try {
+                        while (true) {
+                            if (isCancelled()) {
+                                throw CancellationException("下载已暂停")
+                            }
                         val count = input.read(buffer)
                         if (count < 0) break
                         if (count == 0) continue
@@ -855,14 +857,17 @@ internal object SegmentedHttpDownloader {
                             }
                         }
                         // Keep the checkpoint durable without syncing every small read.
-                        if (copied >= nextSyncAt) {
-                            output.flush()
-                            fileOutput.fd.sync()
-                            nextSyncAt = copied + CHUNK_SIZE
+                            if (copied >= nextSyncAt) {
+                                output.flush()
+                                fileOutput.fd.sync()
+                                nextSyncAt = copied + CHUNK_SIZE
+                            }
                         }
+                    } finally {
+                        // A pause or a transient socket failure must leave a durable prefix.
+                        output.flush()
+                        fileOutput.fd.sync()
                     }
-                    output.flush()
-                    fileOutput.fd.sync()
                 }
 
                 if (copied == 0L) throw IOException("下载到的文件为空")
