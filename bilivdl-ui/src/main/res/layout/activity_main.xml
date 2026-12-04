@@ -27,7 +27,7 @@
         app:itemTextAppearanceInactive="@style/BiliVdlNavigationLabel"
         app:itemIconTint="@color/nav_item_tint"
         app:itemTextColor="@color/nav_item_tint"
-        app:itemRippleColor="@color/brand_tint"
+        app:itemRippleColor="@color/ripple_neutral"
         app:itemHorizontalTranslationEnabled="false"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_navigation" />
