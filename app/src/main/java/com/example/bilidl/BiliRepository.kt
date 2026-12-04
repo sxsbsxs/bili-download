@@ -926,6 +926,26 @@ class BiliRepository(
      * Search public Bilibili videos. Keep one endpoint's ranking intact per page:
      * merging aggregate and type-search results mixes different ranking systems.
      */
+    /** Fetch Bilibili's public keyword suggestions for the inline search box. */
+    fun getSearchSuggestions(keyword: String): List<String> {
+        val query = keyword.trim()
+        if (query.isEmpty() || query.length > 100) return emptyList()
+        val endpoint = "https://s.search.bilibili.com/main/suggest" +
+            "?suggest_type=accurate&sub_type=tag&main_ver=v1&term=" + encode(query)
+        val root = requestJson(
+            endpoint,
+            cookieOverride = null,
+            referer = "https://www.bilibili.com/",
+            includeBiliAppHeaders = false
+        )
+        val tags = root.optJSONObject("result")?.optJSONArray("tag") ?: return emptyList()
+        return (0 until tags.length()).mapNotNull { index ->
+            val item = tags.optJSONObject(index) ?: return@mapNotNull null
+            cleanSearchText(item.optString("value")).trim()
+                .takeIf { it.isNotBlank() && it.length <= 100 }
+        }.distinct().take(8)
+    }
+
     fun searchVideos(keyword: String, page: Int = 1, order: String = "totalrank"): List<BiliSearchVideo> {
         val query = keyword.trim()
         if (query.isEmpty()) throw IOException("请输入搜索关键词")
