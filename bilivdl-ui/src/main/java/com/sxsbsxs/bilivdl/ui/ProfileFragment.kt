@@ -58,7 +58,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         binding?.settingRepository?.setOnClickListener { host.openRepository() }
         binding?.settingCheckUpdates?.setOnClickListener { host.checkForUpdates() }
-        bindSwitches()
+        bindNetworkSwitch()
         // onResume performs the initial load and subsequent refreshes;
         // avoid issuing the same account/settings requests twice at startup.
     }
@@ -66,18 +66,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var currentQualityIndex = 0
     private var currentBatchMismatchIndex = 0
 
-    private fun bindSwitches() {
+    private fun bindNetworkSwitch() {
         binding?.settingWifiOnly?.setOnCheckedChangeListener { _, checked ->
             host.updateSetting("wifi_only", checked)
-        }
-        binding?.settingDanmaku?.setOnCheckedChangeListener { _, checked ->
-            host.updateSetting("danmaku", checked)
-        }
-        binding?.settingSubtitles?.setOnCheckedChangeListener { _, checked ->
-            host.updateSetting("subtitles", checked)
-        }
-        binding?.settingDownloadCover?.setOnCheckedChangeListener { _, checked ->
-            host.updateSetting("download_cover", checked)
         }
     }
 
@@ -110,14 +101,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
             // Prevent loading stored values from firing preference writes.
             b.settingWifiOnly.setOnCheckedChangeListener(null)
-            b.settingDanmaku.setOnCheckedChangeListener(null)
-            b.settingSubtitles.setOnCheckedChangeListener(null)
-            b.settingDownloadCover.setOnCheckedChangeListener(null)
             b.settingWifiOnly.isChecked = settings.wifiOnly
-            b.settingDanmaku.isChecked = settings.downloadDanmaku
-            b.settingSubtitles.isChecked = settings.downloadSubtitles
-            b.settingDownloadCover.isChecked = settings.downloadCover
-            bindSwitches()
+            bindNetworkSwitch()
         }
     }
 

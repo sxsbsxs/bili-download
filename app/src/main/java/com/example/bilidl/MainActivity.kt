@@ -3097,9 +3097,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         batchTitle: String
     ) {
         if (selectedVideos.isEmpty()) return
-        val audioOnly = prefs.getBoolean("audio_only", false)
-        val downloadDanmaku = prefs.getBoolean("danmaku", false)
-        val downloadSubtitles = prefs.getBoolean("subtitles", false)
+        val audioOnly = false
+        val downloadDanmaku = false
+        val downloadSubtitles = false
         toast("正在逐条解析所选视频并准备下载…")
         backgroundExecutor.execute {
             val repository = BiliRepository {
@@ -3434,18 +3434,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         addSection("附加文件 · 可多选")
         val coverOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "视频封面（JPG）"
-            isChecked = prefs.getBoolean("download_cover", false)
+            isChecked = false
             isEnabled = !video.coverUrl.isNullOrBlank()
             textSize = 14f
         }
         val danmakuOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "弹幕文件（XML）"
-            isChecked = prefs.getBoolean("danmaku", false)
+            isChecked = false
             textSize = 14f
         }
         val subtitleOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "字幕文件（SRT）"
-            isChecked = prefs.getBoolean("subtitles", false)
+            isChecked = false
             textSize = 14f
         }
         val optionTint = ColorStateList.valueOf(
@@ -5689,12 +5689,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     override fun loadSettings(callback: (BiliVdlSettings) -> Unit) {
         val settings = BiliVdlSettings(
             qualityIndex = prefs.getInt("quality", 0).coerceIn(0, qualityOptions.lastIndex),
-            concurrencyIndex = prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX).coerceIn(0, concurrentOptions.lastIndex),
             wifiOnly = prefs.getBoolean("wifi_only", true),
-            downloadDanmaku = prefs.getBoolean("danmaku", false),
-            downloadSubtitles = prefs.getBoolean("subtitles", false),
-            audioOnly = prefs.getBoolean("audio_only", false),
-            downloadCover = prefs.getBoolean("download_cover", false),
             downloadPath = prefs.getString("download_tree_label", "Download/BiliDl")
                 ?.takeIf { it.isNotBlank() } ?: "Download/BiliDl",
             batchQualityMismatchIndex = prefs.getInt("batch_quality_mismatch", 0)
@@ -5705,11 +5700,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     override fun updateSetting(key: String, value: Any) {
         when (key) {
-            "quality", "concurrent" -> {
+            "quality" -> {
                 val index = (value as? Int) ?: return
-                val last = if (key == "quality") qualityOptions.lastIndex else concurrentOptions.lastIndex
-                prefs.edit().putInt(key, index.coerceIn(0, last)).apply()
-                if (key == "quality") refreshQuality()
+                prefs.edit().putInt(key, index.coerceIn(0, qualityOptions.lastIndex)).apply()
+                refreshQuality()
             }
             "batch_quality_mismatch" -> {
                 val index = (value as? Int) ?: return
@@ -5717,7 +5711,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     .putInt("batch_quality_mismatch", index.coerceIn(0, BatchQualityMismatchMode.values().lastIndex))
                     .apply()
             }
-            "wifi_only", "danmaku", "subtitles", "audio_only", "download_cover" -> {
+            "wifi_only" -> {
                 val enabled = value as? Boolean ?: return
                 prefs.edit().putBoolean(key, enabled).apply()
             }

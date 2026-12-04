@@ -82,12 +82,7 @@ data class BiliVdlUserSpaceVideosPage(
 
 data class BiliVdlSettings(
     val qualityIndex: Int,
-    val concurrencyIndex: Int,
     val wifiOnly: Boolean,
-    val downloadDanmaku: Boolean,
-    val downloadSubtitles: Boolean,
-    val audioOnly: Boolean,
     val downloadPath: String,
-    val batchQualityMismatchIndex: Int = 0,
-    val downloadCover: Boolean = false
+    val batchQualityMismatchIndex: Int = 0
 )
