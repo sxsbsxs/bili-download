@@ -143,6 +143,39 @@
                             app:iconSize="18dp"
                             app:iconPadding="5dp" />
                     </LinearLayout>
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/home_search_order_group"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="2dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_order_rank"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="综合"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_order_play"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="最多播放"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_order_new"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="最新发布"
+                            android:checkable="true" />
+                    </com.google.android.material.chip.ChipGroup>
+
                     <TextView
                         android:id="@+id/home_search_status"
                         android:layout_width="match_parent"
