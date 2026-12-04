@@ -45,9 +45,34 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="18dp">
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="92dp"
+                    android:background="@color/brand">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="end|center_vertical"
+                        android:paddingEnd="18dp"
+                        android:text="BILIBILI"
+                        android:textColor="#33FFFFFF"
+                        android:textSize="25sp"
+                        android:fontFamily="sans-serif-black"
+                        android:letterSpacing="0.12" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:paddingBottom="18dp"
+                    android:translationY="-18dp">
 
                 <ImageView
                     android:id="@+id/account_avatar"
@@ -90,6 +115,15 @@
                         android:ellipsize="end"
                         style="@style/BiliVdlSecondary" />
                 </LinearLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="-10dp"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:paddingBottom="14dp"
+                    android:text="基础解析与下载无需登录 · 登录后同步个人内容"
+                    style="@style/BiliVdlSecondary" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
