@@ -88,7 +88,7 @@ internal object BiliDownloadFileNamePolicy {
         val extension = desiredName.substring(extensionStart)
         // Re-numbering an already suffixed candidate must not stack suffixes:
         // "Video (1).mp4" with suffix=2 becomes "Video (2).mp4".
-        val base = rawBase.replace(Regex(""" \\(\\d+\\)$"""), "")
+        val base = rawBase.replace(Regex(""" \(\d+\)$"""), "")
         return "$base ($suffix)$extension"
     }
 
