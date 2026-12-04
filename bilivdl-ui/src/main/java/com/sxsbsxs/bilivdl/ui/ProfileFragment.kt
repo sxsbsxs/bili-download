@@ -8,6 +8,9 @@ import com.bumptech.glide.Glide
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentProfileBinding
 
 private const val DOWNLOAD_SOURCE_MODE_CUSTOM_HOST = 2
+private const val DEFAULT_VIDEO_NAME_TEMPLATE = "Video-{VideoName}-{PartName}"
+private const val DEFAULT_AUDIO_NAME_TEMPLATE = "Audio-{VideoName}-{PartName}"
+private const val DEFAULT_MIXED_NAME_TEMPLATE = "{VideoName}-{PartName}"
 
 /** BiliVdl profile and download preferences, backed by the host app's settings store. */
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
