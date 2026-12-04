@@ -2,6 +2,10 @@ package com.sxsbsxs.bilivdl.ui
 
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -9,6 +13,7 @@ import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.chip.Chip
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentHomeBinding
 
 /** Home feed with inline search and content-shaped loading placeholders. */
@@ -26,6 +31,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var searchPage = 0
     private var searchHasMore = false
     private var currentSearchQuery = ""
+    private val searchAssistHandler = Handler(Looper.getMainLooper())
+    private var searchAssistRunnable: Runnable? = null
     private val searchResults = mutableListOf<BiliVdlVideo>()
     private val knownSearchIds = hashSetOf<String>()
     private val videos = mutableListOf<BiliVdlVideo>()
@@ -54,6 +61,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchEntry.setOnClickListener { expandSearch() }
         b.homeSearchClose.setOnClickListener { collapseSearch() }
         b.homeSearchButton.setOnClickListener { submitSearch() }
+        b.homeSearchHistoryClear.setOnClickListener {
+            host.clearSearchHistory()
+            renderSearchAssist("最近搜索", emptyList(), showClearHistory = false)
+        }
+        b.homeSearchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(text: Editable?) {
+                scheduleSearchAssist(text?.toString().orEmpty())
+            }
+        })
+        scheduleSearchAssist("")
         b.homeSearchCategoryGroup.check(R.id.home_search_category_all)
         b.homeSearchOrderGroup.visibility = View.GONE
         b.homeSearchCategoryGroup.setOnCheckedStateChangeListener { _, checkedIds ->
@@ -143,6 +162,67 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchInputLayout.error = null
     }
 
+    private fun scheduleSearchAssist(rawQuery: String) {
+        val query = rawQuery.trim()
+        searchAssistRunnable?.let(searchAssistHandler::removeCallbacks)
+        searchAssistRunnable = null
+        if (query.isBlank()) {
+            host.loadSearchHistory { history ->
+                if (!isAdded || binding == null) return@loadSearchHistory
+                renderSearchAssist("最近搜索", history, showClearHistory = history.isNotEmpty())
+            }
+            return
+        }
+        if (query.length > 100) {
+            renderSearchAssist("搜索建议", emptyList(), false)
+            return
+        }
+        val request = Runnable {
+            host.loadSearchSuggestions(query) { suggestions ->
+                val current = binding?.homeSearchInput?.text?.toString()?.trim().orEmpty()
+                if (!isAdded || current != query || searching) return@loadSearchSuggestions
+                renderSearchAssist("搜索建议", suggestions, showClearHistory = false)
+            }
+        }
+        searchAssistRunnable = request
+        searchAssistHandler.postDelayed(request, 320L)
+    }
+
+    private fun renderSearchAssist(
+        label: String,
+        values: List<String>,
+        showClearHistory: Boolean
+    ) {
+        val b = binding ?: return
+        val items = values.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(8)
+        if (items.isEmpty()) {
+            b.homeSearchAssistHeader.visibility = View.GONE
+            b.homeSearchAssistGroup.visibility = View.GONE
+            b.homeSearchAssistGroup.removeAllViews()
+            return
+        }
+        b.homeSearchAssistHeader.visibility = View.VISIBLE
+        b.homeSearchAssistLabel.text = label
+        b.homeSearchHistoryClear.visibility =
+            if (showClearHistory) View.VISIBLE else View.GONE
+        b.homeSearchAssistGroup.visibility = View.VISIBLE
+        b.homeSearchAssistGroup.removeAllViews()
+        items.forEach { value ->
+            val chip = Chip(requireContext()).apply {
+                text = value
+                isCheckable = false
+                isClickable = true
+                isCloseIconVisible = false
+                setOnClickListener {
+                    b.homeSearchInput.setText(value)
+                    b.homeSearchInput.setSelection(value.length)
+                    submitSearch()
+                }
+            }
+            b.homeSearchAssistGroup.addView(chip)
+        }
+    }
+
     private fun submitSearch() {
         val b = binding ?: return
         val query = b.homeSearchInput.text?.toString()?.trim().orEmpty()
@@ -153,6 +233,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
         if (searching) return
         b.homeSearchInputLayout.error = null
+        host.saveSearchHistory(query)
+        searchAssistRunnable?.let(searchAssistHandler::removeCallbacks)
+        searchAssistRunnable = null
+        renderSearchAssist(if (query.isBlank()) "最近搜索" else "搜索建议", emptyList(), false)
         val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         manager?.hideSoftInputFromWindow(b.homeSearchInput.windowToken, 0)
         currentSearchQuery = query
@@ -299,6 +383,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     override fun onDestroyView() {
+        searchAssistRunnable?.let(searchAssistHandler::removeCallbacks)
+        searchAssistRunnable = null
+
         requestToken++
         searchRequestToken++
         binding = null
