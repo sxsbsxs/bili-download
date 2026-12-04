@@ -3436,6 +3436,58 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         content.addView(concurrencyGroup, LinearLayout.LayoutParams(match, wrap).apply {
             topMargin = dp(2)
         })
+
+        addSection("失败自动重试")
+        val retryValues = intArrayOf(0, 1, 3, 5)
+        val retryLabels = arrayOf("关闭", "1 次", "3 次", "5 次")
+        val configuredRetryCount = prefs.getInt("download_retry_count", 3)
+        var selectedRetryIndex = retryValues.indexOf(configuredRetryCount).takeIf { it >= 0 } ?: 2
+        val retryGroup = com.google.android.material.chip.ChipGroup(this).apply {
+            isSingleSelection = true
+            isSelectionRequired = true
+            chipSpacingHorizontal = dp(7)
+            chipSpacingVertical = dp(3)
+        }
+        val retryChips = retryLabels.mapIndexed { index, label ->
+            com.google.android.material.chip.Chip(this).apply {
+                id = View.generateViewId()
+                text = label
+                isCheckable = true
+                isClickable = true
+                isChecked = index == selectedRetryIndex
+                chipCornerRadius = dp(18).toFloat()
+                chipStrokeWidth = 0f
+                chipMinHeight = dp(36).toFloat()
+                textSize = 12f
+                chipBackgroundColor = ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(
+                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg),
+                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg)
+                    )
+                )
+                setTextColor(
+                    ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                        intArrayOf(
+                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_text),
+                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text)
+                        )
+                    )
+                )
+            }.also { retryGroup.addView(it) }
+        }
+        retryGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            selectedRetryIndex = retryChips.indexOfFirst { it.id == checkedIds.firstOrNull() }
+                .takeIf { it >= 0 } ?: selectedRetryIndex
+        }
+        content.addView(retryGroup, LinearLayout.LayoutParams(match, wrap))
+        content.addView(TextView(this).apply {
+            text = "此项仅影响当前任务；重试次数沿用设置页默认值作为初始选择。"
+            textSize = 11f
+            setTextColor(sub)
+            setPadding(dp(2), dp(3), dp(2), dp(2))
+        }, LinearLayout.LayoutParams(match, wrap))
         content.addView(TextView(this).apply {
             text = "连接数越高不代表固定 MB/s；线路和 CDN 会影响实际速度，过多连接也可能触发限流。"
             textSize = 11f
@@ -3554,7 +3606,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         fileNameInput.text.toString().trim()
                     } else {
                         ""
-                    }
+                    },
+                    retryCount = retryValues[selectedRetryIndex]
                 )
                 prefs.edit()
                     .putInt("concurrent", selectedConcurrencyIndex)
@@ -3611,7 +3664,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     BiliDownloadWorker.KEY_CONCURRENT to DownloadConcurrencyPolicy.connectionsForIndex(
                         spec.concurrencyIndex
                     ),
-                    BiliDownloadWorker.KEY_FILE_NAME_OVERRIDE to spec.fileNameOverride
+                    BiliDownloadWorker.KEY_FILE_NAME_OVERRIDE to spec.fileNameOverride,
+                    BiliDownloadWorker.KEY_RETRY_COUNT to spec.retryCount
                 )
             )
             .setBackoffCriteria(
@@ -3656,6 +3710,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 .put("downloadCover", spec.downloadCover)
             .put("concurrencyIndex", spec.concurrencyIndex)
             .put("fileNameOverride", spec.fileNameOverride)
+            .put("retryCount", spec.retryCount)
         taskPrefs.edit().putString(id, value.toString()).apply()
 
         // Keep SharedPreferences readable for upgrades, while Room becomes the
@@ -3762,7 +3817,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 BiliStreamChoice.fromStorage(json.optString("audioStreamChoice")),
                 json.optBoolean("includeAudio", true),
                 json.optInt("concurrencyIndex", prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX)),
-                json.optString("fileNameOverride")
+                json.optString("fileNameOverride"),
+                json.optInt("retryCount", -1)
             )
             downloadSpecs[id] = spec
             if (!items.containsKey(id)) addDownload(id, video.title, null)
@@ -5022,7 +5078,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val audioStreamChoice: BiliStreamChoice? = null,
         val includeAudio: Boolean = true,
         val concurrencyIndex: Int = DownloadConcurrencyPolicy.DEFAULT_INDEX,
-        val fileNameOverride: String = ""
+        val fileNameOverride: String = "",
+        val retryCount: Int = -1
     )
     private val downloadSpecs = HashMap<String, DownloadSpec>()
     private val savedFileUris = HashMap<String, Uri>()
