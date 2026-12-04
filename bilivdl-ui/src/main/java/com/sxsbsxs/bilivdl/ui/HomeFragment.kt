@@ -168,7 +168,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         searchAssistRunnable = null
         if (query.isBlank()) {
             host.loadSearchHistory { history ->
-                if (!isAdded || binding == null) return@loadSearchHistory
+                val current = binding?.homeSearchInput?.text?.toString()?.trim().orEmpty()
+                if (!isAdded || binding == null || current.isNotBlank()) return@loadSearchHistory
                 renderSearchAssist("最近搜索", history, showClearHistory = history.isNotEmpty())
             }
             return
@@ -236,7 +237,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         host.saveSearchHistory(query)
         searchAssistRunnable?.let(searchAssistHandler::removeCallbacks)
         searchAssistRunnable = null
-        renderSearchAssist(if (query.isBlank()) "最近搜索" else "搜索建议", emptyList(), false)
+        renderSearchAssist("搜索建议", emptyList(), showClearHistory = false)
         val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         manager?.hideSoftInputFromWindow(b.homeSearchInput.windowToken, 0)
         currentSearchQuery = query
