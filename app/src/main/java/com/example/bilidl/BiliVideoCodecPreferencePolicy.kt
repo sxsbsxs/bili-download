@@ -28,31 +28,31 @@ internal object BiliVideoCodecPreferencePolicy {
 
         val highestEligibleQuality = eligible.maxOf { choices[it].id }
         val sameQuality = eligible.filter { choices[it].id == highestEligibleQuality }
+        val platformCompatible = sameQuality.filter {
+            supportsAv1Muxing || choices[it].codecFamily() != "av1"
+        }
+        if (platformCompatible.isEmpty()) return null
+
         val preferredFamily = when (preference) {
             AVC -> "avc"
             HEVC -> "hevc"
             AV1 -> "av1".takeIf { supportsAv1Muxing }
             else -> null
         }
-
         val preferred = preferredFamily?.let { family ->
-            sameQuality.filter { choices[it].codecFamily() == family }
+            platformCompatible.filter { choices[it].codecFamily() == family }
         }.orEmpty()
 
-        // "Auto" favours AVC when it exists at the best quality. On older
-        // Android releases AV1 is not accepted by the platform MP4 muxer, so
-        // it is excluded from the automatic fallback as well.
+        // "Auto" favours AVC for compatibility. When the requested codec
+        // does not exist at the best quality, fall back to the highest
+        // bandwidth codec that this Android version can mux.
         val candidates = when {
             preferred.isNotEmpty() -> preferred
-            preference == AUTO || (preference == AV1 && !supportsAv1Muxing) -> {
-                val avc = sameQuality.filter { choices[it].codecFamily() == "avc" }
-                avc.ifEmpty {
-                    sameQuality.filterNot {
-                        !supportsAv1Muxing && choices[it].codecFamily() == "av1"
-                    }.ifEmpty { sameQuality }
-                }
+            preference == AUTO -> {
+                val avc = platformCompatible.filter { choices[it].codecFamily() == "avc" }
+                avc.ifEmpty { platformCompatible }
             }
-            else -> sameQuality
+            else -> platformCompatible
         }
         return candidates.maxByOrNull { choices[it].bandwidth }
     }
