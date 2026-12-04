@@ -1341,6 +1341,16 @@ class BiliRepository(
         require(cleanKeyword.isNotEmpty()) { "请输入搜索关键词" }
         require(page >= 1) { "搜索页码无效" }
 
+        if (category == BiliSearchCategory.ALL) {
+            val aggregateQuery = "keyword=" + encode(cleanKeyword) +
+                "&page=" + page + "&pagesize=20"
+            return parseBiliAggregateSearchResults(
+                requestJson(
+                    "https://api.bilibili.com/x/web-interface/search/all/v2?$aggregateQuery"
+                )
+            )
+        }
+
         if (category == BiliSearchCategory.VIDEO) {
             return searchVideos(cleanKeyword, page, order).map { video ->
                 BiliSearchResult(
@@ -1356,11 +1366,12 @@ class BiliRepository(
                         video.duration.takeIf { it.isNotBlank() }?.let(::add)
                         if (video.viewCount > 0L) add("播放 ${video.viewCount}")
                         if (video.danmakuCount > 0L) add("弹幕 ${video.danmakuCount}")
-                    }.joinToString(" · ")
+                    }.joinToString(" · "),
+                    kindLabel = "视频",
+                    authorMid = video.authorMid
                 )
             }
         }
-
 
         val parameters = linkedMapOf(
             "search_type" to category.apiType,
@@ -1368,12 +1379,19 @@ class BiliRepository(
             "page" to page.toString(),
             "order" to BiliSearchOrderPolicy.normalize(order)
         )
+        val parseItems: (JSONArray) -> List<BiliSearchResult> = if (
+            category == BiliSearchCategory.USER
+        ) {
+            ::parseBiliUserItems
+        } else {
+            { items -> parseBiliSearchItems(items, category) }
+        }
         val wbiAttempt = runCatching {
             val root = requestJson(
                 "https://api.bilibili.com/x/web-interface/wbi/search/type?" + signWbi(parameters)
             )
             val items = checkedData(root).optJSONArray("result") ?: JSONArray()
-            parseBiliSearchItems(items, category)
+            parseItems(items)
         }
         wbiAttempt.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
 
@@ -1402,6 +1420,24 @@ class BiliRepository(
         return emptyList()
     }
 
+    private fun parseBiliAggregateSearchResults(root: JSONObject): List<BiliSearchResult> {
+        val groups = checkedData(root).optJSONArray("result") ?: return emptyList()
+        val results = mutableListOf<BiliSearchResult>()
+        for (index in 0 until groups.length()) {
+            val group = groups.optJSONObject(index) ?: continue
+            val items = group.optJSONArray("data") ?: continue
+            val parsed = when (group.optString("result_type")) {
+                "video" -> parseBiliSearchItems(items, BiliSearchCategory.VIDEO)
+                "media_bangumi" -> parseBiliSearchItems(items, BiliSearchCategory.ANIME)
+                "media_ft" -> parseBiliSearchItems(items, BiliSearchCategory.FILM_TV)
+                "bili_user" -> parseBiliUserItems(items)
+                else -> emptyList()
+            }
+            results += parsed
+        }
+        return results.distinctBy { it.url }.take(50)
+    }
+
     private fun parseBiliAggregateCategoryResults(
         root: JSONObject,
         category: BiliSearchCategory
@@ -1412,7 +1448,12 @@ class BiliRepository(
             .mapNotNull { groups.optJSONObject(it) }
             .firstOrNull { it.optString("result_type") == category.apiType }
             ?: return emptyList()
-        return parseBiliSearchItems(group.optJSONArray("data") ?: JSONArray(), category)
+        val items = group.optJSONArray("data") ?: JSONArray()
+        return if (category == BiliSearchCategory.USER) {
+            parseBiliUserItems(items)
+        } else {
+            parseBiliSearchItems(items, category)
+        }
     }
 
     private fun parseBiliSearchItems(
@@ -1428,6 +1469,7 @@ class BiliRepository(
             val suppliedUrl = item.optString("url").trim()
             val resultUrl = when {
                 suppliedUrl.startsWith("https://", true) -> suppliedUrl
+                suppliedUrl.startsWith("http://", true) -> "https://" + suppliedUrl.substringAfter("://")
                 suppliedUrl.startsWith("//") -> "https:$suppliedUrl"
                 !bvid.isNullOrBlank() -> "https://www.bilibili.com/video/$bvid"
                 seasonId > 0L -> "https://www.bilibili.com/bangumi/play/ss$seasonId"
@@ -1445,6 +1487,9 @@ class BiliRepository(
                 .ifBlank { item.optString("up_name") }
                 .ifBlank { item.optString("styles") }
                 .ifBlank { "B站创作者" }
+            val owner = item.optJSONObject("owner")
+            val authorMid = owner?.optLong("mid")?.takeIf { it > 0L }
+                ?: item.optLong("mid").takeIf { it > 0L } ?: 0L
             val coverUrl = BiliCoverUrlPolicy.normalize(
                 item.optString("pic").ifBlank { item.optString("cover") }
             )
@@ -1469,9 +1514,44 @@ class BiliRepository(
                 title = title,
                 author = author,
                 coverUrl = coverUrl,
-                detail = detail
+                detail = detail,
+                kindLabel = category.displayName,
+                authorMid = authorMid
             )
         }.distinctBy { it.url }
+    }
+
+    private fun parseBiliUserItems(items: JSONArray): List<BiliSearchResult> {
+        return (0 until items.length()).mapNotNull { index ->
+            val item = items.optJSONObject(index) ?: return@mapNotNull null
+            val mid = item.optLong("mid", item.optLong("uid"))
+            if (mid <= 0L) return@mapNotNull null
+            val name = cleanSearchText(
+                item.optString("uname")
+                    .ifBlank { item.optString("name") }
+                    .ifBlank { item.optString("title") }
+            ).ifBlank { "B站用户" }
+            val cover = BiliCoverUrlPolicy.normalize(
+                item.optString("upic")
+                    .ifBlank { item.optString("face") }
+                    .ifBlank { item.optString("cover") }
+            )
+            val detail = buildList {
+                item.opt("fans")?.toString()?.takeIf { it.isNotBlank() && it != "0" && it != "null" }
+                    ?.let { add("粉丝 $it") }
+                item.opt("videos")?.toString()?.takeIf { it.isNotBlank() && it != "0" && it != "null" }
+                    ?.let { add("投稿 $it") }
+            }.joinToString(" · ")
+            BiliSearchResult(
+                url = "https://space.bilibili.com/$mid",
+                title = name,
+                author = name,
+                coverUrl = cover,
+                detail = detail,
+                kindLabel = "UP主",
+                authorMid = mid
+            )
+        }.distinctBy { it.authorMid }
     }
 
 
