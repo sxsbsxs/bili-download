@@ -119,6 +119,8 @@ class BiliDownloadWorker(
                     ?: BiliDownloadFolder.DEFAULT,
                 downloadDanmaku = downloadDanmaku,
                 downloadSubtitles = downloadSubtitles,
+                fileNameTemplate = inputData.getString(KEY_FILENAME_TEMPLATE)
+                    ?: BiliFileNameFormatter.DEFAULT_TEMPLATE,
                 isCancelled = { isStopped }
             ) { percent, detail ->
                 synchronized(progressLock) {
@@ -314,6 +316,7 @@ class BiliDownloadWorker(
         const val KEY_CONTENT_WARNINGS = "content_warnings"
         const val KEY_CONCURRENT = "concurrent"
         const val KEY_DOWNLOAD_FOLDER = "download_folder"
+        const val KEY_FILENAME_TEMPLATE = "file_name_template"
         const val KEY_NOTIFY = "notify"
         private const val COMPLETION_CHANNEL_ID = "bilidl_download_complete"
         const val KEY_PROGRESS = "progress"

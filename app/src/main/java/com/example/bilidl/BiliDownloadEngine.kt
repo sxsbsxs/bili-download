@@ -62,9 +62,11 @@ object BiliDownloadEngine {
         destinationFolder: String = BiliDownloadFolder.DEFAULT,
         downloadDanmaku: Boolean = false,
         downloadSubtitles: Boolean = false,
+        fileNameTemplate: String = BiliFileNameFormatter.DEFAULT_TEMPLATE,
         isCancelled: () -> Boolean = { false },
         progress: (Int, String) -> Unit
     ): SavedDownload = withContext(Dispatchers.IO) {
+        val outputBaseName = BiliFileNameFormatter.format(fileNameTemplate, video, qualityId)
         val repository = BiliRepository { cookie }
         val source = repository.getPlaySource(video, qualityId)
         val workDir = File(context.filesDir, "bilidl_transfers").apply { mkdirs() }
@@ -90,7 +92,7 @@ object BiliDownloadEngine {
                     val saved = publishFile(
                         context,
                         audioOutputTemp,
-                        video.title,
+                        outputBaseName,
                         "m4a",
                         "audio/mp4",
                         destinationFolder
@@ -102,6 +104,7 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
+                        baseName = outputBaseName,
                         destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
@@ -129,7 +132,7 @@ object BiliDownloadEngine {
                     }
                     progress(95, "正在封装 MP4")
                     muxToMp4(videoTemp, audioTemp.takeIf { it.exists() }, finalTemp)
-                    val saved = publishFile(context, finalTemp, video.title, "mp4", "video/mp4", destinationFolder)
+                    val saved = publishFile(context, finalTemp, outputBaseName, "mp4", "video/mp4", destinationFolder)
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
                         context = context,
@@ -137,6 +140,7 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
+                        baseName = outputBaseName,
                         destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
@@ -173,7 +177,7 @@ object BiliDownloadEngine {
                     val saved = publishFile(
                         context,
                         audioOutputTemp,
-                        video.title,
+                        outputBaseName,
                         "m4a",
                         "audio/mp4",
                         destinationFolder
@@ -185,6 +189,7 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
+                        baseName = outputBaseName,
                         destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
@@ -207,7 +212,7 @@ object BiliDownloadEngine {
                     } else {
                         inspectMp4OrThrow(directTemp, "源 MP4")
                     }
-                    val saved = publishFile(context, directTemp, video.title, ext, mime, destinationFolder)
+                    val saved = publishFile(context, directTemp, outputBaseName, ext, mime, destinationFolder)
                     publishedUris.add(saved.uri)
                     val sidecars = exportSidecars(
                         context = context,
@@ -215,6 +220,7 @@ object BiliDownloadEngine {
                         prefix = prefix,
                         repository = repository,
                         video = video,
+                        baseName = outputBaseName,
                         destinationFolder = destinationFolder,
                         downloadDanmaku = downloadDanmaku,
                         downloadSubtitles = downloadSubtitles,
@@ -260,6 +266,7 @@ object BiliDownloadEngine {
         prefix: String,
         repository: BiliRepository,
         video: BiliVideo,
+        baseName: String,
         destinationFolder: String,
         downloadDanmaku: Boolean,
         downloadSubtitles: Boolean,
@@ -278,7 +285,7 @@ object BiliDownloadEngine {
             try {
                 temp.writeText(BiliNfoExporter.toXml(video), Charsets.UTF_8)
                 val published = publishFile(
-                    context, temp, video.title, "nfo", "application/xml", destinationFolder
+                    context, temp, baseName, "nfo", "application/xml", destinationFolder
                 )
                 onPublished(published.uri)
                 files += SavedResource(
@@ -335,7 +342,7 @@ object BiliDownloadEngine {
                         val published = publishFile(
                             context,
                             temp,
-                            video.title + "_弹幕",
+                            baseName + "_弹幕",
                             "xml",
                             "application/xml",
                             destinationFolder
@@ -383,11 +390,11 @@ object BiliDownloadEngine {
                                 val temp = File(workDir, "${prefix}_subtitle_$index.srt")
                                 try {
                                     temp.writeText(BiliContentExporter.subtitlesToSrt(cues), Charsets.UTF_8)
-                                    val baseName = video.title + "_" + track.languageName
+                                    val subtitleBaseName = baseName + "_" + track.languageName
                                     val published = publishFile(
                                         context,
                                         temp,
-                                        baseName,
+                                        subtitleBaseName,
                                         "srt",
                                         "application/x-subrip",
                                         destinationFolder

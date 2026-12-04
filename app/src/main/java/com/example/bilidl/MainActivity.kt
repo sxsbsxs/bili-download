@@ -1932,6 +1932,10 @@ class MainActivity : ComponentActivity() {
                     BiliDownloadWorker.KEY_DOWNLOAD_SUBTITLES to spec.downloadSubtitles,
                     BiliDownloadWorker.KEY_CONCURRENT to intArrayOf(1, 2, 3, 5)[prefs.getInt("concurrent", 1).coerceIn(0, 3)],
                     BiliDownloadWorker.KEY_DOWNLOAD_FOLDER to spec.destinationFolder,
+                    BiliDownloadWorker.KEY_FILENAME_TEMPLATE to prefs.getString(
+                        "file_name_template",
+                        BiliFileNameFormatter.DEFAULT_TEMPLATE
+                    ),
                     BiliDownloadWorker.KEY_NOTIFY to prefs.getBoolean("notify", false)
                 )
             )
@@ -4457,6 +4461,12 @@ class MainActivity : ComponentActivity() {
                 "下载",
                 qualityRow,
                 choiceRow("同时下载数", "concurrent", concurrentOptions, 1),
+                settingRow(
+                    "文件命名模板",
+                    "支持 {title} {uploader} {bvid} {aid} {cid} {page} {quality}",
+                    valueText(prefs.getString("file_name_template", BiliFileNameFormatter.DEFAULT_TEMPLATE)
+                        ?: BiliFileNameFormatter.DEFAULT_TEMPLATE)
+                ) { showFileNameTemplateDialog() },
                 switchRow("仅 Wi-Fi 下载", "wifi_only", true, "使用移动数据时不自动下载"),
                 pathRow
             ), sideMargins(20)
@@ -4496,6 +4506,48 @@ class MainActivity : ComponentActivity() {
             setPadding(0, dp(24), 0, dp(32))
         }, match, wrap)
         return scroll
+    }
+
+    private fun showFileNameTemplateDialog() {
+        val current = prefs.getString("file_name_template", BiliFileNameFormatter.DEFAULT_TEMPLATE)
+            ?: BiliFileNameFormatter.DEFAULT_TEMPLATE
+        val editor = EditText(this).apply {
+            setSingleLine(true)
+            setText(current)
+            setSelection(text.length)
+            hint = "{title} - {bvid}"
+            setTextColor(ink)
+            setHintTextColor(sub)
+            textSize = 15f
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(editor, LinearLayout.LayoutParams(match, wrap))
+            addView(TextView(this@MainActivity).apply {
+                text = "变量：{title} 标题、{uploader} UP主、{bvid} BV号、{aid} AV号、{cid} CID、{page} 分P序号、{quality} 画质。非法文件名字符会自动替换。"
+                textSize = 12f
+                setTextColor(sub)
+                setPadding(0, dp(10), 0, 0)
+            })
+        }
+        AlertDialog.Builder(this)
+            .setTitle("文件命名模板")
+            .setView(container)
+            .setNeutralButton("恢复默认") { _, _ ->
+                prefs.edit().remove("file_name_template").apply()
+                toast("已恢复默认命名")
+            }
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存") { _, _ ->
+                val value = editor.text.toString().trim().take(160)
+                prefs.edit().putString(
+                    "file_name_template",
+                    value.ifBlank { BiliFileNameFormatter.DEFAULT_TEMPLATE }
+                ).apply()
+                toast("命名模板已保存，新任务生效")
+            }
+            .show()
     }
 
     private fun onAccountClick() {
