@@ -34,7 +34,7 @@ class BiliFileNameFormatterTest {
     }
 
     @Test fun missingIdentifiersRenderAsEmptyValues() {
-        assertEquals("标题_带非法字符 - ",
+        assertEquals("标题_带非法字符 -",
             BiliFileNameFormatter.format("{title} - {bvid}", video(bvid = null), 80))
     }
 }

@@ -4,7 +4,7 @@ internal object BiliFileNameFormatter {
     const val DEFAULT_TEMPLATE = "{title}"
     private val tokenPattern = Regex("\\{([A-Za-z][A-Za-z0-9]*)}")
     private val illegalCharacters = Regex("""[\\/:*?"<>|]""")
-    private val whitespace = Regex("""\\s+""")
+    private val whitespace = Regex("""\s+""")
 
     fun format(template: String, video: BiliVideo, qualityId: Int): String {
         val source = template.takeIf { it.isNotBlank() } ?: DEFAULT_TEMPLATE
