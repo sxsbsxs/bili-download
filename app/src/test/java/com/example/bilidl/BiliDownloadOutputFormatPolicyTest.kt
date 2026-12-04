@@ -18,6 +18,20 @@ class BiliDownloadOutputFormatPolicyTest {
     }
 
     @Test
+    fun formatQualitySuffixesStillResolveToActualContainer() {
+        assertEquals("flv", BiliDownloadOutputFormatPolicy.resolve("flv720", "")?.family)
+        assertEquals("flv", BiliDownloadOutputFormatPolicy.resolve("blv-legacy", "")?.family)
+        assertEquals("flv", BiliDownloadOutputFormatPolicy.resolve("hlv_cache", "")?.family)
+        assertEquals("mp4", BiliDownloadOutputFormatPolicy.resolve("mp4-hd", "")?.family)
+    }
+
+    @Test
+    fun mimeTypeCanIdentifyContainerWhenFormatIsMissing() {
+        assertEquals("flv", BiliDownloadOutputFormatPolicy.resolve("", "video/x-flv")?.family)
+        assertEquals("mp4", BiliDownloadOutputFormatPolicy.resolve("", "video/mp4")?.family)
+    }
+
+    @Test
     fun mp4ContainerOffersMpeg4AliasesWithoutClaimingConversion() {
         val format = BiliDownloadOutputFormatPolicy.resolve("mp4", "video/mp4")
         assertNotNull(format)
