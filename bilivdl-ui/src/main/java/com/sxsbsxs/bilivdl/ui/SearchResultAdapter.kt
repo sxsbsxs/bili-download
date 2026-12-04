@@ -118,7 +118,11 @@ class SearchResultAdapter(
     }
 
     private fun identity(video: BiliVdlVideo): String =
-        video.targetUrl?.takeIf { it.isNotBlank() }
-            ?: video.bvid.takeIf { it.isNotBlank() }
-            ?: "av${video.aid}"
+        if (video.kindLabel == "UP主" && video.authorMid > 0L) {
+            "mid:${video.authorMid}"
+        } else {
+            video.targetUrl?.takeIf { it.isNotBlank() }
+                ?: video.bvid.takeIf { it.isNotBlank() }
+                ?: "av${video.aid}"
+        }
 }
