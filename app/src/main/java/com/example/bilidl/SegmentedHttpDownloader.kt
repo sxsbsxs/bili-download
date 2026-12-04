@@ -179,18 +179,36 @@ internal object SegmentedHttpDownloader {
         isCancelled: () -> Boolean,
         onProgress: (Int) -> Unit,
         onTransferStats: (Long, Long) -> Unit = { _, _ -> },
-        writerFactory: PositionalFileWriterFactory = NativePositionalFileWriterFactory
+        writerFactory: PositionalFileWriterFactory = NativePositionalFileWriterFactory,
+        sourceMode: BiliDownloadSourceMode = BiliDownloadSourceMode.AUTO_PROBE,
+        customHost: String = ""
     ) = withContext(Dispatchers.IO) {
         if (isCancelled()) throw CancellationException("下载已暂停")
+        val originalUrls = urls.distinct()
+        val customUrls = if (sourceMode == BiliDownloadSourceMode.CUSTOM_HOST) {
+            BiliDownloadSourcePolicy.customHostCandidates(originalUrls, customHost)
+        } else {
+            emptyList()
+        }
         val completeMarker = File(target.absolutePath + ".complete")
-        if (isReusableCompleteTransfer(target, completeMarker, urls)) {
+        if (isReusableCompleteTransfer(target, completeMarker, (customUrls + originalUrls).distinct())) {
             onProgress(100)
             return@withContext
         }
         // A marker from a different URL representation must never bless new bytes.
         completeMarker.delete()
 
-        val orderedUrls = rankCandidatesBySpeed(urls.distinct(), cookie)
+        val orderedUrls = when (sourceMode) {
+            BiliDownloadSourceMode.DEFAULT -> originalUrls
+            BiliDownloadSourceMode.AUTO_PROBE -> rankCandidatesBySpeed(originalUrls, cookie)
+            BiliDownloadSourceMode.CUSTOM_HOST -> {
+                if (customUrls.isEmpty()) {
+                    originalUrls
+                } else {
+                    (rankCandidatesBySpeed(customUrls, cookie) + originalUrls).distinct()
+                }
+            }
+        }
         var lastError: Exception? = null
         for (url in orderedUrls) {
             try {

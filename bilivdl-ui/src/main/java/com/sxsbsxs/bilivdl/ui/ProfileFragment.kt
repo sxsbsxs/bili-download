@@ -7,6 +7,8 @@ import androidx.fragment.app.Fragment
 import com.bumptech.glide.Glide
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentProfileBinding
 
+private const val DOWNLOAD_SOURCE_MODE_CUSTOM_HOST = 2
+
 /** BiliVdl profile and download preferences, backed by the host app's settings store. */
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var binding: FragmentProfileBinding? = null
@@ -22,6 +24,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         "不兼容时逐P选择",
         "不兼容时跳过"
     )
+    private val downloadSourceOptions = arrayOf("默认线路顺序", "自动测速选择较快线路", "指定 CDN Host")
+    private val retryCountValues = intArrayOf(0, 1, 3, 5)
+    private val retryCountOptions = arrayOf("关闭", "1 次", "3 次", "5 次")
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -48,6 +53,14 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             batchMismatchOptions,
             currentBatchMismatchIndex
         ) { host.updateSetting("batch_quality_mismatch", it) } }
+        binding?.settingDownloadSourceValue?.setOnClickListener { chooseDownloadSource() }
+        binding?.settingRetryCountValue?.setOnClickListener {
+            val selected = retryCountValues.indexOf(currentRetryCount).takeIf { it >= 0 } ?: 2
+            chooseSetting("失败自动重试次数", retryCountOptions, selected) {
+                currentRetryCount = retryCountValues[it]
+                host.updateSetting("download_retry_count", currentRetryCount)
+            }
+        }
         binding?.settingClearCache?.setOnClickListener {
             AlertDialog.Builder(requireContext())
                 .setTitle("清理临时缓存")
@@ -58,18 +71,97 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         binding?.settingRepository?.setOnClickListener { host.openRepository() }
         binding?.settingCheckUpdates?.setOnClickListener { host.checkForUpdates() }
-        bindNetworkSwitch()
+        bindNetworkSwitches()
         // onResume performs the initial load and subsequent refreshes;
         // avoid issuing the same account/settings requests twice at startup.
     }
 
     private var currentQualityIndex = 0
     private var currentBatchMismatchIndex = 0
+    private var currentDownloadSourceMode = 1
+    private var currentDownloadSourceHost = ""
+    private var currentDownloadSourcePresets: List<String> = emptyList()
+    private var currentRetryCount = 3
 
-    private fun bindNetworkSwitch() {
+    private fun bindNetworkSwitches() {
         binding?.settingWifiOnly?.setOnCheckedChangeListener { _, checked ->
             host.updateSetting("wifi_only", checked)
         }
+        binding?.settingAutoRefreshExpiredUrls?.setOnCheckedChangeListener { _, checked ->
+            host.updateSetting("auto_refresh_expired_urls", checked)
+        }
+    }
+
+    private fun chooseDownloadSource() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("下载线路策略")
+            .setSingleChoiceItems(downloadSourceOptions, currentDownloadSourceMode) { dialog, which ->
+                dialog.dismiss()
+                if (which == DOWNLOAD_SOURCE_MODE_CUSTOM_HOST) {
+                    chooseCustomDownloadHost()
+                } else {
+                    host.updateSetting("download_source_mode", which)
+                    refreshSettings()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun chooseCustomDownloadHost() {
+        val hosts = currentDownloadSourcePresets.ifEmpty {
+            listOf("upos-sz-mirrorali.bilivideo.com")
+        }
+        val choices = (hosts + "手动输入 Host…").toTypedArray()
+        val selected = hosts.indexOf(currentDownloadSourceHost).coerceAtLeast(0)
+        AlertDialog.Builder(requireContext())
+            .setTitle("选择 B 站 CDN Host")
+            .setSingleChoiceItems(choices, selected) { dialog, which ->
+                dialog.dismiss()
+                if (which == hosts.size) {
+                    enterCustomDownloadHost()
+                } else {
+                    host.updateSetting("download_source_custom_host", hosts[which])
+                    host.updateSetting("download_source_mode", DOWNLOAD_SOURCE_MODE_CUSTOM_HOST)
+                    refreshSettings()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun enterCustomDownloadHost() {
+        val input = android.widget.EditText(requireContext()).apply {
+            setSingleLine(true)
+            hint = "upos-sz-mirrorali.bilivideo.com"
+            setText(currentDownloadSourceHost)
+            setSelection(text.length)
+        }
+        AlertDialog.Builder(requireContext())
+            .setTitle("手动输入 CDN Host")
+            .setMessage("只接受 Bilibili CDN 域名（bilivideo.com / akamaized.net），不需要填写 https://")
+            .setView(input)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("使用此 Host") { _, _ ->
+                val hostValue = input.text.toString().trim()
+                val normalized = hostValue.lowercase()
+                val valid = hostValue.isNotBlank() &&
+                    !hostValue.any { it.isWhitespace() || it in "/?#@:" } &&
+                    (normalized.endsWith(".bilivideo.com") ||
+                        normalized.endsWith(".akamaized.net"))
+                if (!valid) {
+                    android.widget.Toast.makeText(
+                        requireContext(),
+                        "请输入有效的 B 站 CDN Host，不要填写协议或路径",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    return@setPositiveButton
+                }
+                host.updateSetting("download_source_custom_host", hostValue)
+                host.updateSetting("download_source_mode", DOWNLOAD_SOURCE_MODE_CUSTOM_HOST)
+                refreshSettings()
+            }
+            .show()
     }
 
     private fun chooseSetting(
@@ -97,12 +189,25 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             currentBatchMismatchIndex = settings.batchQualityMismatchIndex
                 .coerceIn(batchMismatchOptions.indices)
             b.settingBatchMismatchValue.text = batchMismatchOptions[currentBatchMismatchIndex]
+            currentDownloadSourceMode = settings.downloadSourceMode.coerceIn(downloadSourceOptions.indices)
+            currentDownloadSourceHost = settings.downloadSourceHost
+            currentDownloadSourcePresets = settings.downloadSourcePresets
+            b.settingDownloadSourceValue.text = when (currentDownloadSourceMode) {
+                0 -> "默认线路"
+                1 -> "自动测速"
+                else -> "指定 CDN"
+            }
+            currentRetryCount = settings.downloadRetryCount
+            val retryIndex = retryCountValues.indexOf(currentRetryCount).takeIf { it >= 0 } ?: 2
+            b.settingRetryCountValue.text = retryCountOptions[retryIndex]
             b.settingDownloadPath.text = settings.downloadPath
 
             // Prevent loading stored values from firing preference writes.
             b.settingWifiOnly.setOnCheckedChangeListener(null)
+            b.settingAutoRefreshExpiredUrls.setOnCheckedChangeListener(null)
             b.settingWifiOnly.isChecked = settings.wifiOnly
-            bindNetworkSwitch()
+            b.settingAutoRefreshExpiredUrls.isChecked = settings.autoRefreshExpiredUrls
+            bindNetworkSwitches()
         }
     }
 

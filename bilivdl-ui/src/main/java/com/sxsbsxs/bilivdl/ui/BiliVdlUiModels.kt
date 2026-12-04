@@ -84,5 +84,10 @@ data class BiliVdlSettings(
     val qualityIndex: Int,
     val wifiOnly: Boolean,
     val downloadPath: String,
-    val batchQualityMismatchIndex: Int = 0
+    val batchQualityMismatchIndex: Int = 0,
+    val downloadSourceMode: Int = 1,
+    val downloadSourceHost: String = "",
+    val downloadSourcePresets: List<String> = emptyList(),
+    val autoRefreshExpiredUrls: Boolean = true,
+    val downloadRetryCount: Int = 3
 )

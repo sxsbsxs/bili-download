@@ -33,6 +33,30 @@ class BiliDownloadRetryPolicyTest {
     }
 
     @Test
+    fun refreshesExpiredCdnPlaybackAddressesOnly() {
+        assertTrue(
+            BiliDownloadRetryPolicy.shouldRefreshPlaybackAddress(
+                BiliHttpException(401, "CDN 分段请求")
+            )
+        )
+        assertTrue(
+            BiliDownloadRetryPolicy.shouldRefreshPlaybackAddress(
+                java.io.IOException("wrapped", BiliHttpException(403, "完整文件下载请求"))
+            )
+        )
+        assertFalse(
+            BiliDownloadRetryPolicy.shouldRefreshPlaybackAddress(
+                BiliHttpException(404, "CDN 分段请求")
+            )
+        )
+        assertFalse(
+            BiliDownloadRetryPolicy.shouldRefreshPlaybackAddress(
+                BiliHttpException(429, "CDN 分段请求")
+            )
+        )
+    }
+
+    @Test
     fun retriesNetworkInterruptions() {
         assertTrue(BiliDownloadRetryPolicy.isRetryable(SocketTimeoutException("read timed out")))
         assertTrue(BiliDownloadRetryPolicy.isRetryable(RetryableDownloadException("partial response")))

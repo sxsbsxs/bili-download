@@ -42,6 +42,9 @@ internal class RetryableDownloadException(
 ) : IOException(message, cause)
 
 internal object BiliDownloadRetryPolicy {
+    const val PREF_AUTO_REFRESH_EXPIRED_URLS = "auto_refresh_expired_urls"
+    const val PREF_RETRY_COUNT = "download_retry_count"
+
     private val rangeUnsupportedStatusCodes = setOf(400, 403, 405, 416, 501)
 
     /** A CDN may accept a tiny range probe but reject the real chunk requests. */
@@ -58,6 +61,13 @@ internal object BiliDownloadRetryPolicy {
         }
         return null
     }
+
+    /**
+     * CDN 401/403 means the signed media address may no longer be accepted.
+     * The worker can safely retry after the engine obtains a fresh play URL.
+     */
+    fun shouldRefreshPlaybackAddress(error: Throwable): Boolean =
+        httpStatus(error) == 401 || httpStatus(error) == 403
 
     fun isRetryable(error: Throwable): Boolean {
         val visited = HashSet<Throwable>()

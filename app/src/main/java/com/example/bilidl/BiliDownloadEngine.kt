@@ -74,6 +74,8 @@ object BiliDownloadEngine {
         videoChoice: BiliStreamChoice? = null,
         audioChoice: BiliStreamChoice? = null,
         includeAudio: Boolean = true,
+        sourceMode: BiliDownloadSourceMode = BiliDownloadSourceMode.AUTO_PROBE,
+        customHost: String = "",
         isCancelled: () -> Boolean = { false },
         progress: (Int, String) -> Unit
     ): SavedDownload = withContext(Dispatchers.IO) {
@@ -122,6 +124,8 @@ object BiliDownloadEngine {
                         audioTemp,
                         cookie,
                         concurrency,
+                        sourceMode,
+                        customHost,
                         isCancelled,
                         onSpeed = { speed ->
                             audioSpeed.set(speed)
@@ -209,6 +213,8 @@ object BiliDownloadEngine {
                                     videoTemp,
                                     cookie,
                                     videoConcurrency,
+                                    sourceMode,
+                                    customHost,
                                     isCancelled,
                                     onSpeed = { speed ->
                                         videoSpeed.set(speed)
@@ -226,6 +232,8 @@ object BiliDownloadEngine {
                                     audioTemp,
                                     cookie,
                                     audioConcurrency,
+                                    sourceMode,
+                                    customHost,
                                     isCancelled,
                                     onSpeed = { speed ->
                                         audioSpeed.set(speed)
@@ -255,6 +263,8 @@ object BiliDownloadEngine {
                             videoTemp,
                             cookie,
                             concurrency,
+                            sourceMode,
+                            customHost,
                             isCancelled,
                             onSpeed = { speed ->
                                 videoSpeed.set(speed)
@@ -338,6 +348,8 @@ object BiliDownloadEngine {
                                 target,
                                 cookie,
                                 concurrency,
+                                sourceMode,
+                                customHost,
                                 isCancelled
                             ) { value ->
                                 val combined = (completedWeight + weights[index] * value.coerceIn(0, 100) / 100.0) /
@@ -388,6 +400,8 @@ object BiliDownloadEngine {
                         directTemp,
                         cookie,
                         concurrency,
+                        sourceMode,
+                        customHost,
                         isCancelled,
                         onSpeed = { speed ->
                             mediaSpeed.set(speed)
@@ -727,6 +741,8 @@ object BiliDownloadEngine {
         target: File,
         cookie: String?,
         concurrency: Int,
+        sourceMode: BiliDownloadSourceMode,
+        customHost: String,
         isCancelled: () -> Boolean,
         onSpeed: (String) -> Unit = {},
         onProgress: (Int) -> Unit
@@ -737,6 +753,8 @@ object BiliDownloadEngine {
             target = target,
             cookie = cookie,
             concurrency = concurrency,
+            sourceMode = sourceMode,
+            customHost = customHost,
             isCancelled = isCancelled,
             onProgress = onProgress,
             onTransferStats = { transferredBytes, _ ->

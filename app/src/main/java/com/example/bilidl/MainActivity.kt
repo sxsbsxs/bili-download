@@ -5687,13 +5687,34 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun loadSettings(callback: (BiliVdlSettings) -> Unit) {
+        val defaultHost = BiliDownloadSourcePreset.ALI.host
+        val customHost = prefs.getString(
+            BiliDownloadSourcePolicy.KEY_CUSTOM_HOST,
+            defaultHost
+        )?.let(BiliDownloadSourcePolicy::normalizeHost) ?: defaultHost
         val settings = BiliVdlSettings(
             qualityIndex = prefs.getInt("quality", 0).coerceIn(0, qualityOptions.lastIndex),
             wifiOnly = prefs.getBoolean("wifi_only", true),
             downloadPath = prefs.getString("download_tree_label", "Download/BiliDl")
                 ?.takeIf { it.isNotBlank() } ?: "Download/BiliDl",
             batchQualityMismatchIndex = prefs.getInt("batch_quality_mismatch", 0)
-                .coerceIn(0, BatchQualityMismatchMode.values().lastIndex)
+                .coerceIn(0, BatchQualityMismatchMode.values().lastIndex),
+            downloadSourceMode = BiliDownloadSourceMode.fromCode(
+                prefs.getInt(
+                    BiliDownloadSourcePolicy.KEY_MODE,
+                    BiliDownloadSourceMode.AUTO_PROBE.code
+                )
+            ).code,
+            downloadSourceHost = customHost,
+            downloadSourcePresets = BiliDownloadSourcePreset.entries.map { it.host },
+            autoRefreshExpiredUrls = prefs.getBoolean(
+                BiliDownloadRetryPolicy.PREF_AUTO_REFRESH_EXPIRED_URLS,
+                true
+            ),
+            downloadRetryCount = prefs.getInt(
+                BiliDownloadRetryPolicy.PREF_RETRY_COUNT,
+                3
+            ).coerceIn(0, 5)
         )
         runOnUiThread { callback(settings) }
     }
@@ -5714,6 +5735,29 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             "wifi_only" -> {
                 val enabled = value as? Boolean ?: return
                 prefs.edit().putBoolean(key, enabled).apply()
+            }
+            "download_source_mode" -> {
+                val mode = BiliDownloadSourceMode.fromCode((value as? Int) ?: return)
+                prefs.edit().putInt(BiliDownloadSourcePolicy.KEY_MODE, mode.code).apply()
+            }
+            "download_source_custom_host" -> {
+                val host = BiliDownloadSourcePolicy.normalizeHost(value as? String ?: return)
+                if (host == null) {
+                    toast("请输入有效的 B 站 CDN Host（bilivideo.com / akamaized.net）")
+                    return
+                }
+                prefs.edit().putString(BiliDownloadSourcePolicy.KEY_CUSTOM_HOST, host).apply()
+            }
+            "auto_refresh_expired_urls" -> {
+                val enabled = value as? Boolean ?: return
+                prefs.edit()
+                    .putBoolean(BiliDownloadRetryPolicy.PREF_AUTO_REFRESH_EXPIRED_URLS, enabled)
+                    .apply()
+            }
+            "download_retry_count" -> {
+                val count = (value as? Int) ?: return
+                if (count !in setOf(0, 1, 3, 5)) return
+                prefs.edit().putInt(BiliDownloadRetryPolicy.PREF_RETRY_COUNT, count).apply()
             }
             else -> return
         }

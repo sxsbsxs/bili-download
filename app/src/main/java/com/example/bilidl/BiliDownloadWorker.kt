@@ -27,6 +27,25 @@ class BiliDownloadWorker(
     override suspend fun doWork(): Result {
         val taskId = inputData.getString(KEY_TASK_ID).orEmpty()
         val taskRepository = BiliDownloadTaskRepository.getInstance(applicationContext)
+        val settings = applicationContext.getSharedPreferences("ui", Context.MODE_PRIVATE)
+        val sourceMode = BiliDownloadSourceMode.fromCode(
+            settings.getInt(
+                BiliDownloadSourcePolicy.KEY_MODE,
+                BiliDownloadSourceMode.AUTO_PROBE.code
+            )
+        )
+        val customHost = settings.getString(
+            BiliDownloadSourcePolicy.KEY_CUSTOM_HOST,
+            BiliDownloadSourcePreset.ALI.host
+        )?.let(BiliDownloadSourcePolicy::normalizeHost) ?: BiliDownloadSourcePreset.ALI.host
+        val autoRefreshExpiredUrls = settings.getBoolean(
+            BiliDownloadRetryPolicy.PREF_AUTO_REFRESH_EXPIRED_URLS,
+            true
+        )
+        val maxRetries = settings.getInt(
+            BiliDownloadRetryPolicy.PREF_RETRY_COUNT,
+            3
+        ).coerceIn(0, 5)
         return try {
             setForeground(foregroundInfo())
             val bvid = inputData.getString(KEY_BVID)
@@ -132,6 +151,8 @@ class BiliDownloadWorker(
                 videoChoice = videoChoice,
                 audioChoice = audioChoice,
                 includeAudio = includeAudio,
+                sourceMode = sourceMode,
+                customHost = customHost,
                 isCancelled = { isStopped }
             ) { percent, detail ->
                 synchronized(progressLock) {
@@ -243,11 +264,19 @@ class BiliDownloadWorker(
             }
             throw error
         } catch (error: Exception) {
-            if (BiliDownloadRetryPolicy.shouldRetry(error, runAttemptCount, MAX_WORK_RETRIES)) {
+            val refreshPlaybackAddress = autoRefreshExpiredUrls &&
+                BiliDownloadRetryPolicy.shouldRefreshPlaybackAddress(error)
+            val shouldRetry = runAttemptCount < maxRetries &&
+                (refreshPlaybackAddress || BiliDownloadRetryPolicy.isRetryable(error))
+            if (shouldRetry) {
                 if (taskId.isNotBlank()) {
                     taskRepository.markQueued(
                         taskId,
-                        "网络暂时不可用，等待自动重试",
+                        if (refreshPlaybackAddress) {
+                            "CDN 地址已失效，正在重新获取播放地址后重试"
+                        } else {
+                            "网络暂时不可用，等待自动重试"
+                        },
                         countAttempt = true,
                         preserveStage = true
                     )
@@ -320,6 +349,5 @@ class BiliDownloadWorker(
         const val KEY_SIZE_TEXT = "size_text"
         const val CHANNEL_ID = "bilidl_downloads"
         const val NOTIFICATION_ID = 4107
-        private const val MAX_WORK_RETRIES = 3
     }
 }
