@@ -12,7 +12,7 @@ class BiliVideoCodecPreferencePolicyTest {
     )
 
     @Test
-    fun autoUsesHighestRequestedQualityAndHighestBandwidth() {
+    fun autoUsesHighestRequestedQualityAndPrefersAvcCompatibility() {
         val choices = listOf(
             choice(80, "hev1.1.6.L120", 6_000_000),
             choice(80, "avc1.640028", 5_000_000),
@@ -20,7 +20,7 @@ class BiliVideoCodecPreferencePolicyTest {
         )
 
         assertEquals(
-            0,
+            1,
             BiliVideoCodecPreferencePolicy.preferredIndex(
                 choices, 80, BiliVideoCodecPreferencePolicy.AUTO
             )
@@ -61,6 +61,34 @@ class BiliVideoCodecPreferencePolicyTest {
             0,
             BiliVideoCodecPreferencePolicy.preferredIndex(
                 choices, 80, BiliVideoCodecPreferencePolicy.AVC
+            )
+        )
+    }
+
+    @Test
+    fun av1PreferenceFallsBackWhenPlatformMuxerDoesNotSupportAv1() {
+        val choices = listOf(
+            choice(80, "av01.0.08M.08", 7_000_000),
+            choice(80, "avc1.640028", 5_000_000),
+            choice(80, "hev1.1.6.L120", 6_000_000)
+        )
+
+        assertEquals(
+            1,
+            BiliVideoCodecPreferencePolicy.preferredIndex(
+                choices,
+                80,
+                BiliVideoCodecPreferencePolicy.AV1,
+                supportsAv1Muxing = false
+            )
+        )
+        assertEquals(
+            1,
+            BiliVideoCodecPreferencePolicy.preferredIndex(
+                choices,
+                80,
+                BiliVideoCodecPreferencePolicy.AUTO,
+                supportsAv1Muxing = false
             )
         )
     }
