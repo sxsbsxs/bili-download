@@ -26,7 +26,9 @@ data class BiliPage(
     val pageNumber: Int,
     val cid: Long,
     val part: String,
-    val durationSeconds: Int
+    val durationSeconds: Int,
+    val bvid: String? = null,
+    val aid: Long? = null
 )
 
 data class BiliVideo(
@@ -41,6 +43,7 @@ data class BiliVideo(
     val cover: Bitmap?,
     val qualities: List<BiliQuality>,
     val pages: List<BiliPage> = emptyList(),
+    val isBangumi: Boolean = false,
     val description: String = "",
     val viewCount: Long = 0L,
     val danmakuCount: Long = 0L,
@@ -641,10 +644,28 @@ class BiliRepository(
             .takeIf { it.startsWith("http") }
             ?: result.optString("cover").takeIf { it.startsWith("http") }
         val play = getPlayInfo(bvid, aid, cid, 0)
+        val seasonEpisodes = (0 until episodes.length()).mapNotNull { index ->
+            val episode = episodes.optJSONObject(index) ?: return@mapNotNull null
+            val episodeCid = episode.optLong("cid")
+            if (episodeCid <= 0L) return@mapNotNull null
+            val episodeId = episode.optLong("id")
+            BiliPage(
+                pageNumber = index + 1,
+                cid = episodeCid,
+                part = episode.optString("long_title")
+                    .ifBlank { episode.optString("title") }
+                    .ifBlank { "第 ${index + 1} 集" },
+                durationSeconds = episode.optInt("duration"),
+                bvid = episode.optString("bvid").takeIf { it.isNotBlank() },
+                aid = episode.optLong("aid").takeIf { it > 0L }
+            )
+        }
         return BiliVideo(
-            bvid, aid, cid, 1, title,
+            bvid, aid, cid, seasonEpisodes.indexOfFirst { it.cid == cid }.let { if (it >= 0) it + 1 else 1 }, title,
             result.optJSONObject("up_info")?.optString("uname") ?: "番剧",
-            selected.optInt("duration"), coverUrl, null, parseQualities(play)
+            selected.optInt("duration"), coverUrl, null, parseQualities(play),
+            pages = seasonEpisodes,
+            isBangumi = true
         )
     }
 

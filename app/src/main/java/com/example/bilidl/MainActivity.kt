@@ -580,7 +580,7 @@ class MainActivity : ComponentActivity() {
 
         if (video.pages.size > 1) {
             info.addView(TextView(this).apply {
-                text = "视频分P · " + video.pages.size + " P"
+                text = (if (video.isBangumi) "番剧剧集 · " else "视频分P · ") + video.pages.size + if (video.isBangumi) " 集" else " P"
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(ink)
@@ -594,15 +594,21 @@ class MainActivity : ComponentActivity() {
             }
             video.pages.forEach { videoPage ->
                 val selected = videoPage.cid == video.cid
-                val label = "P" + videoPage.pageNumber + "  " +
-                    videoPage.part.ifBlank { "第 " + videoPage.pageNumber + " P" }
+                val label = (if (video.isBangumi) "第 " else "P") + videoPage.pageNumber +
+                    (if (video.isBangumi) " 集  " else "  ") +
+                    videoPage.part.ifBlank { if (video.isBangumi) "第 ${videoPage.pageNumber} 集" else "第 ${videoPage.pageNumber} P" }
                 pageRow.addView(chip(label, selected).apply {
                     setOnClickListener {
                         if (videoPage.cid != video.cid) {
                             val nextVideo = video.copy(
+                                bvid = videoPage.bvid ?: video.bvid,
+                                aid = videoPage.aid ?: video.aid,
                                 cid = videoPage.cid,
                                 page = videoPage.pageNumber,
-                                durationSeconds = videoPage.durationSeconds
+                                durationSeconds = videoPage.durationSeconds,
+                                title = if (video.isBangumi) {
+                                    video.title.substringBeforeLast(" - ") + " - " + videoPage.part
+                                } else video.title
                             )
                             showVideoDetail(nextVideo, searchItem)
                         }
@@ -1897,7 +1903,7 @@ class MainActivity : ComponentActivity() {
             "P${page.pageNumber}  ${page.part.ifBlank { "第 ${page.pageNumber} P" }}  ·  $duration"
         }.toTypedArray()
         val dialog = AlertDialog.Builder(this)
-            .setTitle("选择要下载的分P（${pages.size}P）")
+            .setTitle(if (video.isBangumi) "选择要下载的剧集（${pages.size} 集）" else "选择要下载的分P（${pages.size}P）")
             .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
                 checked[which] = isChecked
             }
@@ -1920,10 +1926,12 @@ class MainActivity : ComponentActivity() {
                 val baseTitle = if (currentPart.isNotBlank()) video.title.removeSuffix(" - $currentPart") else video.title
                 selected.forEach { part ->
                     val partVideo = video.copy(
+                        bvid = part.bvid ?: video.bvid,
+                        aid = part.aid ?: video.aid,
                         cid = part.cid,
                         page = part.pageNumber,
                         durationSeconds = part.durationSeconds,
-                        title = "$baseTitle - ${part.part.ifBlank { "P${part.pageNumber}" }}"
+                        title = "$baseTitle - ${part.part.ifBlank { if (video.isBangumi) "第 ${part.pageNumber} 集" else "P${part.pageNumber}" }}"
                     )
                     enqueueVideoDownload(partVideo, navigateAfterEnqueue = false)
                 }
