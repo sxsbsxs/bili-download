@@ -334,12 +334,36 @@ class AccountCenterActivity : ComponentActivity() {
         dataExecutor.execute {
             try {
                 val account = repository.getMyAccountProfile()
-                val space = runCatching { repository.getUserSpaceProfile(account.mid) }.getOrNull()
+                val space = runCatching {
+                    repository.getUserSpaceProfile(account.mid)
+                }.getOrNull()
                 runOnUiThread {
                     profile = account
-                    profileName.text = account.username
-                    val identity = buildList {
-                        add("UID ${'
+                    profileName.text = account.username.ifBlank { "B站用户" }
+
+                    val meta = mutableListOf("UID ${account.mid}")
+                    if (space != null) {
+                        if (space.level > 0) meta.add("Lv.${space.level}")
+                        if (space.vipLabel.isNotBlank()) meta.add(space.vipLabel)
+                        if (space.officialTitle.isNotBlank()) meta.add(space.officialTitle)
+                        meta.add("关注 ${formatAccountCount(space.followingCount)}")
+                        meta.add("粉丝 ${formatAccountCount(space.followerCount)}")
+                    } else if (account.vip) {
+                        meta.add("大会员")
+                    }
+                    profileMeta.text = meta.joinToString("  ·  ")
+                    // Logged-in avatar follows the circular, image-first profile treatment;
+                    // the separate pre-login avatar in ProfileFragment is intentionally untouched.
+                    profileAvatar.background = rounded(
+                        BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised),
+                        36,
+                        BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                    )
+                    profileAvatar.clipToOutline = true
+                    loadCover(profileAvatar, account.faceUrl ?: account.avatarUrl)
+                    statusText.text = "个人内容"
+                    loadContent(reset = true)
+                }
             } catch (error: Exception) {
                 runOnUiThread {
                     profileName.text = "账号暂不可用"
