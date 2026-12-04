@@ -29,10 +29,10 @@
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="@color/surface"
-                app:cardCornerRadius="@dimen/control_corner_radius"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/outline_subtle"
-                app:strokeWidth="1dp">
+                app:cardCornerRadius="16dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/surface"
+                app:strokeWidth="0dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
@@ -64,7 +64,7 @@
                 android:layout_marginTop="@dimen/space_2"
                 android:visibility="gone"
                 app:cardBackgroundColor="@color/surface"
-                app:cardCornerRadius="@dimen/control_corner_radius"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/outline_subtle"
                 app:strokeWidth="1dp">
@@ -232,7 +232,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_6"
-                android:text="推荐"
+                android:text="推荐视频"
                 style="@style/BiliVdlSectionTitle" />
             <TextView
                 android:id="@+id/home_feed_status"
