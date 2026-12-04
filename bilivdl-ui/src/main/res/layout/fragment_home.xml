@@ -110,6 +110,8 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:hint="关键词、BV 号或粘贴链接"
+                            app:endIconMode="clear_text"
+                            app:endIconTint="@color/content_secondary"
                             app:boxBackgroundColor="@color/surface"
                             app:boxBackgroundMode="outline"
                             app:boxStrokeColor="@color/outline_subtle"
@@ -207,6 +209,20 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="最新发布"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_order_danmaku"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="最多弹幕"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_order_favorite"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="最多收藏"
                             android:checkable="true" />
                     </com.google.android.material.chip.ChipGroup>
 
