@@ -71,16 +71,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             batchMismatchOptions,
             currentBatchMismatchIndex
         ) { host.updateSetting("batch_quality_mismatch", it) } }
-        binding?.settingVideoCodecRow?.setOnClickListener {
-            chooseSetting(
-                "默认视频编码偏好",
-                videoCodecOptions,
-                currentVideoCodecIndex
-            ) {
-                currentVideoCodecIndex = it
-                host.updateSetting("preferred_video_codec", it)
-            }
-        }
+        binding?.settingVideoCodecRow?.setOnClickListener { chooseVideoCodecPreference() }
+        binding?.settingVideoCodecValue?.setOnClickListener { chooseVideoCodecPreference() }
         binding?.settingDownloadSourceValue?.setOnClickListener { chooseDownloadSource() }
         binding?.settingRetryCountValue?.setOnClickListener {
             val selected = retryCountValues.indexOf(currentRetryCount).takeIf { it >= 0 } ?: 2
@@ -227,6 +219,17 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         binding?.settingDefaultDownloadSubtitles?.setOnCheckedChangeListener { _, checked ->
             host.updateSetting("default_download_subtitles", checked)
+        }
+    }
+
+    private fun chooseVideoCodecPreference() {
+        chooseSetting(
+            "默认视频编码偏好",
+            videoCodecOptions,
+            currentVideoCodecIndex
+        ) {
+            currentVideoCodecIndex = it
+            host.updateSetting("preferred_video_codec", it)
         }
     }
 
