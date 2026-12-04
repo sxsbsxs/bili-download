@@ -89,8 +89,10 @@ object BiliDownloadEngine {
             audioOnly = audioOnly
         )
         val namePreferences = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
-        val partName = video.pages.firstOrNull()?.part.orEmpty()
-        val pageNumber = if (video.pages.isNotEmpty()) video.page.toString() else ""
+        val effectivePageCount = video.pageCount.coerceAtLeast(video.pages.size).coerceAtLeast(1)
+        val partName = video.pages.firstOrNull { it.pageNumber == video.page }?.part
+            ?: video.pages.firstOrNull()?.part.orEmpty()
+        val pageNumber = if (effectivePageCount > 1) video.page.toString() else ""
         val videoFileName = BiliDownloadFileNamePolicy.render(
             namePreferences.getString(BiliDownloadFileNamePolicy.KEY_VIDEO_TEMPLATE, null),
             BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE,
