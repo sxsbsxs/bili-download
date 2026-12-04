@@ -63,7 +63,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:orientation="horizontal" />
+            android:background="@drawable/bg_empty_card"
+            android:orientation="horizontal"
+            android:padding="12dp" />
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/download_filter_group"
