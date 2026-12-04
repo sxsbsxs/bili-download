@@ -3,8 +3,8 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="3dp"
-    android:layout_marginEnd="3dp"
+    android:layout_marginStart="4dp"
+    android:layout_marginEnd="4dp"
     android:layout_marginBottom="@dimen/space_3"
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
@@ -54,8 +54,8 @@
         <LinearLayout
             android:id="@+id/video_author_row"
             android:layout_width="match_parent"
-            android:layout_height="30dp"
-            android:layout_marginTop="2dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="3dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
             <ImageView
@@ -84,7 +84,7 @@
             android:ellipsize="end"
             style="@style/BiliVdlCaption"
             android:drawableStart="@drawable/ic_view"
-            android:drawableTint="@color/icon_secondary"
+            android:drawableTint="@color/icon_primary"
             android:drawablePadding="4dp" />
     </LinearLayout>
 </LinearLayout>

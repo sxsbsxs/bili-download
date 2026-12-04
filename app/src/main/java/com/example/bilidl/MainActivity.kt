@@ -781,7 +781,36 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             com.sxsbsxs.bilivdl.ui.R.id.danmaku_button
         )
         fun updateDanmakuButton() {
-            danmakuButton.text = if (detailDanmakuVisible) "弹幕：开" else "弹幕：关"
+            val active = detailDanmakuVisible
+            val activeColor = BiliVdlUiKit.color(
+                this@MainActivity,
+                if (active) com.sxsbsxs.bilivdl.ui.R.color.brand_dark
+                else com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
+            )
+            danmakuButton.text = if (active) "弹幕：开" else "弹幕：关"
+            danmakuButton.backgroundTintList = ColorStateList.valueOf(
+                BiliVdlUiKit.color(
+                    this@MainActivity,
+                    if (active) com.sxsbsxs.bilivdl.ui.R.color.brand_tint
+                    else com.sxsbsxs.bilivdl.ui.R.color.surface
+                )
+            )
+            danmakuButton.strokeWidth = dp(1)
+            danmakuButton.strokeColor = ColorStateList.valueOf(activeColor)
+            danmakuButton.setTextColor(
+                BiliVdlUiKit.color(
+                    this@MainActivity,
+                    if (active) com.sxsbsxs.bilivdl.ui.R.color.brand_dark
+                    else com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text
+                )
+            )
+            danmakuButton.iconTint = ColorStateList.valueOf(
+                BiliVdlUiKit.color(
+                    this@MainActivity,
+                    if (active) com.sxsbsxs.bilivdl.ui.R.color.brand_dark
+                    else com.sxsbsxs.bilivdl.ui.R.color.icon_primary
+                )
+            )
         }
         updateDanmakuButton()
         danmakuButton.setOnClickListener {
@@ -3465,9 +3494,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 isClickable = true
                 isChecked = index == selectedConcurrencyIndex
                 chipCornerRadius = dp(18).toFloat()
-                chipStrokeWidth = 0f
-                chipMinHeight = dp(36).toFloat()
-                textSize = 12f
+                chipStrokeWidth = dp(1).toFloat()
+                chipStrokeColor = ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(
+                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark),
+                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                    )
+                )
+                chipMinHeight = dp(40).toFloat()
+                textSize = 13f
                 chipBackgroundColor = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                     intArrayOf(
@@ -3514,9 +3550,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 isClickable = true
                 isChecked = index == selectedRetryIndex
                 chipCornerRadius = dp(18).toFloat()
-                chipStrokeWidth = 0f
-                chipMinHeight = dp(36).toFloat()
-                textSize = 12f
+                chipStrokeWidth = dp(1).toFloat()
+                chipStrokeColor = ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(
+                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark),
+                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                    )
+                )
+                chipMinHeight = dp(40).toFloat()
+                textSize = 13f
                 chipBackgroundColor = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                     intArrayOf(
@@ -5258,7 +5301,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         isAllCaps = false
         textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
-        minHeight = dp(44)
+        minHeight = dp(48)
         insetTop = 0
         insetBottom = 0
         cornerRadius = dp(12)

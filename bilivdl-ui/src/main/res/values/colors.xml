@@ -21,6 +21,7 @@
     <color name="status_warning">#986018</color>
     <color name="status_error">#B43B52</color>
     <color name="status_error_tint">#FCECEF</color>
+    <color name="status_error_outline">#F0C8D0</color>
     <color name="background_dark">@color/app_background</color>
     <color name="surface_dark">@color/surface</color>
     <color name="surface_elevated">@color/surface_raised</color>

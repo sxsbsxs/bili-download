@@ -28,10 +28,11 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="@color/surface_raised"
+                app:cardBackgroundColor="@color/surface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                app:strokeColor="@color/outline_subtle"
+                app:strokeWidth="1dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
@@ -85,9 +86,9 @@
                             style="@style/BiliVdlSectionTitle" />
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/home_search_close"
-                            style="@style/BiliVdlButtonTextNeutral"
+                            style="@style/BiliVdlButtonCompact"
                             android:layout_width="wrap_content"
-                            android:layout_height="40dp"
+                            android:layout_height="@dimen/control_min_height"
                             android:minWidth="0dp"
                             android:text="收起"
                             app:icon="@drawable/ic_close"
@@ -108,8 +109,11 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:hint="关键词、BV 号或粘贴链接"
-                            app:boxBackgroundColor="@color/surface_raised"
-                            app:boxBackgroundMode="filled"
+                            app:boxBackgroundColor="@color/surface"
+                            app:boxBackgroundMode="outline"
+                            app:boxStrokeColor="@color/outline_subtle"
+                            app:boxStrokeWidth="1dp"
+                            app:boxStrokeWidthFocused="2dp"
                             app:boxCornerRadiusBottomEnd="@dimen/control_corner_radius"
                             app:boxCornerRadiusBottomStart="@dimen/control_corner_radius"
                             app:boxCornerRadiusTopEnd="@dimen/control_corner_radius"

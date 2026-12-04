@@ -77,6 +77,10 @@
                     android:textColor="@color/content_secondary"
                     android:textSize="14sp" />
             </LinearLayout>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/outline_subtle" />
 
             <LinearLayout
                 android:id="@+id/detail_info_section"
@@ -93,7 +97,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:maxLines="3"
-                style="@style/BiliVdlSectionTitle" />
+                style="@style/BiliVdlMediaTitle" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -222,7 +226,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/part_button"
-                style="@style/BiliVdlButtonTextNeutral"
+                style="@style/BiliVdlButtonCompact"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/control_min_height"
                 android:layout_marginTop="2dp"
@@ -241,7 +245,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/danmaku_button"
-                    style="@style/BiliVdlButtonTextNeutral"
+                    style="@style/BiliVdlButtonCompact"
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/control_min_height"
                     android:minWidth="0dp"
@@ -260,7 +264,7 @@
                     app:iconTint="@color/icon_primary"
                     app:iconPadding="5dp"
                     app:iconSize="18dp"
-                    style="@style/BiliVdlButtonTextNeutral"
+                    style="@style/BiliVdlButtonCompact"
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/control_min_height"
                     android:layout_marginStart="2dp"
@@ -270,7 +274,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/more_actions"
-                    style="@style/BiliVdlButtonTextNeutral"
+                    style="@style/BiliVdlButtonCompact"
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/control_min_height"
                     android:layout_marginStart="4dp"
@@ -304,7 +308,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_like"
-                        style="@style/BiliVdlButtonTextNeutral"
+                        style="@style/BiliVdlButtonCompact"
                         android:layout_width="wrap_content"
                         android:layout_height="@dimen/control_min_height"
                         android:minWidth="0dp"
@@ -318,7 +322,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_coin"
-                        style="@style/BiliVdlButtonTextNeutral"
+                        style="@style/BiliVdlButtonCompact"
                         android:layout_width="wrap_content"
                         android:layout_height="@dimen/control_min_height"
                         android:layout_marginStart="2dp"
@@ -333,7 +337,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_favorite"
-                        style="@style/BiliVdlButtonTextNeutral"
+                        style="@style/BiliVdlButtonCompact"
                         android:layout_width="wrap_content"
                         android:layout_height="@dimen/control_min_height"
                         android:layout_marginStart="2dp"
@@ -348,7 +352,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_triple"
-                        style="@style/BiliVdlButtonTextNeutral"
+                        style="@style/BiliVdlButtonCompact"
                         android:layout_width="wrap_content"
                         android:layout_height="@dimen/control_min_height"
                         android:layout_marginStart="2dp"
@@ -363,7 +367,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/video_share"
-                        style="@style/BiliVdlButtonTextNeutral"
+                        style="@style/BiliVdlButtonCompact"
                         android:layout_width="wrap_content"
                         android:layout_height="@dimen/control_min_height"
                         android:layout_marginStart="2dp"
@@ -462,8 +466,12 @@
                     android:layout_weight="1"
                     android:hint="写下你的评论…"
                     android:singleLine="true"
+                    android:minHeight="@dimen/control_min_height"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
                     android:textColor="@color/content_primary"
-                    android:textColorHint="@color/content_secondary" />
+                    android:textColorHint="@color/content_secondary"
+                    android:background="@drawable/bg_input_outline" />
 
                 <com.google.android.material.button.MaterialButton
                     style="@style/BiliVdlButtonPrimary"

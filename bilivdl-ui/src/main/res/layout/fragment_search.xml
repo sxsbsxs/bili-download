@@ -37,7 +37,10 @@
             android:layout_weight="1"
             android:hint="关键词、BV 号或 AV 号"
             app:boxBackgroundColor="@color/surface"
-            app:boxBackgroundMode="filled"
+            app:boxBackgroundMode="outline"
+            app:boxStrokeColor="@color/outline_subtle"
+            app:boxStrokeWidth="1dp"
+            app:boxStrokeWidthFocused="2dp"
             app:boxCornerRadiusBottomEnd="@dimen/control_corner_radius"
             app:boxCornerRadiusBottomStart="@dimen/control_corner_radius"
             app:boxCornerRadiusTopEnd="@dimen/control_corner_radius"
@@ -77,7 +80,7 @@
         android:layout_height="28dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="14dp"
-        android:indeterminateTint="@color/content_primary"
+        android:indeterminateTint="@color/brand_dark"
         android:visibility="gone" />
 
     <TextView
