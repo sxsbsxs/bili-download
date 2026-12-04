@@ -172,12 +172,17 @@ class AccountCenterActivity : ComponentActivity() {
                     }
                 }
             }.also { button ->
-                sectionRow.addView(button, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                    if (index > 0) leftMargin = dp(4)
+                sectionRow.addView(button, LinearLayout.LayoutParams(dp(92), dp(44)).apply {
+                    if (index > 0) leftMargin = dp(6)
                 })
             }
         }
-        root.addView(sectionRow)
+        val sectionScroll = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = android.view.View.OVER_SCROLL_NEVER
+            addView(sectionRow, android.view.ViewGroup.LayoutParams(-2, -2))
+        }
+        root.addView(sectionScroll)
 
         submissionControls = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
