@@ -79,36 +79,56 @@ class AccountCenterActivity : ComponentActivity() {
 
         val profileCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            background = rounded(
+                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                20,
+                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+            )
+            clipToOutline = true
+        }
+        val coverBanner = android.widget.FrameLayout(this).apply {
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                 intArrayOf(
-                    BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint),
-                    BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface)
+                    BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand),
+                    BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark)
                 )
-            ).apply {
-                cornerRadius = dp(20).toFloat()
-                setStroke(dp(1), BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
-            }
-            setPadding(dp(16), dp(16), dp(16), dp(14))
+            )
         }
+        val coverDecoration = TextView(this).apply {
+            text = "BILIBILI"
+            textSize = 24f
+            letterSpacing = 0.16f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.argb(48, 255, 255, 255))
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(0, 0, dp(18), 0)
+        }
+        coverBanner.addView(coverDecoration, android.widget.FrameLayout.LayoutParams(-1, -1))
+        profileCard.addView(coverBanner, LinearLayout.LayoutParams(-1, dp(112)))
+
         val profileTop = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), 0, dp(16), 0)
         }
         profileAvatar = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = rounded(
                 BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
                 42,
-                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand)
+                Color.WHITE
             )
             clipToOutline = true
             contentDescription = "B站账号头像"
+            setPadding(dp(3), dp(3), dp(3), dp(3))
         }
-        profileTop.addView(profileAvatar, LinearLayout.LayoutParams(dp(80), dp(80)))
+        profileTop.addView(profileAvatar, LinearLayout.LayoutParams(dp(82), dp(82)).apply {
+            topMargin = dp(-30)
+        })
         val profileCopy = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, 0, 0)
+            setPadding(dp(14), dp(10), 0, 0)
         }
         profileName = TextView(this).apply {
             text = "正在读取账号…"
@@ -127,13 +147,14 @@ class AccountCenterActivity : ComponentActivity() {
         profileCopy.addView(profileName)
         profileCopy.addView(profileMeta)
         profileTop.addView(profileCopy, LinearLayout.LayoutParams(0, -2, 1f))
-        profileCard.addView(profileTop)
+        profileCard.addView(profileTop, LinearLayout.LayoutParams(-1, -2))
+
         profileSignature = TextView(this).apply {
             textSize = 12f
             setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(0, dp(12), 0, dp(10))
+            setPadding(dp(18), dp(12), dp(18), dp(12))
         }
         profileCard.addView(profileSignature)
         val statDivider = android.view.View(this).apply {
@@ -144,7 +165,8 @@ class AccountCenterActivity : ComponentActivity() {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
-            setPadding(0, dp(11), 0, 0)
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(13), dp(12), dp(14))
         }
         profileCard.addView(profileStats)
         root.addView(profileCard, LinearLayout.LayoutParams(-1, -2).apply {
