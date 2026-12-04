@@ -3932,6 +3932,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         downloadCover = task.downloadCover,
                         videoStreamChoice = BiliStreamChoice.fromStorage(task.videoStreamChoice),
                         audioStreamChoice = BiliStreamChoice.fromStorage(task.audioStreamChoice),
+                        includeAudio = task.includeAudio,
                         concurrencyIndex = previousSpec?.concurrencyIndex
                             ?: prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX),
                         fileNameOverride = previousSpec?.fileNameOverride.orEmpty(),
