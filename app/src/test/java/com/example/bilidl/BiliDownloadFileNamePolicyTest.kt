@@ -17,6 +17,20 @@ class BiliDownloadFileNamePolicyTest {
     }
 
     @Test
+    fun replacesBvidUploaderAndPageTokens() {
+        val name = BiliDownloadFileNamePolicy.render(
+            "{UPName}-{VideoName}-{Page}-{BVID}",
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            "标题",
+            "",
+            bvid = "BV1xx411c7mD",
+            upName = "UP 主",
+            page = "2"
+        )
+        assertEquals("UP 主-标题-2-BV1xx411c7mD", name)
+    }
+
+    @Test
     fun blankTemplateUsesTheKindSpecificDefault() {
         val name = BiliDownloadFileNamePolicy.render(
             " ",
@@ -43,5 +57,18 @@ class BiliDownloadFileNamePolicyTest {
         val name = BiliDownloadFileNamePolicy.sanitizeBaseName("测".repeat(120), 180)
         assertTrue(name.toByteArray(Charsets.UTF_8).size <= 180)
         assertTrue(name.all { it == '测' })
+    }
+
+    @Test
+    fun rejectsUnknownAndIncompleteTokens() {
+        assertEquals(
+            "不支持的命名变量：{Unknown}",
+            BiliDownloadFileNamePolicy.validateTemplate("{VideoName}-{Unknown}")
+        )
+        assertEquals(
+            "命名模板中的变量括号不完整",
+            BiliDownloadFileNamePolicy.validateTemplate("{VideoName}-{PartName")
+        )
+        assertEquals(null, BiliDownloadFileNamePolicy.validateTemplate("{VideoName}-{BVID}"))
     }
 }
