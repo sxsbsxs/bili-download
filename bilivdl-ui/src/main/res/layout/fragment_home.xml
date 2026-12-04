@@ -24,7 +24,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/home_search_entry"
                 android:layout_width="match_parent"
-                android:layout_height="54dp"
+                android:layout_height="56dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:contentDescription="展开站内搜索"
@@ -32,7 +32,7 @@
                 app:cardBackgroundColor="@color/surface"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
-                app:strokeColor="@color/outline_subtle"
+                app:strokeColor="@color/brand_tint"
                 app:strokeWidth="1dp">
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -45,7 +45,7 @@
                         android:layout_height="20dp"
                         android:contentDescription="搜索"
                         android:src="@drawable/ic_search"
-                        android:tint="@color/content_secondary" />
+                        android:tint="@color/brand_dark" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -232,7 +232,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_6"
+                android:layout_marginTop="@dimen/space_5"
                 android:text="推荐视频"
                 style="@style/BiliVdlSectionTitle" />
             <TextView
