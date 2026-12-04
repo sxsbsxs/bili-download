@@ -3470,6 +3470,31 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         content.addView(coverOption)
         content.addView(danmakuOption)
         content.addView(subtitleOption)
+
+        addSection("文件保存名")
+        val fileNameInput = EditText(this).apply {
+            setSingleLine(true)
+            textSize = 14f
+            setTextColor(ink)
+            setHintTextColor(sub)
+            hint = "留空则使用设置里的命名模板"
+            setPadding(dp(12), dp(11), dp(12), dp(11))
+            background = androidx.core.content.ContextCompat.getDrawable(
+                this@MainActivity,
+                com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_surface
+            )
+        }
+        content.addView(fileNameInput, LinearLayout.LayoutParams(match, dp(48)))
+        content.addView(TextView(this).apply {
+            text = if (options.direct) {
+                "封装格式：保留 B 站直连流的原始格式（例如 FLV 或 MP4），不会仅靠改后缀转换。"
+            } else {
+                "封装格式：视频与音频合并为 MP4；仅音频保存为 M4A。其他后缀需要真实转封装/转码，目前不会伪造。"
+            }
+            textSize = 11f
+            setTextColor(sub)
+            setPadding(dp(2), dp(5), dp(2), 0)
+        }, LinearLayout.LayoutParams(match, wrap))
         content.addView(TextView(this).apply {
             text = if (options.direct) {
                 "B站本次只返回直连媒体文件，将按原始媒体格式保存。"
@@ -3516,7 +3541,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     videoStreamChoice = videoChoice,
                     audioStreamChoice = audioChoice,
                     includeAudio = includeAudio,
-                    concurrencyIndex = selectedConcurrencyIndex
+                    concurrencyIndex = selectedConcurrencyIndex,
+                    fileNameOverride = fileNameInput.text.toString().trim()
                 )
                 prefs.edit()
                     .putInt("concurrent", selectedConcurrencyIndex)
@@ -3572,7 +3598,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     BiliDownloadWorker.KEY_INCLUDE_AUDIO to spec.includeAudio,
                     BiliDownloadWorker.KEY_CONCURRENT to DownloadConcurrencyPolicy.connectionsForIndex(
                         spec.concurrencyIndex
-                    )
+                    ),
+                    BiliDownloadWorker.KEY_FILE_NAME_OVERRIDE to spec.fileNameOverride
                 )
             )
             .setBackoffCriteria(
@@ -3616,6 +3643,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .put("downloadSubtitles", spec.downloadSubtitles)
 .put("downloadCover", spec.downloadCover)
             .put("concurrencyIndex", spec.concurrencyIndex)
+            .put("fileNameOverride", spec.fileNameOverride)
         taskPrefs.edit().putString(id, value.toString()).apply()
 
         // Keep SharedPreferences readable for upgrades, while Room becomes the
@@ -4980,7 +5008,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val videoStreamChoice: BiliStreamChoice? = null,
         val audioStreamChoice: BiliStreamChoice? = null,
         val includeAudio: Boolean = true,
-        val concurrencyIndex: Int = DownloadConcurrencyPolicy.DEFAULT_INDEX
+        val concurrencyIndex: Int = DownloadConcurrencyPolicy.DEFAULT_INDEX,
+        val fileNameOverride: String = ""
     )
     private val downloadSpecs = HashMap<String, DownloadSpec>()
     private val savedFileUris = HashMap<String, Uri>()
