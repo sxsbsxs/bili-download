@@ -106,7 +106,7 @@ class SearchController(
         binding.searchStatus.setOnClickListener(null)
         binding.searchStatus.text = if (page == 1) "正在搜索…" else "正在加载更多结果…"
 
-        host.searchVideos(currentQuery, page, selectedCategory, selectedOrder) { outcome ->
+        host.searchVideos(currentQuery, page, selectedCategory, selectedOrder, 0) { outcome ->
             if (!fragment.isAdded || token != requestToken) return@searchVideos
             loading = false
             binding.searchProgress.visibility = View.GONE
