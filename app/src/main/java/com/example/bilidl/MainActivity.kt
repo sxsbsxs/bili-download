@@ -3485,6 +3485,27 @@ class MainActivity : ComponentActivity() {
      */
     private fun normalizeBiliInput(raw: String): String? = BiliLinkParser.normalize(raw)
 
+    /** Accept Bilibili links shared from Bilibili or any other Android app. */
+    private fun handleIncomingIntent(source: Intent?) {
+        if (source == null) return
+        val sharedText = when (source.action) {
+            Intent.ACTION_SEND -> source.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            Intent.ACTION_VIEW -> source.dataString
+            else -> null
+        }?.trim().orEmpty()
+        if (sharedText.isBlank() || !::input.isInitialized) return
+        val candidate = normalizeBiliInput(sharedText) ?: sharedText
+        input.setText(candidate)
+        input.setSelection(input.text.length)
+        rootFrame.post { if (!isFinishing) runHomeSearch() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
     // ---------------- 生命周期 ----------------
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -3540,6 +3561,7 @@ class MainActivity : ComponentActivity() {
 
         setContentView(rootFrame)
         selectTab(0)
+        handleIncomingIntent(intent)
         loadHomeFeed(true)
         refreshAccountUi()
         refreshDownloadList()
