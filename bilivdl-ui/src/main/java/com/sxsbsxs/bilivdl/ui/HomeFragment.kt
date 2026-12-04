@@ -28,6 +28,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var searching = false
     private var selectedSearchOrder = "totalrank"
     private var selectedSearchDuration = 0
+    private var updatingSearchFilters = false
     private var selectedSearchCategory = "all"
     private var searchPage = 0
     private var searchHasMore = false
@@ -89,8 +90,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             b.homeSearchOrderGroup.visibility = if (supportsVideoSort) View.VISIBLE else View.GONE
             b.homeSearchDurationGroup.visibility = if (supportsVideoSort) View.VISIBLE else View.GONE
             if (!supportsVideoSort) {
+                updatingSearchFilters = true
                 selectedSearchOrder = "totalrank"
                 selectedSearchDuration = 0
+                b.homeSearchOrderGroup.check(R.id.home_search_order_rank)
+                b.homeSearchDurationGroup.check(R.id.home_search_duration_all)
+                updatingSearchFilters = false
             }
             if (b.homeSearchInput.text?.isNotBlank() == true) {
                 searchRequestToken++
@@ -100,6 +105,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
         b.homeSearchOrderGroup.check(R.id.home_search_order_rank)
         b.homeSearchOrderGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            if (updatingSearchFilters) return@setOnCheckedStateChangeListener
             selectedSearchOrder = when (checkedIds.firstOrNull()) {
                 R.id.home_search_order_play -> "click"
                 R.id.home_search_order_new -> "pubdate"
@@ -115,6 +121,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
         b.homeSearchDurationGroup.check(R.id.home_search_duration_all)
         b.homeSearchDurationGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            if (updatingSearchFilters) return@setOnCheckedStateChangeListener
             selectedSearchDuration = when (checkedIds.firstOrNull()) {
                 R.id.home_search_duration_short -> 1
                 R.id.home_search_duration_medium -> 2
