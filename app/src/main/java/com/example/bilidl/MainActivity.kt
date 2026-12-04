@@ -2236,11 +2236,41 @@ class MainActivity : ComponentActivity() {
                     .setTitle("已保存的资源")
                     .setItems(labels) { _, index ->
                         val resource = resources[index]
-                        openSavedResource(Uri.parse(resource.contentUri), resource.mimeType)
+                        AlertDialog.Builder(this)
+                            .setTitle(resource.displayName)
+                            .setItems(arrayOf("打开", "分享", "复制文件名")) { _, action ->
+                                when (action) {
+                                    0 -> openSavedResource(Uri.parse(resource.contentUri), resource.mimeType)
+                                    1 -> shareSavedResource(resource.contentUri, resource.mimeType, resource.displayName)
+                                    2 -> {
+                                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                        clipboard.setPrimaryClip(ClipData.newPlainText("文件名", resource.displayName))
+                                        toast("已复制文件名")
+                                    }
+                                }
+                            }
+                            .setNegativeButton("返回", null)
+                            .show()
                     }
                     .setNegativeButton("关闭", null)
                     .show()
             }
+        }
+    }
+
+    private fun shareSavedResource(contentUri: String, mimeType: String, displayName: String) {
+        val uri = Uri.parse(contentUri)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType.ifBlank { contentResolver.getType(uri) ?: "*/*" }
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, displayName)
+            clipData = ClipData.newUri(contentResolver, displayName, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(Intent.createChooser(send, "分享 $displayName"))
+        } catch (_: Exception) {
+            toast("没有可用的分享应用")
         }
     }
 
