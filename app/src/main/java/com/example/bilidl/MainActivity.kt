@@ -5505,6 +5505,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     override fun searchVideos(
         query: String,
         page: Int,
+        order: String,
         callback: (Result<List<BiliVdlVideo>>) -> Unit
     ) {
         when (val target = BiliLinkParser.parseTarget(query)) {
@@ -5563,7 +5564,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         )
                     )
                 } else {
-                    repositoryWithSavedCookie().searchVideos(query, page, "totalrank").map { item ->
+                    repositoryWithSavedCookie().searchVideos(query, page, order).map { item ->
                         BiliVdlVideo(
                             title = item.title,
                             cover = item.coverUrl.orEmpty(),
