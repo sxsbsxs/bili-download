@@ -136,7 +136,8 @@ class BiliDownloadWorker(
                     listOf(BiliPage(page, cid, partName, durationSeconds))
                 } else {
                     emptyList()
-                }
+                },
+                pageCount = pageCount
             )
             var lastReportedPercent = -1
             var lastReportedDetail = ""
