@@ -89,5 +89,8 @@ data class BiliVdlSettings(
     val downloadSourceHost: String = "",
     val downloadSourcePresets: List<String> = emptyList(),
     val autoRefreshExpiredUrls: Boolean = true,
-    val downloadRetryCount: Int = 3
+    val downloadRetryCount: Int = 3,
+    val videoNameTemplate: String = "Video-{VideoName}-{PartName}",
+    val audioNameTemplate: String = "Audio-{VideoName}-{PartName}",
+    val mixedNameTemplate: String = "{VideoName}-{PartName}"
 )
