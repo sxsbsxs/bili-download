@@ -5584,7 +5584,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             aid = item.aid,
                             description = item.description,
                             authorMid = item.authorMid,
-                            authorAvatarUrl = item.authorAvatarUrl
+                            authorAvatarUrl = item.authorAvatarUrl,
+                            kindLabel = "视频",
+                            danmaku = formatUiCount(item.danmakuCount),
+                            publishTime = item.publishTime
                         )
                     }
                 } else {
@@ -5604,7 +5607,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 duration = "",
                                 bvid = "",
                                 aid = 0L,
-                                targetUrl = item.url
+                                targetUrl = item.url,
+                                kindLabel = if (searchCategory == BiliSearchCategory.ANIME) "番剧" else "影视"
                             )
                         }
                 }
