@@ -27,6 +27,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var searchRequestToken = 0
     private var searching = false
     private var selectedSearchOrder = "totalrank"
+    private var selectedSearchDuration = 0
     private var selectedSearchCategory = "all"
     private var searchPage = 0
     private var searchHasMore = false
@@ -75,6 +76,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         scheduleSearchAssist("")
         b.homeSearchCategoryGroup.check(R.id.home_search_category_all)
         b.homeSearchOrderGroup.visibility = View.GONE
+        b.homeSearchDurationGroup.visibility = View.GONE
         b.homeSearchCategoryGroup.setOnCheckedStateChangeListener { _, checkedIds ->
             selectedSearchCategory = when (checkedIds.firstOrNull()) {
                 R.id.home_search_category_video -> "video"
@@ -85,7 +87,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
             val supportsVideoSort = selectedSearchCategory == "video"
             b.homeSearchOrderGroup.visibility = if (supportsVideoSort) View.VISIBLE else View.GONE
-            if (!supportsVideoSort) selectedSearchOrder = "totalrank"
+            b.homeSearchDurationGroup.visibility = if (supportsVideoSort) View.VISIBLE else View.GONE
+            if (!supportsVideoSort) {
+                selectedSearchOrder = "totalrank"
+                selectedSearchDuration = 0
+            }
             if (b.homeSearchInput.text?.isNotBlank() == true) {
                 searchRequestToken++
                 searching = false
@@ -100,6 +106,21 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 R.id.home_search_order_danmaku -> "dm"
                 R.id.home_search_order_favorite -> "stow"
                 else -> "totalrank"
+            }
+            if (b.homeSearchInput.text?.isNotBlank() == true) {
+                searchRequestToken++
+                searching = false
+                submitSearch()
+            }
+        }
+        b.homeSearchDurationGroup.check(R.id.home_search_duration_all)
+        b.homeSearchDurationGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            selectedSearchDuration = when (checkedIds.firstOrNull()) {
+                R.id.home_search_duration_short -> 1
+                R.id.home_search_duration_medium -> 2
+                R.id.home_search_duration_long -> 3
+                R.id.home_search_duration_extra_long -> 4
+                else -> 0
             }
             if (b.homeSearchInput.text?.isNotBlank() == true) {
                 searchRequestToken++
@@ -265,7 +286,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             currentSearchQuery,
             targetPage,
             selectedSearchCategory,
-            selectedSearchOrder
+            selectedSearchOrder,
+            selectedSearchDuration
         ) { outcome ->
             val live = binding ?: return@searchVideos
             if (!isAdded || token != searchRequestToken) return@searchVideos
