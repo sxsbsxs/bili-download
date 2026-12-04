@@ -3379,11 +3379,59 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             topMargin = dp(6)
         })
 
+        val outputFormat = BiliDownloadOutputFormatPolicy.resolve(
+            if (options.direct) options.directFormat else "dash",
+            options.directMimeType,
+            isDash = !options.direct
+        )
+        val outputExtensionChoices = outputFormat?.allowedExtensions.orEmpty()
+        val configuredMp4Extension = prefs.getString("mp4_output_extension", "mp4")
+            ?.removePrefix(".")
+            .orEmpty()
+        var selectedOutputExtension = configuredMp4Extension
+            .takeIf { it in outputExtensionChoices }
+            ?: outputFormat?.defaultExtension.orEmpty()
+        val outputExtensionLabels = when {
+            selectedMediaMode == 2 -> listOf("仅音频固定为 .m4a")
+            outputFormat == null -> listOf("无法识别 B站本次返回的容器")
+            else -> outputExtensionChoices.map { ".$it" }
+        }
+        addSection("输出容器与文件后缀")
+        val outputExtensionButton = buildChoiceButton(
+            "保存后缀",
+            outputExtensionLabels,
+            outputExtensionChoices.indexOf(selectedOutputExtension).coerceAtLeast(0)
+        ) {
+            selectedOutputExtension = outputExtensionChoices.getOrNull(it)
+                ?: outputFormat?.defaultExtension.orEmpty()
+        }.apply {
+            isEnabled = selectedMediaMode != 2 && outputFormat != null &&
+                outputExtensionChoices.isNotEmpty()
+        }
+        content.addView(outputExtensionButton, LinearLayout.LayoutParams(match, dp(48)))
+        content.addView(TextView(this).apply {
+            text = when {
+                selectedMediaMode == 2 -> "音频轨会封装为 M4A，不受视频后缀选项影响。"
+                outputFormat == null -> "B站没有明确返回可识别的媒体容器；为避免生成伪装格式的文件，本次会阻止下载。"
+                outputFormat.sourceExtension == "m4s" ->
+                    "B站返回 DASH .m4s 分轨；下载器会将视频和音频合并，最后保存为 MP4 容器家族。"
+                outputFormat.allowedExtensions.size > 1 ->
+                    "当前源容器：${outputFormat.sourceDescription}。可选后缀是同一容器的命名别名，不会转码。"
+                else ->
+                    "当前源容器：${outputFormat.sourceDescription}。仅保存为 B站实际返回的格式，不会仅靠改后缀转换。"
+            }
+            textSize = 11f
+            setTextColor(sub)
+            setPadding(dp(2), dp(4), dp(2), dp(2))
+        }, LinearLayout.LayoutParams(match, wrap))
+
         updateStreamEnabledState = {
             val audioOnly = selectedMediaMode == 2
             val videoOnly = selectedMediaMode == 1
             videoChoiceButton.isEnabled = !audioOnly && !options.direct && options.videoChoices.isNotEmpty()
             audioChoiceButton.isEnabled = !videoOnly && options.audioChoices.isNotEmpty()
+            outputExtensionButton.isEnabled = !audioOnly && outputFormat != null &&
+                outputExtensionChoices.isNotEmpty()
         }
         updateMediaOptionStyles()
         updateStreamEnabledState()
@@ -3588,6 +3636,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     toast("请选择一个实际可用的 AAC 音频流")
                     return@setPositiveButton
                 }
+                if (!audioOnly && outputFormat == null) {
+                    toast("无法确认 B站返回的媒体容器，本次已停止下载以避免错误后缀")
+                    return@setPositiveButton
+                }
                 val selectedQuality = videoChoice?.id
                     ?: video.qualities.firstOrNull()?.id
                     ?: quality
@@ -3607,7 +3659,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     } else {
                         ""
                     },
-                    retryCount = retryValues[selectedRetryIndex]
+                    retryCount = retryValues[selectedRetryIndex],
+                    outputExtension = if (audioOnly) "auto" else selectedOutputExtension
                 )
                 prefs.edit()
                     .putInt("concurrent", selectedConcurrencyIndex)
@@ -3665,7 +3718,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         spec.concurrencyIndex
                     ),
                     BiliDownloadWorker.KEY_FILE_NAME_OVERRIDE to spec.fileNameOverride,
-                    BiliDownloadWorker.KEY_RETRY_COUNT to spec.retryCount
+                    BiliDownloadWorker.KEY_RETRY_COUNT to spec.retryCount,
+                    BiliDownloadWorker.KEY_OUTPUT_EXTENSION to spec.outputExtension
                 )
             )
             .setBackoffCriteria(
@@ -3711,6 +3765,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .put("concurrencyIndex", spec.concurrencyIndex)
             .put("fileNameOverride", spec.fileNameOverride)
             .put("retryCount", spec.retryCount)
+            .put("outputExtension", spec.outputExtension)
         taskPrefs.edit().putString(id, value.toString()).apply()
 
         // Keep SharedPreferences readable for upgrades, while Room becomes the
@@ -3818,7 +3873,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 json.optBoolean("includeAudio", true),
                 json.optInt("concurrencyIndex", prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX)),
                 json.optString("fileNameOverride"),
-                json.optInt("retryCount", -1)
+                json.optInt("retryCount", -1),
+                json.optString("outputExtension", "auto")
             )
             downloadSpecs[id] = spec
             if (!items.containsKey(id)) addDownload(id, video.title, null)
@@ -4727,7 +4783,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             videoStreamChoice = selected.video,
                             audioStreamChoice = selected.audio,
                             includeAudio = selected.includeAudio,
-                            concurrencyIndex = preferred.concurrencyIndex
+                            concurrencyIndex = preferred.concurrencyIndex,
+                            outputExtension = preferred.outputExtension
                         )
                     }
                 } catch (_: Exception) {
@@ -5079,7 +5136,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val includeAudio: Boolean = true,
         val concurrencyIndex: Int = DownloadConcurrencyPolicy.DEFAULT_INDEX,
         val fileNameOverride: String = "",
-        val retryCount: Int = -1
+        val retryCount: Int = -1,
+        val outputExtension: String = "auto"
     )
     private val downloadSpecs = HashMap<String, DownloadSpec>()
     private val savedFileUris = HashMap<String, Uri>()
@@ -5858,7 +5916,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             ),
             defaultDownloadCover = prefs.getBoolean("default_download_cover", false),
             defaultDownloadDanmaku = prefs.getBoolean("default_download_danmaku", false),
-            defaultDownloadSubtitles = prefs.getBoolean("default_download_subtitles", false)
+            defaultDownloadSubtitles = prefs.getBoolean("default_download_subtitles", false),
+            mp4OutputExtension = prefs.getString("mp4_output_extension", "mp4")
+                ?.takeIf { it in setOf("mp4", "m4v", "mpeg4") } ?: "mp4"
         )
         runOnUiThread { callback(settings) }
     }
@@ -5935,6 +5995,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             "default_download_subtitles" -> {
                 val enabled = value as? Boolean ?: return
                 prefs.edit().putBoolean(key, enabled).apply()
+            }
+            "mp4_output_extension" -> {
+                val extension = (value as? String)?.trim()?.removePrefix(".") ?: return
+                if (extension !in setOf("mp4", "m4v", "mpeg4")) return
+                prefs.edit().putString("mp4_output_extension", extension).apply()
             }
             else -> return
         }
