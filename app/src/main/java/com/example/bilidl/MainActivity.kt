@@ -3656,7 +3656,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 .put("downloadCover", spec.downloadCover)
             .put("concurrencyIndex", spec.concurrencyIndex)
             .put("fileNameOverride", spec.fileNameOverride)
-            .put("fileNameOverride", spec.fileNameOverride)
         taskPrefs.edit().putString(id, value.toString()).apply()
 
         // Keep SharedPreferences readable for upgrades, while Room becomes the
