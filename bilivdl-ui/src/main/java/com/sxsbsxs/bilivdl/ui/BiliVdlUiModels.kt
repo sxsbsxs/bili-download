@@ -11,7 +11,10 @@ data class BiliVdlVideo(
     val description: String = "",
     val authorMid: Long = 0L,
     val authorAvatarUrl: String? = null,
-    val targetUrl: String? = null
+    val targetUrl: String? = null,
+    val kindLabel: String = "视频",
+    val danmaku: String = "",
+    val publishTime: Long = 0L
 )
 
 data class BiliVdlComment(
