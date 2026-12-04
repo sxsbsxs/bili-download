@@ -3263,7 +3263,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val videoLabels = options.videoChoices.map { it.label }.ifEmpty {
             listOf(if (options.direct) "B站直连媒体流" else "单流媒体（MP4）")
         }
-        var selectedVideoIndex = 0
+        var selectedVideoIndex = BiliVideoCodecPreferencePolicy.preferredIndex(
+            options.videoChoices,
+            quality,
+            prefs.getInt(
+                BiliVideoCodecPreferencePolicy.PREF_KEY,
+                BiliVideoCodecPreferencePolicy.AUTO
+            )
+        ) ?: 0
         val videoChoiceButton = buildChoiceButton("视频流规格", videoLabels) {
             selectedVideoIndex = it
         }.apply {
@@ -5737,6 +5744,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             ).coerceIn(
                 BiliDownloadFileNamePolicy.DUPLICATE_APPEND_SUFFIX,
                 BiliDownloadFileNamePolicy.DUPLICATE_KEEP_NAME
+            ),
+            preferredVideoCodecIndex = prefs.getInt(
+                BiliVideoCodecPreferencePolicy.PREF_KEY,
+                BiliVideoCodecPreferencePolicy.AUTO
+            ).coerceIn(
+                BiliVideoCodecPreferencePolicy.AUTO,
+                BiliVideoCodecPreferencePolicy.AV1
             )
         )
         runOnUiThread { callback(settings) }
@@ -5798,6 +5812,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 }
                 prefs.edit()
                     .putInt(BiliDownloadFileNamePolicy.KEY_DUPLICATE_FILE_POLICY, index)
+                    .apply()
+            }
+            "preferred_video_codec" -> {
+                val index = (value as? Int) ?: return
+                if (index !in BiliVideoCodecPreferencePolicy.AUTO..BiliVideoCodecPreferencePolicy.AV1) {
+                    return
+                }
+                prefs.edit()
+                    .putInt(BiliVideoCodecPreferencePolicy.PREF_KEY, index)
                     .apply()
             }
             else -> return
