@@ -1717,7 +1717,9 @@ class BiliRepository(
         favoriteFolderId: Long = 0L,
         submissionOrder: BiliSubmissionOrder = BiliSubmissionOrder.LATEST,
         submissionTid: Long = 0L,
-        submissionKeyword: String = ""
+        submissionKeyword: String = "",
+        collectionId: Long = 0L,
+        collectionIsSeries: Boolean = false
     ): BiliAccountLibraryPage {
         require(mid > 0L) { "账号 ID 无效" }
         require(page >= 1) { "页码无效" }
@@ -1806,6 +1808,30 @@ class BiliRepository(
                     items = parseAccountItems(rows, "已投币"),
                     hasMore = (page * 20L) < count && rows.length() > 0
                 )
+            }
+
+            BiliAccountSection.COLLECTIONS -> {
+                if (collectionId <= 0L) {
+                    val collections = getUploaderCollections(mid, page, 20)
+                    BiliAccountLibraryPage(
+                        collections = collections,
+                        hasMore = collections.size >= 20
+                    )
+                } else {
+                    val archivePage = getCollectionVideos(mid, collectionId, collectionIsSeries, page, 30)
+                    BiliAccountLibraryPage(
+                        items = archivePage.videos.map { video ->
+                            BiliAccountLibraryItem(
+                                url = "https://www.bilibili.com/video/${video.bvid}",
+                                title = video.title,
+                                author = video.author,
+                                coverUrl = video.coverUrl,
+                                detail = video.duration
+                            )
+                        },
+                        hasMore = archivePage.hasMore
+                    )
+                }
             }
 
             BiliAccountSection.FAVORITES -> {
