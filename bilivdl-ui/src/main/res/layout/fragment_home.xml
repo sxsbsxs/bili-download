@@ -144,6 +144,39 @@
                             app:iconPadding="5dp" />
                     </LinearLayout>
                     <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/home_search_category_group"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="2dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_category_video"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="视频"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_category_anime"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="番剧"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_category_film"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="影视"
+                            android:checkable="true" />
+                    </com.google.android.material.chip.ChipGroup>
+
+                    <com.google.android.material.chip.ChipGroup
                         android:id="@+id/home_search_order_group"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
