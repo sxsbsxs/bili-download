@@ -6537,7 +6537,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         // User-space pages are pushed on the back stack above the selected tab.
         // Pop that route before switching tabs so it cannot remain over a tab or
         // unexpectedly reappear when the user presses Back.
-        val current = fragmentManager.findFragmentById(containerId)
+        // findFragmentById() is ambiguous when all three tab fragments stay
+        // attached in one container: it may return the most recently added hidden
+        // fragment. Resolve the actually visible route instead.
+        val current = fragmentManager.fragments.firstOrNull { fragment ->
+            fragment.isAdded && fragment.id == containerId && !fragment.isHidden
+        }
         if (current?.tag?.startsWith("bilivdl-user-space-") == true &&
             fragmentManager.backStackEntryCount > 0
         ) {
@@ -6552,7 +6557,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             1 -> DownloadsFragment()
             else -> ProfileFragment()
         }
-        if (fragmentManager.findFragmentById(containerId)?.tag == tag) return true
+        val visibleTab = fragmentManager.fragments.firstOrNull { fragment ->
+            fragment.isAdded && fragment.id == containerId && !fragment.isHidden
+        }
+        if (visibleTab?.tag == tag) return true
 
         // Keep each top-level tab attached and only change visibility. This
         // preserves its view tree, adapter data, scroll position and input state.
