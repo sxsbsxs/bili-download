@@ -9,6 +9,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -38,6 +40,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private val handler = Handler(Looper.getMainLooper())
     private var allTasks: List<BiliVdlDownloadTask> = emptyList()
     private var selectedFilter = FILTER_ALL
+    private var searchQuery = ""
+    private var sortMode = SORT_NEWEST
     private var renderedOrder: List<String> = emptyList()
     private val taskCards = linkedMapOf<String, TaskCard>()
     private var lastStats = ""
@@ -96,6 +100,27 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         selectedFilter = FILTER_ALL
         b.downloadFilterAll.isChecked = true
+        b.downloadTaskSearchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString()?.trim().orEmpty()
+                renderVisibleTasks()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        b.downloadTaskSort.setOnClickListener { anchor ->
+            PopupMenu(requireContext(), anchor).apply {
+                listOf("最新优先" to SORT_NEWEST, "最早优先" to SORT_OLDEST, "标题排序" to SORT_TITLE)
+                    .forEach { (label, mode) ->
+                        menu.add(label).setOnMenuItemClickListener {
+                            sortMode = mode
+                            b.downloadTaskSort.text = label
+                            renderVisibleTasks()
+                            true
+                        }
+                    }
+            }.show()
+        }
         b.downloadFilterGroup.setOnCheckedStateChangeListener { _, checkedIds ->
             selectedFilter = when (checkedIds.firstOrNull()) {
                 b.downloadFilterActive.id -> FILTER_ACTIVE
@@ -198,36 +223,57 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
     private fun renderVisibleTasks() {
         val b = binding ?: return
-        val filtered = allTasks.asReversed().filter { task ->
-            when (selectedFilter) {
+        val query = searchQuery.lowercase()
+        val matching = allTasks.filter { task ->
+            val passesFilter = when (selectedFilter) {
                 FILTER_ACTIVE -> task.status == "downloading" || task.status == "queued"
                 FILTER_ATTENTION -> task.status == "failed" || task.status == "paused"
                 FILTER_COMPLETED -> task.status == "completed"
                 else -> true
             }
+            val passesSearch = query.isBlank() || listOf(
+                task.title, task.uploader, task.quality, task.detail
+            ).any { it.contains(query, ignoreCase = true) }
+            passesFilter && passesSearch
         }
+        val ordered = when (sortMode) {
+            SORT_OLDEST -> matching
+            SORT_TITLE -> matching.sortedBy { it.title.lowercase() }
+            else -> matching.asReversed()
+        }
+        val groups = listOf(
+            "正在进行" to ordered.filter { it.status == "downloading" || it.status == "queued" },
+            "需要处理" to ordered.filter { it.status == "paused" || it.status == "failed" },
+            "已完成" to ordered.filter { it.status == "completed" },
+            "已取消" to ordered.filter { it.status == "cancelled" }
+        ).filter { it.second.isNotEmpty() }
 
         val liveIds = allTasks.mapTo(hashSetOf()) { it.id }
         taskCards.keys.filterNot { it in liveIds }.forEach { id ->
             taskCards.remove(id)?.let { Glide.with(it.cover).clear(it.cover) }
         }
-        val nextOrder = filtered.map { it.id }
+        val nextOrder = groups.flatMap { (heading, tasks) ->
+            listOf("section:$heading") + tasks.map { "task:${it.id}" }
+        }
         if (renderedOrder != nextOrder) {
             val scrollY = b.root.scrollY
             b.downloadTaskControls.removeAllViews()
-            filtered.forEach { task ->
-                val card = taskCards.getOrPut(task.id) { createTaskCard(task.id) }
-                b.downloadTaskControls.addView(card.root)
+            groups.forEach { (heading, tasks) ->
+                b.downloadTaskControls.addView(createGroupHeading(heading, tasks.size))
+                tasks.forEach { task ->
+                    val card = taskCards.getOrPut(task.id) { createTaskCard(task.id) }
+                    b.downloadTaskControls.addView(card.root)
+                }
             }
             renderedOrder = nextOrder
             b.root.post { b.root.scrollTo(0, scrollY) }
         }
 
-        if (filtered.isEmpty()) {
+        if (ordered.isEmpty()) {
             b.downloadTasks.visibility = View.VISIBLE
             b.downloadTasks.text = when {
-                allTasks.isEmpty() ->
-                    "还没有下载任务\n\n打开首页视频，在播放页选择画质后点击下载"
+                allTasks.isEmpty() -> "还没有下载任务\\n\\n打开首页视频，在播放页选择画质后点击下载"
+                query.isNotBlank() -> "没有找到匹配的下载任务"
                 selectedFilter == FILTER_ACTIVE -> "当前没有进行中的任务"
                 selectedFilter == FILTER_ATTENTION -> "没有需要处理的任务"
                 selectedFilter == FILTER_COMPLETED -> "还没有已完成的下载"
@@ -237,8 +283,22 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             b.downloadTasks.visibility = View.GONE
         }
 
-        filtered.forEach { task ->
+        ordered.forEach { task ->
             taskCards[task.id]?.let { bindTaskCard(it, task) }
+        }
+    }
+
+    private fun createGroupHeading(title: String, count: Int): TextView {
+        return TextView(requireContext()).apply {
+            text = "$title  ·  $count"
+            textSize = 13f
+            typeface = android.graphics.Typeface.create(
+                "sans-serif-medium",
+                android.graphics.Typeface.BOLD
+            )
+            setTextColor(requireContext().getColor(R.color.text_primary))
+            setPadding(dp(2), dp(12), dp(2), dp(9))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
     }
 
@@ -663,5 +723,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         const val FILTER_ACTIVE = 1
         const val FILTER_ATTENTION = 2
         const val FILTER_COMPLETED = 3
+        const val SORT_NEWEST = 0
+        const val SORT_OLDEST = 1
+        const val SORT_TITLE = 2
     }
 }
