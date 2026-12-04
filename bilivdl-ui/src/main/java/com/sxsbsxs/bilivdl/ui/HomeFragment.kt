@@ -21,6 +21,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var searchRequestToken = 0
     private var searching = false
     private var selectedSearchOrder = "totalrank"
+    private var selectedSearchCategory = "video"
     private val videos = mutableListOf<BiliVdlVideo>()
     private lateinit var adapter: VideoAdapter
     private lateinit var searchAdapter: VideoAdapter
@@ -49,6 +50,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchEntry.setOnClickListener { expandSearch() }
         b.homeSearchClose.setOnClickListener { collapseSearch() }
         b.homeSearchButton.setOnClickListener { submitSearch() }
+        b.homeSearchCategoryGroup.check(R.id.home_search_category_video)
+        b.homeSearchCategoryGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            selectedSearchCategory = when (checkedIds.firstOrNull()) {
+                R.id.home_search_category_anime -> "media_bangumi"
+                R.id.home_search_category_film -> "media_ft"
+                else -> "video"
+            }
+            if (b.homeSearchInput.text?.isNotBlank() == true) {
+                searchRequestToken++
+                searching = false
+                submitSearch()
+            }
+        }
         b.homeSearchOrderGroup.check(R.id.home_search_order_rank)
         b.homeSearchOrderGroup.setOnCheckedStateChangeListener { _, checkedIds ->
             selectedSearchOrder = when (checkedIds.firstOrNull()) {
@@ -127,7 +141,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         searchAdapter.showSkeletons(4)
         b.homeSearchResults.visibility = View.VISIBLE
         b.homeSearchButton.isEnabled = false
-        host.searchVideos(query, 1, selectedSearchOrder) { outcome ->
+        host.searchVideos(query, 1, selectedSearchCategory, selectedSearchOrder) { outcome ->
             val live = binding ?: return@searchVideos
             if (!isAdded || token != searchRequestToken) return@searchVideos
             outcome.fold(
