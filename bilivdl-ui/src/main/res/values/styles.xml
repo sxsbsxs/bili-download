@@ -116,7 +116,7 @@
         <item name="android:textColor">@color/download_filter_text</item>
         <item name="chipStrokeColor">@color/download_filter_stroke</item>
         <item name="chipStrokeWidth">1dp</item>
-        <item name="android:textStyle">medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="rippleColor">@color/brand_tint</item>
         <item name="android:minHeight">40dp</item>
     </style>
