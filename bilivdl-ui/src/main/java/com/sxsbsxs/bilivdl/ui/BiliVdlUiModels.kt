@@ -94,5 +94,8 @@ data class BiliVdlSettings(
     val audioNameTemplate: String = "Audio-{VideoName}-{PartName}",
     val mixedNameTemplate: String = "{VideoName}-{PartName}",
     val duplicateFilePolicyIndex: Int = 0,
-    val preferredVideoCodecIndex: Int = 0
+    val preferredVideoCodecIndex: Int = 0,
+    val defaultDownloadCover: Boolean = false,
+    val defaultDownloadDanmaku: Boolean = false,
+    val defaultDownloadSubtitles: Boolean = false
 )
