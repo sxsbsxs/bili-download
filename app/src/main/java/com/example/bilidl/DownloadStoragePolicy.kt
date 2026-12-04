@@ -19,6 +19,27 @@ internal object DownloadStoragePolicy {
         return sourceBytes + margin
     }
 
+    fun requiredFreeBytesForMux(videoBytes: Long, audioBytes: Long): Long {
+        require(videoBytes >= 0L && audioBytes >= 0L) {
+            "media track sizes must not be negative"
+        }
+        val combinedBytes = if (videoBytes > Long.MAX_VALUE - audioBytes) {
+            Long.MAX_VALUE
+        } else {
+            videoBytes + audioBytes
+        }
+        return requiredFreeBytes(combinedBytes)
+    }
+
+    fun ensureMuxAvailable(directory: File, videoBytes: Long, audioBytes: Long) {
+        val combinedBytes = if (videoBytes > Long.MAX_VALUE - audioBytes) {
+            Long.MAX_VALUE
+        } else {
+            videoBytes + audioBytes
+        }
+        ensureAvailable(directory, combinedBytes)
+    }
+
     fun ensureAvailable(directory: File, sourceBytes: Long) {
         val required = requiredFreeBytes(sourceBytes)
         if (!directory.exists() && !directory.mkdirs()) {
