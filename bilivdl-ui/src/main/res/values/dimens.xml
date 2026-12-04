@@ -9,10 +9,10 @@
     <dimen name="space_8">32dp</dimen>
     <dimen name="page_horizontal_padding">20dp</dimen>
     <dimen name="feed_horizontal_padding">14dp</dimen>
-    <dimen name="feed_cover_height">96dp</dimen>
+    <dimen name="feed_cover_height">104dp</dimen>
     <dimen name="page_top_padding">16dp</dimen>
-    <dimen name="card_corner_radius">16dp</dimen>
-    <dimen name="control_corner_radius">12dp</dimen>
+    <dimen name="card_corner_radius">18dp</dimen>
+    <dimen name="control_corner_radius">14dp</dimen>
     <dimen name="content_spacing">20dp</dimen>
     <dimen name="control_min_height">48dp</dimen>
     <dimen name="toolbar_height">56dp</dimen>
