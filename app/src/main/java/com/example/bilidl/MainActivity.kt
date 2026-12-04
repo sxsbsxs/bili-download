@@ -5534,8 +5534,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             else -> Unit
         }
-        val normalized = (BiliLinkParser.parseTarget(query) as? BiliLinkTarget.Video)?.url
-            ?: normalizeBiliInput(query)
+        // A pasted Bilibili URL is a direct-parse request. A bare AV/BV
+        // identifier is still a search query: BVD returns related results for
+        // those identifiers, so do not short-circuit the search to one video.
+        val isExplicitVideoUrl = Regex(
+            """(?i)(https?://|www\\.|bilibili\\.com/|b23\\.tv/)"""
+        ).containsMatchIn(query)
+        val normalized = if (isExplicitVideoUrl) {
+            (BiliLinkParser.parseTarget(query) as? BiliLinkTarget.Video)?.url
+                ?: normalizeBiliInput(query)
+        } else null
         backgroundExecutor.execute {
             val result = runCatching {
                 if (normalized != null) {
