@@ -312,6 +312,28 @@ class SegmentedHttpDownloaderTest {
     }
 
     @Test
+    fun fallsBackToSequentialGetWhenCdnReturnsFullResponseForAChunk() = runBlocking {
+        val bytes = payload(CHUNK_SIZE + 12_345)
+        LocalRangeServer(payload = bytes, ignoreRangesAfterProbe = true).use { server ->
+            val target = File(temporaryFolder.root, "range-ignored-after-probe.bin")
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 2,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+
+            assertArrayEquals(bytes, target.readBytes())
+            assertTrue(server.ranges.contains("bytes=0-0"))
+            assertTrue(server.ranges.any { it.isEmpty() })
+            assertTrue(server.ranges.any { it.startsWith("bytes=") && it != "bytes=0-0" })
+        }
+    }
+
+    @Test
     fun fallsBackToSequentialGetWhenCdnRejectsSingleByteProbe() = runBlocking {
         val bytes = payload(CHUNK_SIZE + 12_345)
         LocalRangeServer(payload = bytes, rejectSingleByteProbe = true).use { server ->
@@ -465,6 +487,7 @@ private class LocalRangeServer(
     @Volatile private var payload: ByteArray,
     private val etag: String = "\"test-etag\"",
     private val ignoreRanges: Boolean = false,
+    private val ignoreRangesAfterProbe: Boolean = false,
     private val statusCode: Int? = null,
     private val truncateFirstDataRange: String? = null,
     private val rejectSingleByteProbe: Boolean = false,
@@ -552,7 +575,8 @@ private class LocalRangeServer(
             }
 
             val match = Regex("bytes=(\\d+)-(\\d+)", RegexOption.IGNORE_CASE).matchEntire(range)
-            val useRange = !ignoreRanges && match != null
+            val useRange = !ignoreRanges && match != null &&
+                !(ignoreRangesAfterProbe && range != "bytes=0-0")
             val start = if (useRange) match!!.groupValues[1].toInt() else 0
             val requestedEnd = if (useRange) match!!.groupValues[2].toInt() else payload.lastIndex
             if (start !in payload.indices || requestedEnd < start) {
