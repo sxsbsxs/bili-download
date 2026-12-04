@@ -15,7 +15,7 @@
         app:navigationIconTint="@color/content_primary"
         app:title="UP 主主页"
         app:titleTextColor="@color/content_primary"
-        app:titleTextAppearance="@style/BiliVdlSectionTitle" />
+        app:titleTextAppearance="@style/BiliVdlToolbarTitle" />
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/user_space_refresh"
