@@ -51,6 +51,8 @@ object BiliVdlUiKit {
         setBackgroundColor(color(context, if (dark) R.color.black else R.color.surface))
         val foregroundColor = color(context, if (dark) R.color.white else R.color.content_primary)
         setTitleTextColor(foregroundColor)
+        if (!dark) setTitleTextAppearance(context, R.style.BiliVdlToolbarTitle)
+        setContentInsetsRelative(dp(context, 16), dp(context, 16))
         this.title = title
         navigationIcon = ContextCompat.getDrawable(context, R.drawable.ic_nav_back)
             ?.mutate()
