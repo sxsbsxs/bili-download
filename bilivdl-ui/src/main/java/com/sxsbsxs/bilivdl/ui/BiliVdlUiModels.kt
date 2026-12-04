@@ -92,5 +92,6 @@ data class BiliVdlSettings(
     val downloadRetryCount: Int = 3,
     val videoNameTemplate: String = "Video-{VideoName}-{PartName}",
     val audioNameTemplate: String = "Audio-{VideoName}-{PartName}",
-    val mixedNameTemplate: String = "{VideoName}-{PartName}"
+    val mixedNameTemplate: String = "{VideoName}-{PartName}",
+    val duplicateFilePolicyIndex: Int = 0
 )
