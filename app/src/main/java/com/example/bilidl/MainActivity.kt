@@ -909,6 +909,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val commentsTab = content.findViewById<TextView>(
             com.sxsbsxs.bilivdl.ui.R.id.tab_comments
         )
+        val detailsIndicator = content.findViewById<View>(
+            com.sxsbsxs.bilivdl.ui.R.id.details_indicator
+        )
+        val commentsIndicator = content.findViewById<View>(
+            com.sxsbsxs.bilivdl.ui.R.id.comments_indicator
+        )
         fun selectDetailTab(showComments: Boolean) {
             detailInfoSection.visibility = if (showComments) View.GONE else View.VISIBLE
             commentsSection.visibility = if (showComments) View.VISIBLE else View.GONE
@@ -916,6 +922,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             commentsTab.setTextColor(if (showComments) ink else sub)
             detailsTab.typeface = if (showComments) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
             commentsTab.typeface = if (showComments) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            detailsIndicator.visibility = if (showComments) View.GONE else View.VISIBLE
+            commentsIndicator.visibility = if (showComments) View.VISIBLE else View.GONE
             if (showComments && detailComments.isEmpty() && !commentsLoading) {
                 loadVideoComments(video, true)
             }
