@@ -32,6 +32,8 @@ class SearchActivity : ComponentActivity() {
     private lateinit var resultList: LinearLayout
     private lateinit var loadMoreButton: TextView
     private lateinit var categoryButtons: List<TextView>
+    private lateinit var sortButtons: List<TextView>
+    private var sortOrder = "totalrank"
     private lateinit var selectionFooter: LinearLayout
     private lateinit var selectionCountText: TextView
     private val selectedUrls = LinkedHashSet<String>()
@@ -108,6 +110,37 @@ class SearchActivity : ComponentActivity() {
         }
         root.addView(categoryRow)
 
+        val sortRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), 0, dp(16), dp(6))
+        }
+        val sortOptions = listOf(
+            "综合排序" to "totalrank",
+            "最多播放" to "click",
+            "最新发布" to "pubdate"
+        )
+        sortButtons = sortOptions.mapIndexed { index, option ->
+            TextView(this).apply {
+                text = option.first
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setPadding(dp(13), dp(8), dp(13), dp(8))
+                setOnClickListener {
+                    if (sortOrder != option.second) {
+                        sortOrder = option.second
+                        styleSortButtons()
+                        if (keywordInput.text.toString().isNotBlank()) startSearch(clear = true)
+                    }
+                }
+            }.also { button ->
+                sortRow.addView(button, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+                    if (index > 0) leftMargin = dp(6)
+                })
+            }
+        }
+        root.addView(sortRow)
+
         statusText = TextView(this).apply {
             text = "搜索视频、番剧和影视；长按结果或点圆圈可多选"
             textSize = 12f
@@ -157,6 +190,7 @@ class SearchActivity : ComponentActivity() {
         })
 
         styleCategoryButtons()
+        styleSortButtons()
         return root
     }
 
@@ -169,6 +203,20 @@ class SearchActivity : ComponentActivity() {
                 if (selected) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
             button.setTextColor(if (selected) BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark) else BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+            button.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+    }
+
+    private fun styleSortButtons() {
+        val options = listOf("totalrank", "click", "pubdate")
+        sortButtons.forEachIndexed { index, button ->
+            val selected = options[index] == sortOrder
+            button.background = rounded(
+                if (selected) BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.surface_raised),
+                9,
+                if (selected) BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand) else null
+            )
+            button.setTextColor(if (selected) BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.brand_dark) else BiliVdlUiKit.color(this, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             button.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
     }
@@ -196,7 +244,7 @@ class SearchActivity : ComponentActivity() {
         loadMoreButton.isEnabled = false
         searchExecutor.execute {
             try {
-                val results = repository.searchBilibili(currentKeyword, requestedPage, category)
+                val results = repository.searchBilibili(currentKeyword, requestedPage, category, sortOrder)
                 runOnUiThread {
                     isLoading = false
                     loadMoreButton.isEnabled = true
@@ -204,8 +252,12 @@ class SearchActivity : ComponentActivity() {
                         statusText.text = "没有找到相关内容，试试更换关键词"
                         loadMoreButton.visibility = android.view.View.GONE
                     } else {
-                        statusText.text = "「$currentKeyword」 · 已加载 " + (resultList.childCount + results.size) + " 条结果"
-                        results.forEach(::addResultRow)
+                        val existingUrls = (0 until resultList.childCount).mapNotNull { index ->
+                            (resultList.getChildAt(index) as? LinearLayout)?.tag as? String
+                        }.toHashSet()
+                        val freshResults = results.filter { existingUrls.add(it.url) }
+                        statusText.text = "「$currentKeyword」 · 已加载 " + (resultList.childCount + freshResults.size) + " 条结果"
+                        freshResults.forEach(::addResultRow)
                         loadMoreButton.visibility =
                             if (results.size >= PAGE_SIZE_HINT) android.view.View.VISIBLE
                             else android.view.View.GONE
