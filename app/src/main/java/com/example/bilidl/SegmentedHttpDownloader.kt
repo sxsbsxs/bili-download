@@ -770,12 +770,9 @@ internal object SegmentedHttpDownloader {
                                 prefixMatches = false
                             }
                             compared += count
-                            onTransferStats(compared, total)
-                            if (total > 0L) {
-                                onProgress(
-                                    ((compared * 100L) / total).toInt().coerceIn(0, 99)
-                                )
-                            }
+                            // Prefix verification is re-reading already-downloaded bytes.
+                            // Keep the saved progress stable until the prefix is confirmed;
+                            // appendSequentialResponse then reports from the durable offset.
                             if (!prefixMatches) break
                         }
                     }
