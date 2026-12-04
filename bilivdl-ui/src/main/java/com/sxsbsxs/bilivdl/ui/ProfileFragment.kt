@@ -28,6 +28,12 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         "不兼容时逐P选择",
         "不兼容时跳过"
     )
+    private val videoCodecOptions = arrayOf(
+        "自动（推荐）",
+        "AVC（兼容性优先）",
+        "HEVC（压缩效率）",
+        "AV1（更高压缩效率）"
+    )
     private val downloadSourceOptions = arrayOf("默认线路顺序", "自动测速选择较快线路", "指定 CDN Host")
     private val retryCountValues = intArrayOf(0, 1, 3, 5)
     private val retryCountOptions = arrayOf("关闭", "1 次", "3 次", "5 次")
@@ -57,6 +63,16 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             batchMismatchOptions,
             currentBatchMismatchIndex
         ) { host.updateSetting("batch_quality_mismatch", it) } }
+        binding?.settingVideoCodecRow?.setOnClickListener {
+            chooseSetting(
+                "默认视频编码偏好",
+                videoCodecOptions,
+                currentVideoCodecIndex
+            ) {
+                currentVideoCodecIndex = it
+                host.updateSetting("preferred_video_codec", it)
+            }
+        }
         binding?.settingDownloadSourceValue?.setOnClickListener { chooseDownloadSource() }
         binding?.settingRetryCountValue?.setOnClickListener {
             val selected = retryCountValues.indexOf(currentRetryCount).takeIf { it >= 0 } ?: 2
@@ -116,6 +132,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     private var currentQualityIndex = 0
     private var currentBatchMismatchIndex = 0
+    private var currentVideoCodecIndex = 0
     private var currentDownloadSourceMode = 1
     private var currentDownloadSourceHost = ""
     private var currentDownloadSourcePresets: List<String> = emptyList()
@@ -289,6 +306,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             currentBatchMismatchIndex = settings.batchQualityMismatchIndex
                 .coerceIn(batchMismatchOptions.indices)
             b.settingBatchMismatchValue.text = batchMismatchOptions[currentBatchMismatchIndex]
+            currentVideoCodecIndex = settings.preferredVideoCodecIndex
+                .coerceIn(videoCodecOptions.indices)
+            b.settingVideoCodecValue.text = videoCodecOptions[currentVideoCodecIndex]
             currentDownloadSourceMode = settings.downloadSourceMode.coerceIn(downloadSourceOptions.indices)
             currentDownloadSourceHost = settings.downloadSourceHost
             currentDownloadSourcePresets = settings.downloadSourcePresets
