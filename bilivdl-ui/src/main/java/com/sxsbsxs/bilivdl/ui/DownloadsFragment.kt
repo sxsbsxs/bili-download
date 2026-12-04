@@ -53,8 +53,9 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
     private val refreshRunnable = object : Runnable {
         override fun run() {
+            if (binding == null || isHidden || !isAdded) return
             refreshTasks()
-            if (binding != null) handler.postDelayed(this, 1000L)
+            handler.postDelayed(this, 1000L)
         }
     }
 
@@ -88,8 +89,28 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             }
             renderVisibleTasks()
         }
-        refreshTasks()
+        startPolling(refreshImmediately = true)
+    }
+
+    private fun startPolling(refreshImmediately: Boolean) {
+        handler.removeCallbacks(refreshRunnable)
+        if (binding == null || isHidden || !isAdded) return
+        if (refreshImmediately) refreshTasks()
         handler.postDelayed(refreshRunnable, 1000L)
+    }
+
+    private fun stopPolling() {
+        handler.removeCallbacks(refreshRunnable)
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (hidden) {
+            stopPolling()
+        } else {
+            // Refresh once when returning, then resume the one-second visible-page poll.
+            startPolling(refreshImmediately = true)
+        }
     }
 
     private fun refreshTasks() {
@@ -551,7 +572,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         (value * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onDestroyView() {
-        handler.removeCallbacks(refreshRunnable)
+        stopPolling()
         binding = null
         allTasks = emptyList()
         taskCards.values.forEach { card -> Glide.with(card.cover).clear(card.cover) }
