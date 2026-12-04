@@ -294,9 +294,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             outcome.fold(
                 onSuccess = { pageResults ->
                     pageResults.forEach { video ->
-                        val identity = video.targetUrl?.takeIf { it.isNotBlank() }
-                            ?: video.bvid.takeIf { it.isNotBlank() }
-                            ?: "av${video.aid}"
+                        val identity = if (video.kindLabel == "UP主" && video.authorMid > 0L) {
+                            "mid:${video.authorMid}"
+                        } else {
+                            video.targetUrl?.takeIf { it.isNotBlank() }
+                                ?: video.bvid.takeIf { it.isNotBlank() }
+                                ?: "av${video.aid}"
+                        }
                         if (knownSearchIds.add(identity)) searchResults.add(video)
                     }
                     searchPage = targetPage
