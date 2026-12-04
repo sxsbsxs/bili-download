@@ -20,7 +20,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -52,7 +52,7 @@
             android:id="@+id/download_summary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:text="正在读取下载任务…"
             style="@style/BiliVdlSecondary"
             android:textColor="@color/content_secondary"
@@ -62,7 +62,7 @@
             android:id="@+id/download_stats"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
+            android:layout_marginTop="@dimen/space_3"
             android:background="@android:color/transparent"
             android:orientation="horizontal"
             android:padding="0dp" />
@@ -71,8 +71,8 @@
             android:id="@+id/download_filter_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            app:chipSpacingHorizontal="7dp"
+            android:layout_marginTop="16dp"
+            app:chipSpacingHorizontal="8dp"
             app:chipSpacingVertical="4dp"
             app:selectionRequired="true"
             app:singleSelection="true">
@@ -176,7 +176,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/section_spacing"
+            android:layout_marginTop="@dimen/space_5"
             android:layout_marginBottom="@dimen/space_3"
             android:text="任务列表"
             style="@style/BiliVdlSectionTitle" />
@@ -187,8 +187,8 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_empty_card"
             android:gravity="center"
-            android:minHeight="168dp"
-            android:padding="26dp"
+            android:minHeight="156dp"
+            android:padding="24dp"
             android:text="还没有下载任务"
             android:drawableTop="@drawable/ic_folder_video"
             android:drawableTint="@color/icon_secondary"
