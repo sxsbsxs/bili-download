@@ -45,7 +45,7 @@ internal object BiliDownloadRetryPolicy {
     const val PREF_AUTO_REFRESH_EXPIRED_URLS = "auto_refresh_expired_urls"
     const val PREF_RETRY_COUNT = "download_retry_count"
 
-    private val rangeUnsupportedStatusCodes = setOf(400, 403, 405, 416, 501)
+    private val rangeUnsupportedStatusCodes = setOf(200, 400, 403, 405, 416, 501)
 
     /** A CDN may accept a tiny range probe but reject the real chunk requests. */
     fun shouldFallbackToSequential(statusCode: Int): Boolean =
