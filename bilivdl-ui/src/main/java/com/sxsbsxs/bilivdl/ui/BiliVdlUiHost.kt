@@ -6,7 +6,7 @@ package com.sxsbsxs.bilivdl.ui
  */
 interface BiliVdlUiHost {
     fun loadPopular(page: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
-    fun searchVideos(query: String, page: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
+    fun searchVideos(query: String, page: Int, order: String, callback: (Result<List<BiliVdlVideo>>) -> Unit)
     fun openVideo(video: BiliVdlVideo)
     fun openUserSpace(mid: Long)
     fun openUploaderActions(mid: Long, uploader: String)
