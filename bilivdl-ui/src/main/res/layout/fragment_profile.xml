@@ -4,7 +4,9 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/app_background"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:clipToPadding="false"
+    android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -144,10 +146,87 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_2"
-            android:text="登录说明：使用 B 站 APP 扫描二维码并确认登录。应用会验证登录状态后保存会话信息，请勿向任何人分享登录凭据。"
+            android:text="登录说明：使用 B 站客户端扫描二维码并确认登录。应用会验证登录状态后保存会话信息，请勿向任何人分享登录凭据。"
             style="@style/BiliVdlSecondary" />
 
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:layout_marginBottom="8dp" android:text="默认下载行为" style="@style/BiliVdlSectionTitle" />
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:layout_marginBottom="@dimen/space_2"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/settings_section_group"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="6dp"
+                app:singleSelection="true"
+                app:selectionRequired="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/settings_anchor_default"
+                    style="@style/BiliVdlChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:checkable="true"
+                    android:text="下载" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/settings_anchor_batch"
+                    style="@style/BiliVdlChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="批量" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/settings_anchor_network"
+                    style="@style/BiliVdlChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="线路与恢复" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/settings_anchor_traffic"
+                    style="@style/BiliVdlChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="流量" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/settings_anchor_storage"
+                    style="@style/BiliVdlChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="存储" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/settings_anchor_filenames"
+                    style="@style/BiliVdlChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="文件名" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/settings_anchor_about"
+                    style="@style/BiliVdlChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="关于" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+<TextView android:id="@+id/settings_heading_default"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:layout_marginBottom="8dp" android:text="默认下载行为" style="@style/BiliVdlSectionTitle" />
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="@color/surface" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="0dp" app:strokeColor="@color/outline_subtle" app:strokeWidth="1dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="68dp" android:orientation="horizontal">
@@ -439,7 +518,8 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="批量下载" style="@style/BiliVdlSectionTitle" />
+<TextView android:id="@+id/settings_heading_batch"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="批量下载" style="@style/BiliVdlSectionTitle" />
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="@color/surface" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="0dp" app:strokeColor="@color/outline_subtle" app:strokeWidth="1dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="68dp" android:orientation="horizontal">
@@ -458,7 +538,8 @@
         </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="下载线路与恢复" style="@style/BiliVdlSectionTitle" />
+<TextView android:id="@+id/settings_heading_network"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="下载线路与恢复" style="@style/BiliVdlSectionTitle" />
 <com.google.android.material.card.MaterialCardView
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -608,7 +689,8 @@
 </com.google.android.material.card.MaterialCardView>
 
 <TextView
-    android:layout_width="match_parent"
+    android:id="@+id/settings_heading_traffic"
+            android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/space_6"
     android:layout_marginBottom="@dimen/space_2"
@@ -669,6 +751,7 @@
 
 
         <TextView
+            android:id="@+id/settings_heading_storage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_6"
@@ -711,6 +794,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
+            android:id="@+id/settings_heading_filenames"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_6"
@@ -895,6 +979,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
+            android:id="@+id/settings_heading_about"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
