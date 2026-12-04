@@ -106,7 +106,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
                 currentDuplicateFilePolicyIndex
             ) {
                 currentDuplicateFilePolicyIndex = it
-                host.updateSetting(BiliDownloadFileNamePolicy.KEY_DUPLICATE_FILE_POLICY, it)
+                host.updateSetting("duplicate_file_policy", it)
             }
         }
         bindNetworkSwitches()
