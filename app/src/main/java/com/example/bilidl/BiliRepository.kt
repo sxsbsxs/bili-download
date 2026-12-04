@@ -943,9 +943,25 @@ class BiliRepository(
             "web_location" to "1430650"
         )
 
-        // First use Bilibili's video-only WBI endpoint. This is the only source
-        // used for click/pubdate/danmaku/favorite sorting, so results cannot be
-        // reordered by concatenating a separately ranked aggregate search.
+        val aggregateParameters = "keyword=" + encode(query) +
+            "&page=" + pageNumber + "&pagesize=20"
+        val identifierAggregateAttempt = if (
+            safeOrder == "totalrank" && BiliSearchOrderPolicy.isBareVideoIdentifier(query)
+        ) {
+            runCatching {
+                parseVideoSearchResults(
+                    requestJson(
+                        "https://api.bilibili.com/x/web-interface/search/all/v2?$aggregateParameters"
+                    )
+                )
+            }
+        } else null
+        identifierAggregateAttempt?.getOrNull()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { return it }
+
+        // The video-only type endpoint preserves explicit click/pubdate/dm/stow
+        // sorting. Use a single ranked source per page instead of blending lists.
         val wbiAttempt = runCatching {
             parseVideoSearchResults(
                 requestJson(
@@ -966,25 +982,29 @@ class BiliRepository(
         }
         legacyAttempt.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
 
-        // Aggregate search is a useful unauthenticated fallback for comprehensive
-        // ranking and bare AV/BV queries. It has no matching sort parameter, so
-        // never silently use it for an explicit non-default sort.
-        if (safeOrder == "totalrank") {
-            val aggregateParameters = "keyword=" + encode(query) +
-                "&page=" + pageNumber + "&pagesize=20"
-            val aggregateAttempt = runCatching {
+        // The aggregate endpoint has no equivalent explicit sort key. Use it only
+        // for comprehensive ranking (including identifier queries), never to
+        // silently label a comprehensive page as "most played" or "latest".
+        val aggregateFallbackAttempt = if (
+            safeOrder == "totalrank" && identifierAggregateAttempt == null
+        ) {
+            runCatching {
                 parseVideoSearchResults(
                     requestJson(
                         "https://api.bilibili.com/x/web-interface/search/all/v2?$aggregateParameters"
                     )
                 )
             }
-            aggregateAttempt.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
-        }
+        } else null
+        aggregateFallbackAttempt?.getOrNull()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { return it }
 
         val failures = listOfNotNull(
+            identifierAggregateAttempt?.exceptionOrNull(),
             wbiAttempt.exceptionOrNull(),
-            legacyAttempt.exceptionOrNull()
+            legacyAttempt.exceptionOrNull(),
+            aggregateFallbackAttempt?.exceptionOrNull()
         )
         if (failures.isNotEmpty()) {
             throw IOException(
