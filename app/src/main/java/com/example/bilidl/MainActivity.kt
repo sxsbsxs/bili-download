@@ -3272,7 +3272,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             ),
             supportsAv1Muxing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
         ) ?: 0
-        val videoChoiceButton = buildChoiceButton("视频流规格", videoLabels) {
+        val videoChoiceButton = buildChoiceButton(
+            "视频流规格",
+            videoLabels,
+            selectedVideoIndex
+        ) {
             selectedVideoIndex = it
         }.apply {
             isEnabled = options.videoChoices.isNotEmpty()
