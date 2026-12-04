@@ -5510,6 +5510,56 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
     }
 
+    override fun loadSearchHistory(callback: (List<String>) -> Unit) {
+        val history = runCatching {
+            val stored = prefs.getString("search_history", "[]").orEmpty()
+            val json = org.json.JSONArray(stored)
+            (0 until json.length()).mapNotNull { index ->
+                json.optString(index).takeIf { it.isNotBlank() }
+            }
+        }.getOrDefault(emptyList())
+        runOnUiThread { callback(history) }
+    }
+
+    override fun saveSearchHistory(query: String) {
+        val clean = query.trim().take(100)
+        if (clean.isBlank()) return
+        val current = runCatching {
+            val json = org.json.JSONArray(prefs.getString("search_history", "[]").orEmpty())
+            (0 until json.length()).mapNotNull { index ->
+                json.optString(index).takeIf { it.isNotBlank() }
+            }
+        }.getOrDefault(emptyList())
+        val next = (listOf(clean) + current.filterNot { it.equals(clean, ignoreCase = true) })
+            .take(12)
+        val json = org.json.JSONArray()
+        next.forEach(json::put)
+        prefs.edit().putString("search_history", json.toString()).apply()
+    }
+
+    override fun clearSearchHistory() {
+        prefs.edit().remove("search_history").apply()
+    }
+
+    override fun loadSearchSuggestions(
+        query: String,
+        callback: (List<String>) -> Unit
+    ) {
+        val clean = query.trim()
+        if (clean.isBlank()) {
+            runOnUiThread { callback(emptyList()) }
+            return
+        }
+        backgroundExecutor.execute {
+            val suggestions = runCatching {
+                repositoryWithSavedCookie().getSearchSuggestions(clean)
+            }.getOrDefault(emptyList())
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) callback(suggestions)
+            }
+        }
+    }
+
     override fun searchVideos(
         query: String,
         page: Int,
