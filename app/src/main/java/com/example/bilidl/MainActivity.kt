@@ -3441,18 +3441,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         addSection("附加文件 · 可多选")
         val coverOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "视频封面（JPG）"
-            isChecked = false
+            isChecked = prefs.getBoolean("default_download_cover", false)
             isEnabled = !video.coverUrl.isNullOrBlank()
             textSize = 14f
         }
         val danmakuOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "弹幕文件（XML）"
-            isChecked = false
+            isChecked = prefs.getBoolean("default_download_danmaku", false)
             textSize = 14f
         }
         val subtitleOption = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "字幕文件（SRT）"
-            isChecked = false
+            isChecked = prefs.getBoolean("default_download_subtitles", false)
             textSize = 14f
         }
         val optionTint = ColorStateList.valueOf(
@@ -5751,7 +5751,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             ).coerceIn(
                 BiliVideoCodecPreferencePolicy.AUTO,
                 BiliVideoCodecPreferencePolicy.AV1
-            )
+            ),
+            defaultDownloadCover = prefs.getBoolean("default_download_cover", false),
+            defaultDownloadDanmaku = prefs.getBoolean("default_download_danmaku", false),
+            defaultDownloadSubtitles = prefs.getBoolean("default_download_subtitles", false)
         )
         runOnUiThread { callback(settings) }
     }
@@ -5822,6 +5825,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 prefs.edit()
                     .putInt(BiliVideoCodecPreferencePolicy.PREF_KEY, index)
                     .apply()
+            }
+            "default_download_cover",
+            "default_download_danmaku",
+            "default_download_subtitles" -> {
+                val enabled = value as? Boolean ?: return
+                prefs.edit().putBoolean(key, enabled).apply()
             }
             else -> return
         }
