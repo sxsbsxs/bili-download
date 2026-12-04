@@ -20,6 +20,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var requestToken = 0
     private var searchRequestToken = 0
     private var searching = false
+    private var selectedSearchOrder = "totalrank"
     private val videos = mutableListOf<BiliVdlVideo>()
     private lateinit var adapter: VideoAdapter
     private lateinit var searchAdapter: VideoAdapter
@@ -48,6 +49,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchEntry.setOnClickListener { expandSearch() }
         b.homeSearchClose.setOnClickListener { collapseSearch() }
         b.homeSearchButton.setOnClickListener { submitSearch() }
+        b.homeSearchOrderGroup.check(R.id.home_search_order_rank)
+        b.homeSearchOrderGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            selectedSearchOrder = when (checkedIds.firstOrNull()) {
+                R.id.home_search_order_play -> "click"
+                R.id.home_search_order_new -> "pubdate"
+                else -> "totalrank"
+            }
+            if (b.homeSearchInput.text?.isNotBlank() == true) {
+                searchRequestToken++
+                searching = false
+                submitSearch()
+            }
+        }
         b.homeSearchInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 submitSearch()
@@ -113,7 +127,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         searchAdapter.showSkeletons(4)
         b.homeSearchResults.visibility = View.VISIBLE
         b.homeSearchButton.isEnabled = false
-        host.searchVideos(query, 1) { outcome ->
+        host.searchVideos(query, 1, selectedSearchOrder) { outcome ->
             val live = binding ?: return@searchVideos
             if (!isAdded || token != searchRequestToken) return@searchVideos
             outcome.fold(
