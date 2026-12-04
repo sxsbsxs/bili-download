@@ -123,7 +123,7 @@ object BiliVdlUiKit {
 
     fun surfaceCard(context: Context, radiusDp: Int = 18): MaterialCardView =
         MaterialCardView(context).apply {
-            radius = dp(context, radiusDp.coerceAtMost(16)).toFloat()
+            radius = dp(context, radiusDp.coerceIn(0, 24)).toFloat()
             cardElevation = 0f
             setCardBackgroundColor(color(context, R.color.surface))
             strokeWidth = 0

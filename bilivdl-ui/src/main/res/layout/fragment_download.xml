@@ -136,18 +136,21 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/clear_history"
-                style="@style/BiliVdlButtonTextNeutral"
-                android:layout_width="wrap_content"
+                style="@style/BiliVdlButtonOutlined"
+                android:layout_width="48dp"
                 android:layout_height="@dimen/control_min_height"
-                android:layout_marginStart="3dp"
-                android:minWidth="0dp"
-                android:text="清空"
-                app:icon="@drawable/ic_trash"
-                app:iconTint="@color/icon_secondary"
-                app:iconSize="17dp"
-                app:iconPadding="4dp"
+                android:layout_marginStart="7dp"
+                android:minWidth="48dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:contentDescription="更多下载操作"
+                app:icon="@drawable/ic_action_more"
+                app:iconTint="@color/icon_primary"
+                app:iconSize="20dp"
+                app:iconPadding="0dp"
                 android:textAllCaps="false"
-                 />
+                android:insetBottom="0dp"
+                android:insetTop="0dp" />
         </LinearLayout>
 
         <TextView

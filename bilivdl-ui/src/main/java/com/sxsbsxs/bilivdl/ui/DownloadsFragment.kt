@@ -15,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -47,8 +48,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         val progress: ProgressBar,
         val detail: TextView,
         val primary: MaterialButton,
-        val secondary: MaterialButton,
-        val tertiary: MaterialButton
+        val more: MaterialButton
     )
 
     private val refreshRunnable = object : Runnable {
@@ -68,7 +68,15 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         binding = b
         b.clearCompleted.setOnClickListener { host.clearCompletedDownloads() }
         b.retryFailed.setOnClickListener { host.retryFailedDownloads() }
-        b.clearHistory.setOnClickListener { host.clearDownloadHistory() }
+        b.clearHistory.contentDescription = "更多下载操作"
+        b.clearHistory.setOnClickListener { anchor ->
+            PopupMenu(requireContext(), anchor).apply {
+                menu.add("清理已完成和失败记录").setOnMenuItemClickListener {
+                    host.clearDownloadHistory()
+                    true
+                }
+            }.show()
+        }
         selectedFilter = FILTER_ALL
         b.downloadFilterAll.isChecked = true
         b.downloadFilterGroup.setOnCheckedStateChangeListener { _, checkedIds ->
@@ -105,7 +113,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         if (lastStats != statsKey) {
             lastStats = statsKey
             b.downloadStats.removeAllViews()
-            addStat(b.downloadStats, "进行中", active, R.color.content_primary)
+            addStat(b.downloadStats, "进行中", active, R.color.brand_dark)
             addStat(b.downloadStats, "已完成", completed, R.color.status_success)
             addStat(b.downloadStats, "需处理", attention, R.color.status_warning)
         }
@@ -290,7 +298,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             android.R.attr.progressBarStyleHorizontal
         ).apply {
             max = 100
-            progressTintList = ColorStateList.valueOf(context.getColor(R.color.content_primary))
+            progressTintList = ColorStateList.valueOf(context.getColor(R.color.brand_dark))
+            indeterminateTintList = ColorStateList.valueOf(context.getColor(R.color.brand_dark))
             progressBackgroundTintList =
                 ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
             this.progress = 0
@@ -314,16 +323,12 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val primary = createActionButton("暂停", true)
-        val secondary = createActionButton("取消任务", false)
-        val tertiary = createActionButton("删除", false)
-        actions.addView(primary, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-            marginEnd = dp(7)
+        val primary = createActionButton("暂停")
+        val more = createOverflowButton()
+        actions.addView(primary, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+            marginEnd = dp(8)
         })
-        actions.addView(secondary, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-            marginEnd = dp(7)
-        })
-        actions.addView(tertiary, LinearLayout.LayoutParams(0, dp(44), 1f))
+        actions.addView(more, LinearLayout.LayoutParams(dp(48), dp(48)))
         content.addView(actions)
         root.addView(content)
 
@@ -335,26 +340,9 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
                 "completed" -> host.openDownloadedTask(taskId)
             }
         }
-        secondary.setOnClickListener {
-            val current = allTasks.firstOrNull { it.id == taskId } ?: return@setOnClickListener
-            when (current.status) {
-                "completed" -> host.shareDownloadedTask(taskId)
-                "failed", "cancelled" -> host.deleteDownload(taskId, false)
-                else -> host.cancelDownload(taskId)
-            }
-        }
-        tertiary.setOnClickListener {
-            val current = allTasks.firstOrNull { it.id == taskId } ?: return@setOnClickListener
-            if (current.status != "completed") return@setOnClickListener
-            AlertDialog.Builder(requireContext())
-                .setTitle("删除已下载文件？")
-                .setMessage("将同时删除本地视频文件和这条下载记录，此操作无法撤销。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("删除") { _, _ -> host.deleteDownload(taskId, true) }
-                .show()
-        }
+        more.setOnClickListener { anchor -> showTaskOverflowMenu(anchor, taskId) }
         return TaskCard(root, cover, null, title, quality, meta, status, percent, progress, detail,
-            primary, secondary, tertiary)
+            primary, more)
     }
 
     private fun bindTaskCard(card: TaskCard, task: BiliVdlDownloadTask) {
@@ -389,16 +377,13 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
                     .into(card.cover)
             }
         }
-        val metaParts = listOf(
-            task.uploader,
-            task.durationSeconds.takeIf { it > 0 }?.let(::formatDuration),
-            task.sizeText
-        ).filterNot { it.isNullOrBlank() }
+        val metaParts = listOf(task.uploader, task.sizeText)
+            .filterNot { it.isNullOrBlank() }
         card.meta.text = metaParts.joinToString(" · ")
         card.meta.visibility = if (metaParts.isEmpty()) View.GONE else View.VISIBLE
         val progress = task.progress.coerceIn(0, 100)
         val statusPair = when (task.status) {
-            "downloading" -> "正在下载" to R.color.content_primary
+            "downloading" -> "正在下载" to R.color.brand_dark
             "queued" -> "等待下载" to R.color.status_warning
             "paused" -> "已暂停" to R.color.status_warning
             "failed" -> "下载失败" to R.color.status_error
@@ -445,12 +430,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         card.detail.visibility = if (card.detail.text.isNullOrBlank()) View.GONE else View.VISIBLE
 
-        val isCompleted = task.status == "completed"
-        val hasPrimary = task.status in setOf("downloading", "queued", "paused", "failed", "completed")
-        val hasSecondary = task.status in setOf(
-            "downloading", "queued", "paused", "failed", "completed", "cancelled"
-        )
-        card.primary.visibility = if (hasPrimary) View.VISIBLE else View.GONE
+        val cancelled = task.status == "cancelled"
+        card.primary.visibility = if (cancelled) View.GONE else View.VISIBLE
         card.primary.text = when (task.status) {
             "downloading", "queued" -> "暂停"
             "paused", "failed" -> "继续"
@@ -464,51 +445,19 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         card.primary.icon = ContextCompat.getDrawable(context, primaryIcon)
         card.primary.backgroundTintList = ColorStateList.valueOf(
-            context.getColor(if (isCompleted) R.color.action_secondary_bg else R.color.action_primary_bg)
+            context.getColor(R.color.action_primary_bg)
         )
+        card.primary.strokeWidth = 0
         card.primary.iconTint = ColorStateList.valueOf(
-            context.getColor(if (isCompleted) R.color.icon_primary else R.color.action_primary_text)
+            context.getColor(R.color.action_primary_text)
         )
-        card.primary.setTextColor(
-            context.getColor(if (isCompleted) R.color.action_secondary_text else R.color.action_primary_text)
-        )
+        card.primary.setTextColor(context.getColor(R.color.action_primary_text))
 
-        card.secondary.visibility = if (hasSecondary) View.VISIBLE else View.GONE
-        card.secondary.text = when (task.status) {
-            "completed" -> "分享"
-            "failed", "cancelled" -> "删记录"
-            else -> "取消"
-        }
-        val secondaryIcon = when (task.status) {
-            "completed" -> R.drawable.ic_send
-            "failed", "cancelled" -> R.drawable.ic_trash
-            else -> R.drawable.ic_cancel
-        }
-        card.secondary.icon = ContextCompat.getDrawable(context, secondaryIcon)
-        val secondaryIsDelete = task.status in setOf("failed", "cancelled")
-        val secondaryTint = context.getColor(
-            if (secondaryIsDelete) R.color.status_error else R.color.icon_primary
-        )
-        card.secondary.backgroundTintList = ColorStateList.valueOf(
-            context.getColor(if (secondaryIsDelete) R.color.status_error_tint else R.color.action_secondary_bg)
-        )
-        card.secondary.iconTint = ColorStateList.valueOf(secondaryTint)
-        card.secondary.setTextColor(secondaryTint)
-        card.tertiary.visibility = if (isCompleted) View.VISIBLE else View.GONE
-        card.tertiary.text = "删除"
-        card.tertiary.icon = ContextCompat.getDrawable(context, R.drawable.ic_trash)
-        card.tertiary.backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.status_error_tint))
-        card.tertiary.iconTint = ColorStateList.valueOf(context.getColor(R.color.status_error))
-        card.tertiary.setTextColor(context.getColor(R.color.status_error))
-
-        val visibleButtons = listOf(card.primary, card.secondary, card.tertiary)
-            .filter { it.visibility == View.VISIBLE }
-        visibleButtons.forEachIndexed { index, button ->
-            val params = button.layoutParams as LinearLayout.LayoutParams
-            params.width = if (visibleButtons.size == 1) ViewGroup.LayoutParams.MATCH_PARENT else 0
-            params.weight = if (visibleButtons.size == 1) 0f else 1f
-            params.marginEnd = if (index == visibleButtons.lastIndex) 0 else dp(7)
-            button.layoutParams = params
+        card.more.visibility = View.VISIBLE
+        card.more.contentDescription = when (task.status) {
+            "completed" -> "分享或删除本地视频"
+            "failed", "cancelled" -> "删除下载记录"
+            else -> "取消下载任务"
         }
         val accessibleProgress = if (task.status == "downloading" && isPostProcessing) {
             "处理中"
@@ -519,44 +468,83 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             (task.uploader.takeIf { it.isNotBlank() }?.let { "，UP主 $it" } ?: "")
     }
 
-    private fun createActionButton(label: String, primary: Boolean): MaterialButton {
+    private fun createActionButton(label: String): MaterialButton {
         val context = requireContext()
         return MaterialButton(context).apply {
             text = label
             isAllCaps = false
-            textSize = 12f
+            textSize = 13f
             minHeight = dp(48)
             insetTop = 0
             insetBottom = 0
             cornerRadius = dp(12)
-            if (primary) {
-                backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.action_primary_bg))
-                setTextColor(context.getColor(R.color.action_primary_text))
-                icon = ContextCompat.getDrawable(context, R.drawable.ic_pause)
-                iconTint = ColorStateList.valueOf(context.getColor(R.color.action_primary_text))
-            } else {
-                backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.action_secondary_bg))
-                strokeWidth = 0
-                setTextColor(context.getColor(R.color.action_secondary_text))
-                icon = ContextCompat.getDrawable(context, R.drawable.ic_cancel)
-                iconTint = ColorStateList.valueOf(context.getColor(R.color.icon_primary))
-            }
+            backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.action_primary_bg))
+            setTextColor(context.getColor(R.color.action_primary_text))
+            icon = ContextCompat.getDrawable(context, R.drawable.ic_pause)
+            iconTint = ColorStateList.valueOf(context.getColor(R.color.action_primary_text))
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            iconPadding = dp(6)
-            iconSize = dp(16)
+            iconPadding = dp(7)
+            iconSize = dp(17)
         }
     }
 
-    private fun formatDuration(seconds: Int): String {
-        val safe = seconds.coerceAtLeast(0)
-        val hours = safe / 3600
-        val minutes = (safe % 3600) / 60
-        val remainder = safe % 60
-        return if (hours > 0) {
-            String.format(java.util.Locale.ROOT, "%d:%02d:%02d", hours, minutes, remainder)
-        } else {
-            String.format(java.util.Locale.ROOT, "%d:%02d", minutes, remainder)
+    private fun createOverflowButton(): MaterialButton {
+        val context = requireContext()
+        return MaterialButton(
+            context,
+            null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle
+        ).apply {
+            text = ""
+            isAllCaps = false
+            minWidth = dp(48)
+            minHeight = dp(48)
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = dp(12)
+            strokeWidth = dp(1)
+            strokeColor = ColorStateList.valueOf(context.getColor(R.color.outline_subtle))
+            backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.surface))
+            icon = ContextCompat.getDrawable(context, R.drawable.ic_action_more)
+            iconTint = ColorStateList.valueOf(context.getColor(R.color.icon_primary))
+            iconPadding = 0
+            iconSize = dp(20)
+            contentDescription = "更多操作"
         }
+    }
+
+    private fun showTaskOverflowMenu(anchor: View, taskId: String) {
+        val current = allTasks.firstOrNull { it.id == taskId } ?: return
+        val popup = PopupMenu(requireContext(), anchor)
+
+        fun addAction(label: String, action: () -> Unit) {
+            popup.menu.add(label).setOnMenuItemClickListener {
+                action()
+                true
+            }
+        }
+
+        when (current.status) {
+            "downloading", "queued", "paused" -> {
+                addAction("取消任务") { host.cancelDownload(taskId) }
+            }
+            "failed", "cancelled" -> {
+                addAction("删除记录") { host.deleteDownload(taskId, false) }
+            }
+            "completed" -> {
+                addAction("分享视频") { host.shareDownloadedTask(taskId) }
+                addAction("删除本地视频") {
+                    AlertDialog.Builder(requireContext())
+                        .setTitle("删除已下载视频？")
+                        .setMessage("将同时删除本地视频文件和这条下载记录，此操作无法撤销。")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("删除") { _, _ -> host.deleteDownload(taskId, true) }
+                        .show()
+                }
+            }
+            else -> addAction("删除记录") { host.deleteDownload(taskId, false) }
+        }
+        popup.show()
     }
 
     private fun dp(value: Int): Int =
