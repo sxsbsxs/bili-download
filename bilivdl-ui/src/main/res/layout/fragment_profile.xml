@@ -47,14 +47,16 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:padding="16dp">
+                android:padding="18dp">
 
                 <ImageView
                     android:id="@+id/account_avatar"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
                     android:contentDescription="B站账号头像"
                     android:scaleType="centerCrop"
+                    android:background="@color/brand_tint"
+                    android:clipToOutline="true"
                     android:src="@drawable/ic_account_placeholder" />
 
                 <LinearLayout
@@ -68,7 +70,7 @@
                         android:id="@+id/account_name"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="未登录"
+                        android:text="未登录 · 游客模式"
                         style="@style/BiliVdlSectionTitle" />
 
                     <TextView
@@ -76,7 +78,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="正在检查账号状态…"
+                        android:text="登录 B 站账号，解锁个人内容同步"
                         style="@style/BiliVdlSecondary" />
 
                     <TextView
@@ -95,9 +97,9 @@
             android:id="@+id/account_login"
             style="@style/BiliVdlButtonPrimary"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="18dp"
-            android:text="B 站扫码登录"
+            android:layout_height="54dp"
+            android:layout_marginTop="14dp"
+            android:text="扫码授权 B 站账号"
             app:icon="@drawable/ic_qr_scan"
             app:iconGravity="textStart"
             app:iconPadding="8dp"
@@ -146,7 +148,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_2"
-            android:text="登录说明：使用 B 站客户端扫描二维码并确认登录。应用会验证登录状态后保存会话信息，请勿向任何人分享登录凭据。"
+            android:text="登录后可查看收藏夹、稍后再看、观看历史和个人投稿。未登录时仍可使用基础解析与下载。"
             style="@style/BiliVdlSecondary" />
 
         <HorizontalScrollView
