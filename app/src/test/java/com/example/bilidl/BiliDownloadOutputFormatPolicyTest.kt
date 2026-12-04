@@ -53,6 +53,11 @@ class BiliDownloadOutputFormatPolicyTest {
     }
 
     @Test
+    fun standaloneM4sIsNotTreatedAsACompleteMp4Video() {
+        assertNull(BiliDownloadOutputFormatPolicy.resolve("m4s", "video/iso.segment"))
+    }
+
+    @Test
     fun unknownOrUnverifiedContainerIsNotGuessedAsMp4() {
         assertNull(BiliDownloadOutputFormatPolicy.resolve("hlv-unknown", "application/octet-stream"))
     }
