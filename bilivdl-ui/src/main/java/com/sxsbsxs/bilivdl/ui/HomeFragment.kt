@@ -61,6 +61,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchResults.isNestedScrollingEnabled = false
 
         b.homeSearchEntry.setOnClickListener { expandSearch() }
+        b.homeSearchPaste.setOnClickListener { pasteClipboardLink() }
         b.homeSearchClose.setOnClickListener { collapseSearch() }
         b.homeSearchButton.setOnClickListener { submitSearch() }
         b.homeSearchHistoryClear.setOnClickListener {
@@ -160,6 +161,26 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         )
         refresh()
+    }
+
+    /** Paste a shared Bilibili URL/BV identifier into the inline parser entry. */
+    private fun pasteClipboardLink() {
+        val b = binding ?: return
+        val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE)
+            as? android.content.ClipboardManager
+        val clip = clipboard?.primaryClip
+        val pasted = if (clip != null && clip.itemCount > 0) {
+            clip.getItemAt(0).coerceToText(requireContext()).toString().trim()
+        } else ""
+        if (pasted.isBlank()) {
+            android.widget.Toast.makeText(requireContext(), "剪贴板没有可粘贴的内容", android.widget.Toast.LENGTH_SHORT).show()
+            expandSearch()
+            return
+        }
+        val normalized = pasted.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+        b.homeSearchInput.setText(normalized)
+        b.homeSearchInput.setSelection(normalized.length)
+        expandSearch()
     }
 
     /** Open search in place without replacing the feed or losing its scroll position. */
