@@ -42,8 +42,7 @@ internal object BiliDownloadFileNamePolicy {
     fun validateTemplate(template: String): String? {
         if (template.isBlank()) return null
         val matches = tokenPattern.findAll(template).toList()
-        val tokenText = matches.joinToString("") { it.value }
-        val remainder = template.replace(tokenText, "")
+        val remainder = tokenPattern.replace(template, "")
         if ('{' in remainder || '}' in remainder) {
             return "命名模板中的变量括号不完整"
         }
