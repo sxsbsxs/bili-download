@@ -188,15 +188,18 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <ProgressBar
+                <com.google.android.material.progressindicator.CircularProgressIndicator
                     android:id="@+id/user_space_progress"
                     android:contentDescription="正在加载投稿"
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="8dp"
-                    android:indeterminateTint="@color/content_primary"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    app:indicatorSize="28dp"
+                    app:trackThickness="3dp"
+                    app:indicatorColor="@color/brand"
+                    app:trackColor="@color/surface_raised" />
 
                 <TextView
                     android:id="@+id/user_space_status"
