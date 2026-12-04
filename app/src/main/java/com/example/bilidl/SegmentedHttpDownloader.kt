@@ -657,8 +657,8 @@ internal object SegmentedHttpDownloader {
         var lastError: Exception? = null
         for (attempt in 0 until MAX_SEQUENTIAL_ATTEMPTS) {
             if (isCancelled()) throw CancellationException("下载已取消")
-            // Never truncate the previous partial file until the full GET succeeds.
-            staging.delete()
+            // Keep the incomplete full-GET response as a resume checkpoint. The next
+            // GET verifies the local prefix before appending, even when Range is absent.
             try {
                 downloadSequential(url, staging, cookie, isCancelled, onProgress, onTransferStats)
                 promoteCompletedFile(staging, target)
@@ -666,11 +666,10 @@ internal object SegmentedHttpDownloader {
                 File(target.absolutePath + ".meta").delete()
                 return
             } catch (cancelled: CancellationException) {
-                // Leave the incomplete staging response separate from the last target.
+                // The staging file is intentionally retained for the next worker run.
                 throw cancelled
             } catch (error: Exception) {
                 lastError = error
-                staging.delete()
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_SEQUENTIAL_ATTEMPTS)) {
                     throw error
                 }
@@ -713,9 +712,8 @@ internal object SegmentedHttpDownloader {
         val connection = openConnection(url, cookie)
         try {
             val status = connection.responseCode
-            // This request is intentionally a complete GET without Range. A 206
-            // response is only a partial representation and must never be published
-            // as a complete video, even when its Content-Length matches the body.
+            // A 206 response is only a partial representation and must never be
+            // published as a complete video, even if Content-Length matches its body.
             if (status != HttpURLConnection.HTTP_OK) {
                 throw BiliHttpException(status, "完整文件下载请求")
             }
@@ -729,15 +727,123 @@ internal object SegmentedHttpDownloader {
                     )
                 }
             }
-            var copied = 0L
+
             connection.inputStream.use { input ->
-                FileOutputStream(target, false).buffered().use { output ->
+                var copied = 0L
+                val existingLength = target.takeIf { it.isFile }?.length() ?: 0L
+
+                if (existingLength > 0L) {
+                    // Range is unavailable on this CDN. Re-request the full response,
+                    // compare its prefix byte-for-byte with the durable local checkpoint,
+                    // and only then append the new suffix. A changed representation
+                    // replaces the stale prefix with the bytes from this same response.
+                    val verification = File(target.absolutePath + ".verify")
+                    var compared = 0L
+                    var prefixMatches = true
+                    try {
+                        target.inputStream().buffered().use { existing ->
+                            FileOutputStream(verification, false).use { verifyFile ->
+                                val verifyOutput = verifyFile.buffered()
+                                val remoteBuffer = ByteArray(BUFFER_SIZE)
+                                val existingBuffer = ByteArray(BUFFER_SIZE)
+                                while (compared < existingLength) {
+                                    if (isCancelled()) {
+                                        verifyOutput.flush()
+                                        verifyFile.fd.sync()
+                                        throw CancellationException("下载已暂停")
+                                    }
+                                    val count = input.read(
+                                        remoteBuffer,
+                                        0,
+                                        minOf(
+                                            BUFFER_SIZE.toLong(),
+                                            existingLength - compared
+                                        ).toInt()
+                                    )
+                                    if (count < 0) {
+                                        prefixMatches = false
+                                        break
+                                    }
+                                    if (count == 0) continue
+
+                                    verifyOutput.write(remoteBuffer, 0, count)
+                                    var existingRead = 0
+                                    while (existingRead < count) {
+                                        val read = existing.read(
+                                            existingBuffer,
+                                            existingRead,
+                                            count - existingRead
+                                        )
+                                        if (read < 0) {
+                                            prefixMatches = false
+                                            break
+                                        }
+                                        if (read > 0) existingRead += read
+                                    }
+                                    if (prefixMatches && !remoteBuffer
+                                            .copyOfRange(0, count)
+                                            .contentEquals(existingBuffer.copyOfRange(0, count))
+                                    ) {
+                                        prefixMatches = false
+                                    }
+                                    compared += count
+                                    onTransferStats(compared, total)
+                                    if (total > 0L) {
+                                        onProgress(
+                                            ((compared * 100L) / total).toInt().coerceIn(0, 99)
+                                        )
+                                    }
+                                    if (!prefixMatches) break
+                                }
+                                verifyOutput.flush()
+                                verifyFile.fd.sync()
+                            }
+                        }
+
+                        if (prefixMatches && compared == existingLength) {
+                            // Existing bytes are identical to the current resource.
+                            verification.delete()
+                            copied = existingLength
+                        } else {
+                            if (!verification.isFile || verification.length() <= 0L) {
+                                throw RetryableDownloadException(
+                                    "无法验证顺序下载断点，保留原有临时数据后重试"
+                                )
+                            }
+                            // Do not mix different representations. Promote only bytes
+                            // read from this response, then continue appending its suffix.
+                            promoteCompletedFile(verification, target)
+                            copied = compared
+                        }
+                    } finally {
+                        verification.delete()
+                    }
+                }
+
+                onTransferStats(copied, total)
+                if (total > 0L) {
+                    onProgress(((copied * 100L) / total).toInt().coerceIn(0, 99))
+                }
+
+                FileOutputStream(target, true).use { fileOutput ->
+                    val output = fileOutput.buffered()
                     val buffer = ByteArray(BUFFER_SIZE)
-                    var lastPercent = -1
+                    var lastPercent = if (total > 0L) {
+                        ((copied * 100L) / total).toInt().coerceIn(0, 99)
+                    } else {
+                        -1
+                    }
+                    var nextSyncAt = ((copied / CHUNK_SIZE) + 1L) * CHUNK_SIZE
+
                     while (true) {
-                        if (isCancelled()) throw CancellationException("下载已取消")
+                        if (isCancelled()) {
+                            output.flush()
+                            fileOutput.fd.sync()
+                            throw CancellationException("下载已暂停")
+                        }
                         val count = input.read(buffer)
                         if (count < 0) break
+                        if (count == 0) continue
                         output.write(buffer, 0, count)
                         copied += count
                         onTransferStats(copied, total)
@@ -748,16 +854,25 @@ internal object SegmentedHttpDownloader {
                                 onProgress(percent)
                             }
                         }
+                        // Keep the checkpoint durable without syncing every small read.
+                        if (copied >= nextSyncAt) {
+                            output.flush()
+                            fileOutput.fd.sync()
+                            nextSyncAt = copied + CHUNK_SIZE
+                        }
                     }
+                    output.flush()
+                    fileOutput.fd.sync()
                 }
+
+                if (copied == 0L) throw IOException("下载到的文件为空")
+                if (total > 0L && copied != total) {
+                    throw RetryableDownloadException("下载长度不匹配：$copied / $total 字节")
+                }
+                File(target.absolutePath + ".ranges").delete()
+                File(target.absolutePath + ".meta").delete()
+                onProgress(100)
             }
-            if (copied == 0L) throw IOException("下载到的文件为空")
-            if (total > 0L && copied != total) {
-                throw RetryableDownloadException("下载长度不匹配：$copied / $total 字节")
-            }
-            File(target.absolutePath + ".ranges").delete()
-            File(target.absolutePath + ".meta").delete()
-            onProgress(100)
         } finally {
             connection.disconnect()
         }
