@@ -58,26 +58,52 @@
                 android:paddingHorizontal="18dp"
                 android:background="@color/surface">
 
-                <TextView
-                    android:id="@+id/tab_details"
+                <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="@dimen/control_min_height"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:background="?attr/selectableItemBackground"
                     android:gravity="center"
-                    android:text="详情"
-                    style="@style/BiliVdlCardTitle" />
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/tab_details"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:text="详情"
+                        style="@style/BiliVdlCardTitle" />
+                    <View
+                        android:id="@+id/details_indicator"
+                        android:layout_width="36dp"
+                        android:layout_height="3dp"
+                        android:background="@color/brand"
+                        android:visibility="visible" />
+                </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tab_comments"
+                <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="@dimen/control_min_height"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:background="?attr/selectableItemBackground"
                     android:gravity="center"
-                    android:text="评论"
-                    android:textColor="@color/content_secondary"
-                    android:textSize="14sp" />
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/tab_comments"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:text="评论"
+                        android:textColor="@color/content_secondary"
+                        android:textSize="14sp" />
+                    <View
+                        android:id="@+id/comments_indicator"
+                        android:layout_width="36dp"
+                        android:layout_height="3dp"
+                        android:background="@color/brand"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <View
                 android:layout_width="match_parent"
