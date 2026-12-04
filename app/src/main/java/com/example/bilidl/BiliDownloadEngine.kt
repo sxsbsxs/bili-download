@@ -76,6 +76,7 @@ object BiliDownloadEngine {
         includeAudio: Boolean = true,
         sourceMode: BiliDownloadSourceMode = BiliDownloadSourceMode.AUTO_PROBE,
         customHost: String = "",
+        fileNameOverride: String = "",
         isCancelled: () -> Boolean = { false },
         progress: (Int, String) -> Unit
     ): SavedDownload = withContext(Dispatchers.IO) {
@@ -101,7 +102,7 @@ object BiliDownloadEngine {
             video.bvid.orEmpty(),
             video.uploader,
             pageNumber
-        )
+        ).let { defaultName -> fileNameOverride.trim().ifBlank { defaultName } }
         val audioFileName = BiliDownloadFileNamePolicy.render(
             namePreferences.getString(BiliDownloadFileNamePolicy.KEY_AUDIO_TEMPLATE, null),
             BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE,
@@ -110,7 +111,7 @@ object BiliDownloadEngine {
             video.bvid.orEmpty(),
             video.uploader,
             pageNumber
-        )
+        ).let { defaultName -> fileNameOverride.trim().ifBlank { defaultName } }
         val mixedFileName = BiliDownloadFileNamePolicy.render(
             namePreferences.getString(BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE, null),
             BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
@@ -119,7 +120,7 @@ object BiliDownloadEngine {
             video.bvid.orEmpty(),
             video.uploader,
             pageNumber
-        )
+        ).let { defaultName -> fileNameOverride.trim().ifBlank { defaultName } }
         val mediaFileName = when {
             audioOnly -> audioFileName
             includeAudio -> mixedFileName
