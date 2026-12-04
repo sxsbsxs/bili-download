@@ -54,6 +54,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         val progress: LinearProgressIndicator,
         val detail: TextView,
         val primary: MaterialButton,
+        val share: MaterialButton,
         val more: MaterialButton
     )
 
@@ -368,8 +369,16 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             gravity = Gravity.CENTER_VERTICAL
         }
         val primary = createActionButton("暂停")
+        val share = createActionButton("分享").apply {
+            visibility = View.GONE
+            icon = ContextCompat.getDrawable(context, android.R.drawable.ic_menu_share)
+            contentDescription = "分享已下载视频"
+        }
         val more = createOverflowButton()
         actions.addView(primary, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+            marginEnd = dp(8)
+        })
+        actions.addView(share, LinearLayout.LayoutParams(0, dp(48), 0.72f).apply {
             marginEnd = dp(8)
         })
         actions.addView(more, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -384,9 +393,10 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
                 "completed" -> host.openDownloadedTask(taskId)
             }
         }
+        share.setOnClickListener { host.shareDownloadedTask(taskId) }
         more.setOnClickListener { anchor -> showTaskOverflowMenu(anchor, taskId) }
         return TaskCard(root, cover, null, title, quality, meta, status, percent, progress, detail,
-            primary, more)
+            primary, share, more)
     }
 
     private fun bindTaskCard(card: TaskCard, task: BiliVdlDownloadTask) {
@@ -487,6 +497,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
         val cancelled = task.status == "cancelled"
         card.primary.visibility = if (cancelled) View.GONE else View.VISIBLE
+        card.share.visibility = if (task.status == "completed") View.VISIBLE else View.GONE
         card.primary.text = when (task.status) {
             "downloading", "queued" -> "暂停"
             "paused", "failed" -> "继续"
