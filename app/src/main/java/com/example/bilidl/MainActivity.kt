@@ -3479,9 +3479,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setHintTextColor(sub)
             hint = "留空则使用设置里的命名模板"
             setPadding(dp(12), dp(11), dp(12), dp(11))
-            background = androidx.core.content.ContextCompat.getDrawable(
-                this@MainActivity,
-                com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_surface
+            background = shape(
+                BiliVdlUiKit.color(
+                    this@MainActivity,
+                    com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg
+                ),
+                12
             )
         }
         content.addView(fileNameInput, LinearLayout.LayoutParams(match, dp(48)))
