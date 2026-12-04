@@ -11,6 +11,7 @@ private const val DOWNLOAD_SOURCE_MODE_CUSTOM_HOST = 2
 private const val DEFAULT_VIDEO_NAME_TEMPLATE = "Video-{VideoName}-{PartName}"
 private const val DEFAULT_AUDIO_NAME_TEMPLATE = "Audio-{VideoName}-{PartName}"
 private const val DEFAULT_MIXED_NAME_TEMPLATE = "{VideoName}-{PartName}"
+private val duplicateFilePolicyOptions = arrayOf("自动添加序号", "保留同名文件")
 
 /** BiliVdl profile and download preferences, backed by the host app's settings store. */
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
@@ -98,6 +99,16 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
                 DEFAULT_MIXED_NAME_TEMPLATE
             )
         }
+        binding?.settingDuplicateFilePolicyRow?.setOnClickListener {
+            chooseSetting(
+                "同名文件处理",
+                duplicateFilePolicyOptions,
+                currentDuplicateFilePolicyIndex
+            ) {
+                currentDuplicateFilePolicyIndex = it
+                host.updateSetting(BiliDownloadFileNamePolicy.KEY_DUPLICATE_FILE_POLICY, it)
+            }
+        }
         bindNetworkSwitches()
         // onResume performs the initial load and subsequent refreshes;
         // avoid issuing the same account/settings requests twice at startup.
@@ -112,6 +123,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var currentVideoNameTemplate = DEFAULT_VIDEO_NAME_TEMPLATE
     private var currentAudioNameTemplate = DEFAULT_AUDIO_NAME_TEMPLATE
     private var currentMixedNameTemplate = DEFAULT_MIXED_NAME_TEMPLATE
+    private var currentDuplicateFilePolicyIndex = 0
 
     private fun editFileNameTemplate(
         title: String,
@@ -295,6 +307,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             b.settingVideoNameTemplate.text = currentVideoNameTemplate
             b.settingAudioNameTemplate.text = currentAudioNameTemplate
             b.settingMixedNameTemplate.text = currentMixedNameTemplate
+            currentDuplicateFilePolicyIndex = settings.duplicateFilePolicyIndex
+                .coerceIn(duplicateFilePolicyOptions.indices)
+            b.settingDuplicateFilePolicy.text =
+                duplicateFilePolicyOptions[currentDuplicateFilePolicyIndex]
 
             // Prevent loading stored values from firing preference writes.
             b.settingWifiOnly.setOnCheckedChangeListener(null)
