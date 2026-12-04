@@ -628,7 +628,7 @@ class AccountCenterActivity : ComponentActivity() {
     }
 
     private fun confirmLogout() {
-        android.app.AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("退出 B站账号？")
             .setMessage("退出后，受账号权限影响的画质和个人内容将不可用。")
             .setNegativeButton("取消", null)
