@@ -7,9 +7,9 @@
     <color name="surface">#FFFFFF</color>
     <color name="surface_raised">#F7F8FA</color>
     <color name="content_primary">#17191D</color>
-    <color name="content_secondary">#6F7782</color>
+    <color name="content_secondary">#626B76</color>
     <color name="icon_primary">#17191D</color>
-    <color name="icon_secondary">#59616C</color>
+    <color name="icon_secondary">#4E5661</color>
     <color name="action_primary_bg">#FB7299</color>
     <color name="action_primary_text">#17191D</color>
     <color name="action_secondary_bg">#FFFFFF</color>

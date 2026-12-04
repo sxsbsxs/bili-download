@@ -20,17 +20,32 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:text="下载"
                 style="@style/BiliVdlPageTitle" />
 
-
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_local_resources"
+                style="@style/BiliVdlButtonOutlined"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/control_min_height"
+                android:minWidth="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="本地资源"
+                android:textAllCaps="false"
+                app:icon="@drawable/ic_folder_video"
+                app:iconGravity="textStart"
+                app:iconTint="@color/icon_primary"
+                app:iconPadding="6dp"
+                app:iconSize="18dp" />
         </LinearLayout>
 
         <TextView
@@ -42,20 +57,6 @@
             style="@style/BiliVdlSecondary"
             android:textColor="@color/content_secondary"
             android:textSize="13sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/download_local_resources"
-            style="@style/BiliVdlButtonOutlined"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/control_min_height"
-            android:layout_marginTop="16dp"
-            android:text="本地资源"
-            android:textAllCaps="false"
-            app:icon="@drawable/ic_folder_video"
-            app:iconGravity="textStart"
-            app:iconTint="@color/icon_primary"
-            app:iconPadding="8dp"
-            app:iconSize="20dp" />
 
         <LinearLayout
             android:id="@+id/download_stats"
@@ -173,8 +174,8 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="10dp"
             android:text="下载任务"
             style="@style/BiliVdlSectionTitle" />
 

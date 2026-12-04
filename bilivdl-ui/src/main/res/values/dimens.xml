@@ -9,17 +9,17 @@
     <dimen name="space_8">32dp</dimen>
     <dimen name="page_horizontal_padding">20dp</dimen>
     <dimen name="feed_horizontal_padding">14dp</dimen>
-    <dimen name="feed_cover_height">100dp</dimen>
-    <dimen name="page_top_padding">12dp</dimen>
-    <dimen name="card_corner_radius">16dp</dimen>
+    <dimen name="feed_cover_height">112dp</dimen>
+    <dimen name="page_top_padding">16dp</dimen>
+    <dimen name="card_corner_radius">18dp</dimen>
     <dimen name="control_corner_radius">12dp</dimen>
-    <dimen name="content_spacing">18dp</dimen>
+    <dimen name="content_spacing">20dp</dimen>
     <dimen name="control_min_height">48dp</dimen>
     <dimen name="toolbar_height">56dp</dimen>
     <dimen name="icon_size">24dp</dimen>
-    <dimen name="dialog_corner_radius">24dp</dimen>
+    <dimen name="dialog_corner_radius">22dp</dimen>
     <dimen name="task_card_gap">12dp</dimen>
     <dimen name="section_spacing">24dp</dimen>
     <dimen name="player_content_padding">20dp</dimen>
-    <dimen name="feed_card_gap">12dp</dimen>
+    <dimen name="feed_card_gap">10dp</dimen>
 </resources>

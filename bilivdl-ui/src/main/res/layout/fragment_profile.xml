@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_5"
             android:layout_marginBottom="@dimen/space_2"
-            android:text="B站账号"
+            android:text="账号"
             style="@style/BiliVdlSectionTitle" />
 
         <com.google.android.material.card.MaterialCardView
@@ -102,29 +102,43 @@
             app:iconTint="@color/action_primary_text"
             android:textAllCaps="false" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/account_refresh"
-            style="@style/BiliVdlButtonOutlined"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/control_min_height"
-            android:text="检查登录状态"
-            app:icon="@drawable/ic_refresh"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconTint="@color/icon_primary"
-            android:textAllCaps="false" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/account_logout"
-            style="@style/BiliVdlButtonDangerOutlined"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/control_min_height"
-            android:text="退出登录并清除凭据"
-            app:icon="@drawable/ic_logout"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconTint="@color/status_error"
-            android:textAllCaps="false" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/account_refresh"
+                style="@style/BiliVdlButtonOutlined"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:text="刷新状态"
+                app:icon="@drawable/ic_refresh"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/icon_primary"
+                android:textAllCaps="false" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/account_logout"
+                style="@style/BiliVdlButtonDangerOutlined"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:text="退出登录"
+                app:icon="@drawable/ic_logout"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/status_error"
+                android:textAllCaps="false" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -133,9 +147,9 @@
             android:text="登录说明：使用 B 站 APP 扫描二维码并确认登录。应用会验证登录状态后保存会话信息，请勿向任何人分享登录凭据。"
             style="@style/BiliVdlSecondary" />
 
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="下载设置" style="@style/BiliVdlSectionTitle" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="下载" style="@style/BiliVdlSectionTitle" />
 
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="8dp" android:text="默认下载" style="@style/BiliVdlSectionTitle" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="8dp" android:text="默认下载行为" style="@style/BiliVdlSectionTitle" />
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="@color/surface" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="0dp" app:strokeColor="@color/outline_subtle" app:strokeWidth="1dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="68dp" android:orientation="horizontal">
