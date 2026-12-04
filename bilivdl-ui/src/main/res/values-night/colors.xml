@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#F07B9B</color>
-    <color name="brand_dark">#F3A5BA</color>
+    <color name="brand">#FB83A5</color>
+    <color name="brand_dark">#F7A0B8</color>
     <color name="brand_tint">#482330</color>
     <color name="app_background">#101216</color>
     <color name="surface">#191C22</color>
@@ -24,6 +24,10 @@
     <color name="status_error">#FF8FA2</color>
     <color name="status_error_tint">#44242D</color>
     <color name="status_error_outline">#74404F</color>
+    <color name="download_filter_bg">#242932</color>
+    <color name="download_filter_text">#E4E8EF</color>
+    <color name="download_filter_stroke">#454D59</color>
+    <color name="nav_item_tint">#B5BEC9</color>
     <color name="background_dark">@color/app_background</color>
     <color name="surface_dark">@color/surface</color>
     <color name="surface_elevated">@color/surface_raised</color>
