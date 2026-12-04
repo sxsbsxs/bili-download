@@ -16,9 +16,9 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 
 /**
@@ -32,7 +32,7 @@ class BiliWebLoginActivity : ComponentActivity() {
     }
 
     private lateinit var webView: WebView
-    private lateinit var progress: ProgressBar
+    private lateinit var progress: LinearProgressIndicator
     private lateinit var status: TextView
     private var completed = false
 
@@ -61,17 +61,25 @@ class BiliWebLoginActivity : ComponentActivity() {
             LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
-        progress = ProgressBar(
-            this,
-            null,
-            android.R.attr.progressBarStyleHorizontal
-        ).apply {
+        progress = LinearProgressIndicator(this).apply {
             max = 100
             progress = 0
+            isIndeterminate = false
+            trackCornerRadius = dp(2)
+            trackColor = BiliVdlUiKit.color(
+                this@BiliWebLoginActivity,
+                com.sxsbsxs.bilivdl.ui.R.color.surface_raised
+            )
+            setIndicatorColor(
+                BiliVdlUiKit.color(
+                    this@BiliWebLoginActivity,
+                    com.sxsbsxs.bilivdl.ui.R.color.brand
+                )
+            )
         }
         root.addView(progress, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            dp(2)
+            dp(3)
         ))
 
         webView = WebView(this).apply {
