@@ -53,7 +53,8 @@ class VideoAdapter(
                     old.authorAvatarUrl == new.authorAvatarUrl &&
                     old.play == new.play &&
                     old.duration == new.duration &&
-                    old.cover == new.cover
+                    old.cover == new.cover &&
+                    old.targetUrl == new.targetUrl
             }
         })
 
@@ -161,8 +162,17 @@ class VideoAdapter(
                     .into(binding.videoAuthorAvatar)
             }
 
-            binding.videoMeta.text = "播放 " + video.play
+            binding.videoMeta.text = if (video.targetUrl.isNullOrBlank()) {
+                "播放 " + video.play
+            } else {
+                video.play
+            }
             binding.videoDuration.text = formatDuration(video.duration)
+            binding.videoDuration.visibility = if (video.targetUrl.isNullOrBlank()) {
+                android.view.View.VISIBLE
+            } else {
+                android.view.View.GONE
+            }
             binding.videoCover.contentDescription = video.title
 
             val imageUrl = video.cover.trim().let {
