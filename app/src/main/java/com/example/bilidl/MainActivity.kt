@@ -3473,11 +3473,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         addSection("文件保存名")
         val fileNameInput = EditText(this).apply {
+            isEnabled = batchPages.isNullOrEmpty()
             setSingleLine(true)
             textSize = 14f
             setTextColor(ink)
             setHintTextColor(sub)
-            hint = "留空则使用设置里的命名模板"
+            hint = if (batchPages.isNullOrEmpty()) {
+                "留空则使用设置里的命名模板"
+            } else {
+                "批量分P沿用设置里的命名模板"
+            }
             setPadding(dp(12), dp(11), dp(12), dp(11))
             background = shape(
                 BiliVdlUiKit.color(
@@ -3545,7 +3550,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     audioStreamChoice = audioChoice,
                     includeAudio = includeAudio,
                     concurrencyIndex = selectedConcurrencyIndex,
-                    fileNameOverride = fileNameInput.text.toString().trim()
+                    fileNameOverride = if (batchPages.isNullOrEmpty()) {
+                        fileNameInput.text.toString().trim()
+                    } else {
+                        ""
+                    }
                 )
                 prefs.edit()
                     .putInt("concurrent", selectedConcurrencyIndex)
@@ -3646,6 +3655,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .put("downloadSubtitles", spec.downloadSubtitles)
 .put("downloadCover", spec.downloadCover)
             .put("concurrencyIndex", spec.concurrencyIndex)
+            .put("fileNameOverride", spec.fileNameOverride)
             .put("fileNameOverride", spec.fileNameOverride)
         taskPrefs.edit().putString(id, value.toString()).apply()
 
@@ -3752,7 +3762,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 BiliStreamChoice.fromStorage(json.optString("videoStreamChoice")),
                 BiliStreamChoice.fromStorage(json.optString("audioStreamChoice")),
                 json.optBoolean("includeAudio", true),
-                json.optInt("concurrencyIndex", prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX))
+                json.optInt("concurrencyIndex", prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX)),
+                json.optString("fileNameOverride")
             )
             downloadSpecs[id] = spec
             if (!items.containsKey(id)) addDownload(id, video.title, null)
