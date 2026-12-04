@@ -60,6 +60,14 @@ class BiliDownloadFileNamePolicyTest {
     }
 
     @Test
+    fun appendsNumberBeforeExtensionWithoutChangingOriginalName() {
+        assertEquals("Video (1).mp4", BiliDownloadFileNamePolicy.nameWithSuffix("Video.mp4", 1))
+        assertEquals("Video (2).mp4", BiliDownloadFileNamePolicy.nameWithSuffix("Video (1).mp4", 2))
+        assertEquals("Video", BiliDownloadFileNamePolicy.nameWithSuffix("Video", 1))
+        assertEquals("档案 (1).m4a", BiliDownloadFileNamePolicy.nameWithSuffix("档案.m4a", 1))
+    }
+
+    @Test
     fun rejectsUnknownAndIncompleteTokens() {
         assertEquals(
             "不支持的命名变量：{Unknown}",
