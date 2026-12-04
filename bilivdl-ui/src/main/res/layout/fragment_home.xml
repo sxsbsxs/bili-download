@@ -1,0 +1,424 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/app_background">
+
+                    <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/home_search_entry"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="@dimen/feed_horizontal_padding"
+                    android:layout_marginTop="@dimen/page_top_padding"
+                    android:layout_marginEnd="@dimen/feed_horizontal_padding"
+                    android:layout_marginBottom="@dimen/space_2"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="粘贴 B 站链接或搜索视频"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/surface"
+                    app:cardCornerRadius="@dimen/card_corner_radius"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/outline_control"
+                    app:strokeWidth="1dp">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:paddingStart="@dimen/space_3"
+                        android:paddingEnd="@dimen/space_3">
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="搜索"
+                            android:src="@drawable/ic_search"
+                            android:tint="@color/icon_primary" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_2"
+                            android:layout_weight="1"
+                            android:singleLine="true"
+                            android:text="粘贴 B 站链接，或搜索视频"
+                            android:textColor="@color/content_secondary"
+                            android:textSize="15sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/home_swipe"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/app_background">
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/home_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/feed_horizontal_padding"
+            android:paddingTop="@dimen/space_3"
+            android:paddingEnd="@dimen/feed_horizontal_padding"
+            android:paddingBottom="@dimen/space_6">
+
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/home_search_panel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="@dimen/card_corner_radius"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/outline_subtle"
+                app:strokeWidth="1dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_4">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="站内搜索"
+                            style="@style/BiliVdlSectionTitle" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/home_search_close"
+                            style="@style/BiliVdlButtonCompact"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/control_min_height"
+                            android:minWidth="0dp"
+                            android:text="收起"
+                            app:icon="@drawable/ic_close"
+                            app:iconGravity="textStart"
+                            app:iconTint="@color/icon_primary"
+                            app:iconSize="16dp"
+                            app:iconPadding="4dp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/home_search_input_layout"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:hint="关键词、BV 号或粘贴链接"
+                            app:endIconMode="clear_text"
+                            app:endIconTint="@color/content_secondary"
+                            app:boxBackgroundColor="@color/surface"
+                            app:boxBackgroundMode="outline"
+                            app:boxStrokeColor="@color/outline_subtle"
+                            app:boxStrokeWidth="1dp"
+                            app:boxStrokeWidthFocused="2dp"
+                            app:boxCornerRadiusBottomEnd="@dimen/control_corner_radius"
+                            app:boxCornerRadiusBottomStart="@dimen/control_corner_radius"
+                            app:boxCornerRadiusTopEnd="@dimen/control_corner_radius"
+                            app:boxCornerRadiusTopStart="@dimen/control_corner_radius"
+                            app:hintTextColor="@color/content_secondary">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/home_search_input"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:imeOptions="actionSearch"
+                                android:inputType="text"
+                                android:maxLines="1"
+                                android:singleLine="true"
+                                android:textColor="@color/content_primary"
+                                android:textColorHint="@color/content_secondary" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/home_search_paste"
+                            style="@style/BiliVdlButtonCompact"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/control_min_height"
+                            android:layout_marginStart="@dimen/space_2"
+                            android:minWidth="0dp"
+                            android:text="粘贴"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/home_search_button"
+                            style="@style/BiliVdlButtonPrimary"
+                            android:layout_width="76dp"
+                            android:layout_height="@dimen/control_min_height"
+                            android:layout_marginStart="@dimen/space_2"
+                            android:text="解析"
+                            app:icon="@drawable/ic_search"
+                            app:iconGravity="textStart"
+                            app:iconTint="@color/action_primary_text"
+                            app:iconSize="18dp"
+                            app:iconPadding="5dp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/home_search_assist_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/home_search_assist_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="最近搜索"
+                            android:textColor="@color/content_secondary"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/home_search_history_clear"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:gravity="center"
+                            android:paddingHorizontal="8dp"
+                            android:text="清空"
+                            android:textColor="@color/brand_dark"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/home_search_assist_group"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="2dp" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/home_search_category_group"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="2dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_category_all"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="综合"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_category_video"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="视频"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_category_anime"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="番剧"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_category_user"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="UP主"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_category_film"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="影视"
+                            android:checkable="true" />
+                    </com.google.android.material.chip.ChipGroup>
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/home_search_order_group"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="2dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_order_rank"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="综合"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_order_play"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="最多播放"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_order_new"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="最新发布"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_order_danmaku"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="最多弹幕"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_order_favorite"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="最多收藏"
+                            android:checkable="true" />
+                    </com.google.android.material.chip.ChipGroup>
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/home_search_duration_group"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:visibility="gone"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="2dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_duration_all"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="不限时长"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_duration_short"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="10分钟内"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_duration_medium"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="10–30分钟"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_duration_long"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="30–60分钟"
+                            android:checkable="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/home_search_duration_extra_long"
+                            style="@style/BiliVdlChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="60分钟以上"
+                            android:checkable="true" />
+                    </com.google.android.material.chip.ChipGroup>
+
+                    <TextView
+                        android:id="@+id/home_search_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:accessibilityLiveRegion="polite"
+                        android:text="输入关键词或粘贴 B 站链接"
+                        style="@style/BiliVdlCaption" />
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/home_search_results"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:nestedScrollingEnabled="false"
+                        android:overScrollMode="never"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_5"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="推荐视频"
+                    style="@style/BiliVdlSectionTitle" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/home_feed_refresh"
+                    style="@style/BiliVdlButtonTextNeutral"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:contentDescription="刷新推荐视频"
+                    android:text=""
+                    app:icon="@drawable/ic_refresh"
+                    app:iconTint="@color/icon_primary"
+                    app:iconSize="20dp" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/home_feed_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_3"
+                android:background="@drawable/bg_empty_card"
+                android:gravity="center"
+                android:minHeight="104dp"
+                android:padding="@dimen/space_5"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/content_secondary"
+                android:textSize="12sp"
+                android:visibility="gone" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/home_recommendations"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_3"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never"
+                android:paddingBottom="@dimen/space_2" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+</LinearLayout>

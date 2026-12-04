@@ -1,0 +1,544 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView android:id="@+id/player_scroll" xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/app_background"
+    android:fillViewport="true"
+    android:clipToPadding="false"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/player_video_container"
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:background="@color/black">
+
+            <androidx.media3.ui.PlayerView
+                android:id="@+id/player_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:resize_mode="fit"
+                app:show_buffering="when_playing"
+                app:use_controller="true" />
+
+            <com.sxsbsxs.bilivdl.ui.BiliPlayerGestureView
+                android:id="@+id/player_gesture_surface"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:contentDescription="播放器手势区域：双击快进或快退，横滑调进度，上下滑动调节亮度和音量"
+                android:focusable="true" />
+
+            <com.sxsbsxs.bilivdl.ui.DanmakuOverlayView
+                android:id="@+id/danmaku_overlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clickable="false"
+                android:focusable="false" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/video_detail_tabs"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="20dp"
+                android:background="@color/surface">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/tab_details"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:text="详情"
+                        style="@style/BiliVdlCardTitle" />
+                    <View
+                        android:id="@+id/details_indicator"
+                        android:layout_width="36dp"
+                        android:layout_height="3dp"
+                        android:background="@color/brand"
+                        android:visibility="visible" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/tab_comments"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:text="评论"
+                        android:textColor="@color/content_secondary"
+                        android:textSize="14sp" />
+                    <View
+                        android:id="@+id/comments_indicator"
+                        android:layout_width="36dp"
+                        android:layout_height="3dp"
+                        android:background="@color/brand"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/outline_subtle" />
+
+            <LinearLayout
+                android:id="@+id/detail_info_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/player_content_padding"
+                android:paddingEnd="@dimen/player_content_padding"
+                android:paddingTop="18dp"
+                android:paddingBottom="28dp">
+
+            <TextView
+                android:id="@+id/player_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="3"
+                style="@style/BiliVdlMediaTitle" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:id="@+id/owner_avatar"
+                    android:layout_width="@dimen/control_min_height"
+                    android:layout_height="@dimen/control_min_height"
+                    android:contentDescription="UP主头像"
+                    android:scaleType="centerCrop" />
+                <TextView
+                    android:id="@+id/owner_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:textColor="@color/content_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/video_stats"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                style="@style/BiliVdlSecondary" />
+
+            <HorizontalScrollView
+                android:id="@+id/video_pages_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:clipToPadding="false"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/video_pages_container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+            <TextView
+                android:id="@+id/video_description"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:maxLines="3"
+                android:ellipsize="end"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground"
+                style="@style/BiliVdlSecondary" />
+
+            <HorizontalScrollView
+                android:id="@+id/video_tags_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/video_tags_container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+            <TextView
+                android:id="@+id/player_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="9dp"
+                android:accessibilityLiveRegion="polite"
+                android:text="正在获取播放地址…"
+                style="@style/BiliVdlSecondary" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quality_button"
+                    style="@style/BiliVdlButtonOutlined"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/control_min_height"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="画质"
+                    android:textSize="13sp"
+                    app:icon="@drawable/ic_quality"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/icon_primary"
+                    app:iconPadding="3dp"
+                    app:iconSize="17dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/playback_speed_button"
+                    style="@style/BiliVdlButtonOutlined"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/control_min_height"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingStart="3dp"
+                    android:paddingEnd="3dp"
+                    android:text="倍速 1.0x"
+                    android:textSize="13sp"
+                    app:icon="@drawable/ic_speed"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/icon_primary"
+                    app:iconPadding="3dp"
+                    app:iconSize="17dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/player_download"
+                    style="@style/BiliVdlButtonPrimary"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/control_min_height"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingStart="3dp"
+                    android:paddingEnd="3dp"
+                    android:text="下载"
+                    android:textSize="13sp"
+                    app:icon="@drawable/ic_download"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/action_primary_text"
+                    app:iconPadding="3dp"
+                    app:iconSize="17dp" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/part_button"
+                style="@style/BiliVdlButtonCompact"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginTop="2dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="12dp"
+                android:text="全部分P"
+                android:textAllCaps="false"
+                android:visibility="gone" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/danmaku_button"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="弹幕：开"
+                        app:icon="@drawable/ic_action_danmaku"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/icon_primary" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/danmaku_settings_button"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:layout_marginStart="6dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="弹幕设置"
+                        app:icon="@drawable/ic_settings"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/icon_primary"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/more_actions"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:layout_marginStart="6dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="更多"
+                        app:icon="@drawable/ic_action_more"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/content_secondary" />
+                </LinearLayout>
+            </HorizontalScrollView>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_5"
+                android:text="视频互动"
+                style="@style/BiliVdlSectionTitle" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/video_like"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="点赞"
+                        app:icon="@drawable/ic_action_like"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/icon_primary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/video_coin"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:layout_marginStart="2dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="投币"
+                        app:icon="@drawable/ic_action_coin"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/icon_primary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/video_favorite"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:layout_marginStart="2dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="收藏"
+                        app:icon="@drawable/ic_action_favorite"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/icon_primary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/video_triple"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:layout_marginStart="2dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="三连"
+                        app:icon="@drawable/ic_action_triple"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/icon_primary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/video_share"
+                        style="@style/BiliVdlButtonCompact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/control_min_height"
+                        android:layout_marginStart="2dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:text="分享"
+                        app:icon="@drawable/ic_action_share"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/icon_primary" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <com.google.android.material.button.MaterialButton
+                style="@style/BiliVdlButtonPrimary"
+                    android:id="@+id/danmaku_send"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="发送弹幕"
+                app:icon="@drawable/ic_send"
+                app:iconGravity="textStart"
+                app:iconTint="@color/action_primary_text"
+                app:iconPadding="6dp"
+                app:iconSize="18dp"
+                app:cornerRadius="12dp" />
+
+            <TextView
+                android:id="@+id/download_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/content_secondary"
+                android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/detail_comments_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="28dp"
+                android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="评论区"
+                    style="@style/BiliVdlSectionTitle" />
+
+                <com.google.android.material.button.MaterialButton
+                    style="@style/BiliVdlButtonOutlined"
+                    android:id="@+id/comment_sort"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/control_min_height"
+                    android:text="按热度"
+                    app:icon="@drawable/ic_sort"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/icon_primary"
+                    app:iconPadding="5dp"
+                    app:cornerRadius="12dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/comments_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="正在加载评论…"
+                android:textColor="@color/content_secondary"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/comment_input"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="写下你的评论…"
+                    android:singleLine="true"
+                    android:minHeight="@dimen/control_min_height"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:textColor="@color/content_primary"
+                    android:textColorHint="@color/content_secondary"
+                    android:background="@drawable/bg_input_outline" />
+
+                <com.google.android.material.button.MaterialButton
+                    style="@style/BiliVdlButtonPrimary"
+                    android:id="@+id/comment_send"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/control_min_height"
+                    android:text="发送"
+                    app:icon="@drawable/ic_send"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/action_primary_text"
+                    app:iconPadding="5dp"
+                    app:cornerRadius="12dp" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/comments_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -6,10 +6,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -21,13 +24,61 @@ import java.util.concurrent.atomic.AtomicLong
  * BiliDl's own range downloader. It uses Android's HTTP/TLS implementation,
  * but owns range scheduling, checkpointing, concurrent writes and resume logic.
  */
+internal data class DownloadSourceSample(
+    val url: String,
+    val bytes: Int,
+    val elapsedNanos: Long
+)
+
+internal object DownloadSourceRankingPolicy {
+    /** Faster successful probes first; all original candidates remain as fallbacks. */
+    fun rank(
+        originalUrls: List<String>,
+        samples: List<DownloadSourceSample>
+    ): List<String> {
+        val ranked = samples.asSequence()
+            .filter { it.bytes > 0 && it.url in originalUrls }
+            .sortedByDescending {
+                it.bytes.toDouble() / it.elapsedNanos.coerceAtLeast(1L)
+            }
+            .map { it.url }
+            .toList()
+        return (ranked + originalUrls).distinct()
+    }
+}
+
+internal interface PositionalFileWriter : Closeable {
+    fun writeAt(offset: Long, bytes: ByteArray): Int
+    fun sync(): Boolean
+}
+
+internal fun interface PositionalFileWriterFactory {
+    fun open(target: File): PositionalFileWriter
+}
+
+/** The installed app always uses the native positional writer. Tests may inject a JVM writer. */
+private object NativePositionalFileWriterFactory : PositionalFileWriterFactory {
+    override fun open(target: File): PositionalFileWriter {
+        val descriptor = ParcelFileDescriptor.open(
+            target,
+            ParcelFileDescriptor.MODE_READ_WRITE
+        )
+        return object : PositionalFileWriter {
+            override fun writeAt(offset: Long, bytes: ByteArray): Int =
+                NativeTransfer.writeAt(descriptor.fd, offset, bytes)
+
+            override fun sync(): Boolean = NativeTransfer.sync(descriptor.fd)
+
+            override fun close() = descriptor.close()
+        }
+    }
+}
+
 internal object SegmentedHttpDownloader {
     private const val CHUNK_SIZE = 4L * 1024L * 1024L
-    private const val BUFFER_SIZE = 64 * 1024
+    private const val BUFFER_SIZE = 256 * 1024
     private const val MAX_RANGE_ATTEMPTS = 3
     private const val MAX_SEQUENTIAL_ATTEMPTS = 3
-    private const val USER_AGENT =
-        "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36"
 
     private data class Probe(
         val totalBytes: Long,
@@ -36,22 +87,135 @@ internal object SegmentedHttpDownloader {
         val resourceKey: String
     )
 
+    private const val SOURCE_SAMPLE_BYTES = 64 * 1024
+    private const val COMPLETE_MARKER_VERSION = "bili-transfer-v1"
+    private const val SOURCE_PROBE_TIMEOUT_MS = 3_000
+    private const val MAX_SOURCE_PROBES = 6
+
+    /**
+     * BVD-style bounded CDN sampling: probe every candidate in parallel with at
+     * most 64 KiB per URL, then try the fastest verified sample first. Every
+     * original URL remains in the fallback list if a sample is blocked/unsupported.
+     */
+    private suspend fun rankCandidatesBySpeed(
+        urls: List<String>,
+        cookie: String?
+    ): List<String> = coroutineScope {
+        if (urls.size <= 1) return@coroutineScope urls
+        val samples = urls.take(MAX_SOURCE_PROBES).map { url ->
+            async(Dispatchers.IO) { sampleSource(url, cookie) }
+        }.awaitAll()
+        DownloadSourceRankingPolicy.rank(
+            originalUrls = urls,
+            samples = samples
+        )
+    }
+
+    private suspend fun sampleSource(
+        url: String,
+        cookie: String?
+    ): DownloadSourceSample {
+        val startedAt = System.nanoTime()
+        val connection = openConnection(url, cookie).apply {
+            connectTimeout = SOURCE_PROBE_TIMEOUT_MS
+            readTimeout = SOURCE_PROBE_TIMEOUT_MS
+            setRequestProperty("Range", "bytes=0-${SOURCE_SAMPLE_BYTES - 1}")
+            setRequestProperty("Accept-Encoding", "identity")
+        }
+        return try {
+            val status = connection.responseCode
+            if (status != HttpURLConnection.HTTP_OK &&
+                status != HttpURLConnection.HTTP_PARTIAL
+            ) {
+                return DownloadSourceSample(url, 0, elapsedSince(startedAt))
+            }
+            val expected = connection.contentLengthLong
+                .takeIf { it >= 0L }
+                ?.coerceAtMost(SOURCE_SAMPLE_BYTES.toLong())
+            var count = 0
+            val buffer = ByteArray(8 * 1024)
+            connection.inputStream.use { input ->
+                while (count < SOURCE_SAMPLE_BYTES) {
+                    currentCoroutineContext().ensureActive()
+                    val read = input.read(buffer, 0, minOf(buffer.size, SOURCE_SAMPLE_BYTES - count))
+                    if (read < 0) break
+                    if (read > 0) count += read
+                }
+            }
+            val rangeValid = if (status == HttpURLConnection.HTTP_PARTIAL) {
+                val match = Regex(
+                    """bytes\s+0-(\d+)/(\d+)""",
+                    RegexOption.IGNORE_CASE
+                ).find(connection.getHeaderField("Content-Range").orEmpty())
+                match != null && match.groupValues[1].toLongOrNull() == count.toLong() - 1L &&
+                    (match.groupValues[2].toLongOrNull() ?: 0L) > count.toLong() - 1L
+            } else {
+                true
+            }
+            val bodyValid = expected == null || count.toLong() == expected
+            DownloadSourceSample(
+                url = url,
+                bytes = if (count > 0 && bodyValid && rangeValid) count else 0,
+                elapsedNanos = elapsedSince(startedAt)
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
+            DownloadSourceSample(url, 0, elapsedSince(startedAt))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun elapsedSince(startedAt: Long): Long =
+        (System.nanoTime() - startedAt).coerceAtLeast(1L)
+
     suspend fun download(
         urls: List<String>,
         target: File,
         cookie: String?,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int, String) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit = { _, _ -> },
+        writerFactory: PositionalFileWriterFactory = NativePositionalFileWriterFactory,
+        sourceMode: BiliDownloadSourceMode = BiliDownloadSourceMode.AUTO_PROBE,
+        customHost: String = ""
     ) = withContext(Dispatchers.IO) {
-        val speedEstimator = DownloadSpeedEstimator()
-        val reportProgress: (Int, Long, Long) -> Unit = { percent, downloadedBytes, totalBytes ->
-            onProgress(percent, speedEstimator.describe(downloadedBytes, totalBytes))
+        if (isCancelled()) throw CancellationException("下载已暂停")
+        val originalUrls = urls.distinct()
+        val customUrls = if (sourceMode == BiliDownloadSourceMode.CUSTOM_HOST) {
+            BiliDownloadSourcePolicy.customHostCandidates(originalUrls, customHost)
+        } else {
+            emptyList()
+        }
+        val completeMarker = File(target.absolutePath + ".complete")
+        if (isReusableCompleteTransfer(target, completeMarker, (customUrls + originalUrls).distinct())) {
+            onProgress(100)
+            return@withContext
+        }
+        // A marker from a different URL representation must never bless new bytes.
+        completeMarker.delete()
+
+        val orderedUrls = when (sourceMode) {
+            BiliDownloadSourceMode.DEFAULT -> originalUrls
+            BiliDownloadSourceMode.AUTO_PROBE -> rankCandidatesBySpeed(originalUrls, cookie)
+            BiliDownloadSourceMode.CUSTOM_HOST -> {
+                if (customUrls.isEmpty()) {
+                    originalUrls
+                } else {
+                    (rankCandidatesBySpeed(customUrls, cookie) + originalUrls).distinct()
+                }
+            }
         }
         var lastError: Exception? = null
-        for (url in urls) {
+        for (url in orderedUrls) {
             try {
-                downloadOne(url, target, cookie, concurrency, isCancelled, reportProgress)
+                downloadOne(url, target, cookie, concurrency, isCancelled, onProgress, onTransferStats, writerFactory)
+                // Persist completion only after the transport validated the entire response.
+                // A following mux/publish retry can reuse this raw media without another GET.
+                runCatching { writeCompleteTransferMarker(target, completeMarker, listOf(url)) }
                 return@withContext
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -62,13 +226,62 @@ internal object SegmentedHttpDownloader {
         throw IOException("分段下载失败：" + (lastError?.message ?: "没有可用 CDN 地址"), lastError)
     }
 
+    private fun sourceIdentity(rawUrl: String): String? = runCatching {
+        val url = URL(rawUrl)
+        val port = if (url.port >= 0) ":" + url.port else ""
+        url.protocol.lowercase() + "://" + url.host.lowercase() + port + url.path
+    }.getOrNull()
+
+    private fun isReusableCompleteTransfer(
+        target: File,
+        marker: File,
+        urls: List<String>
+    ): Boolean {
+        if (!target.isFile || target.length() <= 0L || !marker.isFile) return false
+        val lines = runCatching { marker.readLines() }.getOrNull() ?: return false
+        if (lines.size < 3 || lines[0] != COMPLETE_MARKER_VERSION) return false
+        val recordedSize = lines[1].toLongOrNull() ?: return false
+        if (recordedSize != target.length()) return false
+        val recordedSources = lines.drop(2).filter(String::isNotBlank).toSet()
+        val currentSources = urls.mapNotNull(::sourceIdentity).toSet()
+        return recordedSources.intersect(currentSources).isNotEmpty()
+    }
+
+    private fun writeCompleteTransferMarker(target: File, marker: File, urls: List<String>) {
+        val identities = urls.mapNotNull(::sourceIdentity).distinct().sorted()
+        if (identities.isEmpty() || !target.isFile || target.length() <= 0L) return
+        val temporary = File(marker.absolutePath + ".tmp")
+        temporary.writeText(
+            (listOf(COMPLETE_MARKER_VERSION, target.length().toString()) + identities)
+                .joinToString("\n")
+        )
+        try {
+            java.nio.file.Files.move(
+                temporary.toPath(),
+                marker.toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+            java.nio.file.Files.move(
+                temporary.toPath(),
+                marker.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+        } finally {
+            temporary.delete()
+        }
+    }
+
     private suspend fun downloadOne(
         url: String,
         target: File,
         cookie: String?,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int, Long, Long) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit,
+        writerFactory: PositionalFileWriterFactory
     ) {
         val probe = probeWithRetry(url, cookie)
         if (
@@ -77,10 +290,25 @@ internal object SegmentedHttpDownloader {
         ) {
             // Without a stable validator, parallel ranges could mix bytes from
             // different CDN representations. Use a clean sequential response.
-            downloadSequentialWithRetry(url, target, cookie, isCancelled, onProgress)
+            downloadSequentialWithRetry(url, target, cookie, isCancelled, onProgress, onTransferStats)
             return
         }
-        downloadRanges(url, target, cookie, probe, concurrency, isCancelled, onProgress)
+        try {
+            downloadRanges(
+                url, target, cookie, probe, concurrency, isCancelled,
+                onProgress, onTransferStats, writerFactory
+            )
+        } catch (error: BiliHttpException) {
+            if (!BiliDownloadRetryPolicy.shouldFallbackToSequential(error.statusCode)) {
+                throw error
+            }
+            // Some CDN nodes allow the one-byte capability probe but reject the
+            // subsequent chunk requests. Retry as a complete GET into a separate
+            // staging file; only replace the existing checkpoint after full success.
+            downloadSequentialWithRetry(
+                url, target, cookie, isCancelled, onProgress, onTransferStats
+            )
+        }
     }
 
     private suspend fun probeWithRetry(url: String, cookie: String?): Probe? {
@@ -91,6 +319,13 @@ internal object SegmentedHttpDownloader {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                // A CDN may permit complete GETs while rejecting all Range requests.
+                // Treat those responses as an unsupported range capability, not a dead URL.
+                if (error is BiliHttpException &&
+                    BiliDownloadRetryPolicy.shouldFallbackToSequential(error.statusCode)
+                ) {
+                    return null
+                }
                 lastError = error
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_RANGE_ATTEMPTS)) {
                     throw error
@@ -143,7 +378,9 @@ internal object SegmentedHttpDownloader {
         probe: Probe,
         concurrency: Int,
         isCancelled: () -> Boolean,
-        onProgress: (Int, Long, Long) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit,
+        writerFactory: PositionalFileWriterFactory
     ) = coroutineScope {
         target.parentFile?.mkdirs()
         val mapFile = File(target.absolutePath + ".ranges")
@@ -216,65 +453,85 @@ internal object SegmentedHttpDownloader {
         val resumedPercent = ((completedBytes.get() * 100L) / total)
             .toInt()
             .coerceIn(0, 99)
-        onProgress(resumedPercent, completedBytes.get(), total)
+        onProgress(resumedPercent)
+        onTransferStats(completedBytes.get(), total)
 
-        ParcelFileDescriptor.open(
-            target,
-            ParcelFileDescriptor.MODE_READ_WRITE
-        ).use { descriptor ->
-            val semaphore = Semaphore(concurrency.coerceIn(1, 8))
-            completed.indices.filterNot { completed[it] }.map { index ->
-                async(Dispatchers.IO) {
-                    semaphore.withPermit {
-                        if (isCancelled()) throw CancellationException("下载已取消")
-                        val start = index.toLong() * CHUNK_SIZE
-                        val end = minOf(total - 1L, start + CHUNK_SIZE - 1L)
-                        downloadRangeWithRetry(
-                            url = url,
-                            cookie = cookie,
-                            probe = probe,
-                            fd = descriptor.fd,
-                            start = start,
-                            end = end,
-                            isCancelled = isCancelled,
-                            completedBytes = completedBytes,
-                            inFlightBytes = inFlightBytes,
-                            totalBytes = total,
-                            onProgress = onProgress
-                        )
-                        synchronized(lock) {
-                            if (!NativeTransfer.sync(descriptor.fd)) {
-                                throw IOException("分段写入同步失败")
-                            }
-                            completed[index] = true
-                            mapFile.writeText(completed.joinToString("") { if (it) "1" else "0" })
+        writerFactory.open(target).use { writer ->
+            val effectiveConcurrency = concurrency.coerceIn(1, 8)
+            val semaphore = Semaphore(effectiveConcurrency)
+            val pendingIndices = completed.indices.filterNot { completed[it] }
+
+            suspend fun transferRange(index: Int) {
+                semaphore.withPermit {
+                    if (isCancelled()) throw CancellationException("下载已取消")
+                    val start = index.toLong() * CHUNK_SIZE
+                    val end = minOf(total - 1L, start + CHUNK_SIZE - 1L)
+                    downloadRangeWithRetry(
+                        url = url,
+                        cookie = cookie,
+                        probe = probe,
+                        writer = writer,
+                        start = start,
+                        end = end,
+                        isCancelled = isCancelled,
+                        completedBytes = completedBytes,
+                        inFlightBytes = inFlightBytes,
+                        totalBytes = total,
+                        onProgress = onProgress,
+                        onTransferStats = onTransferStats
+                    )
+                    synchronized(lock) {
+                        // A completed range is reusable only after its bytes are durable.
+                        // Persist every range so pausing a short download never loses
+                        // all progress just because fewer than four chunks finished.
+                        if (!writer.sync()) {
+                            throw IOException("分段写入同步失败")
                         }
+                        completed[index] = true
+                        mapFile.writeText(
+                            completed.joinToString("") { if (it) "1" else "0" }
+                        )
                     }
                 }
-            }.awaitAll()
+            }
 
-            if (!NativeTransfer.sync(descriptor.fd)) {
+            if (effectiveConcurrency == 1) {
+                // A single-connection download is deliberately sequential. Do not rely on
+                // semaphore acquisition order: the first byte range must finish and persist
+                // before the next range begins, making pause/resume checkpoints predictable.
+                for (index in pendingIndices) {
+                    currentCoroutineContext().ensureActive()
+                    transferRange(index)
+                }
+            } else {
+                pendingIndices.map { index ->
+                    async(Dispatchers.IO) { transferRange(index) }
+                }.awaitAll()
+            }
+
+            if (!writer.sync()) {
                 throw IOException("无法将下载数据同步到磁盘")
             }
         }
 
         mapFile.delete()
         metaFile.delete()
-        onProgress(100, total, total)
+        onProgress(100)
     }
 
     private suspend fun downloadRangeWithRetry(
         url: String,
         cookie: String?,
         probe: Probe,
-        fd: Int,
+        writer: PositionalFileWriter,
         start: Long,
         end: Long,
         isCancelled: () -> Boolean,
         completedBytes: AtomicLong,
         inFlightBytes: AtomicLong,
         totalBytes: Long,
-        onProgress: (Int, Long, Long) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit
     ): Long {
         val expected = end - start + 1L
         var lastError: Exception? = null
@@ -283,16 +540,13 @@ internal object SegmentedHttpDownloader {
             val attemptBytes = AtomicLong(0L)
             try {
                 val received = downloadRange(
-                    url, cookie, probe, fd, start, end, isCancelled
+                    url, cookie, probe, writer, start, end, isCancelled
                 ) { bytes ->
                     attemptBytes.addAndGet(bytes)
                     inFlightBytes.addAndGet(bytes)
-                    val current = completedBytes.get() + inFlightBytes.get()
-                    onProgress(
-    ((current * 100L) / totalBytes).toInt().coerceIn(0, 99),
-    current,
-    totalBytes
-)
+                    val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
+                    onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
+                    onTransferStats(current, totalBytes)
                 }
                 if (received != expected) {
                     throw RetryableDownloadException("分段长度不匹配：$received / $expected")
@@ -300,24 +554,18 @@ internal object SegmentedHttpDownloader {
 
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 completedBytes.addAndGet(received)
-                val current = completedBytes.get() + inFlightBytes.get()
-                onProgress(
-    ((current * 100L) / totalBytes).toInt().coerceIn(0, 99),
-    current,
-    totalBytes
-)
+                val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
+                onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
+                onTransferStats(current, totalBytes)
                 return received
             } catch (cancelled: CancellationException) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 throw cancelled
             } catch (error: Exception) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
-                val current = completedBytes.get() + inFlightBytes.get()
-                onProgress(
-    ((current * 100L) / totalBytes).toInt().coerceIn(0, 99),
-    current,
-    totalBytes
-)
+                val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
+                onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
+                onTransferStats(current, totalBytes)
                 lastError = error
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_RANGE_ATTEMPTS)) {
                     throw error
@@ -332,7 +580,7 @@ internal object SegmentedHttpDownloader {
         url: String,
         cookie: String?,
         probe: Probe,
-        fd: Int,
+        writer: PositionalFileWriter,
         start: Long,
         end: Long,
         isCancelled: () -> Boolean,
@@ -381,7 +629,7 @@ internal object SegmentedHttpDownloader {
                     if (count < 0) throw RetryableDownloadException("分段连接提前结束")
                     if (count == 0) continue
                     val block = if (count == buffer.size) buffer else buffer.copyOf(count)
-                    val written = NativeTransfer.writeAt(fd, offset, block)
+                    val written = writer.writeAt(offset, block)
                     if (written != count) {
                         throw IOException("本地分段写入失败（$written）")
                     }
@@ -402,21 +650,26 @@ internal object SegmentedHttpDownloader {
         target: File,
         cookie: String?,
         isCancelled: () -> Boolean,
-        onProgress: (Int, Long, Long) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit
     ) {
+        val staging = File(target.absolutePath + ".sequential")
         var lastError: Exception? = null
         for (attempt in 0 until MAX_SEQUENTIAL_ATTEMPTS) {
-            target.delete()
-            File(target.absolutePath + ".ranges").delete()
-            File(target.absolutePath + ".meta").delete()
+            if (isCancelled()) throw CancellationException("下载已取消")
+            // Keep the incomplete full-GET response as a resume checkpoint. The next
+            // GET verifies the local prefix before appending, even when Range is absent.
             try {
-                downloadSequential(url, target, cookie, isCancelled, onProgress)
+                downloadSequential(url, staging, cookie, isCancelled, onProgress, onTransferStats)
+                promoteCompletedFile(staging, target)
+                File(target.absolutePath + ".ranges").delete()
+                File(target.absolutePath + ".meta").delete()
                 return
             } catch (cancelled: CancellationException) {
+                // The staging file is intentionally retained for the next worker run.
                 throw cancelled
             } catch (error: Exception) {
                 lastError = error
-                target.delete()
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_SEQUENTIAL_ATTEMPTS)) {
                     throw error
                 }
@@ -426,72 +679,254 @@ internal object SegmentedHttpDownloader {
         throw lastError ?: IOException("顺序下载失败")
     }
 
+    private fun promoteCompletedFile(staging: File, target: File) {
+        if (!staging.isFile || staging.length() <= 0L) {
+            throw IOException("顺序下载的临时文件为空")
+        }
+        try {
+            java.nio.file.Files.move(
+                staging.toPath(),
+                target.toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+            java.nio.file.Files.move(
+                staging.toPath(),
+                target.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+        } catch (error: Exception) {
+            throw IOException("无法安全替换已下载文件", error)
+        }
+    }
+
     private fun downloadSequential(
         url: String,
         target: File,
         cookie: String?,
         isCancelled: () -> Boolean,
-        onProgress: (Int, Long, Long) -> Unit
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit
     ) {
         val connection = openConnection(url, cookie)
+        var restartFromBeginning = false
         try {
             val status = connection.responseCode
-            // This request is intentionally a complete GET without Range. A 206
-            // response is only a partial representation and must never be published
-            // as a complete video, even when its Content-Length matches the body.
+            // A 206 response is only a partial representation and must never be
+            // published as a complete video, even if Content-Length matches its body.
             if (status != HttpURLConnection.HTTP_OK) {
                 throw BiliHttpException(status, "完整文件下载请求")
             }
             val total = connection.contentLengthLong
             target.parentFile?.mkdirs()
-            if (total > 0L) {
-                val availableBytes = target.parentFile?.usableSpace ?: 0L
-                if (!DownloadTransportPolicy.hasEnoughSpace(availableBytes, total)) {
-                    throw IOException(
-                        "存储空间不足：该文件约 " + BiliDownloadEngine.formatSize(total)
-                    )
-                }
-            }
-            var copied = 0L
+            val existingLength = target.takeIf { it.isFile }?.length() ?: 0L
+            ensureSequentialStorage(target, total, existingLength)
+
             connection.inputStream.use { input ->
-                FileOutputStream(target, false).buffered().use { output ->
-                    val buffer = ByteArray(BUFFER_SIZE)
-                    var lastPercent = -1
-                    var lastProgressMillis = -1L
-                    while (true) {
-                        if (isCancelled()) throw CancellationException("下载已取消")
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        output.write(buffer, 0, count)
-                        copied += count
-                        val percent = if (total > 0L) {
-                            ((copied * 100L) / total).toInt().coerceIn(0, 99)
-                        } else {
-                            0
-                        }
-                        val now = System.nanoTime() / 1_000_000L
-                        if (
-                            percent != lastPercent ||
-                            total <= 0L ||
-                            lastProgressMillis < 0L ||
-                            now - lastProgressMillis >= 500L
-                        ) {
-                            lastPercent = percent
-                            lastProgressMillis = now
-                            onProgress(percent, copied, total)
+                var compared = 0L
+                var prefixMatches = true
+                if (existingLength > 0L) {
+                    // A no-Range CDN requires a full GET. Verify the already-downloaded
+                    // prefix locally, without writing a second copy of a potentially
+                    // multi-gigabyte partial file. If it differs, restart from byte zero
+                    // on a fresh GET so different representations are never concatenated.
+                    target.inputStream().buffered().use { existing ->
+                        val remoteBuffer = ByteArray(BUFFER_SIZE)
+                        val existingBuffer = ByteArray(BUFFER_SIZE)
+                        while (compared < existingLength) {
+                            if (isCancelled()) throw CancellationException("下载已暂停")
+                            val count = input.read(
+                                remoteBuffer,
+                                0,
+                                minOf(
+                                    BUFFER_SIZE.toLong(),
+                                    existingLength - compared
+                                ).toInt()
+                            )
+                            if (count < 0) {
+                                prefixMatches = false
+                                break
+                            }
+                            if (count == 0) continue
+
+                            var existingRead = 0
+                            while (existingRead < count) {
+                                val read = existing.read(
+                                    existingBuffer,
+                                    existingRead,
+                                    count - existingRead
+                                )
+                                if (read < 0) {
+                                    prefixMatches = false
+                                    break
+                                }
+                                if (read > 0) existingRead += read
+                            }
+                            if (prefixMatches && !remoteBuffer
+                                    .copyOfRange(0, count)
+                                    .contentEquals(existingBuffer.copyOfRange(0, count))
+                            ) {
+                                prefixMatches = false
+                            }
+                            compared += count
+                            // Prefix verification is re-reading already-downloaded bytes.
+                            // Keep the saved progress stable until the prefix is confirmed;
+                            // appendSequentialResponse then reports from the durable offset.
+                            if (!prefixMatches) break
                         }
                     }
                 }
+
+                if (prefixMatches && compared == existingLength) {
+                    val copied = appendSequentialResponse(
+                        input = input,
+                        target = target,
+                        append = true,
+                        startingBytes = existingLength,
+                        totalBytes = total,
+                        isCancelled = isCancelled,
+                        onProgress = onProgress,
+                        onTransferStats = onTransferStats
+                    )
+                    validateSequentialLength(copied, total)
+                } else {
+                    restartFromBeginning = true
+                }
             }
-            if (copied == 0L) throw IOException("下载到的文件为空")
-            if (total > 0L && copied != total) {
-                throw RetryableDownloadException("下载长度不匹配：$copied / $total 字节")
-            }
-            File(target.absolutePath + ".ranges").delete()
-            File(target.absolutePath + ".meta").delete()
-            onProgress(100, copied, total)
         } finally {
             connection.disconnect()
+        }
+
+        if (restartFromBeginning) {
+            // The old checkpoint belongs to a different representation. Download a
+            // new complete response into the same staging file, truncating only after
+            // the replacement request has returned a valid HTTP 200 response.
+            downloadSequentialFromStart(
+                url = url,
+                target = target,
+                cookie = cookie,
+                isCancelled = isCancelled,
+                onProgress = onProgress,
+                onTransferStats = onTransferStats
+            )
+        }
+
+        File(target.absolutePath + ".ranges").delete()
+        File(target.absolutePath + ".meta").delete()
+        onProgress(100)
+    }
+
+    private fun downloadSequentialFromStart(
+        url: String,
+        target: File,
+        cookie: String?,
+        isCancelled: () -> Boolean,
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit
+    ) {
+        if (isCancelled()) throw CancellationException("下载已暂停")
+        val connection = openConnection(url, cookie)
+        try {
+            val status = connection.responseCode
+            if (status != HttpURLConnection.HTTP_OK) {
+                throw BiliHttpException(status, "完整文件重新下载请求")
+            }
+            val total = connection.contentLengthLong
+            val existingLength = target.takeIf { it.isFile }?.length() ?: 0L
+            ensureSequentialStorage(target, total, existingLength)
+            connection.inputStream.use { input ->
+                val copied = appendSequentialResponse(
+                    input = input,
+                    target = target,
+                    append = false,
+                    startingBytes = 0L,
+                    totalBytes = total,
+                    isCancelled = isCancelled,
+                    onProgress = onProgress,
+                    onTransferStats = onTransferStats
+                )
+                validateSequentialLength(copied, total)
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun ensureSequentialStorage(target: File, totalBytes: Long, existingBytes: Long) {
+        if (totalBytes <= 0L) return
+        val additionalBytes = (totalBytes - existingBytes).coerceAtLeast(0L)
+        val availableBytes = target.parentFile?.usableSpace ?: 0L
+        if (!DownloadTransportPolicy.hasEnoughSpace(availableBytes, additionalBytes)) {
+            throw IOException(
+                "存储空间不足：还需要约 " +
+                    BiliDownloadEngine.formatSize(additionalBytes) +
+                    "，请清理下载目录后重试"
+            )
+        }
+    }
+
+    private fun appendSequentialResponse(
+        input: java.io.InputStream,
+        target: File,
+        append: Boolean,
+        startingBytes: Long,
+        totalBytes: Long,
+        isCancelled: () -> Boolean,
+        onProgress: (Int) -> Unit,
+        onTransferStats: (Long, Long) -> Unit
+    ): Long {
+        var copied = startingBytes
+        onTransferStats(copied, totalBytes)
+        if (totalBytes > 0L) {
+            onProgress(((copied * 100L) / totalBytes).toInt().coerceIn(0, 99))
+        }
+
+        FileOutputStream(target, append).use { fileOutput ->
+            val output = fileOutput.buffered()
+            val buffer = ByteArray(BUFFER_SIZE)
+            var lastPercent = if (totalBytes > 0L) {
+                ((copied * 100L) / totalBytes).toInt().coerceIn(0, 99)
+            } else {
+                -1
+            }
+            var nextSyncAt = ((copied / CHUNK_SIZE) + 1L) * CHUNK_SIZE
+            try {
+                while (true) {
+                    if (isCancelled()) throw CancellationException("下载已暂停")
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count == 0) continue
+                    output.write(buffer, 0, count)
+                    copied += count
+                    onTransferStats(copied, totalBytes)
+                    if (totalBytes > 0L) {
+                        val percent = ((copied * 100L) / totalBytes).toInt().coerceIn(0, 99)
+                        if (percent != lastPercent) {
+                            lastPercent = percent
+                            onProgress(percent)
+                        }
+                    }
+                    // Keep the checkpoint durable without syncing every small read.
+                    if (copied >= nextSyncAt) {
+                        output.flush()
+                        fileOutput.fd.sync()
+                        nextSyncAt = copied + CHUNK_SIZE
+                    }
+                }
+            } finally {
+                // A pause or socket failure must leave a durable local checkpoint.
+                output.flush()
+                fileOutput.fd.sync()
+            }
+        }
+        return copied
+    }
+
+    private fun validateSequentialLength(copied: Long, total: Long) {
+        if (copied == 0L) throw IOException("下载到的文件为空")
+        if (total > 0L && copied != total) {
+            throw RetryableDownloadException("下载长度不匹配：$copied / $total 字节")
         }
     }
 
@@ -500,15 +935,9 @@ internal object SegmentedHttpDownloader {
             connectTimeout = 20_000
             readTimeout = 45_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", USER_AGENT)
-            setRequestProperty("Referer", "https://www.bilibili.com/")
-            setRequestProperty("Origin", "https://www.bilibili.com")
-            setRequestProperty("Accept", "*/*")
-            setRequestProperty("Accept-Encoding", "identity")
-            setRequestProperty("Connection", "keep-alive")
-            DownloadTransportPolicy.cookieHeader(cookie)?.let {
-                setRequestProperty("Cookie", it)
-            }
+            // Keep CDN probing and real media transfer on the same BVD-style
+            // request profile, including the public visitor-cookie fallback.
+            BiliCdnRequestPolicy.configure(this, cookie)
         }
     }
 }

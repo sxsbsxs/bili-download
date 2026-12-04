@@ -1,17 +1,11 @@
 package com.example.bilidl
 
-import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
@@ -33,6 +27,26 @@ class BiliDownloadWorker(
     override suspend fun doWork(): Result {
         val taskId = inputData.getString(KEY_TASK_ID).orEmpty()
         val taskRepository = BiliDownloadTaskRepository.getInstance(applicationContext)
+        val settings = applicationContext.getSharedPreferences("ui", Context.MODE_PRIVATE)
+        val sourceMode = BiliDownloadSourceMode.fromCode(
+            settings.getInt(
+                BiliDownloadSourcePolicy.KEY_MODE,
+                BiliDownloadSourceMode.AUTO_PROBE.code
+            )
+        )
+        val customHost = settings.getString(
+            BiliDownloadSourcePolicy.KEY_CUSTOM_HOST,
+            BiliDownloadSourcePreset.ALI.host
+        )?.let(BiliDownloadSourcePolicy::normalizeHost) ?: BiliDownloadSourcePreset.ALI.host
+        val autoRefreshExpiredUrls = settings.getBoolean(
+            BiliDownloadRetryPolicy.PREF_AUTO_REFRESH_EXPIRED_URLS,
+            true
+        )
+        val maxRetries = (inputData.getInt(KEY_RETRY_COUNT, -1).takeIf { it >= 0 }
+            ?: settings.getInt(
+                BiliDownloadRetryPolicy.PREF_RETRY_COUNT,
+                3
+            )).coerceIn(0, 5)
         return try {
             setForeground(foregroundInfo())
             val bvid = inputData.getString(KEY_BVID)
@@ -40,15 +54,24 @@ class BiliDownloadWorker(
             val cid = inputData.getLong(KEY_CID, 0L)
             val title = inputData.getString(KEY_TITLE).orEmpty()
             val uploader = inputData.getString(KEY_UPLOADER).orEmpty()
-            val coverUrl = inputData.getString(KEY_COVER_URL)?.takeIf { it.isNotBlank() }
+            val partName = inputData.getString(KEY_PART_NAME).orEmpty()
+            val pageCount = inputData.getInt(KEY_PAGE_COUNT, 1).coerceAtLeast(1)
             val quality = inputData.getInt(KEY_QUALITY, 80)
             val audioOnly = inputData.getBoolean(KEY_AUDIO_ONLY, false)
             val downloadDanmaku = inputData.getBoolean(KEY_DOWNLOAD_DANMAKU, false)
             val downloadSubtitles = inputData.getBoolean(KEY_DOWNLOAD_SUBTITLES, false)
+            val downloadCover = inputData.getBoolean(KEY_DOWNLOAD_COVER, false)
+            val videoChoice = BiliStreamChoice.fromStorage(inputData.getString(KEY_VIDEO_CHOICE))
+            val audioChoice = BiliStreamChoice.fromStorage(inputData.getString(KEY_AUDIO_CHOICE))
+            val includeAudio = inputData.getBoolean(KEY_INCLUDE_AUDIO, true)
+            val coverUrl = inputData.getString(KEY_COVER_URL)?.takeIf { it.isNotBlank() }
             val durationSeconds = inputData.getInt(KEY_DURATION, 0)
             val page = inputData.getInt(KEY_PAGE, 1)
             val transferId = inputData.getString(KEY_TASK_ID).orEmpty()
             val concurrency = inputData.getInt(KEY_CONCURRENT, 2)
+            val fileNameOverride = inputData.getString(KEY_FILE_NAME_OVERRIDE).orEmpty()
+            val outputExtension = inputData.getString(KEY_OUTPUT_EXTENSION).orEmpty()
+                .ifBlank { "auto" }
             if (taskId.isBlank()) {
                 return Result.failure(workDataOf(KEY_ERROR to "任务编号缺失"))
             }
@@ -68,9 +91,10 @@ class BiliDownloadWorker(
                     audioOnly = audioOnly,
                     downloadDanmaku = downloadDanmaku,
                     downloadSubtitles = downloadSubtitles,
-                    downloadFolder = BiliDownloadFolder.sanitize(
-                        inputData.getString(KEY_DOWNLOAD_FOLDER)
-                    )
+                    downloadCover = downloadCover,
+                    videoStreamChoice = videoChoice?.toStorage(),
+                    audioStreamChoice = audioChoice?.toStorage(),
+                    includeAudio = includeAudio
                 )
             )
             if (cid <= 0L || (bvid.isNullOrBlank() && aid <= 0L)) {
@@ -78,13 +102,28 @@ class BiliDownloadWorker(
                 return Result.failure(workDataOf(KEY_ERROR to "下载参数无效"))
             }
 
-            val persistedStatus = taskRepository.getTask(taskId)?.status
+            val persistedTask = taskRepository.getTask(taskId)
+            val persistedStatus = persistedTask?.status
+            val restoredProgress = persistedTask?.progress?.coerceIn(0, 99) ?: 0
+            val restoredStage = DownloadResumeCheckpointPolicy.normalizeStage(
+                persistedTask?.stage.orEmpty()
+            )
             if (persistedStatus == DownloadTaskStatus.FAILED || persistedStatus == DownloadTaskStatus.PAUSED) {
-                taskRepository.markQueued(taskId, "任务已重新加入队列", countAttempt = true)
+                taskRepository.markQueued(
+                    taskId,
+                    "任务已重新加入队列",
+                    countAttempt = true,
+                    preserveStage = true
+                )
             }
             taskRepository.markRunning(taskId)
-            setProgress(workDataOf(KEY_PROGRESS to 0, KEY_DETAIL to "正在准备下载"))
-            setForeground(foregroundInfo(0, "正在准备下载"))
+            val initialDetail = if (restoredProgress > 0) {
+                "正在恢复下载断点 · $restoredProgress%"
+            } else {
+                "正在准备下载"
+            }
+            setProgress(workDataOf(KEY_PROGRESS to restoredProgress, KEY_DETAIL to initialDetail))
+            setForeground(foregroundInfo(restoredProgress, initialDetail))
 
             val video = BiliVideo(
                 bvid = bvid,
@@ -92,16 +131,23 @@ class BiliDownloadWorker(
                 cid = cid,
                 page = page,
                 title = title,
-                uploader = "",
+                uploader = uploader,
                 durationSeconds = durationSeconds,
-                coverUrl = null,
+                coverUrl = coverUrl,
                 cover = null,
-                qualities = emptyList()
+                qualities = emptyList(),
+                pages = if (pageCount > 1 && partName.isNotBlank()) {
+                    listOf(BiliPage(page, cid, partName, durationSeconds))
+                } else {
+                    emptyList()
+                },
+                pageCount = pageCount
             )
             var lastReportedPercent = -1
             var lastReportedDetail = ""
-            var lastPersistedPercent = -3
-            var lastPersistedStage = ""
+            var lastPersistedPercent = restoredProgress
+            var lastPersistedStage = restoredStage
+            var progressCheckpointValidated = restoredProgress == 0
             val progressLock = Any()
             val saved = BiliDownloadEngine.download(
                 applicationContext,
@@ -112,10 +158,16 @@ class BiliDownloadWorker(
                 concurrency,
                 SecureCookieStore.loadCookieHeader(applicationContext)
                     ?: SecureCookieStore.load(applicationContext),
-                destinationFolder = inputData.getString(KEY_DOWNLOAD_FOLDER)
-                    ?: BiliDownloadFolder.DEFAULT,
                 downloadDanmaku = downloadDanmaku,
                 downloadSubtitles = downloadSubtitles,
+                downloadCover = downloadCover,
+                videoChoice = videoChoice,
+                audioChoice = audioChoice,
+                includeAudio = includeAudio,
+                sourceMode = sourceMode,
+                customHost = customHost,
+                fileNameOverride = fileNameOverride,
+                outputExtension = outputExtension,
                 isCancelled = { isStopped }
             ) { percent, detail ->
                 synchronized(progressLock) {
@@ -124,20 +176,55 @@ class BiliDownloadWorker(
                     if (percent != lastReportedPercent || detail != lastReportedDetail) {
                         lastReportedPercent = percent
                         lastReportedDetail = detail
-                        val stage = detail.substringBefore(" · ")
-                        val progressData = workDataOf(KEY_PROGRESS to percent, KEY_DETAIL to detail)
-                        setProgressAsync(progressData)
-                        setForegroundAsync(foregroundInfo(percent, detail))
+                        val stage = DownloadResumeCheckpointPolicy.normalizeStage(detail)
+                        val validatesSavedProgress = !progressCheckpointValidated &&
+                            DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
+                                restoredProgress = restoredProgress,
+                                restoredStage = restoredStage,
+                                audioOnly = audioOnly,
+                                currentProgress = percent,
+                                currentDetail = detail
+                            )
+                        if (validatesSavedProgress) progressCheckpointValidated = true
 
-                        // Speed can change several times per second. Persist the stable
-                        // stage and meaningful percentage changes, not every speed sample.
-                        if (taskId.isNotBlank() &&
-                            (percent - lastPersistedPercent >= 3 || stage != lastPersistedStage || percent >= 100)
+                        // Until the saved phase is reached, keep the last durable
+                        // percentage visible. The first callback in that phase is
+                        // authoritative: it may continue the range checkpoint or
+                        // legitimately report a lower value after a CDN restart.
+                        val waitingForCheckpoint = !progressCheckpointValidated
+                        val visibleProgress = if (waitingForCheckpoint) restoredProgress else percent
+                        val visibleDetail = if (waitingForCheckpoint) {
+                            "正在校验下载断点 · $restoredProgress%"
+                        } else {
+                            detail
+                        }
+                        val progressData = workDataOf(
+                            KEY_PROGRESS to visibleProgress,
+                            KEY_DETAIL to visibleDetail
+                        )
+                        setProgressAsync(progressData)
+                        setForegroundAsync(foregroundInfo(visibleProgress, visibleDetail))
+
+                        // Persist only meaningful progress changes. Speed samples are
+                        // published live, while Room stores a stable stage and percentage.
+                        val isTransientDualStage =
+                            stage == "正在并行下载视频和音频" || stage == "正在校验双流断点"
+                        if (!waitingForCheckpoint && !isTransientDualStage && taskId.isNotBlank() &&
+                            (validatesSavedProgress ||
+                                visibleProgress - lastPersistedPercent >= 3 ||
+                                stage != lastPersistedStage ||
+                                visibleProgress >= 100)
                         ) {
                             runBlocking(Dispatchers.IO) {
-                                taskRepository.reportProgress(taskId, percent, stage, detail)
+                                taskRepository.reportProgress(
+                                    taskId = taskId,
+                                    progress = visibleProgress,
+                                    stage = stage,
+                                    detail = detail,
+                                    allowRegression = validatesSavedProgress
+                                )
                             }
-                            lastPersistedPercent = percent
+                            lastPersistedPercent = visibleProgress
                             lastPersistedStage = stage
                         }
                     }
@@ -163,9 +250,6 @@ class BiliDownloadWorker(
                     sizeBytes = saved.sizeBytes,
                     additionalResources = sidecarEntities
                 )
-            }
-            if (inputData.getBoolean(KEY_NOTIFY, false)) {
-                postCompletionNotification(taskId, title, saved.displayName)
             }
             Result.success(
                 workDataOf(
@@ -195,9 +279,22 @@ class BiliDownloadWorker(
             }
             throw error
         } catch (error: Exception) {
-            if (BiliDownloadRetryPolicy.shouldRetry(error, runAttemptCount, MAX_WORK_RETRIES)) {
+            val refreshPlaybackAddress = autoRefreshExpiredUrls &&
+                BiliDownloadRetryPolicy.shouldRefreshPlaybackAddress(error)
+            val shouldRetry = runAttemptCount < maxRetries &&
+                (refreshPlaybackAddress || BiliDownloadRetryPolicy.isRetryable(error))
+            if (shouldRetry) {
                 if (taskId.isNotBlank()) {
-                    taskRepository.markQueued(taskId, "网络暂时不可用，等待自动重试", countAttempt = true)
+                    taskRepository.markQueued(
+                        taskId,
+                        if (refreshPlaybackAddress) {
+                            "CDN 地址已失效，正在重新获取播放地址后重试"
+                        } else {
+                            "网络暂时不可用，等待自动重试"
+                        },
+                        countAttempt = true,
+                        preserveStage = true
+                    )
                 }
                 Result.retry()
             } else {
@@ -207,60 +304,6 @@ class BiliDownloadWorker(
                 Result.failure(workDataOf(KEY_ERROR to (error.message ?: "下载失败")))
             }
         }
-    }
-
-    private fun postCompletionNotification(taskId: String, title: String, fileName: String) {
-        val context = applicationContext
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
-        val notificationManager = NotificationManagerCompat.from(context)
-        if (!notificationManager.areNotificationsEnabled()) return
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val systemManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            systemManager.createNotificationChannel(
-                NotificationChannel(
-                    COMPLETION_CHANNEL_ID,
-                    "下载完成提醒",
-                    NotificationManager.IMPORTANCE_DEFAULT
-                )
-            )
-        }
-
-        val requestCode = taskId.hashCode()
-        val launchIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            requestCode,
-            launchIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
-        )
-        val notification = NotificationCompat.Builder(context, COMPLETION_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle(title.ifBlank { "下载完成" })
-            .setContentText("已保存：$fileName")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("视频文件已保存：$fileName"))
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .setOngoing(false)
-            .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-
-        // Notification permission can be revoked while a download is running.
-        // This must never turn a successfully saved media file into a failed task.
-        runCatching { notificationManager.notify(requestCode, notification) }
     }
 
     private fun foregroundInfo(
@@ -300,19 +343,25 @@ class BiliDownloadWorker(
         const val KEY_CID = "cid"
         const val KEY_TITLE = "title"
         const val KEY_UPLOADER = "uploader"
-        const val KEY_COVER_URL = "cover_url"
+        const val KEY_PART_NAME = "part_name"
+        const val KEY_PAGE_COUNT = "page_count"
         const val KEY_QUALITY = "quality"
         const val KEY_AUDIO_ONLY = "audio_only"
         const val KEY_DOWNLOAD_DANMAKU = "download_danmaku"
         const val KEY_DOWNLOAD_SUBTITLES = "download_subtitles"
+        const val KEY_DOWNLOAD_COVER = "download_cover"
+        const val KEY_VIDEO_CHOICE = "video_stream_choice"
+        const val KEY_AUDIO_CHOICE = "audio_stream_choice"
+        const val KEY_INCLUDE_AUDIO = "include_audio"
+        const val KEY_COVER_URL = "cover_url"
         const val KEY_DURATION = "duration_seconds"
         const val KEY_PAGE = "page_number"
         const val KEY_CONTENT_FILES = "content_files"
         const val KEY_CONTENT_WARNINGS = "content_warnings"
         const val KEY_CONCURRENT = "concurrent"
-        const val KEY_DOWNLOAD_FOLDER = "download_folder"
-        const val KEY_NOTIFY = "notify"
-        private const val COMPLETION_CHANNEL_ID = "bilidl_download_complete"
+        const val KEY_FILE_NAME_OVERRIDE = "file_name_override"
+        const val KEY_RETRY_COUNT = "retry_count"
+        const val KEY_OUTPUT_EXTENSION = "output_extension"
         const val KEY_PROGRESS = "progress"
         const val KEY_DETAIL = "detail"
         const val KEY_ERROR = "error"
@@ -321,6 +370,5 @@ class BiliDownloadWorker(
         const val KEY_SIZE_TEXT = "size_text"
         const val CHANNEL_ID = "bilidl_downloads"
         const val NOTIFICATION_ID = 4107
-        private const val MAX_WORK_RETRIES = 3
     }
 }

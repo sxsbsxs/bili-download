@@ -117,20 +117,6 @@ class BiliDownloadDatabaseTest {
     }
 
     @Test
-    fun destinationFolderSurvivesTaskRegistrationPauseAndRetry() = runBlocking {
-        val repository = BiliDownloadTaskRepository(database)
-        val taskId = "task-folder"
-        repository.registerTask(task(taskId).copy(downloadFolder = "My Videos"))
-
-        repository.markPaused(taskId, "用户暂停")
-        repository.retry(taskId)
-
-        val restored = repository.getTask(taskId)
-        assertEquals("My Videos", restored?.downloadFolder)
-        assertEquals(DownloadTaskStatus.QUEUED, restored?.status)
-    }
-
-    @Test
     fun progressSnapshotAndStatusCountsAreDurable() = runBlocking {
         val taskId = "task-progress"
         database.downloadTaskDao().upsert(task(taskId, status = DownloadTaskStatus.RUNNING))
@@ -150,7 +136,7 @@ class BiliDownloadDatabaseTest {
     }
 
     @Test
-    fun startingANewAttemptResetsStaleProgressBeforeRestoringRangeCheckpoint() = runBlocking {
+    fun startingANewAttemptPreservesSavedRangeCheckpointProgress() = runBlocking {
         val taskId = "task-resume-progress"
         database.downloadTaskDao().upsert(
             task(taskId, status = DownloadTaskStatus.QUEUED).copy(progress = 72)
@@ -160,7 +146,69 @@ class BiliDownloadDatabaseTest {
 
         val stored = database.downloadTaskDao().getById(taskId)
         assertEquals(DownloadTaskStatus.RUNNING, stored?.status)
-        assertEquals(0, stored?.progress)
+        assertEquals(72, stored?.progress)
+    }
+
+    @Test
+    fun progressOnlyRegressesAfterTheResumeCheckpointHasBeenValidated() = runBlocking {
+        val taskId = "task-progress-restart"
+        val repository = BiliDownloadTaskRepository(database)
+        database.downloadTaskDao().upsert(
+            task(taskId, status = DownloadTaskStatus.RUNNING).copy(progress = 72)
+        )
+
+        repository.reportProgress(
+            taskId = taskId,
+            progress = 3,
+            stage = "视频流",
+            detail = "重新开始接收视频流"
+        )
+        assertEquals(72, repository.getTask(taskId)?.progress)
+
+        repository.reportProgress(
+            taskId = taskId,
+            progress = 3,
+            stage = "视频流",
+            detail = "CDN 不支持安全断点续传，已重新开始",
+            allowRegression = true
+        )
+
+        val stored = repository.getTask(taskId)
+        assertEquals(3, stored?.progress)
+        assertEquals("视频流", stored?.stage)
+        assertEquals("CDN 不支持安全断点续传，已重新开始", stored?.detail)
+    }
+
+    @Test
+    fun pausingAndRetryingKeepsTheLastTransferStageForResume() = runBlocking {
+        val taskId = "task-stage-resume"
+        val repository = BiliDownloadTaskRepository(database)
+        database.downloadTaskDao().upsert(
+            task(taskId, status = DownloadTaskStatus.RUNNING).copy(
+                progress = 72,
+                stage = "音频流"
+            )
+        )
+
+        repository.markPaused(taskId, "用户暂停")
+
+        val paused = repository.getTask(taskId)
+        assertEquals(DownloadTaskStatus.PAUSED, paused?.status)
+        assertEquals(72, paused?.progress)
+        assertEquals("音频流", paused?.stage)
+
+        repository.retry(taskId)
+
+        val queued = repository.getTask(taskId)
+        assertEquals(DownloadTaskStatus.QUEUED, queued?.status)
+        assertEquals(72, queued?.progress)
+        assertEquals("音频流", queued?.stage)
+
+        repository.markRunning(taskId)
+        val running = repository.getTask(taskId)
+        assertEquals(DownloadTaskStatus.RUNNING, running?.status)
+        assertEquals(72, running?.progress)
+        assertEquals("音频流", running?.stage)
     }
 
     @Test
@@ -180,6 +228,17 @@ class BiliDownloadDatabaseTest {
         assertEquals(null, database.downloadTaskDao().getById("task-complete"))
         assertEquals(DownloadTaskStatus.FAILED, database.downloadTaskDao().getById("task-failed")?.status)
         assertEquals(DownloadTaskStatus.RUNNING, database.downloadTaskDao().getById("task-running")?.status)
+    }
+
+    @Test
+    fun videoOnlySelectionIsDurableAndLegacyTasksDefaultToAudio() = runBlocking {
+        val videoOnlyId = "task-video-only"
+        val legacyId = "task-legacy-audio-default"
+        database.downloadTaskDao().upsert(task(videoOnlyId).copy(includeAudio = false))
+        database.downloadTaskDao().upsert(task(legacyId))
+
+        assertEquals(false, database.downloadTaskDao().getById(videoOnlyId)?.includeAudio)
+        assertEquals(true, database.downloadTaskDao().getById(legacyId)?.includeAudio)
     }
 
     private fun task(

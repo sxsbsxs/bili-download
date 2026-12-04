@@ -10,9 +10,9 @@ import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
-import java.nio.charset.StandardCharsets
-import java.net.URLDecoder
 import java.net.URL
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 import java.net.URLEncoder
 
 internal data class BiliQrSession(
@@ -82,10 +82,17 @@ internal object BiliQrLoginClient {
             BiliQrLoginState.SCANNED -> BiliQrPollResult(BiliQrLoginState.SCANNED)
             BiliQrLoginState.EXPIRED -> BiliQrPollResult(BiliQrLoginState.EXPIRED)
             BiliQrLoginState.SUCCESS -> {
-                val crossDomainUrl = data.optString("url").takeIf { it.startsWith("https://") }
+                val callbackUrl = data.optString("url").trim().takeIf { it.isNotBlank() }
+                val crossDomainUrl = callbackUrl?.takeIf(BiliQrLoginProtocol::isAllowedCrossDomainUrl)
                 var cookieHeader = BiliQrLoginProtocol.extractCookieHeader(responseCookies, crossDomainUrl)
-                if (SecureCookieStore.cookieValue(cookieHeader, "SESSDATA").isBlank() && crossDomainUrl != null) {
-                    cookieHeader = fetchCrossDomainCookie(crossDomainUrl)
+                if (!BiliQrLoginProtocol.hasInteractiveCredentials(cookieHeader)) {
+                    if (callbackUrl != null && crossDomainUrl == null) {
+                        throw IOException("B站跨域授权地址不安全，已阻止转发登录 Cookie")
+                    }
+                    if (crossDomainUrl != null) {
+                        val redirectedCookies = fetchCrossDomainCookie(crossDomainUrl)
+                        cookieHeader = BiliQrLoginProtocol.mergeCookieHeaders(cookieHeader, redirectedCookies)
+                    }
                 }
                 val sessdata = SecureCookieStore.cookieValue(cookieHeader, "SESSDATA")
                     .takeIf { it.isNotBlank() }
@@ -97,11 +104,15 @@ internal object BiliQrLoginClient {
 
     private fun fetchCrossDomainCookie(startUrl: String): String {
         var current = URL(startUrl)
+        if (!BiliQrLoginProtocol.isAllowedCrossDomainUrl(current.toString())) {
+            throw IOException("B站跨域授权地址必须是 HTTPS 的 bilibili.com 地址")
+        }
         val collectedCookies = ArrayList<String>()
 
-        // Bilibili's newer web-login flow returns a one-time cross-domain ticket.
-        // Visit it with a browser User-Agent and preserve cookies across redirects.
+        // The QR poll can return a one-time ticket and a multi-host redirect chain.
+        // Forward only the allow-listed Bilibili cookie names between Bilibili hosts.
         repeat(6) {
+            val outboundCookies = BiliQrLoginProtocol.extractCookieHeader(collectedCookies)
             val connection = (current.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 15_000
@@ -110,17 +121,22 @@ internal object BiliQrLoginClient {
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Referer", "https://www.bilibili.com/")
                 setRequestProperty("Accept", "text/html,application/xhtml+xml,*/*")
+                if (outboundCookies.isNotBlank()) setRequestProperty("Cookie", outboundCookies)
             }
             try {
                 val status = connection.responseCode
                 collectedCookies += setCookieHeaders(connection)
                 val cookieHeader = BiliQrLoginProtocol.extractCookieHeader(collectedCookies)
-                if (SecureCookieStore.cookieValue(cookieHeader, "SESSDATA").isNotBlank()) return cookieHeader
+                if (BiliQrLoginProtocol.hasInteractiveCredentials(cookieHeader)) return cookieHeader
 
                 if (status in 300..399) {
                     val location = connection.getHeaderField("Location")
                         ?: throw IOException("B站跨域授权跳转缺少目标地址")
-                    current = URL(current, location)
+                    val next = URL(current, location)
+                    if (!BiliQrLoginProtocol.isAllowedCrossDomainUrl(next.toString())) {
+                        throw IOException("B站跨域授权跳转不安全，已阻止转发登录 Cookie")
+                    }
+                    current = next
                 } else {
                     val stream = if (status in 200..299) connection.inputStream else connection.errorStream
                     stream?.use { it.readBytes() }
@@ -147,10 +163,6 @@ internal object BiliQrLoginClient {
             setRequestProperty("Origin", "https://www.bilibili.com")
             setRequestProperty("Accept", "application/json, text/plain, */*")
             setRequestProperty("Accept-Encoding", "identity")
-            // A refresh must always obtain a fresh QR session, never a cached
-            // generate/poll response from an intermediary.
-            setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0")
-            setRequestProperty("Pragma", "no-cache")
         }
         try {
             val status = connection.responseCode
@@ -175,10 +187,6 @@ internal object BiliQrLoginClient {
 }
 
 internal object BiliQrLoginProtocol {
-    /**
-     * The small login link below the QR image must open only the exact
-     * first-party QR scan URL returned by Bilibili's QR generate endpoint.
-     */
     fun normalizeQrLoginUrl(value: String, expectedKey: String): String? {
         if (expectedKey.isBlank()) return null
         val raw = value.trim()
@@ -188,8 +196,12 @@ internal object BiliQrLoginProtocol {
         val parsed = runCatching { URL(raw.substring(0, queryStart)) }.getOrNull()
             ?: return null
         if (!parsed.protocol.equals("https", ignoreCase = true)) return null
-        if (!parsed.host.equals("passport.bilibili.com", ignoreCase = true)) return null
-        if (parsed.path != "/h5-app/passport/login/scan") return null
+        val trustedScanRoute =
+            (parsed.host.equals("passport.bilibili.com", ignoreCase = true) &&
+                parsed.path == "/h5-app/passport/login/scan") ||
+            (parsed.host.equals("account.bilibili.com", ignoreCase = true) &&
+                parsed.path == "/h5/account-h5/auth/scan-web")
+        if (!trustedScanRoute) return null
         if (parsed.userInfo != null || (parsed.port != -1 && parsed.port != 443)) return null
 
         val rawQuery = raw.substring(queryStart + 1).substringBefore('#')
@@ -210,7 +222,7 @@ internal object BiliQrLoginProtocol {
         val normalizedQuery = parameters.joinToString("&") { (name, content) ->
             "${URLEncoder.encode(name, StandardCharsets.UTF_8)}=${URLEncoder.encode(content, StandardCharsets.UTF_8)}"
         }
-        return "https://passport.bilibili.com/h5-app/passport/login/scan?$normalizedQuery"
+        return "https://${parsed.host.lowercase()}${parsed.path}?$normalizedQuery"
     }
 
     fun stateFor(code: Int): BiliQrLoginState = when (code) {
@@ -220,6 +232,28 @@ internal object BiliQrLoginProtocol {
         86038, 86039 -> BiliQrLoginState.EXPIRED
         else -> throw IOException("无法识别 B站扫码状态：$code")
     }
+
+    fun hasInteractiveCredentials(cookieHeader: String): Boolean =
+        SecureCookieStore.cookieValue(cookieHeader, "SESSDATA").isNotBlank() &&
+            SecureCookieStore.cookieValue(cookieHeader, "bili_jct").isNotBlank()
+
+    fun isAllowedCrossDomainUrl(value: String): Boolean {
+        val url = runCatching { URL(value.trim()) }.getOrNull() ?: return false
+        return url.protocol.equals("https", ignoreCase = true) &&
+            url.userInfo == null &&
+            (url.port == -1 || url.port == 443) &&
+            isAllowedCrossDomainHost(url.host)
+    }
+
+    fun isAllowedCrossDomainHost(host: String): Boolean {
+        val normalized = host.trim().lowercase().trimEnd('.')
+        return normalized == "bilibili.com" || normalized.endsWith(".bilibili.com")
+    }
+
+    fun mergeCookieHeaders(vararg headers: String): String =
+        extractCookieHeader(headers.flatMap { header ->
+            header.split(';').map(String::trim).filter { it.isNotBlank() }
+        })
 
     /** Extract cookie name/value pairs from Set-Cookie headers without persisting attributes. */
     fun extractCookieHeader(
