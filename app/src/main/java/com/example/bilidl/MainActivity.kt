@@ -3545,6 +3545,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     BiliDownloadWorker.KEY_PAGE to spec.video.page,
                     BiliDownloadWorker.KEY_DURATION to spec.video.durationSeconds,
                     BiliDownloadWorker.KEY_TITLE to spec.video.title,
+                    BiliDownloadWorker.KEY_UPLOADER to spec.video.uploader,
+                    BiliDownloadWorker.KEY_PART_NAME to spec.video.pages
+                        .firstOrNull { it.pageNumber == spec.video.page }?.part.orEmpty(),
+                    BiliDownloadWorker.KEY_PAGE_COUNT to spec.video.pages.size,
                     BiliDownloadWorker.KEY_COVER_URL to spec.video.coverUrl.orEmpty(),
                     BiliDownloadWorker.KEY_QUALITY to spec.qualityId,
                     BiliDownloadWorker.KEY_AUDIO_ONLY to spec.audioOnly,
@@ -5714,7 +5718,19 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             downloadRetryCount = prefs.getInt(
                 BiliDownloadRetryPolicy.PREF_RETRY_COUNT,
                 3
-            ).coerceIn(0, 5)
+            ).coerceIn(0, 5),
+            videoNameTemplate = prefs.getString(
+                BiliDownloadFileNamePolicy.KEY_VIDEO_TEMPLATE,
+                BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE
+            )?.takeIf { it.isNotBlank() } ?: BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE,
+            audioNameTemplate = prefs.getString(
+                BiliDownloadFileNamePolicy.KEY_AUDIO_TEMPLATE,
+                BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE
+            )?.takeIf { it.isNotBlank() } ?: BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE,
+            mixedNameTemplate = prefs.getString(
+                BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE,
+                BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE
+            )?.takeIf { it.isNotBlank() } ?: BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE
         )
         runOnUiThread { callback(settings) }
     }
@@ -5759,9 +5775,29 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 if (count !in setOf(0, 1, 3, 5)) return
                 prefs.edit().putInt(BiliDownloadRetryPolicy.PREF_RETRY_COUNT, count).apply()
             }
+            BiliDownloadFileNamePolicy.KEY_VIDEO_TEMPLATE -> {
+                if (!updateFileNameTemplate(BiliDownloadFileNamePolicy.KEY_VIDEO_TEMPLATE, value)) return
+            }
+            BiliDownloadFileNamePolicy.KEY_AUDIO_TEMPLATE -> {
+                if (!updateFileNameTemplate(BiliDownloadFileNamePolicy.KEY_AUDIO_TEMPLATE, value)) return
+            }
+            BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE -> {
+                if (!updateFileNameTemplate(BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE, value)) return
+            }
             else -> return
         }
         onSettingChanged(key, value)
+    }
+
+    private fun updateFileNameTemplate(key: String, value: Any): Boolean {
+        val template = value as? String ?: return false
+        val error = BiliDownloadFileNamePolicy.validateTemplate(template)
+        if (error != null) {
+            toast(error)
+            return false
+        }
+        prefs.edit().putString(key, template.trim()).apply()
+        return true
     }
 
     override fun clearTemporaryCache() {
