@@ -14,7 +14,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -26,6 +25,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.model.GlideUrl
@@ -51,7 +51,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         val meta: TextView,
         val status: TextView,
         val percent: TextView,
-        val progress: ProgressBar,
+        val progress: LinearProgressIndicator,
         val detail: TextView,
         val primary: MaterialButton,
         val more: MaterialButton
@@ -162,42 +162,37 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
     private fun addStat(parent: LinearLayout, label: String, count: Int, accent: Int) {
         val context = requireContext()
-        val highlighted = label == "进行中"
-        val tile = MaterialCardView(context).apply {
-            radius = dp(14).toFloat()
-            cardElevation = 0f
-            setCardBackgroundColor(
-                context.getColor(if (highlighted) R.color.brand_tint else R.color.surface_raised)
-            )
-            strokeWidth = dp(1)
-            setStrokeColor(context.getColor(R.color.outline_subtle))
-            layoutParams = LinearLayout.LayoutParams(
-                0, dp(76), 1f
-            ).apply {
-                if (parent.childCount > 0) marginStart = dp(8)
-            }
+        if (parent.childCount > 0) {
+            parent.addView(View(context).apply {
+                setBackgroundColor(context.getColor(R.color.outline_subtle))
+            }, LinearLayout.LayoutParams(dp(1), dp(30)).apply {
+                marginStart = dp(5)
+                marginEnd = dp(5)
+            })
         }
         val cell = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(9), dp(8), dp(9))
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(5), dp(4), dp(5))
         }
+        cell.addView(TextView(context).apply {
+            text = count.toString()
+            textSize = 21f
+            includeFontPadding = false
+            typeface = android.graphics.Typeface.create(
+                "sans-serif-medium",
+                android.graphics.Typeface.BOLD
+            )
+            setTextColor(context.getColor(accent))
+        })
         cell.addView(TextView(context).apply {
             text = label
             textSize = 11.5f
             includeFontPadding = false
-            setTextColor(context.getColor(R.color.text_secondary))
+            setPadding(0, dp(3), 0, 0)
+            setTextColor(context.getColor(R.color.content_secondary))
         })
-        cell.addView(TextView(context).apply {
-            text = count.toString()
-            textSize = 22f
-            includeFontPadding = false
-            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-            setTextColor(context.getColor(accent))
-            setPadding(0, dp(5), 0, 0)
-        })
-        tile.addView(cell)
-        parent.addView(tile)
+        parent.addView(cell, LinearLayout.LayoutParams(0, dp(58), 1f))
     }
 
     private fun renderVisibleTasks() {
@@ -249,8 +244,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private fun createTaskCard(taskId: String): TaskCard {
         val context = requireContext()
         val root = MaterialCardView(context).apply {
-            radius = dp(18).toFloat()
-            cardElevation = dp(1).toFloat()
+            radius = dp(16).toFloat()
+            cardElevation = 0f
             setCardBackgroundColor(context.getColor(R.color.surface))
             strokeWidth = dp(1)
             setStrokeColor(context.getColor(R.color.outline_subtle))
@@ -273,7 +268,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             background = context.getDrawable(R.drawable.bg_video_cover)
             contentDescription = "视频封面"
         }
-        header.addView(cover, LinearLayout.LayoutParams(dp(116), dp(76)))
+        header.addView(cover, LinearLayout.LayoutParams(dp(120), dp(68)))
         val textColumn = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
@@ -344,17 +339,13 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         statusRow.addView(percent)
         content.addView(statusRow)
 
-        val progress = ProgressBar(
-            context,
-            null,
-            android.R.attr.progressBarStyleHorizontal
-        ).apply {
+        val progress = LinearProgressIndicator(context).apply {
             max = 100
-            progressTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
-            indeterminateTintList = ColorStateList.valueOf(context.getColor(R.color.brand))
-            progressBackgroundTintList =
-                ColorStateList.valueOf(context.getColor(R.color.surface_elevated))
             this.progress = 0
+            isIndeterminate = false
+            trackCornerRadius = dp(3)
+            trackColor = context.getColor(R.color.surface_elevated)
+            setIndicatorColor(context.getColor(R.color.brand))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(6)
