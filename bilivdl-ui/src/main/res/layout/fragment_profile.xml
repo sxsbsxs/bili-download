@@ -18,14 +18,22 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="我的账号"
+            android:text="设置"
             style="@style/BiliVdlPageTitle" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_5"
+            android:layout_marginBottom="@dimen/space_2"
+            android:text="B站账号"
+            style="@style/BiliVdlSectionTitle" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/account_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
+            android:layout_marginTop="0dp"
             app:cardBackgroundColor="@color/surface_raised"
             app:cardCornerRadius="@dimen/card_corner_radius"
             app:cardElevation="0dp"
