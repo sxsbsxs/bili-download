@@ -1,10 +1,10 @@
-name: Manual Android test release
+name: Manual signed Android release
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Test release version, for example v1.3.0"
+        description: "Draft release version, for example v1.3.0"
         required: true
         type: string
 
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 jobs:
-  test-build:
+  signed-release:
     if: github.ref == 'refs/heads/main' && startsWith(inputs.version, 'v')
     runs-on: ubuntu-latest
     steps:
@@ -107,5 +107,4 @@ jobs:
           prerelease: true
           files: release/*.apk
           body: |
-            Automated debug-signed test build. This is not a Play Store production release.
-            Review the build and test it on-device before distributing it.
+            Signed, R8-optimized APK built from the selected main commit. This release is published as a draft for maintainer review and device testing.
