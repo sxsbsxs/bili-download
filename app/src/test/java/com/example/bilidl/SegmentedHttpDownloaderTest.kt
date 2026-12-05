@@ -84,6 +84,35 @@ class SegmentedHttpDownloaderTest {
     }
 
     @Test
+    fun syncsCompletedRangesAndPersistsCheckpointWhenPaused() = runBlocking {
+        val bytes = payload(CHUNK_SIZE * 2)
+        val writerFactory = CountingFileWriterFactory()
+        val paused = AtomicBoolean(false)
+        LocalRangeServer(payload = bytes, etag = "\"pause-sync\"").use { server ->
+            val target = File(temporaryFolder.root, "pause-sync.bin")
+            val failure = runCatching {
+                SegmentedHttpDownloader.download(
+                    urls = listOf(server.url),
+                    target = target,
+                    cookie = null,
+                    concurrency = 1,
+                    isCancelled = { paused.get() },
+                    onProgress = { _ -> },
+                    onTransferStats = { completed, _ ->
+                        if (completed >= CHUNK_SIZE) paused.set(true)
+                    },
+                    writerFactory = writerFactory
+                )
+            }.exceptionOrNull()
+
+            assertTrue("Expected the transfer to pause", failure != null)
+            assertEquals(1, writerFactory.syncCount.get())
+            assertEquals("10", File(target.absolutePath + ".ranges").readText())
+            assertEquals(CHUNK_SIZE.toLong() * 2L, target.length())
+        }
+    }
+
+    @Test
     fun doesNotReuseCompletedStreamWhenSameUrlServesDifferentBytesWithSameLength() = runBlocking {
         val firstBytes = payload(256 * 1024)
         val replacementBytes = payload(256 * 1024) { index -> ((index * 23 + 7) % 251).toByte() }
