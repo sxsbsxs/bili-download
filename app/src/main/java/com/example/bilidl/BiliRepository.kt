@@ -2554,9 +2554,9 @@ class BiliRepository(
 
     fun getRelatedVideos(aid: Long): List<BiliSearchVideo> {
         val root = requestJson("https://api.bilibili.com/x/web-interface/archive/related?aid=" + aid)
-        val data = checkedData(root)
-        val array = data.optJSONArray("list") ?: data.optJSONArray("archives") ?: JSONArray()
-        return parseVideoItems(array)
+        // archive/related returns data as a JSON array, unlike most Bilibili APIs
+        // whose data field is an object. Do not route this response through checkedData().
+        return parseVideoItems(checkedArrayData(root))
     }
 
     private fun getCurrentMid(): Long {
@@ -3064,6 +3064,17 @@ class BiliRepository(
             throw IOException(formatted)
         }
         return root.optJSONObject(key) ?: throw IOException("B站返回内容不完整")
+    }
+
+    private fun checkedArrayData(root: JSONObject, key: String = "data"): JSONArray {
+        val code = root.optInt("code", 0)
+        if (code != 0) {
+            val message = root.optString("message").ifBlank { "未知错误" }
+            val formatted = formatBiliApiError(code, message, "B站接口错误")
+            if (code == -101) throw BiliSessionExpiredException(formatted)
+            throw IOException(formatted)
+        }
+        return root.optJSONArray(key) ?: throw IOException("B站返回的相关推荐列表格式异常")
     }
 
     private fun resolveRedirect(input: String): String {
