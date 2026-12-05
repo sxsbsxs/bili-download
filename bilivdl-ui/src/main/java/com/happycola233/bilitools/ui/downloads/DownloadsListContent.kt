@@ -1,6 +1,8 @@
 package com.happycola233.bilitools.ui.downloads
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -69,7 +70,7 @@ private data class DownloadsSectionUi(
  */
 private const val GROUP_EXPAND_SETTLE_MILLIS = 400L
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DownloadsListContent(
     groups: List<DownloadGroup>,
@@ -99,7 +100,6 @@ internal fun DownloadsListContent(
     selectionMotion: DownloadsSelectionMotion = rememberDownloadsSelectionMotion(selectionMode),
 ) {
     val listState = rememberLazyListState()
-    val motionScheme = MaterialTheme.motionScheme
     val sections = remember(groups, collapsedSections) {
         buildDownloadsSections(groups, collapsedSections)
     }
@@ -179,11 +179,11 @@ internal fun DownloadsListContent(
                     AnimatedVisibility(
                         visible = !section.collapsed,
                         modifier = Modifier.animateItem(
-                            fadeInSpec = motionScheme.defaultEffectsSpec(),
+                            fadeInSpec = tween(durationMillis = 190),
                             placementSpec = groupPlacementSpec,
-                            fadeOutSpec = motionScheme.fastEffectsSpec(),
+                            fadeOutSpec = tween(durationMillis = 140),
                         ),
-                        enter = fadeIn(motionScheme.defaultEffectsSpec()) + expandVertically(motionScheme.defaultSpatialSpec()),
+                        enter = fadeIn(motionScheme.defaultEffectsSpec()) + expandVertically(spring(stiffness = 420f)),
                         exit = fadeOut(motionScheme.fastEffectsSpec()) + shrinkVertically(motionScheme.defaultSpatialSpec()),
                     ) {
                         GroupCard(group)
@@ -209,14 +209,13 @@ internal fun DownloadsListContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun rememberDownloadsGroupPlacementSpec(
     visibleExpandedGroupIds: Set<Long>,
     currentGroupIds: Set<Long>,
     selectionTransitionRunning: Boolean,
 ): FiniteAnimationSpec<IntOffset>? {
-    val placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val placementSpec = spring(stiffness = 420f)
     var suppressPlacementAnimation by remember { mutableStateOf(false) }
     val previousVisibleExpandedGroupIds = remember { arrayOf(visibleExpandedGroupIds.toSet()) }
     val visibleExpandedGroupsChanged = previousVisibleExpandedGroupIds[0] != visibleExpandedGroupIds
@@ -263,7 +262,7 @@ private fun DownloadsSectionHeader(
     val collapsedRotation = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 90f else -90f
     val rotation by animateFloatAsState(
         targetValue = if (section.collapsed) collapsedRotation else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = spring(stiffness = 650f),
         label = "downloadsSectionArrow",
     )
 
