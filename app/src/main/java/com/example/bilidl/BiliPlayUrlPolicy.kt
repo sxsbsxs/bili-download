@@ -49,6 +49,9 @@ internal object BiliPlayUrlPolicy {
         put("fnval", "4048")
         put("fnver", "0")
         put("fourk", "1")
+        if (!hasSessionCookie) {
+            put("try_look", "1")
+        }
     }
 
     /** Used only by the WBI fallback, not by BVD's public DASH enumeration request. */
