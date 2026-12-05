@@ -4542,7 +4542,38 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun formatDuration(seconds: Int): String {
         val safe = seconds.coerceAtLeast(0)
-        return String.format(java.util.Locale.US, "%02d:%02d", safe / 60, safe % 60)
+        val minutes = safe / 60
+        val remainder = safe % 60
+        return if (minutes >= 60) {
+            String.format(java.util.Locale.US, "%d:%02d:%02d", minutes / 60, minutes % 60, remainder)
+        } else {
+            String.format(java.util.Locale.US, "%d:%02d", minutes, remainder)
+        }
+    }
+
+    /**
+     * Bilibili search/popular endpoints are not consistent: some return duration
+     * as a formatted string (10:03), others expose the raw seconds (603).
+     * Normalize both forms before the UI receives the video model.
+     */
+    private fun formatDurationText(value: String): String {
+        val raw = value.trim()
+        if (raw.isEmpty()) return ""
+        val seconds = raw.toLongOrNull() ?: return raw
+        if (seconds < 0L) return ""
+        val minutes = seconds / 60L
+        val remainder = seconds % 60L
+        return if (minutes >= 60L) {
+            String.format(
+                java.util.Locale.US,
+                "%d:%02d:%02d",
+                minutes / 60L,
+                minutes % 60L,
+                remainder
+            )
+        } else {
+            String.format(java.util.Locale.US, "%d:%02d", minutes, remainder)
+        }
     }
 
     private fun preferredQualityId(qualities: List<BiliQuality>): Int {
@@ -5581,7 +5612,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         cover = item.coverUrl.orEmpty(),
                         author = item.author,
                         play = formatUiCount(item.viewCount),
-                        duration = item.duration,
+                        duration = formatDurationText(item.duration),
                         bvid = item.bvid,
                         aid = item.aid,
                         description = item.description,
@@ -5714,7 +5745,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             cover = item.coverUrl.orEmpty(),
                             author = item.author,
                             play = formatUiCount(item.viewCount),
-                            duration = item.duration,
+                            duration = formatDurationText(item.duration),
                             bvid = item.bvid,
                             aid = item.aid,
                             description = item.description,
@@ -5817,7 +5848,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             cover = item.coverUrl.orEmpty(),
                             author = item.author,
                             play = formatUiCount(item.viewCount),
-                            duration = item.duration,
+                            duration = formatDurationText(item.duration),
                             bvid = item.bvid,
                             aid = item.aid,
                             description = item.description,
