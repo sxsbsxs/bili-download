@@ -1,6 +1,7 @@
 package com.example.bilidl
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.SocketTimeoutException
@@ -61,6 +62,18 @@ class BiliDownloadRetryPolicyTest {
     fun retriesNetworkInterruptions() {
         assertTrue(BiliDownloadRetryPolicy.isRetryable(SocketTimeoutException("read timed out")))
         assertTrue(BiliDownloadRetryPolicy.isRetryable(RetryableDownloadException("partial response")))
+    }
+
+    @Test
+    fun extractsHttpStatusFromWrappedFailuresWithoutRetryingPermanentErrors() {
+        val wrapped = java.io.IOException(
+            "worker failed",
+            java.io.IOException("request failed", BiliHttpException(503, "CDN"))
+        )
+        assertEquals(503, BiliDownloadRetryPolicy.httpStatus(wrapped))
+        assertTrue(BiliDownloadRetryPolicy.isRetryable(wrapped))
+        assertFalse(BiliDownloadRetryPolicy.isRetryable(BiliHttpException(401, "CDN")))
+        assertFalse(BiliDownloadRetryPolicy.isRetryable(BiliHttpException(403, "CDN")))
     }
 
     @Test
