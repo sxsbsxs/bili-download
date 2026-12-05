@@ -2,9 +2,9 @@ name: Source checks
 
 on:
   push:
-    branches: [main, integration/port-bilivdl-ui]
+    branches: [main, integration/port-bilivdl-ui, 'work/**']
   pull_request:
-    branches: [main]
+    branches: [main, integration/port-bilivdl-ui]
 
 permissions:
   contents: read
