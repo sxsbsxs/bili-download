@@ -1554,7 +1554,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setTextColor(ink)
             setOnClickListener {
                 if (options.isEmpty()) return@setOnClickListener
-                biliVdlAlertDialogBuilder(this@MainActivity)
+                biliVdlAlertDialogBuilder()
                     .setTitle(title)
                     .setSingleChoiceItems(options.toTypedArray(), selected) { dialog, which ->
                         if (which in options.indices) {
@@ -4356,7 +4356,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         .format(java.util.Date(event.createdAt))
                     time + "  ·  " + event.stage + "\\n" + event.message
                 }.toTypedArray()
-                biliVdlAlertDialogBuilder(this@MainActivity)
+                biliVdlAlertDialogBuilder()
                     .setTitle("任务执行记录")
                     .setItems(lines, null)
                     .setPositiveButton("关闭", null)
@@ -4380,7 +4380,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val size = BiliDownloadEngine.formatSize(resource.sizeBytes)
                     resource.displayName + "  ·  " + size
                 }.toTypedArray()
-                biliVdlAlertDialogBuilder(this@MainActivity)
+                biliVdlAlertDialogBuilder()
                     .setTitle("已保存的资源")
                     .setItems(labels) { _, index ->
                         val resource = resources[index]
