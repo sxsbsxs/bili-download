@@ -78,7 +78,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchButton.setOnClickListener { submitSearch() }
         b.homeSearchHistoryClear.setOnClickListener {
             host.clearSearchHistory()
-            renderSearchAssist("最近搜索", emptyList(), showClearHistory = false)
+            renderSearchAssist(getString(R.string.home_search_recent), emptyList(), showClearHistory = false)
         }
         b.homeSearchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -496,7 +496,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             searchMode = false
             live.homeRecommendations.layoutManager = feedLayoutManager()
             live.homeRecommendations.adapter = adapter
-            live.homeFeedTitle.text = "推荐视频"
+            live.homeFeedTitle.text = getString(R.string.home_feed_title)
             live.homeFeedRefresh.visibility = View.VISIBLE
         }
     }
