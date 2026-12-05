@@ -221,8 +221,15 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         handler.removeCallbacks(refreshRunnable)
         if (binding == null || isHidden || !isAdded) return
         if (refreshImmediately) refreshTasks()
-        handler.postDelayed(refreshRunnable, 1000L)
+        handler.postDelayed(refreshRunnable, nextRefreshInterval())
     }
+
+    private fun nextRefreshInterval(): Long =
+        if (allTasks.any { it.status == "downloading" || it.status == "queued" }) {
+            ACTIVE_REFRESH_INTERVAL_MS
+        } else {
+            IDLE_REFRESH_INTERVAL_MS
+        }
 
     private fun stopPolling() {
         handler.removeCallbacks(refreshRunnable)
@@ -233,7 +240,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         if (hidden) {
             stopPolling()
         } else {
-            // Refresh once when returning, then resume the one-second visible-page poll.
+            // Refresh once when returning, then resume the appropriate active/idle polling interval.
             startPolling(refreshImmediately = true)
         }
     }
