@@ -147,16 +147,25 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             renderVisibleTasks()
         }
         b.downloadBatchCancel.setOnClickListener {
-            val cancellable = allTasks.filter {
-                it.id in selectedTaskIds && it.status in setOf("downloading", "queued", "paused")
+            val selected = allTasks.filter { it.id in selectedTaskIds }
+            val cancellable = selected.filter {
+                it.status in setOf("downloading", "queued", "paused")
             }
-            if (cancellable.isEmpty()) return@setOnClickListener
+            val completed = selected.filter { it.status == "completed" }
+            if (cancellable.isEmpty() && completed.isEmpty()) return@setOnClickListener
+            val message = buildString {
+                if (cancellable.isNotEmpty()) append("取消 ${cancellable.size} 个未完成任务")
+                if (cancellable.isNotEmpty() && completed.isNotEmpty()) append("；")
+                if (completed.isNotEmpty()) append("删除 ${completed.size} 个已下载文件及其记录")
+                append("。")
+            }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("取消选中的任务？")
-                .setMessage("将取消 ${cancellable.size} 个下载任务，已下载的文件不会被删除。")
-                .setNegativeButton("继续保留", null)
-                .setPositiveButton("取消任务") { _, _ ->
+                .setTitle("处理选中的任务？")
+                .setMessage(message)
+                .setNegativeButton("保留") { _, _ -> }
+                .setPositiveButton("确认") { _, _ ->
                     cancellable.forEach { host.cancelDownload(it.id) }
+                    completed.forEach { host.deleteDownload(it.id, true) }
                     selectedTaskIds.clear()
                     selectionMode = false
                     updateBatchControls()
@@ -377,9 +386,12 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         b.downloadBatchResume.isEnabled = selected.any {
             it.status == "paused" || it.status == "failed"
         }
-        b.downloadBatchCancel.isEnabled = selected.any {
+        val hasCancellable = selected.any {
             it.status == "downloading" || it.status == "queued" || it.status == "paused"
         }
+        val hasCompleted = selected.any { it.status == "completed" }
+        b.downloadBatchCancel.isEnabled = hasCancellable || hasCompleted
+        b.downloadBatchCancel.text = if (!hasCancellable && hasCompleted) "删除" else "取消"
     }
 
     private fun createGroupHeading(title: String, count: Int): TextView {
@@ -426,6 +438,12 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             contentDescription = "选择此下载任务"
             setOnCheckedChangeListener { _, checked ->
                 if (checked) selectedTaskIds.add(taskId) else selectedTaskIds.remove(taskId)
+                taskCards[taskId]?.root?.let { selectedCard ->
+                    selectedCard.strokeWidth = if (checked) dp(2) else dp(1)
+                    selectedCard.setStrokeColor(context.getColor(
+                        if (checked) R.color.brand else R.color.outline_subtle
+                    ))
+                }
                 updateBatchControls()
             }
         }
