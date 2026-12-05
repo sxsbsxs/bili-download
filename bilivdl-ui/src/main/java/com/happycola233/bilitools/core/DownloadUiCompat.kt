@@ -6,11 +6,14 @@ import com.happycola233.bilitools.data.model.DownloadMediaParams
 import com.happycola233.bilitools.data.model.DownloadMessage
 
 /** Narrow compatibility layer for BiliTools' transplanted download presentation. */
-internal fun DownloadMessage.resolve(context: Context): String =
-    context.getString(code.resourceId, *(countArguments.ifEmpty { emptyList() }).toTypedArray())
-        .let { if (it == context.resources.getString(code.resourceId)) {
-            context.getString(code.resourceId, *textArguments.toTypedArray())
-        } else it }
+internal fun DownloadMessage.resolve(context: Context): String {
+    val arguments: Array<out Any> = if (countArguments.isNotEmpty()) {
+        countArguments.toTypedArray()
+    } else {
+        textArguments.toTypedArray()
+    }
+    return context.getString(code.resourceId, *arguments)
+}
 
 internal fun DownloadItem.localizedStatusDetail(context: Context): String? =
     statusMessage?.resolve(context) ?: statusDetail
