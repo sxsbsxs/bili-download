@@ -2,6 +2,7 @@ package com.sxsbsxs.bilivdl.ui
 
 import android.content.Context
 import android.os.Bundle
+import android.os.Parcelable
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
@@ -28,6 +29,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var searching = false
     private var searchMode = false
     private var feedStatusShouldShow = false
+    private var feedScrollState: Parcelable? = null
     private var selectedSearchOrder = "totalrank"
     private var selectedSearchDuration = 0
     private var updatingSearchFilters = false
@@ -215,6 +217,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         searchMode = false
         b.homeRecommendations.layoutManager = feedLayoutManager()
         b.homeRecommendations.adapter = adapter
+        feedScrollState?.let { saved ->
+            b.homeRecommendations.layoutManager?.onRestoreInstanceState(saved)
+        }
+        feedScrollState = null
         b.homeFeedTitle.text = getString(R.string.home_feed_title)
         b.homeFeedRefresh.visibility = View.VISIBLE
         showFeedStatus(feedStatusShouldShow)
@@ -299,6 +305,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         manager?.hideSoftInputFromWindow(b.homeSearchInput.windowToken, 0)
         currentSearchQuery = query
+        if (!searchMode) {
+            feedScrollState = b.homeRecommendations.layoutManager?.onSaveInstanceState()
+        }
         searchPage = 0
         searchHasMore = false
         searchResults.clear()
@@ -475,6 +484,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             outState.putString(STATE_SEARCH_QUERY, live.homeSearchInput.text?.toString().orEmpty())
             outState.putBoolean(STATE_SEARCH_EXPANDED, live.homeSearchPanel.visibility == View.VISIBLE)
             outState.putBoolean(STATE_SEARCH_MODE, searchMode)
+            if (searchMode) outState.putParcelable(STATE_FEED_SCROLL, feedScrollState)
         }
         super.onSaveInstanceState(outState)
     }
@@ -489,6 +499,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         live.homeSearchPanel.visibility = if (
             savedInstanceState?.getBoolean(STATE_SEARCH_EXPANDED, false) == true
         ) View.VISIBLE else View.GONE
+        feedScrollState = savedInstanceState?.getParcelable(STATE_FEED_SCROLL)
         searchMode = savedInstanceState?.getBoolean(STATE_SEARCH_MODE, false) == true
         if (searchMode && live.homeSearchPanel.visibility == View.VISIBLE &&
             live.homeSearchInput.text?.isNotBlank() == true
@@ -519,5 +530,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         const val STATE_SEARCH_QUERY = "home.search.query"
         const val STATE_SEARCH_EXPANDED = "home.search.expanded"
         const val STATE_SEARCH_MODE = "home.search.mode"
+        const val STATE_FEED_SCROLL = "home.feed.scroll"
     }
 }
