@@ -1,13 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="72dp"
-    android:height="72dp"
-    android:viewportWidth="72"
-    android:viewportHeight="72">
-    <path android:fillColor="#F0F2F5"
-        android:pathData="M36,1C16.67,1 1,16.67 1,36s15.67,35 35,35 35,-15.67 35,-35S55.33,1 36,1z" />
-    <path android:fillColor="#B8C0CA"
-        android:pathData="M36,35.5c8.1,0 14.5,-6.4 14.5,-14.2S44.1,7 36,7 21.5,13.4 21.5,21.3 27.9,35.5 36,35.5z" />
-    <path android:fillColor="#B8C0CA"
-        android:pathData="M12,61.5c2.1,-12.2 11.9,-20 24,-20s21.9,7.8 24,20c-6.2,5.8 -14.5,9.4 -24,9.4S18.2,67.3 12,61.5z" />
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/bili_miao_guest_avatar"
+    android:gravity="center" />
