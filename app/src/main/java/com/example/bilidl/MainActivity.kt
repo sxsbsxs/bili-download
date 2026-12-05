@@ -6829,7 +6829,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         })
         searchRow.addView(parseBtn, LinearLayout.LayoutParams(dp(70), dp(48)))
         searchCard.addView(searchRow, LinearLayout.LayoutParams(match, wrap))
-        col.addView(searchCard, sideMargins().apply { topMargin = -dp(20) })
+        col.addView(searchCard, sideMargins(8))
 
         loginTip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -6972,7 +6972,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             refreshDownloadList()
         }
         dlSegs = segs
-        page.addView(segBox, sideMargins().apply { topMargin = -dp(26) })
+        page.addView(segBox, sideMargins(8))
 
         batchBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
