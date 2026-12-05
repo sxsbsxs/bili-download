@@ -20,7 +20,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="设置"
+            android:text="@string/nav_profile"
             style="@style/BiliVdlPageTitle" />
 
         <TextView
@@ -208,7 +208,7 @@
                     android:layout_height="wrap_content"
                     android:checked="true"
                     android:checkable="true"
-                    android:text="下载" />
+                    android:text="@string/nav_downloads" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/settings_anchor_batch"
@@ -469,7 +469,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="只改变同一 FLV 容器的文件名后缀，不会转换视频"
+                        android:text="@string/profile_flv_extension_explanation"
                         style="@style/BiliVdlCaption" />
                 </LinearLayout>
                 <com.google.android.material.button.MaterialButton
@@ -606,7 +606,7 @@
         </com.google.android.material.card.MaterialCardView>
 
 <TextView android:id="@+id/settings_heading_batch"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="批量下载" style="@style/BiliVdlSectionTitle" />
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="@string/profile_batch_download_section" style="@style/BiliVdlSectionTitle" />
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="@color/surface" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="0dp" app:strokeColor="@color/outline_subtle" app:strokeWidth="1dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="68dp" android:orientation="horizontal">
@@ -626,7 +626,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 <TextView android:id="@+id/settings_heading_network"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="下载线路与恢复" style="@style/BiliVdlSectionTitle" />
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="@string/profile_download_route_section" style="@style/BiliVdlSectionTitle" />
 <com.google.android.material.card.MaterialCardView
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -781,7 +781,7 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/space_6"
     android:layout_marginBottom="@dimen/space_2"
-    android:text="流量控制"
+    android:text="@string/profile_traffic_control_section"
     style="@style/BiliVdlSectionTitle" />
 <com.google.android.material.card.MaterialCardView
     android:layout_width="match_parent"
@@ -843,7 +843,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_6"
             android:layout_marginBottom="@dimen/space_2"
-            android:text="存储与缓存"
+            android:text="@string/profile_storage_cache_section"
             style="@style/BiliVdlSectionTitle" />
 
 <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_2" app:cardBackgroundColor="@color/surface" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="0dp" app:strokeColor="@color/outline_subtle" app:strokeWidth="1dp">
@@ -886,7 +886,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_6"
             android:layout_marginBottom="@dimen/space_2"
-            android:text="文件命名"
+            android:text="@string/profile_file_naming_section"
             style="@style/BiliVdlSectionTitle" />
 
         <com.google.android.material.card.MaterialCardView
