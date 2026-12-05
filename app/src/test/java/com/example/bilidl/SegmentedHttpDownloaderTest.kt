@@ -488,7 +488,7 @@ class SegmentedHttpDownloaderTest {
         ByteArray(size, byteAt)
 
     private companion object {
-        const val CHUNK_SIZE = 4 * 1024 * 1024
+        const val CHUNK_SIZE = 16 * 1024 * 1024
     }
 }
 
