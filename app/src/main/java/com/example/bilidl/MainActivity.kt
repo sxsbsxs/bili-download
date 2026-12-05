@@ -978,7 +978,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         liked = item.likedByMe,
                         avatarUrl = item.avatarUrl,
                         userMid = item.userMid,
-                        ownedByMe = currentUserMid > 0L && item.userMid == currentUserMid
+                        ownedByMe = currentUserMid > 0L && item.userMid == currentUserMid,
+                        timeText = if (item.createTime > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(item.createTime * 1000L, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else "",
+                        isUploader = currentVideo.ownerMid > 0L && item.userMid == currentVideo.ownerMid
                     )
                 },
                 commentsInput = commentDraft,

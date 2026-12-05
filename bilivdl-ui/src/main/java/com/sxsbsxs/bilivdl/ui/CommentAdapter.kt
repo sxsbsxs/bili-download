@@ -84,6 +84,9 @@ class CommentAdapter(
 
         fun bind(comment: BiliVdlComment) {
             binding.commentUser.text = comment.user
+            binding.commentMeta.text = comment.timeText
+            binding.commentMeta.visibility = if (comment.timeText.isBlank()) View.GONE else View.VISIBLE
+            binding.commentUpper.visibility = if (comment.isUploader) View.VISIBLE else View.GONE
             binding.commentText.text = comment.text
             Glide.with(binding.root).clear(binding.commentAvatar)
             val avatarUrl = comment.avatarUrl?.trim().orEmpty()

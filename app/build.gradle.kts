@@ -140,13 +140,8 @@ android {
 
     buildTypes {
         getByName("debug") {
-            // Keep the debug signature and debuggability while avoiding a 70+ MB unshrunk APK.
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            // Keep debug builds debuggable and easy to diagnose.
+            isMinifyEnabled = false
         }
         getByName("release") {
             // Ship a genuinely optimized APK instead of treating the debug APK

@@ -91,7 +91,7 @@ fun BiliVideoDetailScreen(
                 AndroidView(factory = { playerSurface }, modifier = Modifier.fillMaxSize())
             }
             Row(Modifier.fillMaxWidth().height(46.dp).background(Color.White), verticalAlignment = Alignment.CenterVertically) {
-                PlayerTab("详情", !commentsTab, Modifier.weight(1f)) { commentsTab = false }
+                PlayerTab("简介", !commentsTab, Modifier.weight(1f)) { commentsTab = false }
                 PlayerTab("评论", commentsTab, Modifier.weight(1f)) { commentsTab = true }
             }
             HorizontalDivider(color = PlayerLine)
@@ -202,44 +202,39 @@ fun BiliVideoDetailScreen(
                     Spacer(Modifier.height(12.dp))
                 }
             } else {
-                Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    PlayerSection {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("评论区", color = PlayerInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                                Text(commentsStatus, color = PlayerMuted, fontSize = 11.sp)
-                            }
-                            TextButton(onClick = onCommentsSort) { Text(commentsSortLabel, color = PlayerPink) }
+                Column(Modifier.fillMaxSize().background(Color.White)) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("视频评论", color = PlayerInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            if (commentsStatus.isNotBlank()) Text(commentsStatus, color = PlayerMuted, fontSize = 11.sp)
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = commentsInput, onValueChange = onCommentsInput,
-                                modifier = Modifier.weight(1f), singleLine = true,
-                                placeholder = { Text(if (loggedIn) "写下你的评论…" else "登录后参与评论") }
-                            )
-                            Spacer(Modifier.width(7.dp))
-                            IconButton(onClick = onSendComment, enabled = loggedIn && commentsInput.isNotBlank()) {
-                                Icon(Icons.Default.Send, "发送评论", tint = PlayerPink)
-                            }
+                        TextButton(onClick = onCommentsSort) {
+                            Icon(Icons.Default.Sort, null, tint = PlayerMuted, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(commentsSortLabel, color = PlayerInk, fontSize = 12.sp)
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    AndroidView(
-                        factory = { commentsList.apply { isNestedScrollingEnabled = false } },
-                        modifier = Modifier.fillMaxWidth().weight(1f).clip(PlayerCard).background(Color.White)
-                    )
+                    HorizontalDivider(color = PlayerLine)
+                    AndroidView(factory = { commentsList.apply { isNestedScrollingEnabled = false } }, modifier = Modifier.fillMaxWidth().weight(1f).background(Color.White))
                     if (commentsHasMore) {
-                        TextButton(
-                            onClick = onLoadMoreComments,
-                            enabled = !commentsLoading,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
-                        ) {
-                            Text(if (commentsLoading) "正在加载更多评论…" else "加载更多评论", color = PlayerPink)
+                        TextButton(onClick = onLoadMoreComments, enabled = !commentsLoading, modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp)) {
+                            Text(if (commentsLoading) "正在加载更多…" else "查看更多评论", color = PlayerPink)
                         }
                     } else if (comments.isNotEmpty()) {
-                        Text("已显示全部可加载评论", color = PlayerMuted, fontSize = 11.sp,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                        Text("已显示全部评论", color = PlayerMuted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                    HorizontalDivider(color = PlayerLine)
+                    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = commentsInput, onValueChange = onCommentsInput, modifier = Modifier.weight(1f), singleLine = true,
+                            shape = RoundedCornerShape(22.dp),
+                            placeholder = { Text(if (loggedIn) "发一条友善的评论…" else "登录后参与评论") },
+                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PlayerPink, unfocusedBorderColor = PlayerLine, focusedContainerColor = Color(0xFFF7F8FA), unfocusedContainerColor = Color(0xFFF7F8FA))
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        IconButton(onClick = onSendComment, enabled = loggedIn && commentsInput.isNotBlank(), modifier = Modifier.size(44.dp)) {
+                            Icon(Icons.Default.Send, "发送评论", tint = if (loggedIn && commentsInput.isNotBlank()) PlayerPink else PlayerMuted)
+                        }
                     }
                 }
             }

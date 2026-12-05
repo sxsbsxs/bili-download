@@ -38,7 +38,9 @@ data class BiliVdlComment(
     val liked: Boolean = false,
     val avatarUrl: String? = null,
     val userMid: Long = 0L,
-    val ownedByMe: Boolean = false
+    val ownedByMe: Boolean = false,
+    val timeText: String = "",
+    val isUploader: Boolean = false
 )
 
 data class BiliVdlDanmaku(
