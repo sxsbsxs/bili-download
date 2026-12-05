@@ -27,6 +27,6 @@
         app:itemTextColor="@color/nav_item_tint"
         app:itemRippleColor="@color/ripple_neutral"
         app:itemHorizontalTranslationEnabled="false"
-        app:labelVisibilityMode="selected"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_navigation" />
 </LinearLayout>
