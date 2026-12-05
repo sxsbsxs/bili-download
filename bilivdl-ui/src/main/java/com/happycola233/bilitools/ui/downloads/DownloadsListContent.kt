@@ -215,7 +215,7 @@ private fun rememberDownloadsGroupPlacementSpec(
     currentGroupIds: Set<Long>,
     selectionTransitionRunning: Boolean,
 ): FiniteAnimationSpec<IntOffset>? {
-    val placementSpec = spring(stiffness = 420f)
+    val placementSpec = spring<IntOffset>(stiffness = 420f)
     var suppressPlacementAnimation by remember { mutableStateOf(false) }
     val previousVisibleExpandedGroupIds = remember { arrayOf(visibleExpandedGroupIds.toSet()) }
     val visibleExpandedGroupsChanged = previousVisibleExpandedGroupIds[0] != visibleExpandedGroupIds
