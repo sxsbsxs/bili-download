@@ -75,7 +75,7 @@ fun BiliVideoDetailScreen(
     var descriptionExpanded by remember { mutableStateOf(false) }
     MaterialTheme(colorScheme = lightColorScheme(
         primary = PlayerPink, onPrimary = Color.White,
-        background = PlayerCanvas, surface = Color.White,
+        background = PlayerCanvas, surface = Color.White, surfaceTint = Color.White,
         onSurface = PlayerInk, onBackground = PlayerInk, outline = PlayerLine
     )) {
         Column(Modifier.fillMaxSize().background(PlayerCanvas)) {
@@ -88,7 +88,7 @@ fun BiliVideoDetailScreen(
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
                 AndroidView(factory = { playerSurface }, modifier = Modifier.fillMaxSize())
             }
-            Row(Modifier.fillMaxWidth().height(46.dp).background(Color.White), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(48.dp).background(Color.White), verticalAlignment = Alignment.CenterVertically) {
                 PlayerTab("简介", !commentsTab, Modifier.weight(1f)) { commentsTab = false }
                 PlayerTab("评论", commentsTab, Modifier.weight(1f)) { commentsTab = true }
             }
@@ -136,13 +136,19 @@ fun BiliVideoDetailScreen(
                             color = PlayerMuted, fontSize = 13.sp, lineHeight = 20.sp,
                             maxLines = if (descriptionExpanded) Int.MAX_VALUE else 3,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().clickable { descriptionExpanded = !descriptionExpanded }
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        Text(
-                            if (descriptionExpanded) "收起" else "展开简介",
-                            color = PlayerPink, fontSize = 12.sp,
-                            modifier = Modifier.padding(top = 5.dp).clickable { descriptionExpanded = !descriptionExpanded }
-                        )
+                        TextButton(
+                            onClick = { descriptionExpanded = !descriptionExpanded },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                if (descriptionExpanded) "收起" else "展开简介",
+                                color = PlayerPink,
+                                fontSize = 12.sp
+                            )
+                        }
                         if (video.tags.isNotEmpty()) {
                             Spacer(Modifier.height(9.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -215,7 +221,7 @@ fun BiliVideoDetailScreen(
                     HorizontalDivider(color = PlayerLine)
                     AndroidView(factory = { commentsList.apply { isNestedScrollingEnabled = false } }, modifier = Modifier.fillMaxWidth().weight(1f).background(Color.White))
                     if (commentsHasMore) {
-                        TextButton(onClick = onLoadMoreComments, enabled = !commentsLoading, modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp)) {
+                        TextButton(onClick = onLoadMoreComments, enabled = !commentsLoading, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text(if (commentsLoading) "正在加载更多…" else "查看更多评论", color = PlayerPink)
                         }
                     } else if (comments.isNotEmpty()) {
@@ -230,7 +236,7 @@ fun BiliVideoDetailScreen(
                             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PlayerPink, unfocusedBorderColor = PlayerLine, focusedContainerColor = Color(0xFFF7F8FA), unfocusedContainerColor = Color(0xFFF7F8FA))
                         )
                         Spacer(Modifier.width(6.dp))
-                        IconButton(onClick = onSendComment, enabled = loggedIn && commentsInput.isNotBlank(), modifier = Modifier.size(44.dp)) {
+                        IconButton(onClick = onSendComment, enabled = loggedIn && commentsInput.isNotBlank(), modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.Send, "发送评论", tint = if (loggedIn && commentsInput.isNotBlank()) PlayerPink else PlayerMuted)
                         }
                     }
