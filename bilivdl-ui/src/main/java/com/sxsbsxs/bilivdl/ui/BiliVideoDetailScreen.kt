@@ -38,10 +38,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.recyclerview.widget.RecyclerView
 import coil.compose.AsyncImage
 
-private val PlayerPink = Color(0xFFFB7299)
-private val PlayerInk = Color(0xFF18181B)
-private val PlayerMuted = Color(0xFF777780)
-private val PlayerLine = Color(0xFFE8E9ED)
+private val PlayerPink = BiliVdlPalette.Brand
+private val PlayerInk = BiliVdlPalette.Ink
+private val PlayerMuted = BiliVdlPalette.Muted
+private val PlayerLine = BiliVdlPalette.Line
 private val PlayerCanvas = Color.White
 private val PlayerCard = RoundedCornerShape(13.dp)
 
@@ -300,7 +300,7 @@ fun BiliVideoDetailScreen(
                         Surface(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(24.dp),
-                            color = Color(0xFFF7F8FA),
+                            color = BiliVdlPalette.NeutralSurface,
                             border = BorderStroke(1.dp, PlayerLine)
                         ) {
                             BasicTextField(
