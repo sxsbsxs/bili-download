@@ -438,6 +438,29 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        binding?.let { live ->
+            outState.putString(STATE_SEARCH_QUERY, live.homeSearchInput.text?.toString().orEmpty())
+            outState.putBoolean(STATE_SEARCH_EXPANDED, live.homeSearchPanel.visibility == View.VISIBLE)
+            outState.putInt(STATE_HOME_SCROLL_Y, live.homeScroll.scrollY)
+        }
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onViewStateRestored(savedInstanceState: Bundle?) {
+        super.onViewStateRestored(savedInstanceState)
+        val live = binding ?: return
+        savedInstanceState?.getString(STATE_SEARCH_QUERY)?.let { query ->
+            live.homeSearchInput.setText(query)
+            live.homeSearchInput.setSelection(query.length)
+        }
+        live.homeSearchPanel.visibility = if (
+            savedInstanceState?.getBoolean(STATE_SEARCH_EXPANDED, false) == true
+        ) View.VISIBLE else View.GONE
+        val scrollY = savedInstanceState?.getInt(STATE_HOME_SCROLL_Y, 0) ?: 0
+        live.homeScroll.post { live.homeScroll.scrollTo(0, scrollY) }
+    }
+
     override fun onDestroyView() {
         searchAssistRunnable?.let(searchAssistHandler::removeCallbacks)
         searchAssistRunnable = null
