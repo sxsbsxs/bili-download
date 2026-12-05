@@ -125,7 +125,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/account_logout"
-                style="@style/BiliVdlButtonDangerOutlined"
+                style="@style/BiliVdlButtonOutlined"
                 android:layout_width="0dp"
                 android:layout_height="@dimen/control_min_height"
                 android:layout_marginStart="8dp"
@@ -136,7 +136,7 @@
                 app:iconGravity="textStart"
                 app:iconPadding="5dp"
                 app:iconSize="18dp"
-                app:iconTint="@color/status_error"
+                app:iconTint="@color/icon_primary"
                 android:textAllCaps="false"
                 android:gravity="center"
                 android:contentDescription="退出登录"
