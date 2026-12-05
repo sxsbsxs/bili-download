@@ -278,7 +278,6 @@ private fun DownloadsGroupExpandButton(
 /** 失败重试按钮的底色浓度：浅色下接近 errorContainer，深色下仍是轻微的红色倾向。 */
 internal const val RetryContainerAlpha = 0.14f
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DownloadsGroupProgressAction(
     presentation: DownloadsGroupPresentation,
@@ -322,7 +321,7 @@ private fun DownloadsGroupProgressAction(
     val pressed by interactionSource.collectIsPressedAsState()
     val iconScale by animateFloatAsState(
         if (pressed) 0.9f else 1f,
-        MaterialTheme.motionScheme.fastSpatialSpec(),
+        MaterialTheme.spring(stiffness = 650f),
         label = "downloadsGroupActionScale",
     )
     val actionColor = MaterialTheme.colorScheme.primary
