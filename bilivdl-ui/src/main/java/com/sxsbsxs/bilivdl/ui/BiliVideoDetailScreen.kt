@@ -33,7 +33,7 @@ private val PlayerPink = Color(0xFFFB7299)
 private val PlayerInk = Color(0xFF18181B)
 private val PlayerMuted = Color(0xFF777780)
 private val PlayerLine = Color(0xFFE8E9ED)
-private val PlayerCanvas = Color(0xFFF5F6F8)
+private val PlayerCanvas = Color.White
 private val PlayerCard = RoundedCornerShape(13.dp)
 
 @Composable
