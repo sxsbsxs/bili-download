@@ -43,8 +43,8 @@ The Android module compiles against Android API 36 to satisfy the current Media3
 
 Open the repository in Android Studio with JDK 17 and Gradle 8.13 support, or run:
 
-    gradle --no-daemon :app:assembleDebug
-    gradle --no-daemon :app:testDebugUnitTest
+    ./gradlew --no-daemon :app:assembleDebug
+    ./gradlew --no-daemon :app:testDebugUnitTest
 
 The Android workflow also builds the native C++ inspector tests, verifies the native core for all declared ABIs and the packaged launcher/notification assets, and uploads the debug APK.
 
