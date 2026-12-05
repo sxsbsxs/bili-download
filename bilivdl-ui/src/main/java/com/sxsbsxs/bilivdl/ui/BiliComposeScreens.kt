@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 
 private val Pink = Color(0xFFFB7299)
 private val Ink = Color(0xFF18181B)
