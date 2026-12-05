@@ -982,6 +982,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 },
                 commentsInput = commentDraft,
                 commentsStatus = detailCommentsStatus?.text?.toString().orEmpty(),
+                commentsCount = commentsTotalCount,
                 commentsHasMore = commentsHasMore,
                 commentsLoading = commentsLoading,
                 loggedIn = loggedIn,
@@ -2135,10 +2136,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailCommentsStatus?.apply {
             text = when {
                 commentsLoading && detailComments.isEmpty() -> "正在加载评论…"
-                commentsLoading -> "已加载 ${detailComments.size} 条 · 正在加载更多…"
                 detailComments.isEmpty() -> "暂无评论"
-                commentsHasMore -> "评论 · ${formatCount(commentsTotalCount)} · 已加载 ${detailComments.size} 条，上滑加载更多"
-                else -> "评论 · ${formatCount(commentsTotalCount)} 条 · 已显示全部评论"
+                commentsLoading -> "正在加载更多评论…"
+                else -> ""
             }
             isClickable = false
             isFocusable = false
@@ -2223,11 +2223,32 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun showCommentReplyDialog(video: BiliVideo, rootComment: BiliComment) {
-        lateinit var dialog: AlertDialog
+        lateinit var dialog: com.google.android.material.bottomsheet.BottomSheetDialog
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setBackgroundColor(android.graphics.Color.WHITE)
+            setPadding(dp(16), dp(8), dp(16), dp(16))
         }
+        val replyHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        replyHeader.addView(TextView(this).apply {
+            text = "评论回复"
+            textSize = 17f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+        }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        replyHeader.addView(TextView(this).apply {
+            text = "×"
+            textSize = 28f
+            gravity = Gravity.CENTER
+            contentDescription = "关闭回复面板"
+            setTextColor(sub)
+            setOnClickListener { dialog.dismiss() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        body.addView(replyHeader, LinearLayout.LayoutParams(match, wrap))
         body.addView(
             buildCommentIdentityRow(
                 name = rootComment.userName,
@@ -2487,11 +2508,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         body.addView(send, LinearLayout.LayoutParams(match, dp(48)).apply {
             topMargin = dp(8)
         })
-        dialog = biliVdlAlertDialogBuilder(this)
-            .setTitle("评论回复")
-            .setView(body)
-            .setNegativeButton("关闭", null)
-            .create()
+        dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        dialog.setContentView(body)
         send.setOnClickListener {
             if (!requireInteractionLogin()) return@setOnClickListener
             val message = editor.text?.toString()?.trim().orEmpty()
@@ -2531,7 +2549,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
         }
         dialog.setOnShowListener {
-            dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.92f).toInt(), wrap)
+            val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            sheet?.let { sheetView ->
+                sheetView.layoutParams.height = (resources.displayMetrics.heightPixels * 0.84f).toInt()
+                com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheetView).apply {
+                    state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+                    skipCollapsed = true
+                }
+            }
+            dialog.window?.setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (resources.displayMetrics.heightPixels * 0.84f).toInt()
+            )
         }
         dialog.show()
         loadReplies(true)
