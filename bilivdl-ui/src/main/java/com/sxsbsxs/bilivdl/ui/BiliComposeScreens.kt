@@ -400,9 +400,31 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                     ) {
                     Column(Modifier.fillMaxWidth().animateContentSize().padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, task.coverUrl), contentDescription = task.title, modifier = Modifier.size(112.dp, 64.dp).clip(RoundedCornerShape(10.dp)),
-                                contentScale = ContentScale.Crop, placeholder = painterResource(R.drawable.ic_video_placeholder),
-                                error = painterResource(R.drawable.ic_video_placeholder))
+                            Box(
+                                Modifier.size(112.dp, 64.dp).clip(RoundedCornerShape(10.dp))
+                            ) {
+                                AsyncImage(
+                                    model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, task.coverUrl),
+                                    contentDescription = task.title,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop,
+                                    placeholder = painterResource(R.drawable.ic_video_placeholder),
+                                    error = painterResource(R.drawable.ic_video_placeholder)
+                                )
+                                if (task.durationSeconds > 0) {
+                                    val durationMinutes = task.durationSeconds / 60
+                                    val durationRemainder = task.durationSeconds % 60
+                                    Text(
+                                        String.format(java.util.Locale.US, "%d:%02d", durationMinutes, durationRemainder),
+                                        Modifier.align(Alignment.BottomEnd)
+                                            .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(topStart = 5.dp))
+                                            .padding(horizontal = 5.dp, vertical = 2.dp),
+                                        color = Color.White,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
