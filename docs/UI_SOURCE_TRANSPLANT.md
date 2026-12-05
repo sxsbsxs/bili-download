@@ -51,3 +51,44 @@ BVD 是下载器，不提供与 PiliPlus / bilimiao 相同的完整 B 站视频�
 4. 编译、单元测试、Lint、真机交互和视觉验收结果。
 
 验收重点对应当前反馈：封面与头像实际加载、触摸区域和 ripple、评论分页/回复/发送、相关推荐 API 与卡片、纯白选择弹窗、播放页与评论区分区，以及 Debug/Release APK 的实际体积。没有真机结果时不得标记为设备验证通过。
+
+
+## 2026-12-05：BiliTools 下载 UI 真正接入
+
+上游固定版本：`happycola233/BiliTools@9137ae1b6a4e1bf5a56fe0dbac2cf898be065185`（GPL-3.0）。
+
+以下文件已从上游复制到 `bilivdl-ui/src/main/java/com/happycola233/bilitools/` 对应目录，保留上游包路径与组件结构；为当前项目所做的局部适配仅包括资源命名空间、Coil 2/3 图片加载 API、触感宿主，以及 BiliDl 数据/动作回调：
+
+| 上游源码 | 本仓库实际编译路径 |
+| --- | --- |
+| `ui/downloads/DownloadsListContent.kt` | `bilivdl-ui/src/main/java/com/happycola233/bilitools/ui/downloads/DownloadsListContent.kt` |
+| `ui/downloads/DownloadsGroupCard.kt` | 同目录 `DownloadsGroupCard.kt` |
+| `ui/downloads/DownloadsGroupHeader.kt` | 同目录 `DownloadsGroupHeader.kt` |
+| `ui/downloads/DownloadsGroupPresentation.kt` | 同目录 `DownloadsGroupPresentation.kt` |
+| `ui/downloads/DownloadsGroupSwipe.kt` | 同目录 `DownloadsGroupSwipe.kt` |
+| `ui/downloads/DownloadsGroupActions.kt` | 同目录 `DownloadsGroupActions.kt` |
+| `ui/downloads/DownloadsProgressIndicators.kt` | 同目录 `DownloadsProgressIndicators.kt` |
+| `ui/downloads/DownloadsDragSelection.kt` | 同目录 `DownloadsDragSelection.kt` |
+| `ui/downloads/DownloadsSelectionMotion.kt` | 同目录 `DownloadsSelectionMotion.kt` |
+| `ui/downloads/DownloadSectionType.kt` | 同目录 `DownloadSectionType.kt` |
+| `ui/downloads/DownloadsTransferEstimate.kt` | 同目录 `DownloadsTransferEstimate.kt` |
+| `ui/downloads/DownloadPresentation.kt` | 同目录 `DownloadPresentation.kt` |
+| `ui/PressFeedback.kt` | `bilivdl-ui/src/main/java/com/happycola233/bilitools/ui/PressFeedback.kt` |
+| `ui/theme/AppAccents.kt`, `AppSurfaces.kt`, `SegmentedListShapes.kt` | `bilivdl-ui/src/main/java/com/happycola233/bilitools/ui/theme/` 对应文件 |
+| `data/model/Models.kt`, `DownloadMessage.kt`, `DownloadProgressRules.kt` | `bilivdl-ui/src/main/java/com/happycola233/bilitools/data/model/` 对应文件 |
+| `data/DownloadSpeedEstimator.kt` | `bilivdl-ui/src/main/java/com/happycola233/bilitools/data/DownloadSpeedEstimator.kt` |
+
+图标和字符串资源从同一上游固定版本复制到 UI 模块资源目录。上游的 Coil 3 导入改为仓库现有 Coil 2 API；没有替换列表、卡片、滑动或动画结构。`BiliToolsDownloadsScreen.kt` 是 BiliDl 宿主适配层：将 `BiliVdlDownloadTask` 转换为上游 `DownloadGroup` / `DownloadItem`，并把暂停、继续、重试、删除、重新解析、详情、播放等事件交回 BiliDl 原有任务实现。`DownloadsFragment` 已切换到该入口，不再显示原先那份自写的简单任务列表。
+
+### 同批接入的 bilimiao2 评论项
+
+上游：`10miaomiao/bilimiao2@d60a9477e7b3a3d1bfe7570e43ab9370803a8a6b`（GPL-3.0）。
+- 上游：`ReplyItemBox.kt`
+- 本仓库：`bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/BiliMiaoReplyItem.kt`
+- 已由视频详情页的 Compose 评论列表调用，并连接 B 站点赞、回复、用户主页、举报/删除回调。
+
+### 尚未完成的移植
+
+- BVD：目前接入的是详情页顶部栏；播放器控制、流选择与格式弹窗仍未整套接入。
+- PiliPlus：项目主体是 Flutter/Dart；其 Dart 页面不能直接作为 Kotlin/Compose 代码编译运行。当前保留其上游源码，尚未完成 Flutter module/engine 集成或等价的原生源码移植，不能标记为已接入。
+- 此次新增 BiliTools 下载 UI 的 CI 编译、Lint 与真机交互结果，以对应 Actions 运行记录为准；本文件只记录源码与调用接线，不代替构建或设备验收。
