@@ -46,7 +46,7 @@ internal fun DownloadsGroupProgressIndicator(
             )
         } else {
             CircularProgressIndicator(
-                progress = { animatedProgress },
+                progress = animatedProgress,
                 modifier = Modifier.size(24.dp),
                 color = color,
                 trackColor = trackColor,
