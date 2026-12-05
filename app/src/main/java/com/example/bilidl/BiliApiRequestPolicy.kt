@@ -10,7 +10,7 @@ import java.net.URI
 internal object BiliApiRequestPolicy {
     const val OKHTTP_USER_AGENT = "okhttp/4.12.0"
 
-    private val okhttpUserAgentPaths = listOf(
+    private val okhttpUserAgentPaths = setOf(
         "/x/web-interface/view",
         "/x/web-interface/archive",
         "/x/v2/view"
@@ -18,7 +18,7 @@ internal object BiliApiRequestPolicy {
 
     fun userAgent(url: String): String {
         val path = runCatching { URI(url).path.orEmpty() }.getOrDefault("")
-        return if (okhttpUserAgentPaths.any { path.startsWith(it) }) {
+        return if (path in okhttpUserAgentPaths) {
             OKHTTP_USER_AGENT
         } else {
             BiliCdnRequestPolicy.USER_AGENT
