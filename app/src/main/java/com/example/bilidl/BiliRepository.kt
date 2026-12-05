@@ -2659,7 +2659,7 @@ class BiliRepository(
         return JSONObject(responseText)
     }
 
-        private fun requestFormJson(url: String, form: Map<String, String>): JSONObject {
+    private fun requestFormJson(url: String, form: Map<String, String>): JSONObject {
         // Web mutations require visitor cookies in addition to SESSDATA + bili_jct.
         val cookie = mutationCookieHeader()
         val archiveId = form["aid"] ?: form["oid"] ?: form["rid"]
@@ -2687,7 +2687,7 @@ class BiliRepository(
         return JSONObject(responseText)
     }
 
-        private fun normalizeSubtitleUrl(value: String): String = when {
+    private fun normalizeSubtitleUrl(value: String): String = when {
         value.startsWith("//") -> "https:$value"
         value.startsWith("http://", ignoreCase = true) ||
             value.startsWith("https://", ignoreCase = true) -> value
@@ -2742,7 +2742,7 @@ class BiliRepository(
         return response.body
     }
 
-        private fun getPlayInfo(bvid: String?, aid: Long, cid: Long, quality: Int?): JSONObject {
+    private fun getPlayInfo(bvid: String?, aid: Long, cid: Long, quality: Int?): JSONObject {
         val storedCookie = cookieHeader(cookieProvider())
         val hasSessionCookie = SecureCookieStore.cookieValue(
             storedCookie.orEmpty(), "SESSDATA"
@@ -3167,7 +3167,7 @@ class BiliRepository(
         return JSONObject(body)
     }
 
-        private fun cookieHeader(rawCookie: String?): String? =
+    private fun cookieHeader(rawCookie: String?): String? =
         normalizeBiliCookieHeader(rawCookie)
 
     private fun encode(text: String): String = URLEncoder.encode(text, "UTF-8")
