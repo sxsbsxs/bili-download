@@ -37,3 +37,13 @@ License: GPL-3.0. This scan records UI and interaction patterns for adaptation i
 - First PiliPlus-aligned comment pass: 40dp avatar, indented body/action column, inset divider, compact reply surface, whole-row reply tap, and haptic feedback for comment actions.
 - Existing player still uses Media3 PlayerView's standard controller. A branded seek/control pass remains to be implemented and must preserve the existing ExoPlayer instance and gesture handling.
 - No claim of visual parity or device validation is made until an APK is built and checked on an Android device.
+
+
+## Follow-up implementation pass
+
+- Added a custom Media3 controller layout with a pink played/scrubber track, visible buffered range, readable current/total time, play/pause, 10-second rewind/forward and a settings entry.
+- Configured the controller to auto-hide after three seconds, support direct time-bar scrubbing and use the project's own play/seek icons.
+- Reduced the gesture surface to the upper 58% of the player so the bottom seek/control strip remains directly tappable; the gesture view still handles tap-to-toggle and swipe gestures in the picture area.
+- Reserved the lower 76dp of the danmaku overlay for player controls. Scrolling, top/bottom fixed and advanced danmaku now use the safe drawing height so comments do not paint over the seek bar and control row.
+- Kept the same Media3 PlayerView/ExoPlayer instance; the custom controller is a view-layer change and does not re-create playback when the user interacts with controls.
+- Validation is pending: the previously queued build was cancelled during a subsequent branch update, and no CI run has yet completed against the newest controller/danmaku commits.
