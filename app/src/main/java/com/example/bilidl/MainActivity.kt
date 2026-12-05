@@ -6053,6 +6053,46 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .forEach(::onResumeClicked)
     }
 
+    override fun reparseDownload(taskId: String) {
+        val spec = downloadSpecs[taskId]
+        if (spec == null) {
+            toast("该任务的原始解析信息已不可用")
+            return
+        }
+        openVideo(spec.video.toBiliVdlUiVideo())
+    }
+
+    override fun openDownloadDetails(taskId: String) {
+        val item = items[taskId]
+        if (item == null) {
+            toast("暂时无法读取该任务详情")
+            return
+        }
+        val status = when (item.state) {
+            ST_DOWNLOADING -> "下载中"
+            ST_DONE -> "已完成"
+            ST_FAILED -> "失败"
+            ST_PAUSED -> "已暂停"
+            else -> "等待中"
+        }
+        val spec = downloadSpecs[taskId]
+        val details = buildString {
+            append("状态：").append(status)
+            append("\\n进度：").append(item.progress.coerceIn(0, 100)).append("%")
+            if (item.sizeText.isNotBlank()) append("\\n文件大小：").append(item.sizeText)
+            if (item.info.isNotBlank()) append("\\n").append(item.info)
+            spec?.let {
+                val quality = qualityLabelForSelection(it.video)
+                if (quality.isNotBlank()) append("\\n画质：").append(quality)
+            }
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(item.title)
+            .setMessage(details)
+            .setPositiveButton("关闭", null)
+            .show()
+    }
+
     override fun clearDownloadHistory() {
         val ids = items.values.filter { it.state == ST_DONE || it.state == ST_FAILED }
             .map { it.id }
