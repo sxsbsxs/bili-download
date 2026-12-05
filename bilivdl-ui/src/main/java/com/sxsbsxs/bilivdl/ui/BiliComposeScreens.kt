@@ -205,7 +205,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
             } else {
                 LazyVerticalGrid(
                     state = gridState,
-                    columns = GridCells.Adaptive(164.dp),
+                    columns = GridCells.Adaptive(150.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -216,7 +216,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                         val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
                         val haptics = rememberAppHaptics()
                         Column(
-                            Modifier.fillMaxWidth().height(190.dp).animateContentSize()
+                            Modifier.fillMaxWidth().aspectRatio(0.88f).animateContentSize()
                                 .clip(cardShape).background(Color.White)
                                 .border(1.dp, Color(0xFFEEF0F3), cardShape)
                                 .biliPressFeedback(cardInteraction, cardShape)
