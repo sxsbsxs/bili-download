@@ -61,7 +61,7 @@ internal fun BiliVdlAlertDialog(
         icon = icon,
         title = title?.let { titleContent ->
             {
-                ProvideTextStyle(androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = FontWeight.Bold)) {
+                ProvideTextStyle(LocalTextStyle.current.copy(fontWeight = FontWeight.Bold)) {
                     titleContent()
                 }
             }
@@ -86,6 +86,11 @@ internal fun BiliVdlDatePickerDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = DatePickerDefaults.shape
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    SideEffect {
+        window?.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window?.setDimAmount(BiliVdlDialogDefaults.scrimAlpha)
+    }
     DatePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
