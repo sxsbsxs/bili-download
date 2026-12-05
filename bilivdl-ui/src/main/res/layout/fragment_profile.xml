@@ -35,7 +35,6 @@
             android:id="@+id/account_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
             app:cardBackgroundColor="@color/surface"
             app:cardCornerRadius="@dimen/card_corner_radius"
             app:cardElevation="0dp"
@@ -45,182 +44,72 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-<LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="12dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
 
                 <ImageView
                     android:id="@+id/account_avatar"
                     android:layout_width="56dp"
                     android:layout_height="56dp"
-                    android:contentDescription="@string/profile_account_avatar_description"
-                    android:scaleType="centerCrop"
                     android:background="@color/surface_raised"
                     android:clipToOutline="true"
+                    android:contentDescription="@string/profile_account_avatar_description"
+                    android:scaleType="centerCrop"
                     android:src="@drawable/ic_account_placeholder" />
 
-                <LinearLayout
+                <TextView
+                    android:id="@+id/account_name"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
+                    android:layout_marginStart="12dp"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:text="@string/profile_guest_title"
+                    style="@style/BiliVdlSectionTitle" />
 
-                    <TextView
-                        android:id="@+id/account_name"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/profile_guest_title"
-                        style="@style/BiliVdlSectionTitle" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/account_login"
+                    style="@style/BiliVdlButtonTextNeutral"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:text=""
+                    android:contentDescription="@string/profile_login_button"
+                    app:icon="@drawable/ic_qr_scan"
+                    app:iconGravity="textStart"
+                    app:iconSize="22dp"
+                    app:iconTint="@color/brand_dark" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/account_refresh"
+                    style="@style/BiliVdlButtonTextNeutral"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:text=""
+                    android:contentDescription="刷新账号状态"
+                    app:icon="@drawable/ic_refresh"
+                    app:iconGravity="textStart"
+                    app:iconSize="20dp"
+                    app:iconTint="@color/icon_primary" />
 
-                </LinearLayout>
-                </LinearLayout>
-</LinearLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/account_logout"
+                    style="@style/BiliVdlButtonTextNeutral"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:text=""
+                    android:contentDescription="退出登录"
+                    app:icon="@drawable/ic_logout"
+                    app:iconGravity="textStart"
+                    app:iconSize="20dp"
+                    app:iconTint="@color/icon_primary" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/account_login"
-            style="@style/BiliVdlButtonPrimary"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="10dp"
-            android:text="@string/profile_login_button"
-            app:icon="@drawable/ic_qr_scan"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconTint="@color/action_primary_text"
-            android:textAllCaps="false" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/account_refresh"
-                style="@style/BiliVdlButtonOutlined"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/control_min_height"
-                android:layout_weight="1"
-                android:minWidth="0dp"
-                android:text=""
-                app:icon="@drawable/ic_refresh"
-                app:iconGravity="textStart"
-                app:iconPadding="5dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/icon_primary"
-                android:textAllCaps="false"
-                android:gravity="center"
-                android:contentDescription="刷新账号状态"
-                />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/account_logout"
-                style="@style/BiliVdlButtonOutlined"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/control_min_height"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:minWidth="0dp"
-                android:text=""
-                app:icon="@drawable/ic_logout"
-                app:iconGravity="textStart"
-                app:iconPadding="5dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/icon_primary"
-                android:textAllCaps="false"
-                android:gravity="center"
-                android:contentDescription="退出登录"
-                />
-        </LinearLayout>
-
-
-
-        <HorizontalScrollView
-            android:visibility="gone"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
-            android:layout_marginBottom="@dimen/space_2"
-            android:clipToPadding="false"
-            android:overScrollMode="never"
-            android:scrollbars="none">
-
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/settings_section_group"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:chipSpacingHorizontal="6dp"
-                app:singleSelection="true"
-                app:selectionRequired="true">
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/settings_anchor_default"
-                    style="@style/BiliVdlChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:checkable="true"
-                    android:text="@string/nav_downloads" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/settings_anchor_batch"
-                    style="@style/BiliVdlChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checkable="true"
-                    android:text="@string/profile_batch_section" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/settings_anchor_network"
-                    style="@style/BiliVdlChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checkable="true"
-                    android:text="@string/profile_network_resume_section" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/settings_anchor_traffic"
-                    style="@style/BiliVdlChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checkable="true"
-                    android:text="@string/profile_traffic_section" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/settings_anchor_storage"
-                    style="@style/BiliVdlChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checkable="true"
-                    android:text="@string/profile_storage_section" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/settings_anchor_filenames"
-                    style="@style/BiliVdlChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checkable="true"
-                    android:text="@string/profile_filename_section" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/settings_anchor_about"
-                    style="@style/BiliVdlChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checkable="true"
-                    android:text="@string/about_section_title" />
-            </com.google.android.material.chip.ChipGroup>
-        </HorizontalScrollView>
 
 <TextView android:id="@+id/settings_heading_default"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:layout_marginBottom="8dp" android:text="@string/profile_default_behavior" style="@style/BiliVdlSectionTitle" />
