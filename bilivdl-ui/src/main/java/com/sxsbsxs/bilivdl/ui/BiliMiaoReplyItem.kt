@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.sxsbsxs.bilivdl.ui.rememberAppHaptics
 
 /**
  * Direct layout transplant from bilimiao2 ReplyItemBox.kt.
@@ -65,10 +66,13 @@ internal fun BiliMiaoReplyItem(
     onMoreClick: () -> Unit
 ) {
     val line = BiliVdlPalette.Line
+    val rowInteraction = remember { MutableInteractionSource() }
+    val haptics = rememberAppHaptics()
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onReplyClick)
+            .biliPressFeedback(rowInteraction, RoundedCornerShape(10.dp))
+            .clickable(interactionSource = rowInteraction, indication = null) { haptics.tap(); onReplyClick() }
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         AsyncImage(
@@ -188,7 +192,7 @@ internal fun BiliMiaoReplyItem(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .clickable(
-                            onClick = onLikeClick,
+                            onClick = { haptics.tap(); onLikeClick() },
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         )
@@ -211,7 +215,7 @@ internal fun BiliMiaoReplyItem(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .clickable(
-                            onClick = onReplyClick,
+                            onClick = { haptics.tap(); onReplyClick() },
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         )
