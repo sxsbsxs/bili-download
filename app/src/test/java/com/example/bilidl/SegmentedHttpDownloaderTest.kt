@@ -54,8 +54,44 @@ class SegmentedHttpDownloaderTest {
             )
 
             assertEquals(100, resumedProgress)
-            assertEquals(requestCountAfterDownload, server.requests.size)
+            // Revalidate ETag/size with one tiny probe; do not fetch media ranges again.
+            assertEquals(requestCountAfterDownload + 1, server.requests.size)
+            assertEquals("bytes=0-0", server.ranges.last())
             assertArrayEquals(bytes, target.readBytes())
+        }
+    }
+
+    @Test
+    fun doesNotReuseCompletedStreamWhenSameUrlServesDifferentBytesWithSameLength() = runBlocking {
+        val firstBytes = payload(256 * 1024)
+        val replacementBytes = payload(256 * 1024) { index -> ((index * 23 + 7) % 251).toByte() }
+        LocalRangeServer(payload = firstBytes, etag = "\"first-version\"").use { server ->
+            val target = File(temporaryFolder.root, "same-url-new-version.bin")
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 2,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+            assertArrayEquals(firstBytes, target.readBytes())
+
+            server.replaceResource(replacementBytes, "\"second-version\"")
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 2,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+
+            assertArrayEquals(replacementBytes, target.readBytes())
+            assertTrue(server.ranges.count { it == "bytes=0-0" } >= 2)
+            assertTrue(server.ranges.count { it == "bytes=0-" + (replacementBytes.lastIndex) } >= 1)
         }
     }
 
@@ -485,7 +521,7 @@ private object TestFileWriterFactory : PositionalFileWriterFactory {
  */
 private class LocalRangeServer(
     @Volatile private var payload: ByteArray,
-    private val etag: String = "\"test-etag\"",
+    @Volatile private var etag: String = "\"test-etag\"",
     private val ignoreRanges: Boolean = false,
     private val ignoreRangesAfterProbe: Boolean = false,
     private val statusCode: Int? = null,
@@ -515,6 +551,11 @@ private class LocalRangeServer(
 
     fun replacePayload(value: ByteArray) {
         payload = value
+    }
+
+    fun replaceResource(value: ByteArray, validator: String) {
+        payload = value
+        etag = validator
     }
 
     private fun handle(socket: Socket) {
