@@ -1171,6 +1171,90 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         return detailRelatedContainer
     }
 
+    private fun buildRelatedCard(item: BiliSearchVideo): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(5), 0, dp(5))
+            isClickable = true
+            isFocusable = true
+            val ripple = android.util.TypedValue()
+            if (theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
+                foreground = getDrawable(ripple.resourceId)
+            }
+        }
+        val imageFrame = FrameLayout(this)
+        val cover = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "视频封面"
+            setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_video_placeholder)
+        }
+        imageFrame.addView(cover, FrameLayout.LayoutParams(dp(160), dp(90)))
+        val duration = TextView(this).apply {
+            text = item.duration.ifBlank { "--:--" }
+            textSize = 10f
+            setTextColor(Color.WHITE)
+            setPadding(dp(4), dp(3), dp(4), dp(3))
+            background = shape(Color.parseColor("#B8000000"), 4)
+        }
+        imageFrame.addView(duration, FrameLayout.LayoutParams(wrap, wrap, Gravity.END or Gravity.BOTTOM).apply {
+            rightMargin = dp(5)
+            bottomMargin = dp(5)
+        })
+        root.addView(imageFrame, LinearLayout.LayoutParams(dp(160), dp(90)))
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(2), 0, dp(2))
+        }
+        body.addView(TextView(this).apply {
+            text = item.title
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setLineSpacing(0f, 1.08f)
+        }, LinearLayout.LayoutParams(match, 0, 1f))
+        body.addView(TextView(this).apply {
+            text = "UP \${item.author}"
+            textSize = 11f
+            setTextColor(sub)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(3), 0, 0)
+        }, LinearLayout.LayoutParams(match, wrap))
+        body.addView(TextView(this).apply {
+            text = "▶ \${formatCount(item.viewCount)}  ·  弹幕 \${formatCount(item.danmakuCount)}"
+            textSize = 10f
+            setTextColor(sub)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(3), 0, 0)
+        }, LinearLayout.LayoutParams(match, wrap))
+        root.addView(body, LinearLayout.LayoutParams(0, dp(90), 1f))
+
+        val normalizedCover = BiliCoverUrlPolicy.normalize(item.coverUrl)
+        if (!normalizedCover.isNullOrBlank()) {
+            val coverRequest = com.bumptech.glide.load.model.GlideUrl(
+                normalizedCover,
+                com.bumptech.glide.load.model.LazyHeaders.Builder()
+                    .addHeader("Referer", "https://www.bilibili.com/")
+                    .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
+                    .build()
+            )
+            Glide.with(this)
+                .load(coverRequest)
+                .centerCrop()
+                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_video_placeholder)
+                .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_video_placeholder)
+                .into(cover)
+        }
+        root.setOnClickListener { onSearchItemClicked(item) }
+        return root
+    }
+
     private fun repositoryWithSavedCookie() = BiliRepository(
         cookieProvider = {
             SecureCookieStore.loadCookieHeader(this) ?: SecureCookieStore.load(this)
@@ -2712,9 +2796,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val visibleRelated = related.filterNot { it.aid == video.aid }.take(8)
                     visibleRelated.forEach { item ->
                         detailRelatedContainer.addView(
-                            buildSearchCard(item),
+                            buildRelatedCard(item),
                             LinearLayout.LayoutParams(match, wrap).apply {
-                                bottomMargin = dp(12)
+                                bottomMargin = dp(7)
                             }
                         )
                     }
