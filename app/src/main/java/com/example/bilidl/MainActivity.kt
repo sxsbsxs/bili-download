@@ -794,7 +794,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 if (active) com.sxsbsxs.bilivdl.ui.R.color.brand_dark
                 else com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
             )
-            danmakuButton.text = if (active) "弹幕：开" else "弹幕：关"
+            danmakuButton.text = ""
+            danmakuButton.contentDescription = if (active) "关闭弹幕" else "开启弹幕"
             danmakuButton.backgroundTintList = ColorStateList.valueOf(
                 BiliVdlUiKit.color(
                     this@MainActivity,
@@ -842,7 +843,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailLikeButton = content.findViewById<MaterialButton>(
             com.sxsbsxs.bilivdl.ui.R.id.video_like
         )
-        detailLikeButton.text = if (video.userLiked) "已点赞" else "点赞"
+        detailLikeButton.text = ""
+        detailLikeButton.contentDescription = if (video.userLiked) "取消点赞" else "点赞"
         applyDetailToggleStyle(detailLikeButton, video.userLiked)
         detailLikeButton.setOnClickListener {
             parsedVideo?.let { currentVideo -> performVideoLike(currentVideo) }
@@ -855,7 +857,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailFavoriteButton = content.findViewById<MaterialButton>(
             com.sxsbsxs.bilivdl.ui.R.id.video_favorite
         )
-        detailFavoriteButton.text = if (video.userFavorited) "已收藏" else "收藏"
+        detailFavoriteButton.text = ""
+        detailFavoriteButton.contentDescription = if (video.userFavorited) "取消收藏" else "收藏"
         applyDetailToggleStyle(detailFavoriteButton, video.userFavorited)
         detailFavoriteButton.setOnClickListener { showFavoriteFolderPicker(video) }
 
@@ -907,6 +910,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         // switch independently, rather than stacking every interaction into one long page.
         val detailInfoSection = content.findViewById<View>(
             com.sxsbsxs.bilivdl.ui.R.id.detail_info_section
+        )
+        (detailInfoSection as? LinearLayout)?.addView(
+            buildRelatedSection(),
+            LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(12) }
         )
         val commentsSection = content.findViewById<View>(
             com.sxsbsxs.bilivdl.ui.R.id.detail_comments_section
