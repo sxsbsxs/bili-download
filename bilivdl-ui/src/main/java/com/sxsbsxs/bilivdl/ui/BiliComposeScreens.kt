@@ -151,20 +151,46 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 items(videos, key = { if (it.aid > 0) it.aid else it.bvid }) { video ->
-                    Column(Modifier.fillMaxWidth().clickable { host.openVideo(video) }) {
-                        AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover), contentDescription = video.title, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)),
-                            contentScale = ContentScale.Crop, placeholder = painterResource(R.drawable.ic_video_placeholder),
-                            error = painterResource(R.drawable.ic_video_placeholder))
-                        Spacer(Modifier.height(7.dp))
-                        Text(video.title, color = Ink, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl), contentDescription = "UP主头像", modifier = Modifier.size(20.dp).clip(CircleShape),
-                                placeholder = painterResource(GuestAvatar), error = painterResource(GuestAvatar))
-                            Spacer(Modifier.width(6.dp))
-                            Text(video.author, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Spacer(Modifier.weight(1f))
-                            Text(video.play, color = Muted, fontSize = 10.sp, maxLines = 1)
+                    val cardShape = RoundedCornerShape(11.dp)
+                    Column(
+                        Modifier.fillMaxWidth().clip(cardShape).background(Color.White)
+                            .border(1.dp, Line, cardShape)
+                            .clickable { host.openVideo(video) }
+                    ) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+                            AsyncImage(
+                                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
+                                contentDescription = video.title, modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                placeholder = painterResource(R.drawable.ic_video_placeholder),
+                                error = painterResource(R.drawable.ic_video_placeholder)
+                            )
+                            if (video.duration.isNotBlank()) {
+                                Surface(
+                                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                                    color = Color.Black.copy(alpha = 0.72f),
+                                    shape = RoundedCornerShape(4.dp)
+                                ) {
+                                    Text(video.duration, Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                        color = Color.White, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                        Column(Modifier.padding(horizontal = 9.dp, vertical = 8.dp)) {
+                            Text(video.title, color = Ink, fontSize = 13.sp, lineHeight = 18.sp,
+                                maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(7.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AsyncImage(
+                                    model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
+                                    contentDescription = "UP主头像", modifier = Modifier.size(20.dp).clip(CircleShape),
+                                    placeholder = painterResource(GuestAvatar), error = painterResource(GuestAvatar)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(video.author, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.weight(1f))
+                                Text(video.play, color = Muted, fontSize = 10.sp, maxLines = 1)
+                            }
                         }
                     }
                 }

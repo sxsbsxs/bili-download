@@ -328,6 +328,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 13, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             clipToOutline = true
             elevation = dp(1).toFloat()
+            isFocusable = true
+            val ripple = android.util.TypedValue()
+            if (theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
+                foreground = getDrawable(ripple.resourceId)
+            }
         }
         val imageFrame = FrameLayout(this)
         val cover = ImageView(this).apply {
@@ -2620,6 +2625,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun loadRelatedVideos(video: BiliVideo) {
         if (!::detailRelatedContainer.isInitialized) return
         detailRelatedContainer.removeAllViews()
+        detailRelatedContainer.addView(TextView(this).apply {
+            text = "正在加载相关推荐…"
+            textSize = 12f
+            setTextColor(sub)
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+        })
         backgroundExecutor.execute {
             try {
                 val related = repositoryWithSavedCookie().getRelatedVideos(video.aid)
@@ -2635,26 +2646,31 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         )
                     }
                     if (related.isEmpty()) {
-                        detailRelatedContainer.addView(TextView(this).apply {
-                            text = "暂无相关推荐"
-                            textSize = 12f
-                            setTextColor(sub)
-                        })
+                        detailRelatedContainer.addView(createRelatedRetryView("暂无相关推荐 · 点击重试", video))
                     }
                 }
             } catch (_: Exception) {
                 runOnUiThread {
                     if (detailPage != null && parsedVideo?.aid == video.aid) {
-                        detailRelatedContainer.addView(TextView(this).apply {
-                            text = "相关推荐暂不可用"
-                            textSize = 12f
-                            setTextColor(sub)
-                        })
+                        detailRelatedContainer.removeAllViews()
+                        detailRelatedContainer.addView(createRelatedRetryView("相关推荐暂不可用 · 点击重试", video))
                     }
                 }
             }
         }
     }
+
+    private fun createRelatedRetryView(label: String, video: BiliVideo): View =
+        TextView(this).apply {
+            text = label
+            textSize = 12f
+            setTextColor(sub)
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+            setBackgroundResource(android.R.drawable.list_selector_background)
+            setOnClickListener { loadRelatedVideos(video) }
+        }
 
     private fun xmlEscape(value: String): String {
         return value.replace("&", "&amp;")
