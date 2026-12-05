@@ -159,9 +159,40 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
             }
         }
         if (loading && videos.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(color = Pink, strokeWidth = 2.5.dp)
+                    Text("正在加载视频", color = Muted, fontSize = 13.sp)
+                }
+            }
         } else if (error.isNotBlank() && videos.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text(error, color = Muted) }
+            Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Default.CloudOff, null, tint = Muted, modifier = Modifier.size(36.dp))
+                    Text("加载失败", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(error, color = Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    TextButton(onClick = { if (searchMode) search() else popular() }) {
+                        Text("重新加载", color = Pink, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        } else if (videos.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Default.VideoLibrary, null, tint = Muted, modifier = Modifier.size(38.dp))
+                    Text(if (searchMode) "没有找到相关视频" else "暂时没有推荐内容", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (searchMode) "试试更短的关键词，或检查视频链接" else "稍后刷新再试", color = Muted, fontSize = 12.sp)
+                    TextButton(onClick = { if (searchMode) search() else popular() }) {
+                        Text("刷新", color = Pink, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
         } else {
             LazyVerticalGrid(
                 state = gridState,
@@ -236,8 +267,6 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(video.author, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Spacer(Modifier.weight(1f))
-                                Text(video.play, color = Muted, fontSize = 10.sp, maxLines = 1)
                             }
                         }
                     }
