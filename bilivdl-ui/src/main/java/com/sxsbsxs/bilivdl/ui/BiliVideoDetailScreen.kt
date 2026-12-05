@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +46,7 @@ private val PlayerLine = BiliVdlPalette.Line
 private val PlayerCanvas = Color.White
 private val PlayerCard = RoundedCornerShape(13.dp)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BiliVideoDetailScreen(
     video: BiliVdlVideo,
@@ -378,13 +380,14 @@ private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
     ) {
         Column(
             Modifier.fillMaxWidth()
-                .animateContentSize(animationSpec = tween(durationMillis = 220))
+                .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
                 .padding(13.dp),
             content = content
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -398,12 +401,12 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
     ) {
         val labelColor by animateColorAsState(
             targetValue = if (selected) PlayerInk else PlayerMuted,
-            animationSpec = tween(durationMillis = 160),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "PlayerTabLabel"
         )
         val indicatorColor by animateColorAsState(
             targetValue = if (selected) PlayerPink else Color.Transparent,
-            animationSpec = tween(durationMillis = 180),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
             label = "PlayerTabIndicator"
         )
         Text(
