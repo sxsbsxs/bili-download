@@ -21,6 +21,7 @@
         android:orientation="vertical"
         android:padding="0dp">
     <FrameLayout
+        android:id="@+id/video_cover_frame"
         android:layout_width="match_parent"
         android:layout_height="@dimen/feed_cover_height"
         android:background="@drawable/bg_video_cover"
