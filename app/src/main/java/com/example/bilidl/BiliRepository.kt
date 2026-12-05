@@ -2843,14 +2843,14 @@ class BiliRepository(
     }
 
     private fun resolvePlaybackCookie(storedCookie: String?): String? {
-        if (SecureCookieStore.cookieValue(storedCookie.orEmpty(), "SESSDATA").isNotBlank()) {
-            return storedCookie
+        if (BiliGuestCookiePolicy.buvidHeader(storedCookie).isNullOrBlank()) {
+            val guestCookie = BiliGuestCookieCache.getOrLoad(::fetchDefaultVisitorCookie)
+            return BiliGuestCookiePolicy.merge(guestCookie, storedCookie)
         }
-        val guestCookie = BiliGuestCookieCache.getOrLoad(::fetchDefaultVisitorCookie)
-        return BiliGuestCookiePolicy.merge(guestCookie, storedCookie)
+        return storedCookie
     }
 
-    /** BVD obtains visitor Set-Cookie values from m.bilibili.com when no account cookie exists. */
+    /** Fill missing visitor identity cookies from the Bilibili web player. */
     private fun fetchDefaultVisitorCookie(): String? {
         val connection = (URL(BiliPlayUrlPolicy.PLAYBACK_REFERER).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
