@@ -2216,8 +2216,8 @@ class MainActivity : ComponentActivity() {
 
     private fun onPauseClicked(id: String) {
         workManager.cancelUniqueWork("bilidl_" + id)
-        persistTaskPause(id, "已取消，可重新下载")
-        setDownloadState(id, ST_PAUSED, "已取消，可重新下载")
+        persistTaskPause(id, "已暂停，可从断点继续")
+        setDownloadState(id, ST_PAUSED, "已暂停，可从断点继续")
     }
 
     private fun onResumeClicked(id: String) {
@@ -2226,7 +2226,33 @@ class MainActivity : ComponentActivity() {
             toast("任务参数已失效，请重新解析视频")
             return
         }
-        enqueueDownload(id, spec)
+        // Keep Room's attempt counter and lifecycle in sync for the single-task
+        // action, just as the batch retry path does. Older installs may only have
+        // the SharedPreferences record, so a missing Room row remains recoverable.
+        backgroundExecutor.execute {
+            val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
+            val prepared = runCatching {
+                runBlocking(Dispatchers.IO) {
+                    val task = repository.getTask(id) ?: return@runBlocking true
+                    if (task.status == DownloadTaskStatus.PAUSED ||
+                        task.status == DownloadTaskStatus.FAILED
+                    ) {
+                        repository.retry(id)
+                        true
+                    } else {
+                        task.status == DownloadTaskStatus.QUEUED
+                    }
+                }
+            }.getOrDefault(false)
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                if (prepared) {
+                    enqueueDownload(id, spec)
+                } else {
+                    toast("任务状态已变化，请刷新下载列表后重试")
+                }
+            }
+        }
     }
 
     private fun onDeleteClicked(id: String, deleteFile: Boolean) {
@@ -4181,7 +4207,7 @@ class MainActivity : ComponentActivity() {
             }
             ST_PAUSED -> {
                 r.bar.visibility = View.VISIBLE
-                r.info.text = "已取消 · 可从头重新下载"
+                r.info.text = "已暂停 · 可从断点继续"
                 r.info.setTextColor(sub)
                 r.primary.text = "重新下载"
             }
