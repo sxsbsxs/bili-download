@@ -1,6 +1,9 @@
 package com.sxsbsxs.bilivdl.ui
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +20,7 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.happycola233.bilitools.data.model.DownloadGroup
 import com.happycola233.bilitools.data.model.DownloadItem
@@ -121,18 +126,15 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
     val completedCount = tasks.count { it.status.equals("completed", true) }
     val failedCount = tasks.count { it.status.equals("failed", true) }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFF7F7F8))) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().background(Color.White)
+                .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
-                Text("下载", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
-                Text(
-                    "${runningCount} 个进行中 · ${completedCount} 个已完成 · ${failedCount} 个失败",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("下载", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF18181B), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text("任务管理", style = MaterialTheme.typography.labelMedium, color = Color(0xFF777780))
             }
             if (selectionMode) {
                 TextButtonCompat(
@@ -152,6 +154,23 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 IconButton(onClick = { selectionMode = true }) {
                     Icon(Icons.Default.SelectAll, "选择任务", tint = MaterialTheme.colorScheme.onSurface)
                 }
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                .animateContentSize(),
+            shape = RoundedCornerShape(16.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, Color(0xFFE5E7EB))
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DownloadStatusMetric("进行中", runningCount)
+                DownloadStatusMetric("已完成", completedCount)
+                DownloadStatusMetric("失败", failedCount)
             }
         }
         if (loading && tasks.isEmpty()) {
@@ -226,6 +245,19 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 onDragSelectionEnd = { }
             )
         }
+    }
+}
+
+@Composable
+private fun DownloadStatusMetric(label: String, value: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            value.toString(),
+            style = MaterialTheme.typography.titleMedium,
+            color = Color(0xFF18181B),
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+        )
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFF777780))
     }
 }
 
