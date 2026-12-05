@@ -109,6 +109,12 @@ fun BiliVideoDetailScreen(
                         )
                     }
                     PlayerSection {
+                        BiliMiaoVideoCoverPreview(
+                            coverUrl = video.cover,
+                            title = video.title,
+                            duration = video.duration,
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        )
                         BiliMiaoUploaderRow(
                             name = video.author,
                             avatarUrl = video.authorAvatarUrl,
