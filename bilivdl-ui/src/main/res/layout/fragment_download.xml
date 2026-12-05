@@ -32,6 +32,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/download_local_resources"
+                android:visibility="gone"
                 style="@style/BiliVdlButtonOutlined"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/control_min_height"
@@ -48,6 +49,7 @@
         </LinearLayout>
 
         <com.google.android.material.card.MaterialCardView
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_3"
