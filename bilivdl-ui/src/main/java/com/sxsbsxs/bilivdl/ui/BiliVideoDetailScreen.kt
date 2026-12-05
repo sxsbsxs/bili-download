@@ -3,6 +3,7 @@ package com.sxsbsxs.bilivdl.ui
 import android.view.View
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -415,8 +416,13 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
             fontSize = 14.sp,
             modifier = Modifier.weight(1f).wrapContentHeight(Alignment.CenterVertically)
         )
+        val indicatorWidth by animateDpAsState(
+            targetValue = if (selected) 34.dp else 18.dp,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "PlayerTabIndicatorWidth"
+        )
         Box(
-            Modifier.width(34.dp).height(3.dp).background(
+            Modifier.width(indicatorWidth).height(3.dp).background(
                 indicatorColor,
                 RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
             )
@@ -433,14 +439,20 @@ private fun PlayerAction(
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberAppHaptics()
+    val iconTint by animateColorAsState(
+        targetValue = if (selected) PlayerPink else PlayerInk,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "PlayerActionTint"
+    )
     Column(
         modifier.heightIn(min = 52.dp)
             .biliPressFeedback(interactionSource, RoundedCornerShape(10.dp))
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .clickable(interactionSource = interactionSource, indication = null) { haptics.tap(); onClick() }
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, null, tint = if (selected) PlayerPink else PlayerInk, modifier = Modifier.size(22.dp))
+        Icon(icon, null, tint = iconTint, modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(4.dp))
         Text(label, color = PlayerMuted, fontSize = 10.sp, maxLines = 1)
     }
