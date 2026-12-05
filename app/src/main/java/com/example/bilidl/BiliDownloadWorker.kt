@@ -14,9 +14,13 @@ import com.example.bilidl.data.local.entity.DownloadResourceEntity
 import com.example.bilidl.data.local.entity.DownloadTaskEntity
 import com.example.bilidl.data.local.entity.DownloadTaskStatus
 import com.example.bilidl.data.repository.BiliDownloadTaskRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class BiliDownloadWorker(
@@ -152,7 +156,33 @@ class BiliDownloadWorker(
             var lastPersistedStage = restoredStage
             var progressCheckpointValidated = restoredProgress == 0
             val progressLock = Any()
-            val saved = BiliDownloadEngine.download(
+            data class PendingProgress(
+                val progress: Int,
+                val stage: String,
+                val detail: String,
+                val allowRegression: Boolean
+            )
+            // The engine exposes a synchronous progress callback. Queue durable Room
+            // updates in order instead of blocking its transfer thread.
+            val progressUpdates = Channel<PendingProgress>(Channel.UNLIMITED)
+            val progressWriterScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val progressWriterJob = progressWriterScope.launch {
+                for (update in progressUpdates) {
+                    runCatching {
+                        taskRepository.reportProgress(
+                            taskId = taskId,
+                            progress = update.progress,
+                            stage = update.stage,
+                            detail = update.detail,
+                            allowRegression = update.allowRegression
+                        )
+                    }.onFailure {
+                        android.util.Log.w("BiliDownloadWorker", "Unable to persist progress for $taskId", it)
+                    }
+                }
+            }
+            val saved = try {
+                BiliDownloadEngine.download(
                 applicationContext,
                 video,
                 quality,
@@ -218,20 +248,26 @@ class BiliDownloadWorker(
                                 stage != lastPersistedStage ||
                                 visibleProgress >= 100)
                         ) {
-                            runBlocking(Dispatchers.IO) {
-                                taskRepository.reportProgress(
-                                    taskId = taskId,
+                            val queued = progressUpdates.trySend(
+                                PendingProgress(
                                     progress = visibleProgress,
                                     stage = stage,
                                     detail = detail,
                                     allowRegression = validatesSavedProgress
                                 )
+                            ).isSuccess
+                            if (queued) {
+                                lastPersistedPercent = visibleProgress
+                                lastPersistedStage = stage
                             }
-                            lastPersistedPercent = visibleProgress
-                            lastPersistedStage = stage
                         }
                     }
                 }
+            }
+            } finally {
+                progressUpdates.close()
+                withContext(NonCancellable) { progressWriterJob.join() }
+                progressWriterScope.cancel()
             }
             if (taskId.isNotBlank()) {
                 val sidecarEntities = saved.additionalResources.mapIndexed { index, resource ->
