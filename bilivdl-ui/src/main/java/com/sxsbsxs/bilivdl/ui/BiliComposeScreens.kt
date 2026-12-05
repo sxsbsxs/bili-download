@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -197,58 +198,200 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
 internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
     var tasks by remember { mutableStateOf<List<BiliVdlDownloadTask>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("全部") }
     val main = remember { Handler(Looper.getMainLooper()) }
+
     fun refresh() {
         loading = true
         host.loadDownloadTasks { value -> main.post { tasks = value; loading = false } }
     }
+
+    fun normalizedStatus(task: BiliVdlDownloadTask) = task.status.trim().lowercase()
+    fun isActive(task: BiliVdlDownloadTask) =
+        normalizedStatus(task) in setOf("downloading", "running", "queued", "waiting", "paused")
+    fun statusLabel(task: BiliVdlDownloadTask) = when (normalizedStatus(task)) {
+        "downloading", "running" -> "下载中"
+        "queued", "waiting" -> "等待中"
+        "paused" -> "已暂停"
+        "failed" -> "失败"
+        "completed" -> "已完成"
+        else -> task.status.ifBlank { "未知状态" }
+    }
+
     LaunchedEffect(version) { refresh() }
-    Column(Modifier.fillMaxSize().background(Color.White)) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("下载", fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { refresh() }) { Icon(Icons.Default.Refresh, "刷新下载", tint = Ink) }
+
+    val activeCount = tasks.count(::isActive)
+    val completedCount = tasks.count { normalizedStatus(it) == "completed" }
+    val failedCount = tasks.count { normalizedStatus(it) == "failed" }
+    val visibleTasks = tasks.filter { task ->
+        val matchesFilter = when (filter) {
+            "进行中" -> isActive(task)
+            "已完成" -> normalizedStatus(task) == "completed"
+            "失败" -> normalizedStatus(task) == "failed"
+            else -> true
         }
-        when {
-            loading && tasks.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }
-            tasks.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.PlayArrow, null, tint = Muted, modifier = Modifier.size(42.dp))
-                    Text("暂无下载任务", color = Ink, fontWeight = FontWeight.Medium)
-                    Text("解析视频后即可在这里管理下载", color = Muted, fontSize = 13.sp)
+        val matchesQuery = query.isBlank() ||
+            task.title.contains(query, ignoreCase = true) ||
+            task.uploader.contains(query, ignoreCase = true)
+        matchesFilter && matchesQuery
+    }
+
+    Column(Modifier.fillMaxSize().background(Color.White)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("下载", fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                Text("$activeCount 个任务进行中 · 共 ${tasks.size} 个任务", color = Muted, fontSize = 12.sp)
+            }
+            IconButton(onClick = { refresh() }, enabled = !loading) {
+                Icon(Icons.Default.Refresh, "刷新下载", tint = Ink)
+            }
+        }
+
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            singleLine = true,
+            leadingIcon = { Icon(Icons.Default.Search, null, tint = Muted) },
+            placeholder = { Text("搜索视频标题或 UP 主") },
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Pink,
+                unfocusedBorderColor = Line,
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White,
+                cursorColor = Pink
+            )
+        )
+
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                "全部" to tasks.size,
+                "进行中" to activeCount,
+                "已完成" to completedCount,
+                "失败" to failedCount
+            ).forEach { (label, count) ->
+                val selected = filter == label
+                val chipShape = RoundedCornerShape(18.dp)
+                Row(
+                    Modifier.clip(chipShape)
+                        .background(if (selected) Color(0xFFF4F5F7) else Color.White)
+                        .border(1.dp, if (selected) Pink else Line, chipShape)
+                        .clickable { filter = label }
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(label, color = if (selected) Pink else Ink, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                    Text(count.toString(), color = Muted, fontSize = 11.sp)
                 }
             }
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
-                items(tasks, key = { it.id }) { task ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, task.coverUrl), contentDescription = task.title, modifier = Modifier.size(104.dp, 60.dp).clip(RoundedCornerShape(8.dp)),
-                                contentScale = ContentScale.Crop, placeholder = painterResource(R.drawable.ic_video_placeholder),
-                                error = painterResource(R.drawable.ic_video_placeholder))
-                            Spacer(Modifier.width(12.dp))
+        }
+
+        when {
+            loading && tasks.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Pink)
+            }
+            visibleTasks.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Default.DownloadDone, null, tint = Muted, modifier = Modifier.size(42.dp))
+                    Text(
+                        when {
+                            query.isNotBlank() -> "没有找到匹配的下载任务"
+                            filter == "全部" -> "暂无下载任务"
+                            else -> "这个分类暂时没有任务"
+                        },
+                        color = Ink, fontWeight = FontWeight.Medium
+                    )
+                    Text("解析 B 站视频后，任务会显示在这里", color = Muted, fontSize = 12.sp)
+                    if (query.isNotBlank() || filter != "全部") {
+                        TextButton(onClick = { query = ""; filter = "全部" }) { Text("清除筛选", color = Pink) }
+                    }
+                }
+            }
+            else -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(visibleTasks, key = { it.id }) { task ->
+                    val status = normalizedStatus(task)
+                    val progress = task.progress.coerceIn(0, 100)
+                    val shape = RoundedCornerShape(13.dp)
+                    Column(
+                        Modifier.fillMaxWidth().clip(shape).background(Color.White)
+                            .border(1.dp, Line, shape).padding(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            AsyncImage(
+                                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, task.coverUrl),
+                                contentDescription = task.title,
+                                modifier = Modifier.size(108.dp, 62.dp).clip(RoundedCornerShape(8.dp)),
+                                contentScale = ContentScale.Crop,
+                                placeholder = painterResource(R.drawable.ic_video_placeholder),
+                                error = painterResource(R.drawable.ic_video_placeholder)
+                            )
+                            Spacer(Modifier.width(11.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(task.title, color = Ink, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(listOf(task.quality, task.uploader, task.detail.ifBlank { task.status }).filter { it.isNotBlank() }.joinToString(" · "),
-                                    color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(task.title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 19.sp)
+                                Spacer(Modifier.height(5.dp))
+                                Text(
+                                    listOf(task.quality, task.uploader).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "B 站视频" },
+                                    color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(statusLabel(task), color = when (status) {
+                                    "failed" -> Color(0xFFB3261E)
+                                    "completed" -> Color(0xFF39745D)
+                                    else -> Pink
+                                }, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        LinearProgressIndicator(task.progress.coerceIn(0, 100) / 100f, Modifier.fillMaxWidth().height(3.dp).clip(CircleShape), color = Pink, trackColor = Line)
+                        Spacer(Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress / 100f,
+                            Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                            color = if (status == "failed") Muted else Pink,
+                            trackColor = Line
+                        )
+                        Spacer(Modifier.height(5.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(task.progress.coerceIn(0, 100).toString() + "%", color = Muted, fontSize = 11.sp)
-                            if (task.sizeText.isNotBlank()) Text(" · " + task.sizeText, color = Muted, fontSize = 11.sp)
-                            Spacer(Modifier.weight(1f))
-                            when (task.status.lowercase()) {
-                                "downloading", "running" -> IconButton(onClick = { host.pauseDownload(task.id); refresh() }) { Icon(Icons.Default.Pause, "暂停", tint = Ink) }
-                                "paused", "queued", "waiting" -> IconButton(onClick = { host.resumeDownload(task.id); refresh() }) { Icon(Icons.Default.PlayArrow, "继续", tint = Ink) }
-                                "failed" -> IconButton(onClick = { host.retryFailedDownloads(); refresh() }) { Icon(Icons.Default.Refresh, "重试", tint = Ink) }
-                                "completed" -> IconButton(onClick = { host.openDownloadedTask(task.id) }) { Icon(Icons.Default.PlayArrow, "播放", tint = Ink) }
+                            Text("$progress%", color = Muted, fontSize = 11.sp)
+                            if (task.sizeText.isNotBlank()) Text(" · ${task.sizeText}", color = Muted, fontSize = 11.sp)
+                            if (task.detail.isNotBlank()) {
+                                Text(" · ${task.detail}", color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            if (task.status == "completed") IconButton(onClick = { host.shareDownloadedTask(task.id) }) { Icon(Icons.Default.Share, "分享", tint = Ink) }
-                            IconButton(onClick = { host.deleteDownload(task.id, false); refresh() }) { Icon(Icons.Default.Delete, "删除记录", tint = Muted) }
+                            Spacer(Modifier.weight(1f))
+                            when (status) {
+                                "downloading", "running" -> IconButton(onClick = { host.pauseDownload(task.id); refresh() }) {
+                                    Icon(Icons.Default.Pause, "暂停任务", tint = Ink)
+                                }
+                                "paused", "queued", "waiting" -> IconButton(onClick = { host.resumeDownload(task.id); refresh() }) {
+                                    Icon(Icons.Default.PlayArrow, "继续任务", tint = Ink)
+                                }
+                                "failed" -> IconButton(onClick = { host.retryFailedDownloads(); refresh() }) {
+                                    Icon(Icons.Default.Refresh, "重试失败任务", tint = Ink)
+                                }
+                                "completed" -> IconButton(onClick = { host.openDownloadedTask(task.id) }) {
+                                    Icon(Icons.Default.PlayArrow, "播放视频", tint = Ink)
+                                }
+                            }
+                            if (status == "completed") IconButton(onClick = { host.shareDownloadedTask(task.id) }) {
+                                Icon(Icons.Default.Share, "分享视频", tint = Ink)
+                            }
+                            IconButton(onClick = { host.deleteDownload(task.id, false); refresh() }) {
+                                Icon(Icons.Default.DeleteOutline, "删除任务记录", tint = Muted)
+                            }
                         }
                     }
-                    HorizontalDivider(color = Line)
                 }
             }
         }
