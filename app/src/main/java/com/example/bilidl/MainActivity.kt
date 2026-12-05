@@ -3451,19 +3451,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 button.backgroundTintList = ColorStateList.valueOf(
                     BiliVdlUiKit.color(
                         this@MainActivity,
-                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg
-                        else com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg
+                        com.sxsbsxs.bilivdl.ui.R.color.surface
                     )
                 )
-                button.strokeWidth = if (selected) 0 else dp(1)
+                button.strokeWidth = if (selected) dp(2) else dp(1)
                 button.strokeColor = ColorStateList.valueOf(
-                    BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                    BiliVdlUiKit.color(
+                        this@MainActivity,
+                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.brand_dark
+                        else com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
+                    )
                 )
                 button.setTextColor(
                     BiliVdlUiKit.color(
                         this@MainActivity,
-                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.action_primary_text
-                        else com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text
+                        com.sxsbsxs.bilivdl.ui.R.color.content_primary
                     )
                 )
                 button.alpha = if (enabled) 1f else 0.5f
@@ -3577,7 +3579,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 chipBackgroundColor = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                     intArrayOf(
-                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg),
+                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg),
                         BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg)
                     )
                 )
@@ -3585,8 +3587,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     ColorStateList(
                         arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                         intArrayOf(
-                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_text),
-                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text)
+                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary),
+                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary)
                         )
                     )
                 )
