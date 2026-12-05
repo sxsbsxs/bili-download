@@ -33,6 +33,7 @@
                 app:show_timeout="3000"
                 app:hide_on_touch="true"
                 app:time_bar_min_update_interval="100"
+                app:time_bar_scrubbing_enabled="true"
                 app:use_controller="true" />
 
             <com.sxsbsxs.bilivdl.ui.BiliPlayerGestureView
