@@ -105,7 +105,7 @@ import kotlinx.coroutines.runBlocking
  * 登录页： showQrCode(bitmap, session.url, session.key) / setQrStatus(msg,isError) / showQrExpired()
  *          loginSuccess(name,avatar,vip) / loginFailed(msg) / logoutDone()
  * 设置：   值保存在 SharedPreferences("ui")，键：quality(Int 0..4 =自动/1080/720/480/360)
- *          concurrent(Int 0..3 =1/2/3/5) wifi_only danmaku audio_only notify(Boolean)
+ *          concurrent(Int 0..5 =1/2/3/5/8/16) wifi_only danmaku audio_only notify(Boolean)
  *          变化时会回调 onSettingChanged(key, value)
  */
 @OptIn(UnstableApi::class)
@@ -6097,7 +6097,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             downloadRetryCount = prefs.getInt(
                 BiliDownloadRetryPolicy.PREF_RETRY_COUNT,
                 3
-            ).coerceIn(0, 5),
+            ).coerceIn(0, 4),
             videoNameTemplate = prefs.getString(
                 BiliDownloadFileNamePolicy.KEY_VIDEO_TEMPLATE,
                 BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE
