@@ -47,7 +47,14 @@ internal class BiliHttpTransport(
             }
         }.build()
 
-        client.newCall(request).execute().use { response ->
+        // A mutation POST must not be transparently replayed after an ambiguous
+        // connection failure; the server may already have applied the action.
+        val callClient = if (method.equals("POST", ignoreCase = true)) {
+            client.newBuilder().retryOnConnectionFailure(false).build()
+        } else {
+            client
+        }
+        callClient.newCall(request).execute().use { response ->
             val responseBody = response.body
             val bytes = if (responseBody == null) {
                 ByteArray(0)
