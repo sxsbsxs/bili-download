@@ -47,3 +47,11 @@ License: GPL-3.0. This scan records UI and interaction patterns for adaptation i
 - Reserved the lower 76dp of the danmaku overlay for player controls. Scrolling, top/bottom fixed and advanced danmaku now use the safe drawing height so comments do not paint over the seek bar and control row.
 - Kept the same Media3 PlayerView/ExoPlayer instance; the custom controller is a view-layer change and does not re-create playback when the user interacts with controls.
 - Validation is pending: the previously queued build was cancelled during a subsequent branch update, and no CI run has yet completed against the newest controller/danmaku commits.
+
+
+## Comment overflow and long-press refinement
+
+- Replaced always-visible report/delete text actions with a compact overflow affordance, closer to PiliPlus's contextual comment actions.
+- The overflow menu exposes the correct action for the current comment owner: report another user's comment or delete the user's own comment.
+- Long-pressing a comment opens the same contextual menu; the normal tap continues to enter the reply flow.
+- The row remains a flat list item with a subtle inset divider and a separate reply-count surface.
