@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.event.pull_request.number || github.ref }}
+  group: android-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -77,8 +77,8 @@ jobs:
             robolectric-${{ runner.os }}-
       - name: Run unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest :bilivdl-ui:testDebugUnitTest
-      - name: Run Room SQLite integration tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.example.bilidl.data.local.BiliDownloadDatabaseTest"
+      - name: Run Android lint
+        run: ./gradlew --no-daemon :app:lintDebug :bilivdl-ui:lintDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
