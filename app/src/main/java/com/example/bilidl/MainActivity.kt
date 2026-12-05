@@ -2644,7 +2644,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 runOnUiThread {
                     if (detailPage == null || parsedVideo?.aid != video.aid) return@runOnUiThread
                     detailRelatedContainer.removeAllViews()
-                    related.filterNot { it.aid == video.aid }.take(8).forEach { item ->
+                    val visibleRelated = related.filterNot { it.aid == video.aid }.take(8)
+                    visibleRelated.forEach { item ->
                         detailRelatedContainer.addView(
                             buildSearchCard(item),
                             LinearLayout.LayoutParams(match, wrap).apply {
@@ -2652,7 +2653,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             }
                         )
                     }
-                    if (related.isEmpty()) {
+                    if (visibleRelated.isEmpty()) {
                         detailRelatedContainer.addView(createRelatedRetryView("暂无相关推荐 · 点击重试", video))
                     }
                 }
