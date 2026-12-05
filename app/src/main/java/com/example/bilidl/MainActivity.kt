@@ -7454,7 +7454,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         sw.isChecked = prefs.getBoolean(key, def)
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
         sw.thumbTintList = ColorStateList(states, intArrayOf(pink, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)))
-        sw.trackTintList = ColorStateList(states, intArrayOf(pinkLight, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)))
+        sw.trackTintList = ColorStateList(states, intArrayOf(pink, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)))
         sw.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(key, checked).apply()
             onSettingChanged(key, checked)
@@ -7619,20 +7619,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(22), dp(20), dp(bottom))
-            background = shape(pink, 20)
+            background = shape(bg, 20, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             elevation = 0f
         }
         panel.addView(TextView(this).apply {
             text = title
             textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
+            setTextColor(ink)
         })
         if (subtitle.isNotBlank()) {
             panel.addView(TextView(this).apply {
                 text = subtitle
                 textSize = 14f
-                setTextColor(Color.argb(220, 255, 255, 255))
+                setTextColor(sub)
                 setPadding(0, dp(8), 0, 0)
             })
         }
