@@ -110,7 +110,7 @@ import kotlinx.coroutines.withContext
  *          concurrent(Int 0..5 =1/2/3/5/8/16) wifi_only danmaku audio_only notify(Boolean)
  *          变化时会回调 onSettingChanged(key, value)
  */
-@OptIn(UnstableApi::class)
+@UnstableApi
 class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private val downloadsViewModel: DownloadsViewModel by viewModels()
