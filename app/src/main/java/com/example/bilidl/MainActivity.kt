@@ -3535,14 +3535,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         var selectedConcurrencyIndex = prefs.getInt(
             "concurrent",
             DownloadConcurrencyPolicy.DEFAULT_INDEX
-        ).coerceIn(0, 4)
+        ).coerceIn(0, 5)
         val concurrencyGroup = com.google.android.material.chip.ChipGroup(this).apply {
             isSingleSelection = true
             isSelectionRequired = true
             chipSpacingHorizontal = dp(8)
             chipSpacingVertical = dp(4)
         }
-        val concurrencyChips = listOf(1, 2, 3, 5, 8).mapIndexed { index, connections ->
+        val concurrencyChips = listOf(1, 2, 3, 5, 8, 16).mapIndexed { index, connections ->
             com.google.android.material.chip.Chip(this).apply {
                 id = View.generateViewId()
                 text = "$connections 连接"
@@ -5116,7 +5116,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
 
     private val qualityOptions = arrayOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
-    private val concurrentOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（高速）")
+    private val concurrentOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（推荐）", "16 连接（高并发）")
 
     // ---------------- 状态 ----------------
     private lateinit var prefs: SharedPreferences
