@@ -1,0 +1,33 @@
+# Gradle
+.gradle/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+local.properties
+.externalNativeBuild/
+.cxx/
+
+# Signing credentials and local configuration
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+secrets.properties
+.env
+.env.*
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs and crash dumps
+*.log
+hs_err_pid*
