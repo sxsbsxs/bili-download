@@ -33,9 +33,9 @@ internal object BiliNfoExporter {
             element("year", year)
             element("runtime", (video.durationSeconds.coerceAtLeast(0) / 60).toString())
             if (video.categoryName.isNotBlank()) element("genre", video.categoryName)
-            element("uniqueid", bvid, """ type="bvid" default="true"""")
-            if (video.aid > 0L) element("uniqueid", video.aid.toString(), """ type="aid"""")
-            if (video.cid > 0L) element("uniqueid", video.cid.toString(), """ type="cid"""")
+            element("uniqueid", bvid, " type=\"bvid\" default=\"true\"")
+            if (video.aid > 0L) element("uniqueid", video.aid.toString(), " type=\"aid\"")
+            if (video.cid > 0L) element("uniqueid", video.cid.toString(), " type=\"cid\"")
             tags.forEach { element("tag", it) }
             if (video.uploader.isNotBlank()) {
                 appendLine("  <actor>")
