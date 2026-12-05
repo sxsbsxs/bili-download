@@ -4,7 +4,7 @@ Describe the problem this change solves.
 
 ## Change summary
 
-- 
+- Describe the change.
 
 ## Scope
 
