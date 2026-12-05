@@ -9,6 +9,7 @@
     android:importantForAccessibility="no"
     android:orientation="vertical">
     <FrameLayout
+        android:id="@+id/skeleton_cover_frame"
         android:layout_width="match_parent"
         android:layout_height="@dimen/feed_cover_height"
         android:background="@drawable/bg_skeleton_block"
