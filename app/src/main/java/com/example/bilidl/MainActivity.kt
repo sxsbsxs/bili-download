@@ -40,6 +40,9 @@ import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.File
 import android.content.ClipboardManager
 import android.content.ClipData
@@ -113,6 +116,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         private const val APP_REPOSITORY_URL = "https://github.com/sxsbsxs/bili-download"
         private const val APP_RELEASES_URL = "https://github.com/sxsbsxs/bili-download/releases"
         private const val PREF_PENDING_UPDATE_FILE = "pending_update_file"
+        private const val STATE_SELECTED_TAB = "ui.selected_tab"
         const val ST_DOWNLOADING = DownloadTaskStatus.RUNNING
         const val ST_WAITING = DownloadTaskStatus.QUEUED
         const val ST_PAUSED = DownloadTaskStatus.PAUSED
@@ -4946,7 +4950,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .setTitle("当前视频实际可用画质")
             .setSingleChoiceItems(labels, selected) { dialog, which ->
                 selectedQualityId = video.qualities[which].id
-                homeQualityTv.text = video.qualities[which].label + "  ›"
+                homeQualityTv.text = video.qualities[which].label
                 detailQualityLabel?.text = video.qualities[which].label + "  ▾"
                 dialog.dismiss()
                 val activePlayerView = detailPlayerView
@@ -5195,8 +5199,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private lateinit var searchSortLabels: List<TextView>
     private lateinit var searchSortContainer: View
     private lateinit var feedSectionTitle: TextView
-    private val tabIcon = ArrayList<TextView>()
-    private val tabText = ArrayList<TextView>()
+    private var selectedTabIndex = 0
 
     @Volatile private var loggedIn = false
     @Volatile private var currentUserMid = 0L
@@ -6473,9 +6476,35 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     // ---------------- 生命周期 ----------------
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        selectedTabIndex = (savedInstanceState?.getInt(STATE_SELECTED_TAB, 0) ?: 0).coerceIn(0, 2)
         prefs = getSharedPreferences("ui", Context.MODE_PRIVATE)
         // The UI shell and its resources are imported from the user's BiliVdl project.
-        rootFrame = FrameLayout(this)
+        rootFrame = FrameLayout(this).apply {
+            setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.app_background))
+            clipToPadding = false
+        }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        ViewCompat.setOnApplyWindowInsetsListener(rootFrame) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(
+                bars.left,
+                bars.top,
+                bars.right,
+                maxOf(bars.bottom, ime.bottom)
+            )
+            insets
+        }
+        val nightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        WindowCompat.getInsetsController(window, rootFrame).apply {
+            isAppearanceLightStatusBars = !nightMode
+            isAppearanceLightNavigationBars = !nightMode
+        }
         mainContainer = layoutInflater.inflate(
             com.sxsbsxs.bilivdl.ui.R.layout.activity_main,
             rootFrame,
@@ -6512,9 +6541,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         loginPage.visibility = View.GONE
         rootFrame.addView(loginPage, FrameLayout.LayoutParams(match, match))
         setContentView(rootFrame)
+        ViewCompat.requestApplyInsets(rootFrame)
 
-        // Initialize the first fragment through the same non-recursive path as later tab taps.
-        selectTab(0)
+        // FragmentManager restores existing tab fragments after process recreation.
+        selectTab(selectedTabIndex)
         refreshAccountUi()
         restoreDownloadTasks()
         restoreRoomTasks()
@@ -6529,6 +6559,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIncomingShareIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(STATE_SELECTED_TAB, selectedTabIndex)
+        super.onSaveInstanceState(outState)
     }
 
     /**
@@ -6570,32 +6605,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     // ---------------- 底部导航 ----------------
-    private fun buildNavBar(): View {
-        val navBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
-            elevation = dp(8).toFloat()
-        }
-        val names = listOf("首页", "下载", "设置")
-        val icons = listOf("🏠", "📥", "⚙️")
-        for (i in 0..2) {
-            val tab = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-            }
-            val ic = TextView(this).apply { text = icons[i]; textSize = 20f; gravity = Gravity.CENTER }
-            val tx = TextView(this).apply { text = names[i]; textSize = 11f; gravity = Gravity.CENTER }
-            tab.addView(ic)
-            tab.addView(tx)
-            tab.setOnClickListener { selectTab(i) }
-            tabIcon.add(ic); tabText.add(tx)
-            navBar.addView(tab, LinearLayout.LayoutParams(0, match, 1f))
-        }
-        return navBar
-    }
-
     private fun selectTab(i: Int): Boolean {
         val selectedTab = i.coerceIn(0, 2)
+        selectedTabIndex = selectedTab
         val targetId = when (selectedTab) {
             0 -> com.sxsbsxs.bilivdl.ui.R.id.nav_home
             1 -> com.sxsbsxs.bilivdl.ui.R.id.nav_downloads
@@ -6994,17 +7006,29 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun emptyView(): View = TextView(this).apply {
-        text = when {
-            downloadQuery.isNotBlank() -> "🔎\n\n没有找到匹配的任务\n试试其他关键词"
-            dlFilter == 0 -> "📭\n\n暂无进行中的任务\n去首页粘贴 B站链接开始下载"
-            dlFilter == 1 -> "📂\n\n还没有已完成的下载"
-            else -> "✨\n\n目前没有失败任务"
+        val (message, iconRes) = when {
+            downloadQuery.isNotBlank() ->
+                "没有找到匹配的任务\n试试其他关键词" to com.sxsbsxs.bilivdl.ui.R.drawable.ic_search
+            dlFilter == 0 ->
+                "暂无进行中的任务\n去首页粘贴 B 站链接开始下载" to com.sxsbsxs.bilivdl.ui.R.drawable.ic_download
+            dlFilter == 1 ->
+                "还没有已完成的下载" to com.sxsbsxs.bilivdl.ui.R.drawable.ic_folder_video
+            else ->
+                "目前没有失败任务" to com.sxsbsxs.bilivdl.ui.R.drawable.ic_refresh
         }
+        text = message
         textSize = 14f
         setTextColor(sub)
         gravity = Gravity.CENTER
         setLineSpacing(0f, 1.2f)
         setPadding(0, dp(64), 0, 0)
+        compoundDrawablePadding = dp(16)
+        setCompoundDrawablesRelativeWithIntrinsicBounds(
+            null,
+            getDrawable(iconRes)?.mutate()?.apply { setTint(sub) },
+            null,
+            null
+        )
     }
 
     private fun buildRow(item: DlItem): Row {
@@ -7349,15 +7373,24 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun valueText(text: String) = TextView(this).apply {
-        this.text = text
+        this.text = text.removeSuffix("›").trim()
         textSize = 14f
         setTextColor(sub)
+        compoundDrawablePadding = dp(4)
+        setCompoundDrawablesRelativeWithIntrinsicBounds(
+            null,
+            null,
+            getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.ic_chevron_right)?.mutate()?.apply {
+                setTint(sub)
+            },
+            null
+        )
     }
 
     private fun choiceRow(title: String, key: String, options: Array<String>, def: Int): View {
         val value = valueText("")
         fun refresh() {
-            value.text = options[prefs.getInt(key, def).coerceIn(0, options.lastIndex)] + "  ›"
+            value.text = options[prefs.getInt(key, def).coerceIn(0, options.lastIndex)]
         }
         refresh()
         return settingRow(title, null, value) { pickOption(title, key, options, def) { refresh() } }
@@ -7445,7 +7478,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val qualityRow = settingRow("优先画质", "最终选项取决于视频源和账号权限", setQualityTv) {
             pickOption("优先画质", "quality", qualityOptions, 0) { refreshQuality() }
         }
-        pathTv = valueText("系统下载目录  ›")
+        pathTv = valueText("系统下载目录")
         val pathRow = settingRow("下载位置", "Download/BiliDl", pathTv) { onChoosePathClicked() }
         col.addView(
             group(
