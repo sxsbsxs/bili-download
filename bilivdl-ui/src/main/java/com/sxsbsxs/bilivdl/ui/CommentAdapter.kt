@@ -7,6 +7,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.load.model.LazyHeaders
 import com.sxsbsxs.bilivdl.ui.databinding.ItemCommentBinding
 
 class CommentAdapter(
@@ -88,8 +90,20 @@ class CommentAdapter(
             if (avatarUrl.isBlank()) {
                 binding.commentAvatar.setImageResource(R.drawable.ic_account_placeholder)
             } else {
+                val normalizedAvatar = when {
+                    avatarUrl.startsWith("//") -> "https:" + avatarUrl
+                    avatarUrl.startsWith("http://", true) -> "https://" + avatarUrl.substringAfter("://")
+                    else -> avatarUrl
+                }
+                val avatarRequest = GlideUrl(
+                    normalizedAvatar,
+                    LazyHeaders.Builder()
+                        .addHeader("Referer", "https://www.bilibili.com/")
+                        .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
+                        .build()
+                )
                 Glide.with(binding.root)
-                    .load(avatarUrl)
+                    .load(avatarRequest)
                     .circleCrop()
                     .placeholder(R.drawable.ic_account_placeholder)
                     .error(R.drawable.ic_account_placeholder)

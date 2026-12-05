@@ -47,7 +47,7 @@ private val GuestAvatar = R.drawable.bili_miao_guest_avatar
 private fun BiliTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = lightColorScheme(
         primary = Pink, onPrimary = Color.White, secondary = Pink,
-        background = Color.White, surface = Color.White,
+        background = Color.White, surface = Color.White, surfaceTint = Color.White,
         onSurface = Ink, onBackground = Ink, outline = Line
     )) { Surface(Modifier.fillMaxSize(), color = Color.White, content = content) }
 }

@@ -2554,8 +2554,16 @@ class BiliRepository(
 
     fun getRelatedVideos(aid: Long): List<BiliSearchVideo> {
         val root = requestJson("https://api.bilibili.com/x/web-interface/archive/related?aid=" + aid)
-        val data = checkedData(root)
-        val array = data.optJSONArray("list") ?: data.optJSONArray("archives") ?: JSONArray()
+        val code = root.optInt("code", 0)
+        if (code != 0) {
+            val message = root.optString("message").ifBlank { "相关推荐接口异常" }
+            throw IOException(formatBiliApiError(code, message, "获取相关推荐失败"))
+        }
+        val dataObject = root.optJSONObject("data")
+        val array = root.optJSONArray("data")
+            ?: dataObject?.optJSONArray("list")
+            ?: dataObject?.optJSONArray("archives")
+            ?: JSONArray()
         return parseVideoItems(array)
     }
 

@@ -381,8 +381,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         if (authorAvatarUrl.isBlank()) {
             authorAvatar.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
         } else {
+            val normalizedAvatar = when {
+                authorAvatarUrl.startsWith("//") -> "https:" + authorAvatarUrl
+                authorAvatarUrl.startsWith("http://", true) -> "https://" + authorAvatarUrl.substringAfter("://")
+                else -> authorAvatarUrl
+            }
+            val avatarRequest = com.bumptech.glide.load.model.GlideUrl(
+                normalizedAvatar,
+                com.bumptech.glide.load.model.LazyHeaders.Builder()
+                    .addHeader("Referer", "https://www.bilibili.com/")
+                    .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
+                    .build()
+            )
             Glide.with(this)
-                .load(authorAvatarUrl)
+                .load(avatarRequest)
                 .circleCrop()
                 .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
                 .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
@@ -1111,20 +1123,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun buildRelatedSection(): View {
-        val section = card()
-        section.addView(TextView(this).apply {
-            text = "相关推荐"
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ink)
-        }, LinearLayout.LayoutParams(match, wrap))
         detailRelatedContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.TRANSPARENT)
         }
-        section.addView(detailRelatedContainer, LinearLayout.LayoutParams(match, wrap).apply {
-            topMargin = dp(12)
-        })
-        return section
+        return detailRelatedContainer
     }
 
     private fun repositoryWithSavedCookie() = BiliRepository(

@@ -262,7 +262,7 @@ private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.fillMaxHeight().clickable(onClick = onClick),
+    Column(modifier.fillMaxHeight().heightIn(min = 48.dp).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
         Text(
             label, color = if (selected) PlayerInk else PlayerMuted,
@@ -285,7 +285,7 @@ private fun PlayerAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier.clickable(onClick = onClick).padding(vertical = 4.dp),
+    Column(modifier.heightIn(min = 52.dp).clickable(onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, null, tint = if (selected) PlayerPink else PlayerInk, modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(4.dp))
