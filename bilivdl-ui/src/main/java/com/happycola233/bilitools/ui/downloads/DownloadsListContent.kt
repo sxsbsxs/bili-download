@@ -183,8 +183,8 @@ internal fun DownloadsListContent(
                             placementSpec = groupPlacementSpec,
                             fadeOutSpec = tween(durationMillis = 140),
                         ),
-                        enter = fadeIn(motionScheme.defaultEffectsSpec()) + expandVertically(spring(stiffness = 420f)),
-                        exit = fadeOut(motionScheme.fastEffectsSpec()) + shrinkVertically(motionScheme.defaultSpatialSpec()),
+                        enter = fadeIn(tween(durationMillis = 190)) + expandVertically(spring(stiffness = 420f)),
+                        exit = fadeOut(tween(durationMillis = 140)) + shrinkVertically(spring(stiffness = 420f)),
                     ) {
                         GroupCard(group)
                     }
@@ -198,9 +198,9 @@ internal fun DownloadsListContent(
                     GroupCard(
                         group = group,
                         modifier = Modifier.animateItem(
-                            fadeInSpec = motionScheme.defaultEffectsSpec(),
+                            fadeInSpec = tween(durationMillis = 190),
                             placementSpec = groupPlacementSpec,
-                            fadeOutSpec = motionScheme.fastEffectsSpec(),
+                            fadeOutSpec = tween(durationMillis = 140),
                         ),
                     )
                 }
@@ -247,7 +247,6 @@ private fun rememberDownloadsGroupPlacementSpec(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DownloadsSectionHeader(
     section: DownloadsSectionUi,
