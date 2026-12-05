@@ -15,7 +15,7 @@ class DownloadConcurrencyPolicyTest {
     }
 
     @Test
-    fun defaultRemainsConservativeAndIndexesAreClamped() {
+    fun defaultUsesEightConnectionsAndIndexesAreClamped() {
         assertEquals(4, DownloadConcurrencyPolicy.DEFAULT_INDEX)
         assertEquals(8, DownloadConcurrencyPolicy.connectionsForIndex(DownloadConcurrencyPolicy.DEFAULT_INDEX))
         assertEquals(1, DownloadConcurrencyPolicy.connectionsForIndex(-20))
