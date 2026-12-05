@@ -52,6 +52,17 @@ The Android workflow also builds the native C++ inspector tests, verifies the na
 
 This project is distributed under **GNU GPL-3.0-only**. The integrated `bilivdl-ui` module is adapted from the upstream BiliVdl UI source, which is explicitly licensed under GPL-3.0; see [`bilivdl-ui/UPSTREAM_NOTICES.md`](bilivdl-ui/UPSTREAM_NOTICES.md) for provenance and attribution details. The complete license text is in [`LICENSE`](LICENSE).
 
+## Release signing
+
+The regular Android CI uploads an **unsigned optimized Release APK** for build verification. The manual release workflow creates a **signed, optimized draft APK** only when the following repository Actions secrets are configured:
+
+- `ANDROID_KEYSTORE_BASE64`: base64-encoded JKS or PKCS12 keystore.
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password.
+- `ANDROID_KEY_ALIAS`: signing key alias.
+- `ANDROID_KEY_PASSWORD`: signing key password.
+
+The workflow runs only from `main`, verifies the APK signature and embedded version, and publishes a draft prerelease for review. Never commit the keystore or secret values. Keep the signing key backed up securely; losing it can prevent updates to an already-published application ID.
+
 ## Current limits
 
 - Multi-segment legacy DURL/FLV streams are reported as unsupported rather than concatenated unsafely.
