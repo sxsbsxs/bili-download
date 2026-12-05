@@ -481,15 +481,6 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                             if (task.sizeText.isNotBlank()) {
                                 Text("  ·  " + task.sizeText, color = Muted, fontSize = 11.sp)
                             }
-                            if (task.durationSeconds > 0) {
-                                val minutes = task.durationSeconds / 60
-                                val seconds = task.durationSeconds % 60
-                                Text(
-                                    "  ·  " + String.format(java.util.Locale.US, "%d:%02d", minutes, seconds),
-                                    color = Muted,
-                                    fontSize = 11.sp
-                                )
-                            }
                             Spacer(Modifier.weight(1f))
                             when (task.status.lowercase()) {
                                 "downloading", "running" -> IconButton(onClick = { host.pauseDownload(task.id); refresh() }) { BiliVdlIcon(R.drawable.bt_ic_pause_24, "暂停", tint = Ink) }
