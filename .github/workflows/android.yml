@@ -33,7 +33,18 @@ jobs:
       - name: Install NDK and CMake
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;27.2.12479018" "cmake;3.22.1"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          installed=0
+          for attempt in 1 2 3; do
+            if "$SDKMANAGER" "platforms;android-36" "ndk;27.2.12479018" "cmake;3.22.1"; then
+              installed=1
+              break
+            fi
+            echo "Android SDK package installation failed (attempt $attempt/3); clearing partial NDK download and retrying." >&2
+            rm -rf "$ANDROID_HOME/ndk/27.2.12479018" "$ANDROID_HOME/.temp"
+            sleep "$((attempt * 10))"
+          done
+          test "$installed" -eq 1
       - name: Assemble debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Assemble optimized release APK
