@@ -2,6 +2,7 @@ package com.example.bilidl
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -89,6 +90,19 @@ class BiliDurlParserTest {
         val result = BiliDurlParser.normalize(listOf(first, second))
 
         assertEquals(listOf(first.urls.single(), second.urls.single()), result.map { it.urls.single() })
+    }
+
+    @Test
+    fun rejectsMalformedHttpUrlsAndUrlsContainingCredentials() {
+        val result = BiliDurlParser.normalize(
+            listOf(
+                BiliDirectSegment(listOf("https://", "https://?x=1"), 10L, 10L, 1),
+                BiliDirectSegment(listOf("https://user:pass@cdn.example/video"), 10L, 10L, 2),
+                BiliDirectSegment(listOf("https://cdn.example/video"), 10L, 10L, 3)
+            )
+        )
+        assertEquals(1, result.size)
+        assertEquals(listOf("https://cdn.example/video"), result.single().urls)
     }
 
     @Test
