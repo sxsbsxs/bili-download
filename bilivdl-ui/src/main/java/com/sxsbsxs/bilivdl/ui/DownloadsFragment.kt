@@ -26,6 +26,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
+import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.bumptech.glide.Glide
@@ -42,12 +43,15 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private var selectedFilter = FILTER_ALL
     private var searchQuery = ""
     private var sortMode = SORT_NEWEST
+    private var selectionMode = false
+    private val selectedTaskIds = linkedSetOf<String>()
     private var renderedOrder: List<String> = emptyList()
     private val taskCards = linkedMapOf<String, TaskCard>()
     private var lastStats = ""
 
     private data class TaskCard(
         val root: MaterialCardView,
+        val selection: MaterialCheckBox,
         val cover: ImageView,
         var boundCoverUrl: String? = null,
         val title: TextView,
@@ -108,6 +112,59 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
                 }
             }.show()
         }
+        b.downloadSelectMode.setOnClickListener {
+            selectionMode = !selectionMode
+            if (!selectionMode) selectedTaskIds.clear()
+            updateBatchControls()
+            renderVisibleTasks()
+        }
+        b.downloadBatchSelectAll.setOnClickListener {
+            val visibleIds = renderedOrder.filter { it.startsWith("task:") }
+                .map { it.removePrefix("task:") }
+            if (visibleIds.isNotEmpty() && visibleIds.all { it in selectedTaskIds }) {
+                selectedTaskIds.removeAll(visibleIds.toSet())
+            } else {
+                selectedTaskIds.addAll(visibleIds)
+            }
+            renderVisibleTasks()
+        }
+        b.downloadBatchPause.setOnClickListener {
+            allTasks.filter {
+                it.id in selectedTaskIds && (it.status == "downloading" || it.status == "queued")
+            }.forEach { host.pauseDownload(it.id) }
+            selectedTaskIds.clear()
+            selectionMode = false
+            updateBatchControls()
+            renderVisibleTasks()
+        }
+        b.downloadBatchResume.setOnClickListener {
+            allTasks.filter {
+                it.id in selectedTaskIds && (it.status == "paused" || it.status == "failed")
+            }.forEach { host.resumeDownload(it.id) }
+            selectedTaskIds.clear()
+            selectionMode = false
+            updateBatchControls()
+            renderVisibleTasks()
+        }
+        b.downloadBatchCancel.setOnClickListener {
+            val cancellable = allTasks.filter {
+                it.id in selectedTaskIds && it.status in setOf("downloading", "queued", "paused")
+            }
+            if (cancellable.isEmpty()) return@setOnClickListener
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("取消选中的任务？")
+                .setMessage("将取消 ${cancellable.size} 个下载任务，已下载的文件不会被删除。")
+                .setNegativeButton("继续保留", null)
+                .setPositiveButton("取消任务") { _, _ ->
+                    cancellable.forEach { host.cancelDownload(it.id) }
+                    selectedTaskIds.clear()
+                    selectionMode = false
+                    updateBatchControls()
+                    renderVisibleTasks()
+                }
+                .show()
+        }
+
         selectedFilter = FILTER_ALL
         b.downloadFilterAll.isChecked = true
         b.downloadTaskSearchInput.addTextChangedListener(object : TextWatcher {
@@ -259,6 +316,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         ).filter { it.second.isNotEmpty() }
 
         val liveIds = allTasks.mapTo(hashSetOf()) { it.id }
+        selectedTaskIds.retainAll(liveIds)
         taskCards.keys.filterNot { it in liveIds }.forEach { id ->
             taskCards.remove(id)?.let { Glide.with(it.cover).clear(it.cover) }
         }
@@ -295,6 +353,32 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
         ordered.forEach { task ->
             taskCards[task.id]?.let { bindTaskCard(it, task) }
+        }
+        updateBatchControls()
+    }
+
+    private fun updateBatchControls() {
+        val b = binding ?: return
+        b.downloadSelectMode.text = if (selectionMode) {
+            "完成 (${selectedTaskIds.size})"
+        } else {
+            "选择"
+        }
+        b.downloadBatchActions.visibility = if (selectionMode) View.VISIBLE else View.GONE
+        val visibleIds = renderedOrder.filter { it.startsWith("task:") }
+            .map { it.removePrefix("task:") }
+        val allVisibleSelected = visibleIds.isNotEmpty() &&
+            visibleIds.all { it in selectedTaskIds }
+        b.downloadBatchSelectAll.text = if (allVisibleSelected) "取消全选" else "全选"
+        val selected = allTasks.filter { it.id in selectedTaskIds }
+        b.downloadBatchPause.isEnabled = selected.any {
+            it.status == "downloading" || it.status == "queued"
+        }
+        b.downloadBatchResume.isEnabled = selected.any {
+            it.status == "paused" || it.status == "failed"
+        }
+        b.downloadBatchCancel.isEnabled = selected.any {
+            it.status == "downloading" || it.status == "queued" || it.status == "paused"
         }
     }
 
@@ -334,6 +418,20 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        val selection = MaterialCheckBox(context).apply {
+            minWidth = dp(48)
+            minHeight = dp(48)
+            buttonTintList = ColorStateList.valueOf(context.getColor(R.color.brand_dark))
+            visibility = if (selectionMode) View.VISIBLE else View.GONE
+            contentDescription = "选择此下载任务"
+            setOnCheckedChangeListener { _, checked ->
+                if (checked) selectedTaskIds.add(taskId) else selectedTaskIds.remove(taskId)
+                updateBatchControls()
+            }
+        }
+        header.addView(selection, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+            marginEnd = dp(8)
+        })
         val cover = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = context.getDrawable(R.drawable.bg_video_cover)
@@ -454,6 +552,11 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         actions.addView(more, LinearLayout.LayoutParams(dp(48), dp(48)))
         content.addView(actions)
         root.addView(content)
+        root.setOnClickListener {
+            if (selectionMode) selection.isChecked = !selection.isChecked
+        }
+        root.isClickable = true
+        root.isFocusable = true
 
         primary.setOnClickListener {
             val current = allTasks.firstOrNull { it.id == taskId } ?: return@setOnClickListener
@@ -465,13 +568,20 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         share.setOnClickListener { host.shareDownloadedTask(taskId) }
         more.setOnClickListener { anchor -> showTaskOverflowMenu(anchor, taskId) }
-        return TaskCard(root, cover, null, title, quality, meta, status, percent, progress, detail,
+        return TaskCard(root, selection, cover, null, title, quality, meta, status, percent, progress, detail,
             primary, share, more)
     }
 
     private fun bindTaskCard(card: TaskCard, task: BiliVdlDownloadTask) {
         val context = requireContext()
         card.title.text = task.title
+        card.selection.visibility = if (selectionMode) View.VISIBLE else View.GONE
+        card.selection.isChecked = task.id in selectedTaskIds
+        val selected = task.id in selectedTaskIds
+        card.root.strokeWidth = if (selected) dp(2) else dp(1)
+        card.root.setStrokeColor(context.getColor(
+            if (selected) R.color.brand else R.color.outline_subtle
+        ))
         card.quality.text = task.quality
         val rawCoverUrl = task.coverUrl?.trim()?.takeIf { it.isNotBlank() }
         if (card.boundCoverUrl != rawCoverUrl) {
@@ -720,6 +830,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     override fun onDestroyView() {
         stopPolling()
         binding = null
+        selectedTaskIds.clear()
+        selectionMode = false
         allTasks = emptyList()
         taskCards.values.forEach { card -> Glide.with(card.cover).clear(card.cover) }
         taskCards.clear()
