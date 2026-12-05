@@ -57,6 +57,7 @@ fun BiliVideoDetailScreen(
     comments: List<BiliVdlComment>,
     commentsInput: String,
     commentsStatus: String,
+    commentsCount: Long,
     commentsHasMore: Boolean,
     commentsLoading: Boolean,
     loggedIn: Boolean,
@@ -104,7 +105,7 @@ fun BiliVideoDetailScreen(
             }
             Row(Modifier.fillMaxWidth().height(48.dp).background(Color.White), verticalAlignment = Alignment.CenterVertically) {
                 PlayerTab("简介", !commentsTab, Modifier.weight(1f)) { commentsTab = false }
-                PlayerTab("评论", commentsTab, Modifier.weight(1f)) { commentsTab = true }
+                PlayerTab("评论${commentsCount.coerceAtLeast(0L)}", commentsTab, Modifier.weight(1f)) { commentsTab = true }
             }
             HorizontalDivider(color = PlayerLine)
             if (!commentsTab) {
@@ -260,11 +261,8 @@ fun BiliVideoDetailScreen(
                 }
             } else {
                 Column(Modifier.fillMaxSize().background(Color.White)) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("视频评论", color = PlayerInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                            if (commentsStatus.isNotBlank()) Text(commentsStatus, color = PlayerMuted, fontSize = 11.sp)
-                        }
+                    Row(Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.weight(1f))
                         TextButton(onClick = onCommentsSort) {
                             BiliVdlIcon(R.drawable.bt_ic_filter_list_24, null, tint = PlayerMuted, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(4.dp))
@@ -324,8 +322,6 @@ fun BiliVideoDetailScreen(
                         TextButton(onClick = onLoadMoreComments, enabled = !commentsLoading, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text(if (commentsLoading) "正在加载更多…" else "查看更多评论", color = PlayerPink)
                         }
-                    } else if (comments.isNotEmpty()) {
-                        Text("已显示全部评论", color = PlayerMuted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                     HorizontalDivider(color = PlayerLine)
                     Row(
