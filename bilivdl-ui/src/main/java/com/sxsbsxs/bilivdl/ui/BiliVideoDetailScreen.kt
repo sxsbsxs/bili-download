@@ -1,6 +1,9 @@
 package com.sxsbsxs.bilivdl.ui
 
 import android.view.View
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -20,6 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -241,14 +250,38 @@ fun BiliVideoDetailScreen(
                                 onMoreClick = { onCommentMore(comment) }
                             )
                         }
-                        if (comments.isEmpty() && !commentsLoading) {
+                        if (comments.isEmpty()) {
                             item {
-                                Text(
-                                    if (commentsStatus.contains("失败")) commentsStatus else "暂无评论",
-                                    color = PlayerMuted,
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                )
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 42.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    if (commentsLoading) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(24.dp),
+                                            color = PlayerPink,
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Icon(
+                                            Icons.Default.Forum,
+                                            contentDescription = null,
+                                            tint = PlayerMuted,
+                                            modifier = Modifier.size(28.dp)
+                                        )
+                                    }
+                                    Text(
+                                        when {
+                                            commentsLoading -> "正在加载评论…"
+                                            commentsStatus.contains("失败") -> commentsStatus
+                                            else -> "还没有评论，来发表第一条吧"
+                                        },
+                                        color = PlayerMuted,
+                                        fontSize = 13.sp,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                }
                             }
                         }
                     }
@@ -260,16 +293,55 @@ fun BiliVideoDetailScreen(
                         Text("已显示全部评论", color = PlayerMuted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                     HorizontalDivider(color = PlayerLine)
-                    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = commentsInput, onValueChange = onCommentsInput, modifier = Modifier.weight(1f), singleLine = true,
-                            shape = RoundedCornerShape(22.dp),
-                            placeholder = { Text(if (loggedIn) "发一条友善的评论…" else "登录后参与评论") },
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PlayerPink, unfocusedBorderColor = PlayerLine, focusedContainerColor = Color(0xFFF7F8FA), unfocusedContainerColor = Color(0xFFF7F8FA))
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        IconButton(onClick = onSendComment, enabled = loggedIn && commentsInput.isNotBlank(), modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.Send, "发送评论", tint = if (loggedIn && commentsInput.isNotBlank()) PlayerPink else PlayerMuted)
+                    Row(
+                        Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(24.dp),
+                            color = Color(0xFFF7F8FA),
+                            border = BorderStroke(1.dp, PlayerLine)
+                        ) {
+                            BasicTextField(
+                                value = commentsInput,
+                                onValueChange = onCommentsInput,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 13.dp),
+                                enabled = loggedIn,
+                                singleLine = true,
+                                textStyle = TextStyle(color = PlayerInk, fontSize = 14.sp),
+                                cursorBrush = SolidColor(PlayerPink),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                                keyboardActions = KeyboardActions(
+                                    onSend = { if (loggedIn && commentsInput.isNotBlank()) onSendComment() }
+                                ),
+                                decorationBox = { innerTextField ->
+                                    Box(contentAlignment = Alignment.CenterStart) {
+                                        if (commentsInput.isBlank()) {
+                                            Text(
+                                                if (loggedIn) "发一条友善的评论…" else "登录后参与评论",
+                                                color = PlayerMuted,
+                                                fontSize = 13.sp
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                }
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        FilledIconButton(
+                            onClick = onSendComment,
+                            enabled = loggedIn && commentsInput.isNotBlank(),
+                            modifier = Modifier.size(44.dp),
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = PlayerPink,
+                                contentColor = Color.White,
+                                disabledContainerColor = Color(0xFFEDEEF1),
+                                disabledContentColor = PlayerMuted
+                            )
+                        ) {
+                            Icon(Icons.Default.Send, "发送评论")
                         }
                     }
                 }
@@ -287,7 +359,12 @@ private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
         border = BorderStroke(1.dp, PlayerLine),
         shadowElevation = 0.dp
     ) {
-        Column(Modifier.padding(13.dp), content = content)
+        Column(
+            Modifier.fillMaxWidth()
+                .animateContentSize(animationSpec = tween(durationMillis = 220))
+                .padding(13.dp),
+            content = content
+        )
     }
 }
 
@@ -302,16 +379,28 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom
     ) {
+        val labelColor by animateColorAsState(
+            targetValue = if (selected) PlayerInk else PlayerMuted,
+            animationSpec = tween(durationMillis = 160),
+            label = "PlayerTabLabel"
+        )
+        val indicatorColor by animateColorAsState(
+            targetValue = if (selected) PlayerPink else Color.Transparent,
+            animationSpec = tween(durationMillis = 180),
+            label = "PlayerTabIndicator"
+        )
         Text(
-            label, color = if (selected) PlayerInk else PlayerMuted,
+            label, color = labelColor,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             fontSize = 14.sp,
             modifier = Modifier.weight(1f).wrapContentHeight(Alignment.CenterVertically)
         )
-        Box(Modifier.width(34.dp).height(3.dp).background(
-            if (selected) PlayerPink else Color.Transparent,
-            RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
-        ))
+        Box(
+            Modifier.width(34.dp).height(3.dp).background(
+                indicatorColor,
+                RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+            )
+        )
     }
 }
 
