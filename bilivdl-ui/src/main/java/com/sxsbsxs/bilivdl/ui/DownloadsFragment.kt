@@ -672,6 +672,15 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             else -> "等待处理" to R.color.text_secondary
         }
         val detailText = task.detail
+        // MediaStore/SAF publication copies the verified temporary file after
+        // muxing. The worker keeps the overall task at 98%, while its detail
+        // carries the real copy percentage; surface that instead of an endless spinner.
+        val copyPercent = Regex("""保存[^·]*·\\s*(\\d{1,3})%""")
+            .find(detailText)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toIntOrNull()
+            ?.coerceIn(0, 100)
         val processingLabel = when {
             detailText.contains("封装") -> "正在封装"
             detailText.contains("合并") -> "正在合并"
@@ -701,12 +710,14 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         card.percent.text = when (task.status) {
             "completed" -> "100%"
-            "downloading" -> if (isPostProcessing) "处理中" else "$progress%"
+            "downloading" -> copyPercent?.let { "保存 $it%" }
+                ?: if (isPostProcessing) "处理中" else "$progress%"
             "paused", "failed" -> "$progress%"
             else -> ""
         }
-        card.progress.progress = progress
-        card.progress.isIndeterminate = task.status == "downloading" && isPostProcessing
+        card.progress.progress = copyPercent ?: progress
+        card.progress.isIndeterminate =
+            task.status == "downloading" && isPostProcessing && copyPercent == null
         card.progress.visibility = if (
             task.status in setOf("downloading", "queued", "paused", "failed")
         ) View.VISIBLE else View.GONE
@@ -761,10 +772,10 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             "failed", "cancelled" -> "删除下载记录"
             else -> "取消下载任务"
         }
-        val accessibleProgress = if (task.status == "downloading" && isPostProcessing) {
-            "处理中"
-        } else {
-            "$progress%"
+        val accessibleProgress = when {
+            task.status == "downloading" && copyPercent != null -> "保存 $copyPercent%"
+            task.status == "downloading" && isPostProcessing -> "处理中"
+            else -> "$progress%"
         }
         card.root.contentDescription = task.title + "，" + visibleStatus + "，" + accessibleProgress +
             (task.uploader.takeIf { it.isNotBlank() }?.let { "，UP主 $it" } ?: "")
