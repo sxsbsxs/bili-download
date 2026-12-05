@@ -44,13 +44,7 @@ private val Line = Color(0xFFEDEDF0)
 private val GuestAvatar = R.drawable.bili_miao_guest_avatar
 
 @Composable
-private fun BiliTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = lightColorScheme(
-        primary = Pink, onPrimary = Color.White, secondary = Pink,
-        background = Color.White, surface = Color.White, surfaceTint = Color.White,
-        onSurface = Ink, onBackground = Ink, outline = Line
-    )) { Surface(Modifier.fillMaxSize(), color = Color.White, content = content) }
-}
+private fun BiliTheme(content: @Composable () -> Unit) = BiliVdlTheme(content)
 
 @Composable
 internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>, version: Int) {
