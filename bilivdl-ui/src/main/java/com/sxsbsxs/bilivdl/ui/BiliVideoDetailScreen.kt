@@ -39,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.recyclerview.widget.RecyclerView
 import coil.compose.AsyncImage
+import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 
 private val PlayerPink = BiliVdlPalette.Brand
 private val PlayerInk = BiliVdlPalette.Ink
@@ -193,22 +194,25 @@ fun BiliVideoDetailScreen(
                         Text("播放设置", color = PlayerInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(onClick = onQuality, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                                BiliVdlIcon(R.drawable.bt_ic_high_quality_24, null, modifier = Modifier.size(17.dp), tint = PlayerInk)
-                                Spacer(Modifier.width(4.dp)); Text(qualityLabel, maxLines = 1)
-                            }
-                            OutlinedButton(onClick = onSpeed, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                                BiliVdlIcon(R.drawable.bt_ic_graphic_eq_24, null, modifier = Modifier.size(17.dp), tint = PlayerInk)
-                                Spacer(Modifier.width(4.dp)); Text(speedLabel, maxLines = 1)
-                            }
-                            Button(
-                                onClick = onDownload, modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.buttonColors(containerColor = PlayerPink),
-                                contentPadding = PaddingValues(horizontal = 8.dp)
-                            ) {
-                                BiliVdlIcon(R.drawable.bt_ic_download_for_offline_24, null, modifier = Modifier.size(17.dp), tint = Color.White)
-                                Spacer(Modifier.width(4.dp)); Text("下载")
-                            }
+                            PlayerControlButton(
+                                label = qualityLabel,
+                                iconRes = R.drawable.bt_ic_high_quality_24,
+                                modifier = Modifier.weight(1f),
+                                onClick = onQuality
+                            )
+                            PlayerControlButton(
+                                label = speedLabel,
+                                iconRes = R.drawable.bt_ic_graphic_eq_24,
+                                modifier = Modifier.weight(1f),
+                                onClick = onSpeed
+                            )
+                            PlayerControlButton(
+                                label = "下载",
+                                iconRes = R.drawable.bt_ic_download_for_offline_24,
+                                modifier = Modifier.weight(1f),
+                                primary = true,
+                                onClick = onDownload
+                            )
                         }
                         if (video.pages.size > 1) {
                             BiliMiaoPartStrip(
@@ -223,16 +227,29 @@ fun BiliVideoDetailScreen(
                             }
                         }
                         HorizontalDivider(color = PlayerLine, modifier = Modifier.padding(vertical = 6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            OutlinedButton(onClick = onDanmaku, colors = ButtonDefaults.outlinedButtonColors(contentColor = if (danmakuVisible) PlayerPink else PlayerInk)) {
-                                BiliVdlIcon(R.drawable.bt_ic_subtitles_24, null, modifier = Modifier.size(17.dp), tint = if (danmakuVisible) PlayerPink else PlayerInk)
-                                Spacer(Modifier.width(4.dp)); Text(if (danmakuVisible) "弹幕已开启" else "弹幕已关闭")
-                            }
-                            OutlinedButton(onClick = onDanmakuSettings) {
-                                BiliVdlIcon(R.drawable.bt_ic_tune_24, null, modifier = Modifier.size(17.dp), tint = PlayerInk)
-                                Spacer(Modifier.width(4.dp)); Text("弹幕设置")
-                            }
-                            TextButton(onClick = onSendDanmaku) { Text("发送弹幕", color = PlayerPink) }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            PlayerControlButton(
+                                label = if (danmakuVisible) "弹幕开启" else "弹幕关闭",
+                                iconRes = R.drawable.bt_ic_subtitles_24,
+                                modifier = Modifier.weight(1f),
+                                selected = danmakuVisible,
+                                onClick = onDanmaku
+                            )
+                            PlayerControlButton(
+                                label = "弹幕设置",
+                                iconRes = R.drawable.bt_ic_tune_24,
+                                modifier = Modifier.weight(1f),
+                                onClick = onDanmakuSettings
+                            )
+                            TextButton(
+                                onClick = onSendDanmaku,
+                                modifier = Modifier.heightIn(min = 44.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp)
+                            ) { Text("发送", color = PlayerPink, fontWeight = FontWeight.Medium) }
                         }
                         AndroidView(factory = { playbackStatus }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                     }
@@ -366,6 +383,47 @@ fun BiliVideoDetailScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlayerControlButton(
+    label: String,
+    iconRes: Int,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    primary: Boolean = false,
+    onClick: () -> Unit
+) {
+    val haptics = rememberAppHaptics()
+    val foreground = if (primary) Color.White else if (selected) PlayerPink else PlayerInk
+    Surface(
+        onClick = { haptics.tap(); onClick() },
+        modifier = modifier.heightIn(min = 44.dp),
+        shape = RoundedCornerShape(11.dp),
+        color = if (primary) PlayerPink else Color.White,
+        border = if (primary) null else BorderStroke(
+            1.dp,
+            if (selected) PlayerPink.copy(alpha = 0.72f) else PlayerLine
+        ),
+        tonalElevation = 0.dp
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BiliVdlIcon(iconRes, null, modifier = Modifier.size(17.dp), tint = foreground)
+            Spacer(Modifier.width(5.dp))
+            Text(
+                label,
+                color = foreground,
+                fontSize = 12.sp,
+                fontWeight = if (selected || primary) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
