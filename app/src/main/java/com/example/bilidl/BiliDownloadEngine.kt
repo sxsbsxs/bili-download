@@ -736,6 +736,7 @@ object BiliDownloadEngine {
                         DANMAKU_SEGMENT_SECONDS
                     )
                 val segmentCount = requestedSegments.coerceIn(1, MAX_DANMAKU_SEGMENTS)
+                progress(99, "正在获取弹幕 0/$segmentCount")
                 val comments = ArrayList<BiliDanmaku>()
                 var failedSegments = 0
                 for (segment in 1..segmentCount) {
@@ -748,6 +749,7 @@ object BiliDownloadEngine {
                     } catch (_: Exception) {
                         failedSegments++
                     }
+                    progress(99, "正在获取弹幕 $segment/$segmentCount")
                 }
 
                 if (comments.isEmpty()) {
@@ -840,6 +842,7 @@ object BiliDownloadEngine {
                             warnings += "字幕 ${track.languageName} 导出失败：" +
                                 (error.message ?: "未知错误")
                         }
+                        progress(99, "正在获取字幕 ${index + 1}/${tracks.size}")
                     }
                     if (exportedTracks == 0 && warnings.none { it.startsWith("字幕") }) {
                         warnings += "字幕轨道没有可导出的文字"
