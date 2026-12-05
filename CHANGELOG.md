@@ -12,6 +12,7 @@ All notable user-facing changes will be recorded here. Entries are grouped by de
 - Fix the HomeFragment saved-state compile blocker and remove a duplicate downloader test class that prevented test compilation.
 - Virtualize the home feed and inline search results in one RecyclerView, and move home search/feed copy into Android string resources.
 - Keep feed empty/error state and feed pagination isolated while inline search is active; clear stale refresh indicators when search is collapsed or resubmitted.
+- Preserve the home feed's RecyclerView layout state when switching into and out of inline search, including process recreation while search is open.
 - Route Room task registration, pause, delete, history, resource, retry and lookup operations through DownloadsViewModel; remove runBlocking from MainActivity.
 - Replace the WorkManager progress callback's blocking Room write with an ordered coroutine-backed queue that flushes before task completion or pause handling.
 
