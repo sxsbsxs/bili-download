@@ -275,8 +275,8 @@ fun BiliVideoDetailScreen(
                     }
                     HorizontalDivider(color = PlayerLine)
                     LazyColumn(
-                        modifier = Modifier.fillMaxWidth().weight(1f).background(Color.White),
-                        contentPadding = PaddingValues(vertical = 4.dp)
+                        modifier = Modifier.fillMaxWidth().weight(1f).background(PlayerCanvas),
+                        contentPadding = PaddingValues(vertical = 7.dp)
                     ) {
                         items(comments, key = { it.id }) { comment ->
                             BiliMiaoReplyItem(
