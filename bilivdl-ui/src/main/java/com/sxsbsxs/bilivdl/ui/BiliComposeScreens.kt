@@ -361,9 +361,9 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                     val key = templateDialog ?: return@TextButton
                     host.updateSetting(key, templateValue)
                     settings = when (key) {
-                        "file_name_template_video" -> current?.copy(videoNameTemplate = templateValue)
-                        "file_name_template_audio" -> current?.copy(audioNameTemplate = templateValue)
-                        else -> current?.copy(mixedNameTemplate = templateValue)
+                        "file_name_template_video" -> settings?.copy(videoNameTemplate = templateValue)
+                        "file_name_template_audio" -> settings?.copy(audioNameTemplate = templateValue)
+                        else -> settings?.copy(mixedNameTemplate = templateValue)
                     }
                     templateDialog = null
                 }) { Text("保存", color = Pink) }
