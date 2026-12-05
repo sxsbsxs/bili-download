@@ -148,11 +148,12 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                 items(videos, key = { if (it.aid > 0) it.aid else it.bvid }) { video ->
                     val cardShape = RoundedCornerShape(11.dp)
                     val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
+                    val haptics = rememberAppHaptics()
                     Column(
                         Modifier.fillMaxWidth().clip(cardShape).background(Color.White)
                             .border(1.dp, Line, cardShape)
                             .biliPressFeedback(cardInteraction, cardShape)
-                            .clickable(interactionSource = cardInteraction, indication = null) { host.openVideo(video) }
+                            .clickable(interactionSource = cardInteraction, indication = null) { haptics.tap(); host.openVideo(video) }
                     ) {
                         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
                             AsyncImage(
@@ -443,8 +444,9 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
 private fun BiliChoiceRow(label: String, selected: String, options: List<String>, onSelected: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberAppHaptics()
     Row(Modifier.fillMaxWidth().biliPressFeedback(interactionSource, RoundedCornerShape(12.dp))
-        .clickable(interactionSource = interactionSource, indication = null) { expanded = true }
+        .clickable(interactionSource = interactionSource, indication = null) { haptics.tap(); expanded = true }
         .padding(horizontal = 20.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = Ink, fontSize = 14.sp)
@@ -474,8 +476,9 @@ private fun BiliSwitchRow(label: String, description: String, checked: Boolean, 
 @Composable
 private fun BiliActionRow(label: String, value: String, iconRes: Int, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberAppHaptics()
     Row(Modifier.fillMaxWidth().biliPressFeedback(interactionSource, RoundedCornerShape(12.dp))
-        .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+        .clickable(interactionSource = interactionSource, indication = null) { haptics.tap(); onClick() }
         .padding(horizontal = 20.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically) {
         BiliVdlIcon(iconRes, null, tint = Muted)
