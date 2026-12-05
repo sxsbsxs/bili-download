@@ -18,7 +18,7 @@ class HomeFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { BiliHomeScreen(host, searchExpanded, refreshVersion.value) }
+            setContent { BiliVdlTheme { BiliHomeScreen(host, searchExpanded, refreshVersion.value) } }
         }
 
     override fun onResume() {
