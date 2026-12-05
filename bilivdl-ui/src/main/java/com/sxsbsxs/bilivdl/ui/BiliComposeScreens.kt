@@ -369,6 +369,29 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(tasks, key = { it.id }) { task ->
+                    val statusLabel = when (task.status.lowercase()) {
+                        "downloading", "running" -> "下载中"
+                        "paused" -> "已暂停"
+                        "queued", "waiting" -> "排队中"
+                        "failed" -> "失败"
+                        "completed" -> "已完成"
+                        "cancelled", "canceled" -> "已取消"
+                        else -> task.status.ifBlank { "等待中" }
+                    }
+                    val statusColor = when (task.status.lowercase()) {
+                        "downloading", "running" -> Pink
+                        "completed" -> Color(0xFF26845E)
+                        "failed" -> Color(0xFFCE4B55)
+                        "paused" -> Color(0xFF8A6A31)
+                        else -> Muted
+                    }
+                    val statusBackground = when (task.status.lowercase()) {
+                        "downloading", "running" -> Color(0xFFFFF1F5)
+                        "completed" -> Color(0xFFEDF8F2)
+                        "failed" -> Color(0xFFFFF0F1)
+                        "paused" -> Color(0xFFFFF7E8)
+                        else -> Color(0xFFF1F2F4)
+                    }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = Color.White,
@@ -382,10 +405,40 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                                 error = painterResource(R.drawable.ic_video_placeholder))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(task.title, color = Ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Spacer(Modifier.height(5.dp))
-                                Text(listOf(task.quality, task.uploader, task.detail.ifBlank { task.status }).filter { it.isNotBlank() }.joinToString("  ·  "),
-                                    color = Muted, fontSize = 11.sp, maxLines = 2, lineHeight = 15.sp, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    task.title,
+                                    color = Ink,
+                                    fontSize = 14.sp,
+                                    lineHeight = 19.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(
+                                        shape = RoundedCornerShape(5.dp),
+                                        color = statusBackground
+                                    ) {
+                                        Text(
+                                            statusLabel,
+                                            Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                            color = statusColor,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        listOf(task.quality, task.uploader, task.detail)
+                                            .filter { it.isNotBlank() }.joinToString(" · "),
+                                        color = Muted,
+                                        fontSize = 11.sp,
+                                        maxLines = 2,
+                                        lineHeight = 14.sp,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                         Spacer(Modifier.height(8.dp))
@@ -397,8 +450,24 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                             strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(task.progress.coerceIn(0, 100).toString() + "%", color = Muted, fontSize = 11.sp)
-                            if (task.sizeText.isNotBlank()) Text(" · " + task.sizeText, color = Muted, fontSize = 11.sp)
+                            Text(
+                                task.progress.coerceIn(0, 100).toString() + "%",
+                                color = if (task.status.equals("completed", true)) Color(0xFF26845E) else Pink,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            if (task.sizeText.isNotBlank()) {
+                                Text("  ·  " + task.sizeText, color = Muted, fontSize = 11.sp)
+                            }
+                            if (task.durationSeconds > 0) {
+                                val minutes = task.durationSeconds / 60
+                                val seconds = task.durationSeconds % 60
+                                Text(
+                                    "  ·  " + String.format(java.util.Locale.US, "%d:%02d", minutes, seconds),
+                                    color = Muted,
+                                    fontSize = 11.sp
+                                )
+                            }
                             Spacer(Modifier.weight(1f))
                             when (task.status.lowercase()) {
                                 "downloading", "running" -> IconButton(onClick = { host.pauseDownload(task.id); refresh() }) { BiliVdlIcon(R.drawable.bt_ic_pause_24, "暂停", tint = Ink) }
