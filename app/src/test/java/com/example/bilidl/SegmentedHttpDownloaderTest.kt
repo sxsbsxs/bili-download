@@ -19,6 +19,7 @@ import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 class SegmentedHttpDownloaderTest {
@@ -58,6 +59,27 @@ class SegmentedHttpDownloaderTest {
             assertEquals(requestCountAfterDownload + 1, server.requests.size)
             assertEquals("bytes=0-0", server.ranges.last())
             assertArrayEquals(bytes, target.readBytes())
+        }
+    }
+
+    @Test
+    fun syncsAllCompletedRangesOnceAfterSuccessfulTransfer() = runBlocking {
+        // Four full 16 MiB ranges crossed the old batch-sync threshold.
+        val bytes = payload(CHUNK_SIZE * 4)
+        val writerFactory = CountingFileWriterFactory()
+        LocalRangeServer(payload = bytes, etag = "\\"sync-once\\"").use { server ->
+            val target = File(temporaryFolder.root, "sync-once.bin")
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 4,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = writerFactory
+            )
+            assertEquals(CHUNK_SIZE.toLong() * 4L, target.length())
+            assertEquals(1, writerFactory.syncCount.get())
         }
     }
 
@@ -506,6 +528,32 @@ private object TestFileWriterFactory : PositionalFileWriterFactory {
             }
 
             override fun sync(): Boolean {
+                channel.force(true)
+                return true
+            }
+
+            override fun close() = channel.close()
+        }
+    }
+}
+
+private class CountingFileWriterFactory : PositionalFileWriterFactory {
+    val syncCount = AtomicInteger(0)
+
+    override fun open(target: File): PositionalFileWriter {
+        val channel = RandomAccessFile(target, "rw").channel
+        return object : PositionalFileWriter {
+            override fun writeAt(offset: Long, bytes: ByteArray): Int {
+                val buffer = ByteBuffer.wrap(bytes)
+                var position = offset
+                while (buffer.hasRemaining()) {
+                    position += channel.write(buffer, position)
+                }
+                return bytes.size
+            }
+
+            override fun sync(): Boolean {
+                syncCount.incrementAndGet()
                 channel.force(true)
                 return true
             }
