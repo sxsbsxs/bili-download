@@ -858,19 +858,18 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             "failed" -> {
                 addAction("重试下载") { host.resumeDownload(taskId) }
                 addAction("查看失败详情") {
-                        val message = current.detail.ifBlank { "没有保存可用的错误详情" }
-                        MaterialAlertDialogBuilder(requireContext())
-                            .setTitle("下载失败详情")
-                            .setMessage(message)
-                            .setNeutralButton("复制详情") { _, _ ->
-                                val clipboard = requireContext()
-                                    .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("下载失败详情", message))
-                                Toast.makeText(requireContext(), "错误详情已复制", Toast.LENGTH_SHORT).show()
-                            }
-                            .setPositiveButton("关闭", null)
-                            .show()
-                    }
+                    val message = current.detail.ifBlank { "没有保存可用的错误详情" }
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("下载失败详情")
+                        .setMessage(message)
+                        .setNeutralButton("复制详情") { _, _ ->
+                            val clipboard = requireContext()
+                                .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("下载失败详情", message))
+                            Toast.makeText(requireContext(), "错误详情已复制", Toast.LENGTH_SHORT).show()
+                        }
+                        .setPositiveButton("关闭", null)
+                        .show()
                 }
                 addAction("删除记录") { host.deleteDownload(taskId, false) }
             }
