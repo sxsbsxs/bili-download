@@ -1,6 +1,7 @@
 package com.sxsbsxs.bilivdl.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
@@ -120,19 +122,25 @@ private fun BiliMiaoVideoStatButton(
 ) {
     ElevatedAssistChip(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = Modifier.heightIn(min = 48.dp)
+            .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(8.dp)),
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = Color.White,
+            labelColor = Color(0xFF18181B),
+            leadingIconContentColor = if (selected) Color(0xFFFB7299) else Color(0xFF777780)
+        ),
         leadingIcon = {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
                 modifier = Modifier.size(20.dp),
-                tint = if (selected) Color(0xFFFB7299) else MaterialTheme.colorScheme.outline
+                tint = if (selected) Color(0xFFFB7299) else Color(0xFF777780)
             )
         },
         label = {
             Text(
                 text = count,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color(0xFF18181B),
                 modifier = Modifier.padding(start = 2.dp),
                 maxLines = 1
             )
