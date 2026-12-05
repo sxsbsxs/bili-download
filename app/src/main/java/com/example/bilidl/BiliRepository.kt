@@ -10,11 +10,8 @@ import com.example.bilidl.common.content.BiliSubtitleCue
 import com.example.bilidl.common.content.BiliSubtitleTrack
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
-import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -426,7 +423,7 @@ data class BiliCommentPage(
 class BiliRepository(
     private val visitorIdProvider: () -> String = { BiliSpaceVisitorIdentity.getOrCreate() },
     private val cookieProvider: () -> String? = { null }
- ) {
+) {
     private val httpTransport = BiliHttpTransport.shared
     private val userAgent =
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
