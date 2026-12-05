@@ -56,9 +56,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.request.crossfade
 import com.sxsbsxs.bilivdl.ui.R
+import com.sxsbsxs.bilivdl.ui.biliImageRequest
 import com.happycola233.bilitools.data.model.DownloadGroup
 import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 import com.happycola233.bilitools.ui.theme.AppAccents
@@ -87,7 +86,7 @@ internal fun DownloadsGroupHeader(
     val haptics = rememberAppHaptics()
     val coverModel = remember(group.coverUrl, context) {
         group.coverUrl?.trim()?.takeIf { it.isNotBlank() }?.let {
-            ImageRequest.Builder(context).data(it).crossfade(true).build()
+            biliImageRequest(context, it)
         }
     }
     val arrowRotation by animateFloatAsState(
