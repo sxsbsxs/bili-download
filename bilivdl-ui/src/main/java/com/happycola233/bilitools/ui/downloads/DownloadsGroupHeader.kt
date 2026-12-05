@@ -2,6 +2,7 @@ package com.happycola233.bilitools.ui.downloads
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,7 +61,6 @@ import com.sxsbsxs.bilivdl.ui.R
 import com.sxsbsxs.bilivdl.ui.biliImageRequest
 import com.happycola233.bilitools.data.model.DownloadGroup
 import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
-import com.happycola233.bilitools.ui.theme.AppAccents
 
 @Composable
 internal fun DownloadsGroupHeader(
@@ -158,7 +159,7 @@ internal fun DownloadsGroupHeader(
                     Checkbox(
                         checked = selected,
                         onCheckedChange = { if (selectionMode) { haptics.toggle(it); onToggleSelection() } },
-                        colors = AppAccents.checkboxColors(),
+                        colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary, checkmarkColor = MaterialTheme.colorScheme.onPrimary),
                         modifier = Modifier.padding(end = checkboxEndSpacing).size(checkboxSize),
                     )
                 }
@@ -321,7 +322,7 @@ private fun DownloadsGroupProgressAction(
     val pressed by interactionSource.collectIsPressedAsState()
     val iconScale by animateFloatAsState(
         if (pressed) 0.9f else 1f,
-        MaterialTheme.spring(stiffness = 650f),
+        spring(stiffness = 650f),
         label = "downloadsGroupActionScale",
     )
     val actionColor = MaterialTheme.colorScheme.primary
