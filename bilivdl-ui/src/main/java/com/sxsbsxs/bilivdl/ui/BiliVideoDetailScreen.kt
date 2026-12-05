@@ -497,7 +497,7 @@ private fun PlayerAction(
     val haptics = rememberAppHaptics()
     val iconTint by animateColorAsState(
         targetValue = if (selected) PlayerPink else PlayerInk,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        animationSpec = tween(durationMillis = 180),
         label = "PlayerActionTint"
     )
     Column(
