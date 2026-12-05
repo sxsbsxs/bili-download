@@ -6585,14 +6585,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
      * Keep the existing parser and navigation flow as the single source of truth.
      */
     private fun handleIncomingShareIntent(source: Intent?) {
-        if (source?.action != Intent.ACTION_SEND) return
-        val sharedText = source.getCharSequenceExtra(Intent.EXTRA_TEXT)
-            ?.toString()
-            ?.trim()
-            .orEmpty()
+        val sharedText = when (source?.action) {
+            Intent.ACTION_SEND -> source.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            Intent.ACTION_VIEW -> source.dataString
+            else -> null
+        }?.trim().orEmpty()
         if (sharedText.isBlank() || BiliLinkParser.parseTarget(sharedText) == null) return
 
         input.setText(sharedText)
+        input.setSelection(input.text.length)
         runHomeSearch()
     }
 
