@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -146,10 +147,12 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
             ) {
                 items(videos, key = { if (it.aid > 0) it.aid else it.bvid }) { video ->
                     val cardShape = RoundedCornerShape(11.dp)
+                    val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
                     Column(
                         Modifier.fillMaxWidth().clip(cardShape).background(Color.White)
                             .border(1.dp, Line, cardShape)
-                            .clickable { host.openVideo(video) }
+                            .biliPressFeedback(cardInteraction, cardShape)
+                            .clickable(interactionSource = cardInteraction, indication = null) { host.openVideo(video) }
                     ) {
                         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
                             AsyncImage(
@@ -439,7 +442,10 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
 @Composable
 private fun BiliChoiceRow(label: String, selected: String, options: List<String>, onSelected: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().clickable { expanded = true }.padding(horizontal = 20.dp, vertical = 13.dp),
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().biliPressFeedback(interactionSource, RoundedCornerShape(12.dp))
+        .clickable(interactionSource = interactionSource, indication = null) { expanded = true }
+        .padding(horizontal = 20.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = Ink, fontSize = 14.sp)
         Text(selected, color = Muted, fontSize = 13.sp)
@@ -467,7 +473,10 @@ private fun BiliSwitchRow(label: String, description: String, checked: Boolean, 
 
 @Composable
 private fun BiliActionRow(label: String, value: String, iconRes: Int, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 13.dp),
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().biliPressFeedback(interactionSource, RoundedCornerShape(12.dp))
+        .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+        .padding(horizontal = 20.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically) {
         BiliVdlIcon(iconRes, null, tint = Muted)
         Spacer(Modifier.width(12.dp))
