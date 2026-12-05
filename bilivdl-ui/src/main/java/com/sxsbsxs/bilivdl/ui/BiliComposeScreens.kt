@@ -258,7 +258,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                             }
                             Column(
                                 Modifier.fillMaxWidth().weight(1f)
-                                    .padding(horizontal = 0.dp, vertical = 9.dp)
+                                    .padding(horizontal = 10.dp, vertical = 9.dp)
                             ) {
                                 Text(
                                     video.title,
