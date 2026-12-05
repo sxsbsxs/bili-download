@@ -884,7 +884,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailCommentsAdapter = CommentAdapter(
             onReplies = { uiComment ->
                 detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
-                    parsedVideo?.let { currentVideo -> showCommentReplyDialog(currentVideo, comment) }
+                    parsedVideo?.let { currentVideo -> showCommentReplySheet(currentVideo, comment) }
                 }
             },
             onLike = { uiComment ->
@@ -1025,7 +1025,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 },
                 onCommentReply = { uiComment ->
                     detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
-                        showCommentReplyDialog(parsedVideo ?: video, comment)
+                        showCommentReplySheet(parsedVideo ?: video, comment)
                     }
                 },
                 onCommentUser = { uiComment ->
@@ -2222,7 +2222,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         return row
     }
 
-    private fun showCommentReplyDialog(video: BiliVideo, rootComment: BiliComment) {
+    private fun showCommentReplySheet(video: BiliVideo, rootComment: BiliComment) {
         lateinit var dialog: com.google.android.material.bottomsheet.BottomSheetDialog
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
