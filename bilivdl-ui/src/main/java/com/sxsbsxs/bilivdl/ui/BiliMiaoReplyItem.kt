@@ -114,7 +114,7 @@ internal fun BiliMiaoReplyItem(
                 Spacer(Modifier.weight(1f))
                 var menuExpanded by remember(comment.id) { mutableStateOf(false) }
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.MoreHoriz, "更多评论操作", tint = MaterialTheme.colorScheme.outline)
+                    BiliVdlIcon(R.drawable.bt_ic_more_horiz_24, "更多评论操作", tint = MaterialTheme.colorScheme.outline)
                 }
                 DropdownMenu(
                     expanded = menuExpanded,
