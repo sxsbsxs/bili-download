@@ -1,6 +1,7 @@
 package com.happycola233.bilitools.ui.downloads
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,7 +26,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -62,7 +61,6 @@ import com.happycola233.bilitools.data.model.DownloadGroup
 import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 import com.happycola233.bilitools.ui.theme.AppAccents
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DownloadsGroupHeader(
     group: DownloadGroup,
@@ -91,7 +89,7 @@ internal fun DownloadsGroupHeader(
     }
     val arrowRotation by animateFloatAsState(
         if (expanded) 180f else 0f,
-        MaterialTheme.motionScheme.fastSpatialSpec(),
+        spring(stiffness = 650f),
         label = "downloadsGroupArrow",
     )
     val expandAction = stringResource(when {
@@ -307,12 +305,12 @@ private fun DownloadsGroupProgressAction(
         Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
             FilledTonalIconButton(
                 onClick = onClick,
-                shapes = IconButtonDefaults.shapes(),
+                shape = CircleShape,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.error.copy(alpha = RetryContainerAlpha),
                     contentColor = MaterialTheme.colorScheme.error,
                 ),
-                modifier = Modifier.size(WavyProgressIndicatorDefaults.CircularContainerSize).then(progressSemantics),
+                modifier = Modifier.size(56.dp).then(progressSemantics),
             ) {
                 Icon(painterResource(R.drawable.ic_retry_24), contentDescription = null)
             }
@@ -327,7 +325,7 @@ private fun DownloadsGroupProgressAction(
         MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "downloadsGroupActionScale",
     )
-    val actionColor = WavyProgressIndicatorDefaults.indicatorColor
+    val actionColor = MaterialTheme.colorScheme.primary
     IconButton(
         onClick = onClick,
         shape = CircleShape,
@@ -341,7 +339,7 @@ private fun DownloadsGroupProgressAction(
             DownloadsGroupProgressIndicator(
                 presentation = presentation,
                 color = actionColor,
-                trackColor = WavyProgressIndicatorDefaults.trackColor,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.clearAndSetSemantics { },
             )
             Icon(
