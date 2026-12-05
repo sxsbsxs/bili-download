@@ -48,6 +48,10 @@ Open the repository in Android Studio with JDK 17 and Gradle 8.13 support, or ru
 
 The Android workflow also builds the native C++ inspector tests, verifies the native core for all declared ABIs and the packaged launcher/notification assets, and uploads the debug APK.
 
+## License
+
+This project is distributed under **GNU GPL-3.0-only**. The integrated `bilivdl-ui` module is adapted from the upstream BiliVdl UI source, which is explicitly licensed under GPL-3.0; see [`bilivdl-ui/UPSTREAM_NOTICES.md`](bilivdl-ui/UPSTREAM_NOTICES.md) for provenance and attribution details. The complete license text is in [`LICENSE`](LICENSE).
+
 ## Current limits
 
 - Multi-segment legacy DURL/FLV streams are reported as unsupported rather than concatenated unsafely.
