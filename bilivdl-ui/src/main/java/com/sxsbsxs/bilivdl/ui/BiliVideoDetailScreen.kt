@@ -178,8 +178,17 @@ fun BiliVideoDetailScreen(
                                 Spacer(Modifier.width(4.dp)); Text("下载")
                             }
                         }
-                        if (video.pageCount > 1) {
-                            TextButton(onClick = onParts) { Text("选择分P · 共 ${video.pageCount} P", color = PlayerPink) }
+                        if (video.pages.size > 1) {
+                            BiliMiaoPartStrip(
+                                pages = video.pages,
+                                currentPage = video.currentPage,
+                                onSelectPage = onSelectPage,
+                                onMoreClick = onParts
+                            )
+                        } else if (video.pageCount > 1) {
+                            TextButton(onClick = onParts, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text("选择分P · 共 ${video.pageCount} P", color = PlayerPink)
+                            }
                         }
                         HorizontalDivider(color = PlayerLine, modifier = Modifier.padding(vertical = 6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
