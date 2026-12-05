@@ -129,7 +129,14 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it }, modifier = Modifier.weight(1f),
-                    singleLine = true, placeholder = { Text("搜索视频或粘贴 B 站链接") },
+                    singleLine = true, shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("搜索视频或粘贴 B 站链接", fontSize = 13.sp) },
+                    leadingIcon = { BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(19.dp)) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Pink, unfocusedBorderColor = Line,
+                        focusedContainerColor = Color(0xFFFAFAFB), unfocusedContainerColor = Color(0xFFFAFAFB),
+                        cursorColor = Pink
+                    ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { search() })
                 )
@@ -224,9 +231,19 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                     Text("解析视频后即可在这里管理下载", color = Muted, fontSize = 13.sp)
                 }
             }
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+            else -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 items(tasks, key = { it.id }) { task ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Color.White,
+                        shape = RoundedCornerShape(16.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Line)
+                    ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, task.coverUrl), contentDescription = task.title, modifier = Modifier.size(104.dp, 60.dp).clip(RoundedCornerShape(8.dp)),
                                 contentScale = ContentScale.Crop, placeholder = painterResource(R.drawable.ic_video_placeholder),
@@ -239,7 +256,13 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                             }
                         }
                         Spacer(Modifier.height(8.dp))
-                        LinearProgressIndicator(task.progress.coerceIn(0, 100) / 100f, Modifier.fillMaxWidth().height(3.dp).clip(CircleShape), color = Pink, trackColor = Line)
+                        LinearProgressIndicator(
+                            progress = { task.progress.coerceIn(0, 100) / 100f },
+                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+                            color = Pink,
+                            trackColor = Color(0xFFF0F1F3),
+                            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                        )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(task.progress.coerceIn(0, 100).toString() + "%", color = Muted, fontSize = 11.sp)
                             if (task.sizeText.isNotBlank()) Text(" · " + task.sizeText, color = Muted, fontSize = 11.sp)
@@ -254,7 +277,7 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                             IconButton(onClick = { host.deleteDownload(task.id, false); refresh() }) { BiliVdlIcon(R.drawable.bt_ic_delete_outline_rounded_24, "删除记录", tint = Muted) }
                         }
                     }
-                    HorizontalDivider(color = Line)
+                    }
                 }
             }
         }
@@ -278,18 +301,28 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     }
     Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState())) {
         Text("我的", Modifier.padding(start = 20.dp, top = 18.dp, bottom = 14.dp), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl), contentDescription = "账号头像", modifier = Modifier.size(54.dp).clip(CircleShape),
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = Color(0xFFFAFAFB),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Line)
+        ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl), contentDescription = "账号头像", modifier = Modifier.size(58.dp).clip(CircleShape),
                 placeholder = painterResource(GuestAvatar), error = painterResource(GuestAvatar))
             Spacer(Modifier.width(12.dp))
-            Text(account.name.ifBlank { "未登录" }, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f)) {
+                Text(account.name.ifBlank { "未登录" }, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (account.loggedIn) "Bilibili 账号已登录" else "登录以使用账号相关服务", color = Muted, fontSize = 11.sp)
+            }
             IconButton(onClick = { if (account.loggedIn) host.openAccountCenter() else host.requestLogin() }) { BiliVdlIcon(R.drawable.bt_ic_account_circle_24, "登录或账号中心", tint = Ink) }
             IconButton(onClick = { host.loadAccount { main.post { account = it } } }) { BiliVdlIcon(R.drawable.bt_ic_refresh_24, "刷新账号", tint = Ink) }
             if (account.loggedIn) IconButton(onClick = { host.requestLogout(); account = BiliVdlAccount("未登录", "", false) }) {
                 BiliVdlIcon(R.drawable.bt_ic_logout_24, "退出登录", tint = Ink)
             }
         }
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = Line)
+        }
+        Spacer(Modifier.height(14.dp))
         val current = settings
         if (current == null) {
             Text("正在读取设置…", Modifier.padding(horizontal = 20.dp, vertical = 14.dp), color = Muted, fontSize = 13.sp)
@@ -394,8 +427,16 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             title = { Text("编辑文件名模板", color = Ink) },
             text = {
                 Column {
-                    OutlinedTextField(value = templateValue, onValueChange = { templateValue = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("模板") })
+                    OutlinedTextField(
+                        value = templateValue, onValueChange = { templateValue = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        shape = RoundedCornerShape(12.dp), label = { Text("模板") },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Pink, unfocusedBorderColor = Line,
+                            cursorColor = Pink, focusedContainerColor = Color(0xFFFAFAFB),
+                            unfocusedContainerColor = Color(0xFFFAFAFB)
+                        )
+                    )
                     Text("支持变量：{VideoName}、{PartName}、{BVID}、{UPName}、{Page}",
                         color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 }
@@ -426,7 +467,13 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                     onValueChange = { customHostValue = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    placeholder = { Text("例如：upos-sz-mirrorali.bilivideo.com") }
+                    placeholder = { Text("例如：upos-sz-mirrorali.bilivideo.com") },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Pink, unfocusedBorderColor = Line,
+                        cursorColor = Pink, focusedContainerColor = Color(0xFFFAFAFB),
+                        unfocusedContainerColor = Color(0xFFFAFAFB)
+                    )
                 )
             },
             confirmButton = {
@@ -546,14 +593,31 @@ private fun BiliChoiceRow(label: String, selected: String, options: List<String>
 
 @Composable
 private fun BiliSwitchRow(label: String, description: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        Modifier.fillMaxWidth()
+            .biliPressFeedback(interactionSource, RoundedCornerShape(12.dp))
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Column(Modifier.weight(1f)) {
-            Text(label, color = Ink, fontSize = 14.sp)
+            Text(label, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Text(description, color = Muted, fontSize = 11.sp)
         }
-        Switch(checked = checked, onCheckedChange = onChecked)
+        Switch(
+            checked = checked,
+            onCheckedChange = onChecked,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = Pink,
+                checkedBorderColor = Pink,
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = Color(0xFFD9DCE1),
+                uncheckedBorderColor = Color(0xFFD9DCE1)
+            )
+        )
     }
-    HorizontalDivider(color = Line)
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Line)
 }
 
 @Composable
