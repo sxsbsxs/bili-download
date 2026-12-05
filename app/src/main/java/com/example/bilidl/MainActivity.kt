@@ -1016,6 +1016,33 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     commentDraftState.value = ""
                 },
                 onCommentsSort = { detailCommentSortButton?.performClick() },
+                onCommentLike = { uiComment ->
+                    detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
+                        performCommentLike(parsedVideo ?: video, comment)
+                    }
+                },
+                onCommentReply = { uiComment ->
+                    detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
+                        showCommentReplyDialog(parsedVideo ?: video, comment)
+                    }
+                },
+                onCommentUser = { uiComment ->
+                    if (uiComment.userMid > 0L) openUserSpacePage(uiComment.userMid)
+                },
+                onCommentMore = { uiComment ->
+                    detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
+                        val current = parsedVideo ?: video
+                        if (currentUserMid > 0L && comment.userMid == currentUserMid) {
+                            confirmDeleteComment(current, comment) {
+                                detailComments.removeAll { it.id == comment.id }
+                                commentsTotalCount = (commentsTotalCount - 1L).coerceAtLeast(0L)
+                                renderDetailComments()
+                            }
+                        } else {
+                            showCommentReportDialog(current, comment)
+                        }
+                    }
+                },
                 onLoadMoreComments = {
                     if (!commentsLoading && commentsHasMore) loadVideoComments(parsedVideo ?: video, false)
                 }
