@@ -111,6 +111,72 @@ fun BiliVideoDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     PlayerSection {
+                        BiliMiaoUploaderRow(
+                            name = video.author,
+                            avatarUrl = video.authorAvatarUrl,
+                            onOpenSpace = onUploader
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            video.title,
+                            color = PlayerInk,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 25.sp
+                        )
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            listOf(video.viewCountText, video.danmakuCountText, video.publishTimeText)
+                                .filter { it.isNotBlank() }
+                                .joinToString("  ·  "),
+                            color = PlayerMuted,
+                            fontSize = 12.sp
+                        )
+                        Spacer(Modifier.height(13.dp))
+                        HorizontalDivider(color = PlayerLine)
+                        Spacer(Modifier.height(11.dp))
+                        Text(
+                            video.description.ifBlank { "暂无简介" },
+                            color = PlayerInk.copy(alpha = 0.78f),
+                            fontSize = 13.sp,
+                            lineHeight = 21.sp,
+                            maxLines = if (descriptionExpanded) Int.MAX_VALUE else 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        TextButton(
+                            onClick = { descriptionExpanded = !descriptionExpanded },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                if (descriptionExpanded) "收起简介" else "展开简介",
+                                color = PlayerPink,
+                                fontSize = 12.sp
+                            )
+                        }
+                        if (video.tags.isNotEmpty()) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                modifier = Modifier.padding(top = 5.dp)
+                            ) {
+                                video.tags.take(4).forEach { tag ->
+                                    Surface(
+                                        color = BiliVdlPalette.NeutralSurface,
+                                        shape = RoundedCornerShape(7.dp)
+                                    ) {
+                                        Text(
+                                            tag,
+                                            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            color = PlayerMuted,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    PlayerSection {
                         BiliMiaoVideoStatRow(
                             video = video,
                             onLike = onLike,
@@ -119,55 +185,6 @@ fun BiliVideoDetailScreen(
                             onTriple = onTriple,
                             onShare = onShare
                         )
-                    }
-                    PlayerSection {
-                        BiliMiaoVideoCoverPreview(
-                            coverUrl = video.cover,
-                            title = video.title,
-                            duration = video.duration,
-                            modifier = Modifier.padding(bottom = 10.dp)
-                        )
-                        BiliMiaoUploaderRow(
-                            name = video.author,
-                            avatarUrl = video.authorAvatarUrl,
-                            onOpenSpace = onUploader
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text(video.title, color = PlayerInk, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            listOf(video.viewCountText, video.danmakuCountText, video.publishTimeText).filter { it.isNotBlank() }.joinToString("  ·  "),
-                            color = PlayerMuted, fontSize = 11.sp
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            video.description.ifBlank { "暂无简介" },
-                            color = PlayerMuted, fontSize = 13.sp, lineHeight = 20.sp,
-                            maxLines = if (descriptionExpanded) Int.MAX_VALUE else 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        TextButton(
-                            onClick = { descriptionExpanded = !descriptionExpanded },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                if (descriptionExpanded) "收起" else "展开简介",
-                                color = PlayerPink,
-                                fontSize = 12.sp
-                            )
-                        }
-                        if (video.tags.isNotEmpty()) {
-                            Spacer(Modifier.height(9.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                video.tags.take(4).forEach { tag ->
-                                    Surface(color = PlayerCanvas, shape = RoundedCornerShape(8.dp)) {
-                                        Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = PlayerMuted, fontSize = 11.sp)
-                                    }
-                                }
-                            }
-                        }
                     }
                     PlayerSection {
                         Text("播放设置", color = PlayerInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -356,8 +373,8 @@ private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         color = Color.White,
         shape = PlayerCard,
-        border = BorderStroke(1.dp, PlayerLine),
-        shadowElevation = 0.dp
+        border = BorderStroke(1.dp, PlayerLine.copy(alpha = 0.82f)),
+        shadowElevation = 1.dp
     ) {
         Column(
             Modifier.fillMaxWidth()
