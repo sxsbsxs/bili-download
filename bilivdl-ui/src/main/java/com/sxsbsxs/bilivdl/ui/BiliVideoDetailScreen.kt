@@ -22,7 +22,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +47,6 @@ private val PlayerLine = BiliVdlPalette.Line
 private val PlayerCanvas = Color(0xFFF7F7F8)
 private val PlayerCard = RoundedCornerShape(16.dp)
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BiliVideoDetailScreen(
     video: BiliVdlVideo,
@@ -439,7 +437,7 @@ private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
     ) {
         Column(
             Modifier.fillMaxWidth()
-                .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+                .animateContentSize(animationSpec = tween(durationMillis = 240))
                 .padding(horizontal = 15.dp, vertical = 14.dp),
             content = content
         )
@@ -460,7 +458,7 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
     ) {
         val labelColor by animateColorAsState(
             targetValue = if (selected) PlayerInk else PlayerMuted,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            animationSpec = tween(durationMillis = 180),
             label = "PlayerTabLabel"
         )
         val indicatorColor by animateColorAsState(
@@ -476,7 +474,7 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
         )
         val indicatorWidth by animateDpAsState(
             targetValue = if (selected) 34.dp else 18.dp,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            animationSpec = tween(durationMillis = 220),
             label = "PlayerTabIndicatorWidth"
         )
         Box(
