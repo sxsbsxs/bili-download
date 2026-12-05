@@ -17,10 +17,13 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.ThumbUpOffAlt
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -116,16 +119,45 @@ internal fun BiliMiaoReplyItem(
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
                     BiliVdlIcon(R.drawable.bt_ic_more_horiz_24, "更多评论操作", tint = MaterialTheme.colorScheme.outline)
                 }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    containerColor = Color.White,
-                    tonalElevation = 0.dp
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(if (comment.ownedByMe) "删除评论" else "举报评论") },
-                        onClick = { menuExpanded = false; onMoreClick() }
-                    )
+                if (menuExpanded) {
+                    ModalBottomSheet(
+                        onDismissRequest = { menuExpanded = false },
+                        containerColor = Color.White,
+                        contentColor = BiliVdlPalette.Ink,
+                        tonalElevation = 0.dp,
+                        dragHandle = { BottomSheetDefaults.DragHandle(color = BiliVdlPalette.Line) }
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 20.dp)
+                        ) {
+                            Text(
+                                "评论操作",
+                                color = BiliVdlPalette.Ink,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
+                            )
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { menuExpanded = false; onMoreClick() }
+                                    .padding(horizontal = 12.dp, vertical = 15.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    if (comment.ownedByMe) Icons.Default.DeleteOutline else Icons.Default.Flag,
+                                    contentDescription = null,
+                                    tint = if (comment.ownedByMe) BiliVdlPalette.Error else BiliVdlPalette.Ink
+                                )
+                                Text(
+                                    if (comment.ownedByMe) "删除评论" else "举报评论",
+                                    modifier = Modifier.padding(start = 12.dp),
+                                    color = if (comment.ownedByMe) BiliVdlPalette.Error else BiliVdlPalette.Ink,
+                                    fontSize = 14.sp
+                                )
+                            }
+                        }
+                    }
                 }
             }
             if (comment.timeText.isNotBlank()) {
