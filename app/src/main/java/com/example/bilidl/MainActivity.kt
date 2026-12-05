@@ -2101,7 +2101,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         text = if (detailComments.isEmpty()) {
                             "评论加载失败：${error.message ?: "网络异常"} · 点击重试"
                         } else {
-                            "已加载 ${detailComments.size} 条 · 加载更多失败，点击重试"
+                            "加载更多评论失败，点击重试"
                         }
                         isClickable = true
                         isFocusable = true
