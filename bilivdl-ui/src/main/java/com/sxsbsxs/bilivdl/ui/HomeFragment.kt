@@ -9,10 +9,10 @@ import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentHomeBinding
 
@@ -26,6 +26,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var requestToken = 0
     private var searchRequestToken = 0
     private var searching = false
+    private var searchMode = false
     private var selectedSearchOrder = "totalrank"
     private var selectedSearchDuration = 0
     private var updatingSearchFilters = false
@@ -51,14 +52,25 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding = b
         adapter = VideoAdapter(host::openVideo, host::openUserSpace)
         searchAdapter = SearchResultAdapter(host::openVideo, host::openUserSpace)
-        b.homeRecommendations.layoutManager = GridLayoutManager(
-            requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext())
-        )
+        b.homeRecommendations.layoutManager = feedLayoutManager()
         b.homeRecommendations.adapter = adapter
-        b.homeRecommendations.isNestedScrollingEnabled = false
-        b.homeSearchResults.layoutManager = LinearLayoutManager(requireContext())
-        b.homeSearchResults.adapter = searchAdapter
-        b.homeSearchResults.isNestedScrollingEnabled = false
+        b.homeRecommendations.setHasFixedSize(false)
+        b.homeRecommendations.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+                if (dy <= 0 || loading || searching) return
+                val manager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+                val lastVisible = manager.findLastVisibleItemPosition()
+                if (manager.itemCount == 0 || lastVisible < manager.itemCount - 5) return
+                if (searchMode) {
+                    if (searchResults.isNotEmpty() && searchHasMore) {
+                        loadSearchPage(searchPage + 1, searchRequestToken)
+                    }
+                } else if (hasMore) {
+                    loadPage(page + 1)
+                }
+            }
+        })
 
         b.homeSearchEntry.setOnClickListener { expandSearch() }
         b.homeSearchPaste.setOnClickListener { pasteClipboardLink() }
@@ -142,24 +154,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 true
             } else false
         }
-        b.homeSwipe.setOnRefreshListener { refresh() }
+        b.homeSwipe.setOnRefreshListener {
+            if (searchMode) refreshSearch() else refresh()
+        }
         b.homeFeedRefresh.setOnClickListener { refresh() }
-        b.homeScroll.setOnScrollChangeListener(
-            NestedScrollView.OnScrollChangeListener { scroll, _, y, _, _ ->
-                val child = scroll.getChildAt(0) ?: return@OnScrollChangeListener
-                if (y + scroll.height >= child.measuredHeight - 700) {
-                    if (b.homeSearchPanel.visibility == View.VISIBLE &&
-                        searchResults.isNotEmpty() && searchHasMore && !searching
-                    ) {
-                        loadSearchPage(searchPage + 1, searchRequestToken)
-                    } else if (b.homeSearchPanel.visibility != View.VISIBLE &&
-                        !loading && hasMore
-                    ) {
-                        loadPage(page + 1)
-                    }
-                }
-            }
-        )
         refresh()
     }
 
@@ -188,7 +186,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val b = binding ?: return
         b.homeSearchPanel.visibility = View.VISIBLE
         b.homeSearchInput.requestFocus()
-        b.homeScroll.post { b.homeScroll.smoothScrollTo(0, b.homeSearchPanel.top) }
         b.homeSearchInput.post {
             val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             manager?.showSoftInput(b.homeSearchInput, InputMethodManager.SHOW_IMPLICIT)
@@ -210,6 +207,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchInput.clearFocus()
         b.homeSearchPanel.visibility = View.GONE
         b.homeSearchInputLayout.error = null
+        searchMode = false
+        b.homeRecommendations.layoutManager = feedLayoutManager()
+        b.homeRecommendations.adapter = adapter
+        b.homeFeedTitle.text = "推荐视频"
+        b.homeFeedRefresh.visibility = View.VISIBLE
     }
 
     private fun scheduleSearchAssist(rawQuery: String) {
@@ -274,7 +276,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
     }
 
-    private fun submitSearch() {
+    private fun submitSearch(recordHistory: Boolean = true) {
         val b = binding ?: return
         val query = b.homeSearchInput.text?.toString()?.trim().orEmpty()
         if (query.isBlank()) {
@@ -284,7 +286,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
         if (searching) return
         b.homeSearchInputLayout.error = null
-        host.saveSearchHistory(query)
+        if (recordHistory) host.saveSearchHistory(query)
         searchAssistRunnable?.let(searchAssistHandler::removeCallbacks)
         searchAssistRunnable = null
         renderSearchAssist("搜索建议", emptyList(), showClearHistory = false)
@@ -296,7 +298,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         searchResults.clear()
         knownSearchIds.clear()
         searchAdapter.submitList(emptyList())
-        b.homeSearchResults.visibility = View.VISIBLE
+        searchMode = true
+        b.homeRecommendations.layoutManager = LinearLayoutManager(requireContext())
+        b.homeRecommendations.adapter = searchAdapter
+        b.homeRecommendations.scrollToPosition(0)
+        b.homeFeedTitle.text = "搜索结果"
+        b.homeFeedRefresh.visibility = View.GONE
+        b.homeFeedStatus.visibility = View.GONE
         val token = ++searchRequestToken
         loadSearchPage(1, token)
     }
@@ -308,7 +316,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchStatus.text = if (targetPage == 1) "正在搜索…" else "正在加载更多结果…"
         if (targetPage == 1) {
             searchAdapter.submitList(emptyList())
-            b.homeSearchResults.visibility = View.GONE
+            b.homeRecommendations.scrollToPosition(0)
         }
         b.homeSearchButton.isEnabled = false
         host.searchVideos(
@@ -335,8 +343,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     searchPage = targetPage
                     searchHasMore = pageResults.size >= 20
                     searchAdapter.submitList(searchResults.toList())
-                    live.homeSearchResults.visibility =
-                        if (searchResults.isEmpty()) View.GONE else View.VISIBLE
                     live.homeSearchStatus.text = when {
                         searchResults.isEmpty() && currentSearchQuery.contains("bilibili", ignoreCase = true) ->
                             "未找到可展示的结果，请检查链接或网络"
@@ -348,7 +354,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 onFailure = { error ->
                     if (targetPage == 1) {
                         searchAdapter.submitList(emptyList())
-                        live.homeSearchResults.visibility = View.GONE
                     }
                     live.homeSearchStatus.text = if (searchResults.isEmpty()) {
                         "搜索失败：${error.message ?: "网络连接异常"}"
@@ -362,9 +367,29 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             )
             if (outcome.isSuccess) live.homeSearchStatus.setOnClickListener(null)
             live.homeSearchButton.isEnabled = true
+            live.homeSwipe.isRefreshing = false
             searching = false
         }
     }
+
+    private fun refreshSearch() {
+        val b = binding ?: return
+        if (currentSearchQuery.isBlank()) {
+            refresh()
+            return
+        }
+        searchResults.clear()
+        knownSearchIds.clear()
+        searchPage = 0
+        searchHasMore = false
+        searchAdapter.submitList(emptyList())
+        b.homeRecommendations.scrollToPosition(0)
+        loadSearchPage(1, ++searchRequestToken)
+    }
+
+    private fun feedLayoutManager(): GridLayoutManager = GridLayoutManager(
+        requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext())
+    )
 
     private fun refresh() {
         val b = binding ?: return
@@ -416,7 +441,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     }
                     b.homeRecommendations.post {
                         val live = binding ?: return@post
-                        val needsMore = fresh.isEmpty() || !live.homeScroll.canScrollVertically(1)
+                        val needsMore = fresh.isEmpty() || !live.homeRecommendations.canScrollVertically(1)
                         if (!loading && hasMore && needsMore) loadPage(page + 1)
                     }
                 },
@@ -442,7 +467,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding?.let { live ->
             outState.putString(STATE_SEARCH_QUERY, live.homeSearchInput.text?.toString().orEmpty())
             outState.putBoolean(STATE_SEARCH_EXPANDED, live.homeSearchPanel.visibility == View.VISIBLE)
-            outState.putInt(STATE_HOME_SCROLL_Y, live.homeScroll.scrollY)
+            outState.putBoolean(STATE_SEARCH_MODE, searchMode)
         }
         super.onSaveInstanceState(outState)
     }
@@ -457,8 +482,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         live.homeSearchPanel.visibility = if (
             savedInstanceState?.getBoolean(STATE_SEARCH_EXPANDED, false) == true
         ) View.VISIBLE else View.GONE
-        val scrollY = savedInstanceState?.getInt(STATE_HOME_SCROLL_Y, 0) ?: 0
-        live.homeScroll.post { live.homeScroll.scrollTo(0, scrollY) }
+        searchMode = savedInstanceState?.getBoolean(STATE_SEARCH_MODE, false) == true
+        if (searchMode && live.homeSearchPanel.visibility == View.VISIBLE &&
+            live.homeSearchInput.text?.isNotBlank() == true
+        ) {
+            submitSearch(recordHistory = false)
+        } else {
+            searchMode = false
+            live.homeRecommendations.layoutManager = feedLayoutManager()
+            live.homeRecommendations.adapter = adapter
+            live.homeFeedTitle.text = "推荐视频"
+            live.homeFeedRefresh.visibility = View.VISIBLE
+        }
     }
 
     override fun onDestroyView() {
@@ -476,6 +511,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private companion object {
         const val STATE_SEARCH_QUERY = "home.search.query"
         const val STATE_SEARCH_EXPANDED = "home.search.expanded"
-        const val STATE_HOME_SCROLL_Y = "home.scroll.y"
+        const val STATE_SEARCH_MODE = "home.search.mode"
     }
 }
