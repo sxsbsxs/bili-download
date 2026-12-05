@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, feat/real-bilibili-download, feat/bilivdl-ui-adoption, ui/bilidl-bilibili-first-redesign, integration/port-bilivdl-ui]
   pull_request:
-    branches: [main]
+    branches: [main, integration/port-bilivdl-ui]
   workflow_dispatch:
 
 permissions:
