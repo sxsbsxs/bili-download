@@ -5,6 +5,7 @@ BiliDl is a Bilibili-specific Android application. It does not embed a generic v
 ## Current source layout
 
 - app/src/main/java/com/example/bilidl: Android entry points, Bilibili API access, download orchestration, WorkManager worker, and platform integration.
+- BiliHttpTransport: shared OkHttp connection pool for ordinary Bilibili API JSON/form requests and subtitle/danmaku fetches; supports explicit headers, redirects, response-size limits and deterministic MockWebServer tests.
 - app/src/main/java/com/example/bilidl/common/content: Bilibili-native content models, segmented-danmaku protobuf decoding, and XML/SRT exporters.
 - app/src/main/java/com/example/bilidl/data/local: Room database, task/resource/event entities, and DAOs.
 - app/src/main/java/com/example/bilidl/data/repository: transactional task lifecycle, state transitions, retry snapshots, and media-resource history.
@@ -22,7 +23,7 @@ This is an intentional transition layout: the existing application remains one G
 ## Download flow
 
 1. BiliLinkParser normalizes b23.tv, BV, av, ep, and ss input.
-2. BiliRepository resolves page metadata, WBI playurl data, available qualities, subtitle tracks, and danmaku segments.
+2. BiliRepository resolves page metadata, WBI playurl data, available qualities, subtitle tracks, and danmaku segments. Common GET/POST API calls use the pooled OkHttp transport; player-page parsing, redirect resolution, cover image retrieval and segmented media Range transfers retain specialized `HttpURLConnection` paths for now.
 3. BiliDownloadWorker owns the foreground task lifecycle. Room stores task specifications, lifecycle state, retry counts, output URIs, and sidecar resources; WorkManager remains the execution scheduler.
 4. SegmentedHttpDownloader schedules HTTP ranges, checkpoints validated chunks, and retries transient failures.
 5. BiliDownloadEngine packages DASH audio/video, validates MP4 output, and publishes media via MediaStore.
@@ -30,7 +31,7 @@ This is an intentional transition layout: the existing application remains one G
 
 ## Native boundary
 
-The C++ core owns positional writes, durable sync, and structural MP4 inspection. HTTPS/TLS remains on Android's platform HTTP stack. DASH sample extraction/remuxing currently uses Android MediaExtractor and MediaMuxer; native inspection checks container/sample-table consistency but does not decode the media or guarantee visual/audio quality.
+The C++ core owns positional writes, durable sync, and structural MP4 inspection. OkHttp owns pooled ordinary API requests on Android's platform TLS stack. The segmented downloader and a few specialized player/redirect/cover paths still use `HttpURLConnection`. DASH sample extraction/remuxing currently uses Android MediaExtractor and MediaMuxer; native inspection checks container/sample-table consistency but does not decode the media or guarantee visual/audio quality.
 
 ## Development constraints
 

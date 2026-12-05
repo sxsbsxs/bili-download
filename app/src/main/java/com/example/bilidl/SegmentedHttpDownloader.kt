@@ -91,7 +91,6 @@ internal object SegmentedHttpDownloader {
     private const val COMPLETE_MARKER_VERSION = "bili-transfer-v2"
     private const val SOURCE_PROBE_TIMEOUT_MS = 3_000
     private const val MAX_SOURCE_PROBES = 6
-    private const val CHECKPOINT_SYNC_BATCH = 4
 
     /**
      * BVD-style bounded CDN sampling: probe every candidate in parallel with at
@@ -533,18 +532,9 @@ internal object SegmentedHttpDownloader {
                     synchronized(lock) {
                         completed[index] = true
                         completedSinceSync++
-                        // Sync and persist in small batches rather than forcing the
-                        // storage device after every 16 MiB range. The map is only
-                        // advanced after the corresponding bytes have been synced.
-                        if (completedSinceSync >= CHECKPOINT_SYNC_BATCH) {
-                            if (!writer.sync()) {
-                                throw IOException("分段写入同步失败")
-                            }
-                            mapFile.writeText(
-                                completed.joinToString("") { if (it) "1" else "0" }
-                            )
-                            completedSinceSync = 0
-                        }
+                        // Keep completed ranges in memory while the transfer is
+                        // active. Sync once after all ranges finish; on pause or
+                        // failure the finally block commits only settled ranges.
                     }
                 }
             }

@@ -188,7 +188,11 @@ internal object BiliMediaMuxer {
         if (size < 0) return null
 
         return MediaCodec.BufferInfo().apply {
-            set(0, size, presentationTimeUs, extractor.sampleFlags)
+            val sampleFlags = extractor.sampleFlags
+            val codecFlags =
+                (if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0) or
+                    (if (sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) MediaCodec.BUFFER_FLAG_PARTIAL_FRAME else 0)
+            set(0, size, presentationTimeUs, codecFlags)
             buffer.position(0)
             buffer.limit(size)
         }

@@ -209,10 +209,10 @@ internal object BiliQrLoginProtocol {
             val equals = parameter.indexOf('=')
             if (equals <= 0) return@mapNotNull null
             val name = runCatching {
-                URLDecoder.decode(parameter.substring(0, equals).trim(), StandardCharsets.UTF_8).trim()
+                URLDecoder.decode(parameter.substring(0, equals).trim(), StandardCharsets.UTF_8.name()).trim()
             }.getOrNull().orEmpty()
             val content = runCatching {
-                URLDecoder.decode(parameter.substring(equals + 1).trim(), StandardCharsets.UTF_8).trim()
+                URLDecoder.decode(parameter.substring(equals + 1).trim(), StandardCharsets.UTF_8.name()).trim()
             }.getOrNull().orEmpty()
             if (name.isBlank()) null else name to content
         }
@@ -220,7 +220,7 @@ internal object BiliQrLoginProtocol {
         if (keys.size != 1 || keys.single().second != expectedKey.trim()) return null
 
         val normalizedQuery = parameters.joinToString("&") { (name, content) ->
-            "${URLEncoder.encode(name, StandardCharsets.UTF_8)}=${URLEncoder.encode(content, StandardCharsets.UTF_8)}"
+            "${URLEncoder.encode(name, StandardCharsets.UTF_8.name())}=${URLEncoder.encode(content, StandardCharsets.UTF_8.name())}"
         }
         return "https://${parsed.host.lowercase()}${parsed.path}?$normalizedQuery"
     }

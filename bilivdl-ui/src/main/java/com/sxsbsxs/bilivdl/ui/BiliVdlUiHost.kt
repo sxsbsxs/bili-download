@@ -35,6 +35,8 @@ interface BiliVdlUiHost {
     fun shareDownloadedTask(taskId: String)
     fun clearCompletedDownloads()
     fun retryFailedDownloads()
+    fun reparseDownload(taskId: String)
+    fun openDownloadDetails(taskId: String)
     fun clearDownloadHistory()
     fun loadAccount(callback: (BiliVdlAccount) -> Unit)
     fun loadSettings(callback: (BiliVdlSettings) -> Unit)

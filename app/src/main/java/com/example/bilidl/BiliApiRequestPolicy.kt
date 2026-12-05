@@ -10,15 +10,23 @@ import java.net.URI
 internal object BiliApiRequestPolicy {
     const val OKHTTP_USER_AGENT = "okhttp/4.12.0"
 
-    private val okhttpUserAgentPaths = listOf(
+    private const val API_HOST = "api.bilibili.com"
+    private val okhttpUserAgentPaths = setOf(
         "/x/web-interface/view",
         "/x/web-interface/archive",
         "/x/v2/view"
     )
 
     fun userAgent(url: String): String {
-        val path = runCatching { URI(url).path.orEmpty() }.getOrDefault("")
-        return if (okhttpUserAgentPaths.any { path.startsWith(it) }) {
+        val uri = runCatching { URI(url) }.getOrNull()
+        val isTrustedApiUrl = uri != null &&
+            uri.isAbsolute &&
+            uri.scheme.equals("https", ignoreCase = true) &&
+            uri.host.equals(API_HOST, ignoreCase = true) &&
+            uri.userInfo == null
+
+        val path = if (isTrustedApiUrl) uri?.path.orEmpty() else ""
+        return if (path in okhttpUserAgentPaths) {
             OKHTTP_USER_AGENT
         } else {
             BiliCdnRequestPolicy.USER_AGENT

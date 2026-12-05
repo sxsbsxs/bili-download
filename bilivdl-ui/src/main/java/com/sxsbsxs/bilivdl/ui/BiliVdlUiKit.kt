@@ -33,9 +33,9 @@ object BiliVdlUiKit {
             (context.resources.displayMetrics.widthPixels / context.resources.displayMetrics.density).toInt()
         }
         return when {
-            widthDp < 600 -> 1
-            widthDp < 840 -> 2
-            else -> 3
+            widthDp < 600 -> 2
+            widthDp < 840 -> 3
+            else -> 4
         }
     }
 

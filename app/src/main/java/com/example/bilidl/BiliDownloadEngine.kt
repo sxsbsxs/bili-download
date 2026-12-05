@@ -1104,7 +1104,11 @@ object BiliDownloadEngine {
         val size = extractor.readSampleData(buffer, 0)
         if (size < 0) return false
 
-        info.set(0, size, presentationTimeUs, extractor.sampleFlags)
+        val sampleFlags = extractor.sampleFlags
+        val codecFlags =
+            (if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0) or
+                (if (sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) MediaCodec.BUFFER_FLAG_PARTIAL_FRAME else 0)
+        info.set(0, size, presentationTimeUs, codecFlags)
         buffer.position(0)
         buffer.limit(size)
         return true

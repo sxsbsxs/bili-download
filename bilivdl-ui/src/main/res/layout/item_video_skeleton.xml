@@ -45,7 +45,8 @@
             <View
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:background="@drawable/bg_skeleton_avatar" />
+                android:src="@drawable/ic_account_placeholder"
+                android:scaleType="centerCrop" />
             <View
                 android:layout_width="76dp"
                 android:layout_height="9dp"

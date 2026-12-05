@@ -23,7 +23,7 @@ class BiliPlayUrlPolicyTest {
         assertEquals("4048", params["fnval"])
         assertEquals("0", params["fnver"])
         assertEquals("1", params["fourk"])
-        assertFalse(params.containsKey("try_look"))
+        assertEquals("1", params["try_look"])
         assertFalse(params.containsKey("force_host"))
         assertFalse(params.containsKey("type"))
         assertFalse(params.containsKey("otype"))
@@ -43,6 +43,7 @@ class BiliPlayUrlPolicyTest {
         assertEquals("BV1xx411c7mD", params["bvid"])
         assertFalse(params.containsKey("qn"))
         assertEquals("4048", params["fnval"])
+        assertEquals("1", params["try_look"])
     }
 
     @Test
@@ -56,6 +57,17 @@ class BiliPlayUrlPolicyTest {
         assertEquals("123456", params["avid"])
         assertFalse(params.containsKey("bvid"))
         assertEquals("80", params["qn"])
+    }
+
+    @Test
+    fun authenticatedPublicPlayUrlDoesNotIncludeTryLook() {
+        val params = BiliPlayUrlPolicy.publicPlayUrlParameters(
+            aid = 123456L,
+            cid = 654321L,
+            quality = 80,
+            hasSessionCookie = true
+        )
+        assertFalse(params.containsKey("try_look"))
     }
 
     @Test

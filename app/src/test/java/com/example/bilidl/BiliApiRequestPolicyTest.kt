@@ -22,4 +22,22 @@ class BiliApiRequestPolicyTest {
         assertTrue(BiliApiRequestPolicy.userAgent("https://api.bilibili.com/x/player/playurl")
             .contains("Edg/124.0.0.0"))
     }
+
+    @Test
+    fun metadataUserAgentDoesNotMatchLookalikeEndpointPrefixes() {
+        assertEquals(
+            BiliCdnRequestPolicy.USER_AGENT,
+            BiliApiRequestPolicy.userAgent("https://api.bilibili.com/x/web-interface/viewer")
+        )
+        assertEquals(
+            BiliCdnRequestPolicy.USER_AGENT,
+            BiliApiRequestPolicy.userAgent("https://api.bilibili.com/x/web-interface/view-extra")
+        )
+    }
+
+    @Test
+    fun malformedOrRelativeUrlsSafelyUseBrowserFallback() {
+        assertEquals(BiliCdnRequestPolicy.USER_AGENT, BiliApiRequestPolicy.userAgent("not a URL"))
+        assertEquals(BiliCdnRequestPolicy.USER_AGENT, BiliApiRequestPolicy.userAgent("/x/web-interface/view"))
+    }
 }

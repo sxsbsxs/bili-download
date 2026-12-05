@@ -1,6 +1,9 @@
 package com.example.bilidl
 
+import com.sxsbsxs.bilivdl.ui.biliVdlAlertDialogBuilder
 import androidx.fragment.app.FragmentActivity
+import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import com.sxsbsxs.bilivdl.ui.BiliVdlAccount
@@ -60,7 +63,6 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
-import android.util.LruCache
 import android.content.Intent
 import android.net.Uri
 import androidx.work.ExistingWorkPolicy
@@ -70,7 +72,6 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.ConcurrentHashMap
 import java.io.IOException
 import android.text.TextUtils
 import android.text.TextWatcher
@@ -85,11 +86,11 @@ import com.bumptech.glide.Glide
 import org.json.JSONObject
 import com.example.bilidl.data.local.entity.DownloadTaskEntity
 import com.example.bilidl.data.local.entity.DownloadTaskStatus
-import com.example.bilidl.data.repository.BiliDownloadTaskRepository
 import com.example.bilidl.data.repository.DownloadTaskRecoveryAction
 import com.example.bilidl.data.repository.DownloadTaskRecoveryPolicy
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /*
  * ===== 给后端开发者（GPT）的说明 =====
@@ -108,8 +109,10 @@ import kotlinx.coroutines.runBlocking
  *          concurrent(Int 0..5 =1/2/3/5/8/16) wifi_only danmaku audio_only notify(Boolean)
  *          变化时会回调 onSettingChanged(key, value)
  */
-@OptIn(UnstableApi::class)
+@UnstableApi
 class MainActivity : FragmentActivity(), BiliVdlUiHost {
+
+    private val downloadsViewModel: DownloadsViewModel by viewModels()
 
     companion object {
         private const val DOWNLOAD_TAG = "bilidl-download"
@@ -324,6 +327,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 13, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             clipToOutline = true
             elevation = dp(1).toFloat()
+            isFocusable = true
+            val ripple = android.util.TypedValue()
+            if (theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
+                foreground = getDrawable(ripple.resourceId)
+            }
         }
         val imageFrame = FrameLayout(this)
         val cover = ImageView(this).apply {
@@ -372,8 +380,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         if (authorAvatarUrl.isBlank()) {
             authorAvatar.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
         } else {
+            val normalizedAvatar = when {
+                authorAvatarUrl.startsWith("//") -> "https:" + authorAvatarUrl
+                authorAvatarUrl.startsWith("http://", true) -> "https://" + authorAvatarUrl.substringAfter("://")
+                else -> authorAvatarUrl
+            }
+            val avatarRequest = com.bumptech.glide.load.model.GlideUrl(
+                normalizedAvatar,
+                com.bumptech.glide.load.model.LazyHeaders.Builder()
+                    .addHeader("Referer", "https://www.bilibili.com/")
+                    .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
+                    .build()
+            )
             Glide.with(this)
-                .load(authorAvatarUrl)
+                .load(avatarRequest)
                 .circleCrop()
                 .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
                 .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_account_placeholder)
@@ -402,25 +422,23 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }, LinearLayout.LayoutParams(match, wrap))
         root.addView(body, LinearLayout.LayoutParams(match, wrap))
         root.setOnClickListener { onSearchItemClicked(item) }
-        val coverUrl = item.coverUrl
+        cover.contentDescription = "视频封面"
+        cover.setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_video_placeholder)
+        val coverUrl = BiliCoverUrlPolicy.normalize(item.coverUrl)
         if (!coverUrl.isNullOrBlank()) {
-            val cached = coverCache.get(coverUrl)
-            if (cached != null) {
-                cover.setImageBitmap(cached)
-            } else if (loadingCovers.add(coverUrl)) {
-                imageExecutor.execute {
-                    val bitmap = runCatching {
-                        BiliRepository().loadCoverImage(coverUrl)
-                    }.getOrNull()
-                    loadingCovers.remove(coverUrl)
-                    if (bitmap != null) {
-                        coverCache.put(coverUrl, bitmap)
-                        runOnUiThread {
-                            if (!isFinishing && cover.tag == coverUrl) cover.setImageBitmap(bitmap)
-                        }
-                    }
-                }
-            }
+            val coverRequest = com.bumptech.glide.load.model.GlideUrl(
+                coverUrl,
+                com.bumptech.glide.load.model.LazyHeaders.Builder()
+                    .addHeader("Referer", "https://www.bilibili.com/")
+                    .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
+                    .build()
+            )
+            Glide.with(this)
+                .load(coverRequest)
+                .centerCrop()
+                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_video_placeholder)
+                .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_video_placeholder)
+                .into(cover)
         }
         return root
     }
@@ -486,21 +504,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun buildVideoDetailPage(video: BiliVideo, searchItem: BiliSearchVideo?): View {
-        val page = BiliVdlUiKit.pageRoot(this)
-        page.addView(
-            BiliVdlUiKit.toolbar(
-                context = this,
-                title = "视频详情",
-                onBack = { closeVideoDetail() }
-            )
-        )
-
+        val page = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         val content = layoutInflater.inflate(
             com.sxsbsxs.bilivdl.ui.R.layout.activity_video_player,
             page,
             false
         )
-        page.addView(content, LinearLayout.LayoutParams(match, 0, 1f))
+        val composeView = androidx.compose.ui.platform.ComposeView(this)
+        page.addView(composeView, FrameLayout.LayoutParams(match, match))
 
         // Keep the playback viewport close to 16:9 across phones, foldables and tablets.
         // Recompute on width changes so unfolding or rotating the device keeps the player balanced.
@@ -550,7 +561,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             val parentHeight = (gestureSurface.parent as? View)?.height ?: 0
             if (parentHeight > 0) {
                 gestureSurface.layoutParams = (gestureSurface.layoutParams as FrameLayout.LayoutParams).apply {
-                    height = (parentHeight * 0.72f).toInt()
+                    height = (parentHeight * 0.58f).toInt()
                     gravity = Gravity.TOP
                 }
             }
@@ -656,46 +667,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 formatCount(video.likeCount) + " 点赞  ·  " +
                 formatCount(video.commentCount) + " 评论"
 
-        val pagesScroll = content.findViewById<HorizontalScrollView>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_pages_scroll
-        )
-        val pagesContainer = content.findViewById<LinearLayout>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_pages_container
-        )
-        pagesContainer.removeAllViews()
-        pagesScroll.visibility = if (video.pages.size > 1) View.VISIBLE else View.GONE
-        video.pages.sortedBy { it.pageNumber }.forEach { pageInfo ->
-            val currentPage = pageInfo.pageNumber == video.page
-            val pageCard = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = rippleShape(if (currentPage) pinkLight else field, 12)
-                setPadding(dp(12), dp(8), dp(12), dp(8))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    if (pageInfo.cid != video.cid) onParseClicked(pageUrl(video, pageInfo))
-                }
-            }
-            pageCard.addView(TextView(this).apply {
-                text = "P${pageInfo.pageNumber}"
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (currentPage) pink else ink)
-            }, LinearLayout.LayoutParams(wrap, wrap))
-            pageCard.addView(TextView(this).apply {
-                text = pageInfo.part.ifBlank { formatDuration(pageInfo.durationSeconds) }
-                textSize = 12f
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(sub)
-            }, LinearLayout.LayoutParams(dp(102), wrap))
-            pagesContainer.addView(
-                pageCard,
-                LinearLayout.LayoutParams(wrap, dp(52)).apply { marginEnd = dp(8) }
-            )
-        }
-
         val tagsScroll = content.findViewById<HorizontalScrollView>(
             com.sxsbsxs.bilivdl.ui.R.id.video_tags_scroll
         )
@@ -755,7 +726,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         speedButton.setOnClickListener {
             val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
             val labels = speeds.map { it.toString() + "x" }.toTypedArray()
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            biliVdlAlertDialogBuilder()
                 .setTitle("播放速度")
                 .setItems(labels.mapIndexed { index, label ->
                     if (index == speeds.indexOf(currentPlayer?.playbackParameters?.speed ?: 1f).coerceAtLeast(0)) "✓  $label" else label
@@ -763,6 +734,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val speed = speeds[which]
                     currentPlayer?.playbackParameters = PlaybackParameters(speed)
                     speedButton.text = "倍速 " + speed + "x"
+                    refreshDetailCompose?.invoke()
                     dialog.dismiss()
                 }
                 .setNegativeButton("取消", null)
@@ -776,7 +748,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val partButton = content.findViewById<MaterialButton>(
             com.sxsbsxs.bilivdl.ui.R.id.part_button
         )
-        partButton.visibility = if (video.pages.size > 4) View.VISIBLE else View.GONE
+        partButton.visibility = if (video.pages.size > 1) View.VISIBLE else View.GONE
         partButton.text = "全部分P（共 " + video.pages.size + " P）"
         partButton.setOnClickListener { showAvailablePages() }
 
@@ -790,7 +762,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 if (active) com.sxsbsxs.bilivdl.ui.R.color.brand_dark
                 else com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
             )
-            danmakuButton.text = if (active) "弹幕：开" else "弹幕：关"
+            danmakuButton.text = ""
+            danmakuButton.contentDescription = if (active) "关闭弹幕" else "开启弹幕"
             danmakuButton.backgroundTintList = ColorStateList.valueOf(
                 BiliVdlUiKit.color(
                     this@MainActivity,
@@ -821,6 +794,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             prefs.edit().putBoolean("danmaku_display_enabled", detailDanmakuVisible).apply()
             detailDanmakuOverlay?.danmakuEnabled = detailDanmakuVisible
             updateDanmakuButton()
+            refreshDetailCompose?.invoke()
         }
         danmakuButton.setOnLongClickListener {
             showDanmakuDisplaySettings()
@@ -838,7 +812,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailLikeButton = content.findViewById<MaterialButton>(
             com.sxsbsxs.bilivdl.ui.R.id.video_like
         )
-        detailLikeButton.text = if (video.userLiked) "已点赞" else "点赞"
+        detailLikeButton.text = ""
+        detailLikeButton.contentDescription = if (video.userLiked) "取消点赞" else "点赞"
         applyDetailToggleStyle(detailLikeButton, video.userLiked)
         detailLikeButton.setOnClickListener {
             parsedVideo?.let { currentVideo -> performVideoLike(currentVideo) }
@@ -851,7 +826,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailFavoriteButton = content.findViewById<MaterialButton>(
             com.sxsbsxs.bilivdl.ui.R.id.video_favorite
         )
-        detailFavoriteButton.text = if (video.userFavorited) "已收藏" else "收藏"
+        detailFavoriteButton.text = ""
+        detailFavoriteButton.contentDescription = if (video.userFavorited) "取消收藏" else "收藏"
         applyDetailToggleStyle(detailFavoriteButton, video.userFavorited)
         detailFavoriteButton.setOnClickListener { showFavoriteFolderPicker(video) }
 
@@ -869,7 +845,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         content.findViewById<TextView>(
             com.sxsbsxs.bilivdl.ui.R.id.download_status
-        ).text = "保存位置：Download/BiliDl"
+        ).visibility = View.GONE
 
         detailCommentInput = content.findViewById(
             com.sxsbsxs.bilivdl.ui.R.id.comment_input
@@ -899,42 +875,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             loadVideoComments(video, true)
         }
 
-        // BiliMiao-style separation: keep the player anchored while details and replies
-        // switch independently, rather than stacking every interaction into one long page.
-        val detailInfoSection = content.findViewById<View>(
-            com.sxsbsxs.bilivdl.ui.R.id.detail_info_section
-        )
-        val commentsSection = content.findViewById<View>(
-            com.sxsbsxs.bilivdl.ui.R.id.detail_comments_section
-        )
-        val detailsTab = content.findViewById<TextView>(
-            com.sxsbsxs.bilivdl.ui.R.id.tab_details
-        )
-        val commentsTab = content.findViewById<TextView>(
-            com.sxsbsxs.bilivdl.ui.R.id.tab_comments
-        )
-        val detailsIndicator = content.findViewById<View>(
-            com.sxsbsxs.bilivdl.ui.R.id.details_indicator
-        )
-        val commentsIndicator = content.findViewById<View>(
-            com.sxsbsxs.bilivdl.ui.R.id.comments_indicator
-        )
-        fun selectDetailTab(showComments: Boolean) {
-            detailInfoSection.visibility = if (showComments) View.GONE else View.VISIBLE
-            commentsSection.visibility = if (showComments) View.VISIBLE else View.GONE
-            detailsTab.setTextColor(if (showComments) sub else ink)
-            commentsTab.setTextColor(if (showComments) ink else sub)
-            detailsTab.typeface = if (showComments) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
-            commentsTab.typeface = if (showComments) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            detailsIndicator.visibility = if (showComments) View.GONE else View.VISIBLE
-            commentsIndicator.visibility = if (showComments) View.VISIBLE else View.GONE
-            if (showComments && detailComments.isEmpty() && !commentsLoading) {
-                loadVideoComments(video, true)
-            }
-        }
-        detailsTab.setOnClickListener { selectDetailTab(false) }
-        commentsTab.setOnClickListener { selectDetailTab(true) }
-        selectDetailTab(false)
+        val relatedSection = buildRelatedSection()
 
         val commentsList = content.findViewById<RecyclerView>(
             com.sxsbsxs.bilivdl.ui.R.id.comments_list
@@ -943,7 +884,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailCommentsAdapter = CommentAdapter(
             onReplies = { uiComment ->
                 detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
-                    parsedVideo?.let { currentVideo -> showCommentReplyDialog(currentVideo, comment) }
+                    parsedVideo?.let { currentVideo -> showCommentReplySheet(currentVideo, comment) }
                 }
             },
             onLike = { uiComment ->
@@ -968,6 +909,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
         )
         commentsList.layoutManager = LinearLayoutManager(this)
+        commentsList.isNestedScrollingEnabled = false
         commentsList.adapter = detailCommentsAdapter
         commentsList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -981,6 +923,141 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
         })
 
+        val playerSurface = videoContainer
+        (playerSurface.parent as? ViewGroup)?.removeView(playerSurface)
+        playerSurface.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        val playbackStatusView = detailPlaybackStatus
+            ?: TextView(this).apply { text = "正在获取播放地址…" }
+        (playbackStatusView.parent as? ViewGroup)?.removeView(playbackStatusView)
+        playbackStatusView.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        (commentsList.parent as? ViewGroup)?.removeView(commentsList)
+        commentsList.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        (relatedSection.parent as? ViewGroup)?.removeView(relatedSection)
+        relatedSection.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+
+        val uiRevision = androidx.compose.runtime.mutableIntStateOf(0)
+        refreshDetailCompose = { uiRevision.intValue++ }
+        composeView.setViewCompositionStrategy(
+            androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnDetachedFromWindow
+        )
+        composeView.setContent {
+            uiRevision.intValue
+            val commentDraftState = androidx.compose.runtime.remember(video.aid) {
+                androidx.compose.runtime.mutableStateOf("")
+            }
+            val commentDraft = commentDraftState.value
+            val currentVideo = parsedVideo?.takeIf { it.aid == video.aid } ?: video
+            com.sxsbsxs.bilivdl.ui.BiliVideoDetailScreen(
+                video = currentVideo.toBiliVdlUiVideo(),
+                playerSurface = playerSurface,
+                playbackStatus = playbackStatusView,
+                commentsList = commentsList,
+                relatedSection = relatedSection,
+                comments = detailComments.map { item ->
+                    com.sxsbsxs.bilivdl.ui.BiliVdlComment(
+                        id = item.id,
+                        user = item.userName,
+                        text = item.message,
+                        likes = item.likeCount,
+                        replyCount = item.replyCount,
+                        liked = item.likedByMe,
+                        avatarUrl = item.avatarUrl,
+                        userMid = item.userMid,
+                        ownedByMe = currentUserMid > 0L && item.userMid == currentUserMid,
+                        timeText = if (item.createTime > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(item.createTime * 1000L, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else "",
+                        isUploader = currentVideo.ownerMid > 0L && item.userMid == currentVideo.ownerMid
+                    )
+                },
+                commentsInput = commentDraft,
+                commentsStatus = detailCommentsStatus?.text?.toString().orEmpty(),
+                commentsCount = commentsTotalCount,
+                commentsHasMore = commentsHasMore,
+                commentsLoading = commentsLoading,
+                loggedIn = loggedIn,
+                qualityLabel = qualityLabelForSelection(currentVideo),
+                speedLabel = "倍速 " + (currentPlayer?.playbackParameters?.speed ?: 1f) + "x",
+                danmakuVisible = detailDanmakuVisible,
+                commentsSortLabel = if (commentsSort == 2) "按热度" else "按时间",
+                onBack = { closeVideoDetail() },
+                onUploader = { if (currentVideo.ownerMid > 0L) openUserSpacePage(currentVideo.ownerMid) },
+                onFollow = {
+                    if (currentVideo.ownerMid > 0L) {
+                        modifyUserRelation(currentVideo.ownerMid, true) { result ->
+                            result.onSuccess { toast("已关注UP主") }
+                                .onFailure { error -> toast(error.message ?: "关注失败") }
+                        }
+                    }
+                },
+                onLike = { performVideoLike(parsedVideo ?: video) },
+                onCoin = { showCoinDialog(parsedVideo ?: video) },
+                onFavorite = { showFavoriteFolderPicker(parsedVideo ?: video) },
+                onTriple = { performTripleLike(parsedVideo ?: video) },
+                onShare = { showVideoMoreActions(parsedVideo ?: video) },
+                onQuality = { showAvailableQualities() },
+                onSpeed = { speedButton.performClick() },
+                onDownload = { onDownloadClicked() },
+                onParts = { showAvailablePages() },
+                onSelectPage = { pageNumber ->
+                    val currentVideo = parsedVideo ?: video
+                    currentVideo.pages.firstOrNull { it.pageNumber == pageNumber }?.let { selectedPage ->
+                        onParseClicked(pageUrl(currentVideo, selectedPage))
+                    }
+                },
+                onDanmaku = { danmakuButton.performClick() },
+                onDanmakuSettings = { showDanmakuDisplaySettings() },
+                onMore = { showVideoMoreActions(parsedVideo ?: video) },
+                onSendDanmaku = { showDanmakuComposer(parsedVideo ?: video) },
+                onCommentsInput = { commentDraftState.value = it },
+                onSendComment = {
+                    detailCommentInput.setText(commentDraft)
+                    sendDetailComment(parsedVideo ?: video)
+                    commentDraftState.value = ""
+                },
+                onCommentsSort = { detailCommentSortButton?.performClick() },
+                onCommentLike = { uiComment ->
+                    detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
+                        performCommentLike(parsedVideo ?: video, comment)
+                    }
+                },
+                onCommentReply = { uiComment ->
+                    detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
+                        showCommentReplySheet(parsedVideo ?: video, comment)
+                    }
+                },
+                onCommentUser = { uiComment ->
+                    if (uiComment.userMid > 0L) openUserSpacePage(uiComment.userMid)
+                },
+                onCommentMore = { uiComment ->
+                    detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
+                        val current = parsedVideo ?: video
+                        if (currentUserMid > 0L && comment.userMid == currentUserMid) {
+                            confirmDeleteComment(current, comment) {
+                                detailComments.removeAll { it.id == comment.id }
+                                commentsTotalCount = (commentsTotalCount - 1L).coerceAtLeast(0L)
+                                renderDetailComments()
+                            }
+                        } else {
+                            showCommentReportDialog(current, comment)
+                        }
+                    }
+                },
+                onLoadMoreComments = {
+                    if (!commentsLoading && commentsHasMore) loadVideoComments(parsedVideo ?: video, false)
+                }
+            )
+        }
         return page
     }
 
@@ -988,7 +1065,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val link = "https://www.bilibili.com/video/" +
             (video.bvid?.takeIf { it.isNotBlank() } ?: ("av" + video.aid))
         val options = arrayOf("复制视频链接", "分享视频链接", "复制 BV / AV 号")
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("更多操作")
             .setItems(options) { _, which ->
                 when (which) {
@@ -1087,20 +1164,95 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun buildRelatedSection(): View {
-        val section = card()
-        section.addView(TextView(this).apply {
-            text = "相关推荐"
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ink)
-        }, LinearLayout.LayoutParams(match, wrap))
         detailRelatedContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.TRANSPARENT)
         }
-        section.addView(detailRelatedContainer, LinearLayout.LayoutParams(match, wrap).apply {
-            topMargin = dp(12)
+        return detailRelatedContainer
+    }
+
+    private fun buildRelatedCard(item: BiliSearchVideo): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(5), 0, dp(5))
+            isClickable = true
+            isFocusable = true
+            val ripple = android.util.TypedValue()
+            if (theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
+                foreground = getDrawable(ripple.resourceId)
+            }
+        }
+        val imageFrame = FrameLayout(this)
+        val cover = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "视频封面"
+            setImageResource(com.sxsbsxs.bilivdl.ui.R.drawable.ic_video_placeholder)
+        }
+        imageFrame.addView(cover, FrameLayout.LayoutParams(dp(160), dp(90)))
+        val duration = TextView(this).apply {
+            text = item.duration.ifBlank { "--:--" }
+            textSize = 10f
+            setTextColor(Color.WHITE)
+            setPadding(dp(4), dp(3), dp(4), dp(3))
+            background = shape(Color.parseColor("#B8000000"), 4)
+        }
+        imageFrame.addView(duration, FrameLayout.LayoutParams(wrap, wrap, Gravity.END or Gravity.BOTTOM).apply {
+            rightMargin = dp(5)
+            bottomMargin = dp(5)
         })
-        return section
+        root.addView(imageFrame, LinearLayout.LayoutParams(dp(160), dp(90)))
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(2), 0, dp(2))
+        }
+        body.addView(TextView(this).apply {
+            text = item.title
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setLineSpacing(0f, 1.08f)
+        }, LinearLayout.LayoutParams(match, 0, 1f))
+        body.addView(TextView(this).apply {
+            text = "UP \${item.author}"
+            textSize = 11f
+            setTextColor(sub)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(3), 0, 0)
+        }, LinearLayout.LayoutParams(match, wrap))
+        body.addView(TextView(this).apply {
+            text = "▶ \${formatCount(item.viewCount)}  ·  弹幕 \${formatCount(item.danmakuCount)}"
+            textSize = 10f
+            setTextColor(sub)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(3), 0, 0)
+        }, LinearLayout.LayoutParams(match, wrap))
+        root.addView(body, LinearLayout.LayoutParams(0, dp(90), 1f))
+
+        val normalizedCover = BiliCoverUrlPolicy.normalize(item.coverUrl)
+        if (!normalizedCover.isNullOrBlank()) {
+            val coverRequest = com.bumptech.glide.load.model.GlideUrl(
+                normalizedCover,
+                com.bumptech.glide.load.model.LazyHeaders.Builder()
+                    .addHeader("Referer", "https://www.bilibili.com/")
+                    .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
+                    .build()
+            )
+            Glide.with(this)
+                .load(coverRequest)
+                .centerCrop()
+                .placeholder(com.sxsbsxs.bilivdl.ui.R.drawable.ic_video_placeholder)
+                .error(com.sxsbsxs.bilivdl.ui.R.drawable.ic_video_placeholder)
+                .into(cover)
+        }
+        root.setOnClickListener { onSearchItemClicked(item) }
+        return root
     }
 
     private fun repositoryWithSavedCookie() = BiliRepository(
@@ -1402,7 +1554,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setTextColor(ink)
             setOnClickListener {
                 if (options.isEmpty()) return@setOnClickListener
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this@MainActivity)
+                biliVdlAlertDialogBuilder(this@MainActivity)
                     .setTitle(title)
                     .setSingleChoiceItems(options.toTypedArray(), selected) { dialog, which ->
                         if (which in options.indices) {
@@ -1545,7 +1697,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             })
             addView(fontSizeButton, LinearLayout.LayoutParams(match, dp(48)))
         }
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        val dialog = biliVdlAlertDialogBuilder()
             .setTitle("发送弹幕")
             .setView(content)
             .setNegativeButton("取消", null)
@@ -1695,7 +1847,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         content.addView(bottom)
         content.addView(advanced)
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("弹幕显示设置")
             .setView(scroll)
             .setNegativeButton("取消", null)
@@ -1752,7 +1904,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val latest = parsedVideo ?: video
                     val nextCount = (latest.likeCount + if (targetLiked) 1L else -1L).coerceAtLeast(0L)
                     parsedVideo = latest.copy(userLiked = targetLiked, likeCount = nextCount)
-                    detailLikeButton.text = if (targetLiked) "已点赞" else "点赞"
+                    refreshDetailCompose?.invoke()
+                    detailLikeButton.text = ""
+                    detailLikeButton.contentDescription = if (targetLiked) "取消点赞" else "点赞"
                     applyDetailToggleStyle(detailLikeButton, targetLiked)
                     toast(if (targetLiked) "点赞成功" else "已取消点赞")
                 }.onFailure { error -> handleInteractionFailure(error, "点赞失败") }
@@ -1787,6 +1941,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         userCoin = (latest.userCoin + 2).coerceAtMost(2),
                         coinCount = (latest.coinCount + 2L).coerceAtLeast(0L)
                     )
+                    refreshDetailCompose?.invoke()
                     likeButton.text = "已点赞"
                     applyDetailToggleStyle(likeButton, true)
                     toast("一键三连成功")
@@ -1803,7 +1958,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         } else {
             arrayOf("投 1 个币", "投 2 个币")
         }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("给 UP 主投币")
             .setItems(options) { _, index ->
                 val coins = index + 1
@@ -1828,6 +1983,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 coinCount = latest.coinCount + coins,
                                 userCoin = (latest.userCoin + coins).coerceAtMost(2)
                             )
+                            refreshDetailCompose?.invoke()
                             toast("投币成功")
                         }.onFailure { error -> handleInteractionFailure(error, "投币失败") }
                     }
@@ -1858,7 +2014,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (parsedVideo?.aid == video.aid) {
                         val latest = parsedVideo ?: video
                         parsedVideo = latest.copy(userFavorited = isAlreadyFavorited)
-                        detailFavoriteButton.text = if (isAlreadyFavorited) "已收藏" else "收藏"
+                        refreshDetailCompose?.invoke()
+                        detailFavoriteButton.text = ""
+                        detailFavoriteButton.contentDescription = if (isAlreadyFavorited) "取消收藏" else "收藏"
                         applyDetailToggleStyle(detailFavoriteButton, isAlreadyFavorited)
                     }
                     val content = LinearLayout(this).apply {
@@ -1889,7 +2047,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         addView(list, FrameLayout.LayoutParams(match, wrap))
                     }
                     content.addView(scroll, LinearLayout.LayoutParams(match, dp(300)))
-                    val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    val dialog = biliVdlAlertDialogBuilder()
                         .setTitle("收藏夹")
                         .setView(content)
                         .setNegativeButton("取消", null)
@@ -1929,7 +2087,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                         val isFavorited = selectedIds.isNotEmpty()
                                         val latest = parsedVideo ?: video
                                         parsedVideo = latest.copy(userFavorited = isFavorited)
-                                        detailFavoriteButton.text = if (isFavorited) "已收藏" else "收藏"
+                                        refreshDetailCompose?.invoke()
+                                        detailFavoriteButton.text = ""
+                                        detailFavoriteButton.contentDescription = if (isFavorited) "取消收藏" else "收藏"
                                         applyDetailToggleStyle(detailFavoriteButton, isFavorited)
                                         toast("收藏夹更新成功")
                                         dialog.dismiss()
@@ -2033,7 +2193,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         text = if (detailComments.isEmpty()) {
                             "评论加载失败：${error.message ?: "网络异常"} · 点击重试"
                         } else {
-                            "已加载 ${detailComments.size} 条 · 加载更多失败，点击重试"
+                            "加载更多评论失败，点击重试"
                         }
                         isClickable = true
                         isFocusable = true
@@ -2068,16 +2228,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailCommentsStatus?.apply {
             text = when {
                 commentsLoading && detailComments.isEmpty() -> "正在加载评论…"
-                commentsLoading -> "已加载 ${detailComments.size} 条 · 正在加载更多…"
                 detailComments.isEmpty() -> "暂无评论"
-                commentsHasMore -> "评论 · ${formatCount(commentsTotalCount)} · 已加载 ${detailComments.size} 条，上滑加载更多"
-                else -> "评论 · ${formatCount(commentsTotalCount)} 条 · 已显示全部评论"
+                commentsLoading -> "正在加载更多评论…"
+                else -> ""
             }
             isClickable = false
             isFocusable = false
             setOnClickListener(null)
         }
         detailCommentSortButton?.text = if (commentsSort == 2) "按热度" else "按时间"
+        refreshDetailCompose?.invoke()
     }
 
     private fun buildCommentIdentityRow(
@@ -2154,12 +2314,33 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         return row
     }
 
-    private fun showCommentReplyDialog(video: BiliVideo, rootComment: BiliComment) {
-        lateinit var dialog: AlertDialog
+    private fun showCommentReplySheet(video: BiliVideo, rootComment: BiliComment) {
+        lateinit var dialog: com.google.android.material.bottomsheet.BottomSheetDialog
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setBackgroundColor(android.graphics.Color.WHITE)
+            setPadding(dp(16), dp(8), dp(16), dp(16))
         }
+        val replyHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        replyHeader.addView(TextView(this).apply {
+            text = "评论回复"
+            textSize = 17f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(ink)
+        }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        replyHeader.addView(TextView(this).apply {
+            text = "×"
+            textSize = 28f
+            gravity = Gravity.CENTER
+            contentDescription = "关闭回复面板"
+            setTextColor(sub)
+            setOnClickListener { dialog.dismiss() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        body.addView(replyHeader, LinearLayout.LayoutParams(match, wrap))
         body.addView(
             buildCommentIdentityRow(
                 name = rootComment.userName,
@@ -2419,11 +2600,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         body.addView(send, LinearLayout.LayoutParams(match, dp(48)).apply {
             topMargin = dp(8)
         })
-        dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("评论回复")
-            .setView(body)
-            .setNegativeButton("关闭", null)
-            .create()
+        dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        dialog.setContentView(body)
         send.setOnClickListener {
             if (!requireInteractionLogin()) return@setOnClickListener
             val message = editor.text?.toString()?.trim().orEmpty()
@@ -2463,7 +2641,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
         }
         dialog.setOnShowListener {
-            dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.92f).toInt(), wrap)
+            val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            sheet?.let { sheetView ->
+                sheetView.layoutParams.height = (resources.displayMetrics.heightPixels * 0.84f).toInt()
+                com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheetView).apply {
+                    state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+                    skipCollapsed = true
+                }
+            }
+            dialog.window?.setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (resources.displayMetrics.heightPixels * 0.84f).toInt()
+            )
         }
         dialog.show()
         loadReplies(true)
@@ -2479,7 +2668,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("只能删除自己发布的评论")
             return
         }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("删除评论")
             .setMessage("删除后无法恢复，确定继续吗？")
             .setNegativeButton("取消", null)
@@ -2512,7 +2701,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             "传播不实信息", "怂恿教唆", "侵犯隐私", "抢楼", "青少年不良信息",
             "其他原因"
         )
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("举报评论 · ${comment.userName}")
             .setItems(reasons) { _, which ->
                 val reason = reasonCodes[which]
@@ -2526,7 +2715,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         setPadding(dp(12), dp(8), dp(12), dp(8))
                         background = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_outline)
                     }
-                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    biliVdlAlertDialogBuilder()
                         .setTitle("其他举报原因")
                         .setView(input)
                         .setNegativeButton("取消", null)
@@ -2592,45 +2781,53 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun loadRelatedVideos(video: BiliVideo) {
         if (!::detailRelatedContainer.isInitialized) return
         detailRelatedContainer.removeAllViews()
+        detailRelatedContainer.addView(TextView(this).apply {
+            text = "正在加载相关推荐…"
+            textSize = 12f
+            setTextColor(sub)
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+        })
         backgroundExecutor.execute {
             try {
                 val related = repositoryWithSavedCookie().getRelatedVideos(video.aid)
                 runOnUiThread {
                     if (detailPage == null || parsedVideo?.aid != video.aid) return@runOnUiThread
                     detailRelatedContainer.removeAllViews()
-                    related.filterNot { it.aid == video.aid }.take(8).chunked(2).forEach { pair ->
-                        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                        pair.forEachIndexed { index, item ->
-                            row.addView(buildSearchCard(item), LinearLayout.LayoutParams(0, wrap, 1f).apply {
-                                if (index == 0) rightMargin = dp(8) else leftMargin = dp(8)
-                            })
-                        }
-                        if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, wrap, 1f))
-                        detailRelatedContainer.addView(row, LinearLayout.LayoutParams(match, wrap).apply {
-                            bottomMargin = dp(12)
-                        })
+                    val visibleRelated = related.filterNot { it.aid == video.aid }.take(8)
+                    visibleRelated.forEach { item ->
+                        detailRelatedContainer.addView(
+                            buildRelatedCard(item),
+                            LinearLayout.LayoutParams(match, wrap).apply {
+                                bottomMargin = dp(7)
+                            }
+                        )
                     }
-                    if (related.isEmpty()) {
-                        detailRelatedContainer.addView(TextView(this).apply {
-                            text = "暂无相关推荐"
-                            textSize = 12f
-                            setTextColor(sub)
-                        })
+                    if (visibleRelated.isEmpty()) {
+                        detailRelatedContainer.addView(createRelatedRetryView("暂无相关推荐 · 点击重试", video))
                     }
                 }
             } catch (_: Exception) {
                 runOnUiThread {
                     if (detailPage != null && parsedVideo?.aid == video.aid) {
-                        detailRelatedContainer.addView(TextView(this).apply {
-                            text = "相关推荐暂不可用"
-                            textSize = 12f
-                            setTextColor(sub)
-                        })
+                        detailRelatedContainer.removeAllViews()
+                        detailRelatedContainer.addView(createRelatedRetryView("相关推荐暂不可用 · 点击重试", video))
                     }
                 }
             }
         }
     }
+
+    private fun createRelatedRetryView(label: String, video: BiliVideo): View =
+        TextView(this).apply {
+            text = label
+            textSize = 12f
+            setTextColor(sub)
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+            setBackgroundResource(android.R.drawable.list_selector_background)
+            setOnClickListener { loadRelatedVideos(video) }
+        }
 
     private fun xmlEscape(value: String): String {
         return value.replace("&", "&amp;")
@@ -2769,7 +2966,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (playbackCandidates.isEmpty()) {
                         throw IOException("B 站没有返回可播放的视频流")
                     }
-                    val player = ExoPlayer.Builder(this).build()
+                    val player = ExoPlayer.Builder(this)
+                        .setSeekBackIncrementMs(10_000L)
+                        .setSeekForwardIncrementMs(10_000L)
+                        .build()
                     var activeCandidateIndex = 0
                     currentPlayer = player
                     playerView.player = player
@@ -2836,6 +3036,42 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
     }
 
+    private fun BiliVideo.toBiliVdlUiVideo(): com.sxsbsxs.bilivdl.ui.BiliVdlVideo =
+        com.sxsbsxs.bilivdl.ui.BiliVdlVideo(
+            title = title,
+            cover = coverUrl.orEmpty(),
+            author = uploader,
+            play = formatCount(viewCount),
+            duration = formatDuration(durationSeconds),
+            bvid = bvid.orEmpty(),
+            aid = aid,
+            description = description,
+            authorMid = ownerMid,
+            authorAvatarUrl = ownerAvatarUrl,
+            publishTime = publishTime,
+            viewCountText = formatCount(viewCount) + " 播放",
+            danmakuCountText = formatCount(danmakuCount) + " 弹幕",
+            likeCountText = formatCount(likeCount),
+            coinCountText = formatCount(coinCount),
+            favoriteCountText = formatCount(favoriteCount),
+            publishTimeText = if (publishTime > 0L) formatPublishDate(publishTime) else "",
+            userLiked = userLiked,
+            userCoin = userCoin,
+            userFavorited = userFavorited,
+            pageCount = pages.size.coerceAtLeast(1),
+            currentPage = page,
+            pages = pages.map { part ->
+                com.sxsbsxs.bilivdl.ui.BiliVdlPage(
+                    pageNumber = part.pageNumber,
+                    cid = part.cid,
+                    part = part.part,
+                    durationSeconds = part.durationSeconds
+                )
+            },
+            tags = tags,
+            categoryName = categoryName
+        )
+
     private fun closeVideoDetail() {
         detailLoadToken++
         playerRequestToken++
@@ -2857,6 +3093,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailQualityLabel = null
         detailPage?.let { rootFrame.removeView(it) }
         detailPage = null
+        refreshDetailCompose = null
         detailSearchItem = null
         if (::mainContainer.isInitialized) {
             mainContainer.visibility = View.VISIBLE
@@ -2868,7 +3105,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("没有获取到 UP 主 UID")
             return
         }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle(uploader.ifBlank { "UP 主" })
             .setItems(arrayOf("投稿视频 · 多选批量下载", "合集 / 系列 · 多选批量下载")) { _, which ->
                 if (which == 0) showUploaderBatchPicker(mid, uploader)
@@ -2914,7 +3151,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         val type = if (item.isSeries) "系列" else "合集"
                         "$type · ${item.title} · ${item.videoCount} 个视频"
                     }.toTypedArray()
-                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    biliVdlAlertDialogBuilder()
                         .setTitle((uploader.ifBlank { "UP 主" }) + " · 选择合集")
                         .setItems(labels) { _, which ->
                             showCollectionBatchPicker(mid, collections[which])
@@ -3025,7 +3262,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             topMargin = dp(8)
         })
 
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        val dialog = biliVdlAlertDialogBuilder()
             .setTitle(title)
             .setView(content)
             .setNegativeButton("取消", null)
@@ -3437,19 +3674,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 button.backgroundTintList = ColorStateList.valueOf(
                     BiliVdlUiKit.color(
                         this@MainActivity,
-                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg
-                        else com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg
+                        com.sxsbsxs.bilivdl.ui.R.color.surface
                     )
                 )
-                button.strokeWidth = if (selected) 0 else dp(1)
+                button.strokeWidth = if (selected) dp(2) else dp(1)
                 button.strokeColor = ColorStateList.valueOf(
-                    BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                    BiliVdlUiKit.color(
+                        this@MainActivity,
+                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.brand_dark
+                        else com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
+                    )
                 )
                 button.setTextColor(
                     BiliVdlUiKit.color(
                         this@MainActivity,
-                        if (selected) com.sxsbsxs.bilivdl.ui.R.color.action_primary_text
-                        else com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text
+                        com.sxsbsxs.bilivdl.ui.R.color.content_primary
                     )
                 )
                 button.alpha = if (enabled) 1f else 0.5f
@@ -3563,7 +3802,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 chipBackgroundColor = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                     intArrayOf(
-                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg),
+                        BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg),
                         BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg)
                     )
                 )
@@ -3571,8 +3810,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     ColorStateList(
                         arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                         intArrayOf(
-                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_text),
-                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text)
+                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary),
+                            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary)
                         )
                     )
                 )
@@ -3723,7 +3962,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setPadding(dp(4), dp(8), dp(4), 0)
         }, LinearLayout.LayoutParams(match, wrap))
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("下载设置")
             .setView(scroll)
             .setNegativeButton("取消", null)
@@ -3898,23 +4137,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             audioStreamChoice = spec.audioStreamChoice?.toStorage(),
             includeAudio = spec.includeAudio
         )
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).registerTask(entity)
-                }
-            }
-        }
+        downloadsViewModel.registerTask(entity)
     }
 
     private fun persistTaskPause(id: String, reason: String) {
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).markPaused(id, reason)
-                }
-            }
-        }
+        downloadsViewModel.markPaused(id, reason)
     }
 
     private fun handleWorkInfo(id: String, info: WorkInfo) {
@@ -3993,11 +4220,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun restoreRoomTasks() {
-        backgroundExecutor.execute {
-            val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
-            val records = runCatching {
-                runBlocking(Dispatchers.IO) { repository.getAllTasks() }
-            }.getOrElse { emptyList() }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val records = runCatching { downloadsViewModel.loadTasks() }
+                .getOrElse { emptyList() }
 
             // Reconcile durable task metadata with WorkManager before touching the UI.
             // A missing WorkInfo means the process/task scheduler lost the execution
@@ -4017,7 +4242,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 task to DownloadTaskRecoveryPolicy.decide(task.status, workInfos?.size)
             }
 
-            runOnUiThread {
+            withContext(Dispatchers.Main) {
                 recoveryPlan.forEach { (task, shouldRequeue) ->
                     val video = BiliVideo(
                         bvid = task.bvid,
@@ -4112,42 +4337,26 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             ?.filter { it.name.startsWith("task_" + safeId) }
             ?.forEach { it.delete() }
         val savedUri = savedFileUris.remove(id)
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
-                    val resourceUris = repository.getResources(id).map { it.contentUri } +
-                        listOfNotNull(savedUri?.toString())
-                    if (deleteFile) {
-                        resourceUris.distinct().forEach { value ->
-                            runCatching { contentResolver.delete(Uri.parse(value), null, null) }
-                        }
-                    }
-                    repository.deleteTask(id)
-                }
-            }
-        }
+        downloadsViewModel.deleteTask(id, deleteFile, savedUri)
     }
 
     private fun showTaskHistory(id: String) {
-        backgroundExecutor.execute {
+        lifecycleScope.launch(Dispatchers.IO) {
             val events = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getRecentEvents(id, 50)
-                }
+                downloadsViewModel.loadRecentEvents(id, 50)
             }.getOrElse { emptyList() }
-            runOnUiThread {
-                if (isFinishing) return@runOnUiThread
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
                 if (events.isEmpty()) {
                     toast("暂时没有任务状态记录")
-                    return@runOnUiThread
+                    return@withContext
                 }
                 val lines = events.map { event ->
                     val time = java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.getDefault())
                         .format(java.util.Date(event.createdAt))
-                    time + "  ·  " + event.stage + "\n" + event.message
+                    time + "  ·  " + event.stage + "\\n" + event.message
                 }.toTypedArray()
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                biliVdlAlertDialogBuilder(this@MainActivity)
                     .setTitle("任务执行记录")
                     .setItems(lines, null)
                     .setPositiveButton("关闭", null)
@@ -4157,23 +4366,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun showTaskResources(id: String) {
-        backgroundExecutor.execute {
+        lifecycleScope.launch(Dispatchers.IO) {
             val resources = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getResources(id)
-                }
+                downloadsViewModel.loadResources(id)
             }.getOrElse { emptyList() }
-            runOnUiThread {
-                if (isFinishing) return@runOnUiThread
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
                 if (resources.isEmpty()) {
                     toast("没有找到已保存的资源记录")
-                    return@runOnUiThread
+                    return@withContext
                 }
                 val labels = resources.map { resource ->
                     val size = BiliDownloadEngine.formatSize(resource.sizeBytes)
                     resource.displayName + "  ·  " + size
                 }.toTypedArray()
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                biliVdlAlertDialogBuilder(this@MainActivity)
                     .setTitle("已保存的资源")
                     .setItems(labels) { _, index ->
                         val resource = resources[index]
@@ -4220,13 +4427,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         downloadSpecs.keys.toList().filter { it !in activeIds }.forEach(downloadSpecs::remove)
         savedFileUris.keys.toList().filter { it !in activeIds }.forEach(savedFileUris::remove)
         workManager.pruneWork()
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).deleteCompletedTasks()
-                }
-            }
-        }
+        downloadsViewModel.deleteCompletedTasks()
     }
 
     @Volatile private var qrLoginGeneration = 0
@@ -4374,7 +4575,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             logoutDone()
             return
         }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("退出 B 站账号")
             .setMessage("将向 B 站提交退出请求。服务端确认成功后，才会清除本机保存的登录凭据。")
             .setNegativeButton("取消", null)
@@ -4401,7 +4602,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         if (key == "quality") refreshQuality()
     }
     private fun onChoosePathClicked() {
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("下载保存位置")
             .setItems(arrayOf("选择文件夹…", "恢复默认目录（Download/BiliDl）")) { _, which ->
                 when (which) {
@@ -4462,7 +4663,38 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun formatDuration(seconds: Int): String {
         val safe = seconds.coerceAtLeast(0)
-        return String.format(java.util.Locale.US, "%02d:%02d", safe / 60, safe % 60)
+        val minutes = safe / 60
+        val remainder = safe % 60
+        return if (minutes >= 60) {
+            String.format(java.util.Locale.US, "%d:%02d:%02d", minutes / 60, minutes % 60, remainder)
+        } else {
+            String.format(java.util.Locale.US, "%d:%02d", minutes, remainder)
+        }
+    }
+
+    /**
+     * Bilibili search/popular endpoints are not consistent: some return duration
+     * as a formatted string (10:03), others expose the raw seconds (603).
+     * Normalize both forms before the UI receives the video model.
+     */
+    private fun formatDurationText(value: String): String {
+        val raw = value.trim()
+        if (raw.isEmpty()) return ""
+        val seconds = raw.toLongOrNull() ?: return raw
+        if (seconds < 0L) return ""
+        val minutes = seconds / 60L
+        val remainder = seconds % 60L
+        return if (minutes >= 60L) {
+            String.format(
+                java.util.Locale.US,
+                "%d:%02d:%02d",
+                minutes / 60L,
+                minutes % 60L,
+                remainder
+            )
+        } else {
+            String.format(java.util.Locale.US, "%d:%02d", minutes, remainder)
+        }
     }
 
     private fun preferredQualityId(qualities: List<BiliQuality>): Int {
@@ -4497,7 +4729,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             "P" + page.pageNumber + " · " + page.part + " · " + formatDuration(page.durationSeconds)
         }.toTypedArray()
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("选择视频分P")
             .setItems(labels) { _, which ->
                 onParseClicked(pageUrl(video, pages[which]))
@@ -4562,7 +4794,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             )
         }
         summary.text = "已选择 0 / ${pages.size} 个分P"
-        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        val dialog = biliVdlAlertDialogBuilder()
             .setTitle("批量选择分P")
             .setView(content)
             .setNegativeButton("取消", null)
@@ -4723,7 +4955,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 setPadding(0, dp(12), 0, dp(4))
             }, LinearLayout.LayoutParams(match, wrap))
 
-            val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            val dialog = biliVdlAlertDialogBuilder()
                 .setTitle("P${video.page} 规格不一致")
                 .setView(body)
                 .setNegativeButton("跳过此P") { _, _ -> latch.countDown() }
@@ -4946,10 +5178,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         val labels = video.qualities.map { it.label }.toTypedArray()
         val selected = video.qualities.indexOfFirst { it.id == selectedQualityId }.coerceAtLeast(0)
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("当前视频实际可用画质")
             .setSingleChoiceItems(labels, selected) { dialog, which ->
                 selectedQualityId = video.qualities[which].id
+                refreshDetailCompose?.invoke()
                 homeQualityTv.text = video.qualities[which].label
                 detailQualityLabel?.text = video.qualities[which].label + "  ▾"
                 dialog.dismiss()
@@ -5148,6 +5381,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private lateinit var rootFrame: FrameLayout
     private lateinit var mainContainer: LinearLayout
     private var detailPage: View? = null
+    private var refreshDetailCompose: (() -> Unit)? = null
     private var detailPlayerView: PlayerView? = null
     private var detailDanmakuOverlay: com.sxsbsxs.bilivdl.ui.DanmakuOverlayView? = null
     private var savedPlayerScreenBrightness: Float? = null
@@ -5186,13 +5420,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private lateinit var detailRelatedContainer: LinearLayout
     private lateinit var detailLikeButton: MaterialButton
     private lateinit var detailFavoriteButton: MaterialButton
-    private val imageExecutor = Executors.newFixedThreadPool(3)
-    private val coverCache = object : LruCache<String, Bitmap>(
-        (Runtime.getRuntime().maxMemory() / 1024L / 8L).toInt().coerceAtLeast(1024)
-    ) {
-        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
-    }
-    private val loadingCovers = ConcurrentHashMap.newKeySet<String>()
     private val searchResults = ArrayList<BiliSearchVideo>()
     private var searchKeyword = ""
     private var searchPage = 1
@@ -5506,7 +5733,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         cover = item.coverUrl.orEmpty(),
                         author = item.author,
                         play = formatUiCount(item.viewCount),
-                        duration = item.duration,
+                        duration = formatDurationText(item.duration),
                         bvid = item.bvid,
                         aid = item.aid,
                         description = item.description,
@@ -5639,7 +5866,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             cover = item.coverUrl.orEmpty(),
                             author = item.author,
                             play = formatUiCount(item.viewCount),
-                            duration = item.duration,
+                            duration = formatDurationText(item.duration),
                             bvid = item.bvid,
                             aid = item.aid,
                             description = item.description,
@@ -5742,7 +5969,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             cover = item.coverUrl.orEmpty(),
                             author = item.author,
                             play = formatUiCount(item.viewCount),
-                            duration = item.duration,
+                            duration = formatDurationText(item.duration),
                             bvid = item.bvid,
                             aid = item.aid,
                             description = item.description,
@@ -5831,12 +6058,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             item.id to LiveTaskSnapshot(item.title, state, item.progress, item.info, item.sizeText)
         }
         val specs = downloadSpecs.toMap()
-        backgroundExecutor.execute {
-            val records = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getAllTasks()
-                }
-            }.getOrDefault(emptyList())
+        lifecycleScope.launch(Dispatchers.IO) {
+            val records = runCatching { downloadsViewModel.loadTasks() }
+                .getOrDefault(emptyList())
             val tasksFromRoom = records.map { record ->
                 val current = live[record.taskId]
                 val spec = specs[record.taskId]
@@ -5895,7 +6119,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     sizeText = current.sizeText
                 )
             }
-            runOnUiThread {
+            withContext(Dispatchers.Main) {
                 if (!isFinishing && !isDestroyed) callback(tasksFromRoom + legacyOnly)
             }
         }
@@ -5920,17 +6144,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun openDownloadedTask(taskId: String) {
-        backgroundExecutor.execute {
-            val task = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getTask(taskId)
-                }
-            }.getOrNull()
-            runOnUiThread {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val task = runCatching { downloadsViewModel.loadTask(taskId) }.getOrNull()
+            withContext(Dispatchers.Main) {
                 val uriText = task?.outputUri
                 if (uriText.isNullOrBlank()) {
                     toast("这个任务还没有可播放的本地文件")
-                    return@runOnUiThread
+                    return@withContext
                 }
                 val uri = Uri.parse(uriText)
                 runCatching {
@@ -5939,7 +6159,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             uri,
                             task.outputName ?: task.title,
                             task.outputMimeType ?: "video/mp4"
-                        ).setClass(this, LocalPlaybackActivity::class.java)
+                        ).setClass(this@MainActivity, LocalPlaybackActivity::class.java)
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     )
                 }.onFailure { toast("无法打开本地视频：" + (it.message ?: "未知错误")) }
@@ -5948,17 +6168,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun shareDownloadedTask(taskId: String) {
-        backgroundExecutor.execute {
-            val task = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getTask(taskId)
-                }
-            }.getOrNull()
-            runOnUiThread {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val task = runCatching { downloadsViewModel.loadTask(taskId) }.getOrNull()
+            withContext(Dispatchers.Main) {
                 val uriText = task?.outputUri
                 if (uriText.isNullOrBlank()) {
                     toast("这个任务还没有可分享的本地文件")
-                    return@runOnUiThread
+                    return@withContext
                 }
                 val uri = Uri.parse(uriText)
                 val mime = task.outputMimeType?.takeIf { it.isNotBlank() } ?: "video/mp4"
@@ -5988,6 +6204,46 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         items.values.filter { it.state == ST_FAILED || it.state == ST_PAUSED }
             .map { it.id }
             .forEach(::onResumeClicked)
+    }
+
+    override fun reparseDownload(taskId: String) {
+        val spec = downloadSpecs[taskId]
+        if (spec == null) {
+            toast("该任务的原始解析信息已不可用")
+            return
+        }
+        openVideo(spec.video.toBiliVdlUiVideo())
+    }
+
+    override fun openDownloadDetails(taskId: String) {
+        val item = items[taskId]
+        if (item == null) {
+            toast("暂时无法读取该任务详情")
+            return
+        }
+        val status = when (item.state) {
+            ST_DOWNLOADING -> "下载中"
+            ST_DONE -> "已完成"
+            ST_FAILED -> "失败"
+            ST_PAUSED -> "已暂停"
+            else -> "等待中"
+        }
+        val spec = downloadSpecs[taskId]
+        val details = buildString {
+            append("状态：").append(status)
+            append("\\n进度：").append(item.progress.coerceIn(0, 100)).append("%")
+            if (item.sizeText.isNotBlank()) append("\\n文件大小：").append(item.sizeText)
+            if (item.info.isNotBlank()) append("\\n").append(item.info)
+            spec?.let {
+                val quality = qualityLabelForSelection(it.video)
+                if (quality.isNotBlank()) append("\\n画质：").append(quality)
+            }
+        }
+        biliVdlAlertDialogBuilder()
+            .setTitle(item.title)
+            .setMessage(details)
+            .setPositiveButton("关闭", null)
+            .show()
     }
 
     override fun clearDownloadHistory() {
@@ -6335,7 +6591,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             append("\n\n")
                             append(notes)
                         }
-                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        biliVdlAlertDialogBuilder()
                             .setTitle("发现新版本")
                             .setMessage(message)
                             .setNegativeButton("稍后", null)
@@ -6345,14 +6601,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .show()
                     }
                     is GitHubReleaseUpdater.CheckResult.AlreadyLatest -> {
-                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        biliVdlAlertDialogBuilder()
                             .setTitle("已经是最新版本")
                             .setMessage("当前版本 ${result.currentVersion} 已经是仓库发布的最新版本。")
                             .setPositiveButton("知道了", null)
                             .show()
                     }
                     GitHubReleaseUpdater.CheckResult.NoReleasePublished -> {
-                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        biliVdlAlertDialogBuilder()
                             .setTitle("暂未发布正式安装包")
                             .setMessage(
                                 "仓库目前还没有发布 GitHub Release，因此暂时没有可供应用内更新的正式 APK。发布带 APK 的正式版本后，这里会自动识别最新版本。"
@@ -6364,7 +6620,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .show()
                     }
                     is GitHubReleaseUpdater.CheckResult.NoApkAsset -> {
-                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        biliVdlAlertDialogBuilder()
                             .setTitle("没有找到 APK")
                             .setMessage("Release ${result.releaseTag} 已发布，但没有附带可安装的 APK 文件。")
                             .setPositiveButton("打开 Releases") { _, _ ->
@@ -6374,7 +6630,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .show()
                     }
                     is GitHubReleaseUpdater.CheckResult.Failed -> {
-                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        biliVdlAlertDialogBuilder()
                             .setTitle("检查更新失败")
                             .setMessage(result.message)
                             .setNegativeButton("关闭", null)
@@ -6415,7 +6671,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 runOnUiThread {
                     if (progress.dialog.isShowing) progress.dialog.dismiss()
                     if (!isFinishing && !isDestroyed) {
-                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        biliVdlAlertDialogBuilder()
                             .setTitle("下载更新失败")
                             .setMessage(error.message ?: "网络异常，请稍后重试。")
                             .setPositiveButton("重试") { _, _ ->
@@ -6440,7 +6696,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             !packageManager.canRequestPackageInstalls()
         ) {
             prefs.edit().putString(PREF_PENDING_UPDATE_FILE, apk.absolutePath).apply()
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            biliVdlAlertDialogBuilder()
                 .setTitle("需要安装授权")
                 .setMessage("Android 需要你允许 BiliDl 安装从 GitHub 下载的更新包。")
                 .setNegativeButton("取消") { _, _ ->
@@ -6473,7 +6729,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             startActivity(installIntent)
         } catch (error: Exception) {
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            biliVdlAlertDialogBuilder()
                 .setTitle("无法打开安装程序")
                 .setMessage(error.message ?: "请确认系统允许安装此来源的应用。")
                 .setPositiveButton("知道了", null)
@@ -6614,7 +6870,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         playerRequestToken++
         currentPlayer?.release()
         currentPlayer = null
-        imageExecutor.shutdownNow()
         backgroundExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -6766,7 +7021,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             null
         }
 
-        val builder = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        val builder = biliVdlAlertDialogBuilder()
             .setTitle(title)
             .setView(body)
         if (cancelLabel != null && onCancel != null) {
@@ -6782,7 +7037,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun pickOption(title: String, key: String, options: Array<String>, def: Int, after: () -> Unit) {
         val selectedIndex = prefs.getInt(key, def).coerceIn(options.indices)
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle(title)
             .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
                 prefs.edit().putInt(key, which).apply()
@@ -7242,31 +7497,19 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("所选任务中没有可重试的项目")
             return
         }
-        backgroundExecutor.execute {
-            val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
+        lifecycleScope.launch(Dispatchers.IO) {
             var submitted = 0
             targets.forEach { (id, spec) ->
-                val eligible = runCatching {
-                    runBlocking(Dispatchers.IO) {
-                        val task = repository.getTask(id) ?: return@runBlocking false
-                        if (task.status == DownloadTaskStatus.FAILED ||
-                            task.status == DownloadTaskStatus.PAUSED
-                        ) {
-                            repository.retry(id)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                }.getOrDefault(false)
+                val eligible = runCatching { downloadsViewModel.retryTask(id) }
+                    .getOrDefault(false)
                 if (eligible) {
                     submitted++
-                    runOnUiThread {
-                        if (!isFinishing) enqueueDownload(id, spec)
+                    withContext(Dispatchers.Main) {
+                        if (!isFinishing && !isDestroyed) enqueueDownload(id, spec)
                     }
                 }
             }
-            runOnUiThread {
+            withContext(Dispatchers.Main) {
                 toast("已提交 " + submitted + " 个重试任务")
             }
         }
@@ -7288,7 +7531,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setPadding(dp(20), dp(8), dp(20), dp(4))
             addView(deleteFiles, LinearLayout.LayoutParams(match, wrap))
         }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("删除 " + ids.size + " 个任务？")
             .setView(content)
             .setPositiveButton("删除") { _, _ ->
@@ -7351,7 +7594,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setPadding(dp(20), dp(8), dp(20), dp(4))
             addView(deleteFile, LinearLayout.LayoutParams(match, wrap))
         }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("删除这个任务？")
             .setView(content)
             .setPositiveButton("删除") { _, _ ->
@@ -7363,7 +7606,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun confirmClear() {
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("清空已完成的记录？")
             .setMessage("只清除列表，不会删除已保存的视频文件。")
             .setPositiveButton("清空") { _, _ ->
@@ -7431,7 +7674,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         sw.isChecked = prefs.getBoolean(key, def)
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
         sw.thumbTintList = ColorStateList(states, intArrayOf(pink, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)))
-        sw.trackTintList = ColorStateList(states, intArrayOf(pinkLight, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)))
+        sw.trackTintList = ColorStateList(states, intArrayOf(pink, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)))
         sw.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(key, checked).apply()
             onSettingChanged(key, checked)
@@ -7537,7 +7780,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 switchRow("下载完成通知", "notify", true),
                 settingRow("清除缓存", null, valueText("")) { onClearCacheClicked() },
                 settingRow("关于", null, valueText("v1.0")) {
-                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    biliVdlAlertDialogBuilder()
                         .setTitle("B站下载器 v1.0")
                         .setMessage("本工具仅供个人学习与备份使用。\n请尊重 UP 主的版权，不要二次上传或用于商业用途。")
                         .setPositiveButton("知道了", null)
@@ -7558,7 +7801,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun onAccountClick() {
         if (!loggedIn) { showLogin(); return }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        biliVdlAlertDialogBuilder()
             .setTitle("退出登录？")
             .setPositiveButton("退出") { _, _ -> onLogoutClicked() }
             .setNegativeButton("取消", null)
@@ -7596,20 +7839,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(22), dp(20), dp(bottom))
-            background = shape(pink, 20)
+            background = shape(bg, 20, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             elevation = 0f
         }
         panel.addView(TextView(this).apply {
             text = title
             textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
+            setTextColor(ink)
         })
         if (subtitle.isNotBlank()) {
             panel.addView(TextView(this).apply {
                 text = subtitle
                 textSize = 14f
-                setTextColor(Color.argb(220, 255, 255, 255))
+                setTextColor(sub)
                 setPadding(0, dp(8), 0, 0)
             })
         }

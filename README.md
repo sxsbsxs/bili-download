@@ -5,13 +5,13 @@ BiliDl is a Bilibili-focused Android downloader. The project uses its own Bilibi
 ## Implemented
 
 - Parse Bilibili b23.tv, BV, av, ep, and ss links.
-- Load a public hot-video home feed automatically and present videos in a fixed two-column grid with covers, duration, uploader, views, and danmaku counts.
+- Load a public hot-video home feed automatically and present videos in an adaptive poster grid based on available width with covers, duration, uploader, views, and danmaku counts.
 - Search Bilibili videos by keyword, uploader, or title with WBI signing and compatible endpoint fallbacks; the feed and search list paginate automatically while scrolling.
 - Open a full video detail page with creator, engagement statistics, publication date, description, available qualities, multipart selection, and download actions.
 - Integrate Media3 for in-app playback of DASH video/audio streams using their initialization and index byte ranges; direct MP4 streams use the progressive player path.
 - Resolve video metadata, all multipart page CIDs, cover art, and the quality options returned by Bilibili for each page.
 - Use Bilibili's WBI-signed playurl endpoint to request DASH streams and show only qualities actually returned by the API.
-- Download video and audio streams with BiliDl's own HTTP Range scheduler: parallel chunks, per-chunk checkpoints, validator-aware resume, bounded retry, and sequential fallback.
+- Download video and audio streams with BiliDl's own HTTP Range scheduler: parallel 16 MiB range chunks, validator-aware resume, durable pause/failure checkpoints, bounded retry, and sequential fallback.
 - Mux DASH video/audio into MP4, interleaving samples by presentation timestamp without re-encoding. AAC audio-only downloads are packaged as M4A; unsupported DASH audio codecs are rejected before transfer rather than producing silent or broken output.
 - Support Bilibili web QR authorization and optional Cookie entry. Recognized session fields are encrypted locally with Android Keystore AES-GCM; the complete stored Cookie header is reused for authenticated playurl and CDN requests.
 - Handle multipart video selection, batch task creation, WorkManager background tasks, foreground progress notifications, and task restoration.
@@ -41,12 +41,31 @@ BiliDl is a Bilibili-focused Android downloader. The project uses its own Bilibi
 
 The Android module compiles against Android API 36 to satisfy the current Media3 playback dependencies; the app target SDK remains independently configured.
 
-Open the repository in Android Studio with JDK 17 and Gradle 8.13 support, or run:
+Use JDK 17 and the checked-in Gradle Wrapper (it downloads the pinned Gradle version), or run:
 
     ./gradlew --no-daemon :app:assembleDebug
     ./gradlew --no-daemon :app:testDebugUnitTest
 
-The Android workflow also builds the native C++ inspector tests, verifies the native core for all declared ABIs and the packaged launcher/notification assets, and uploads the debug APK.
+The Android workflow builds Debug and an optimized Release APK, runs native MP4 inspector tests, verifies native libraries and product assets, executes unit/Room integration tests, and uploads both APKs. On non-PR pushes (including `work/**` branches), the Release APK is automatically signed when all four signing secrets are configured; pull-request builds remain unsigned because GitHub does not expose repository secrets to forked PRs.
+
+## License
+
+This project is distributed under **GNU GPL-3.0-only**. The integrated `bilivdl-ui` module is adapted from the upstream BiliVdl UI source, which is explicitly licensed under GPL-3.0; see [`bilivdl-ui/UPSTREAM_NOTICES.md`](bilivdl-ui/UPSTREAM_NOTICES.md) for provenance and attribution details. The complete license text is in [`LICENSE`](LICENSE).
+
+## Downloads
+
+Official install packages, when a reviewed release is published, will be listed on the [GitHub Releases page](https://github.com/sxsbsxs/bili-download/releases). There is currently no stable tagged release. The CI Release artifact is signed when signing secrets are configured; otherwise it is unsigned and intended only for build verification.
+
+## Release signing
+
+The Android CI automatically signs optimized Release APKs on non-PR pushes when the following repository Actions secrets are configured. Pull-request builds remain unsigned. The manual release workflow also uses these secrets to create a signed, optimized draft APK:
+
+- `ANDROID_KEYSTORE_BASE64`: base64-encoded JKS or PKCS12 keystore.
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password.
+- `ANDROID_KEY_ALIAS`: signing key alias.
+- `ANDROID_KEY_PASSWORD`: signing key password.
+
+Add these values in **Settings → Secrets and variables → Actions → New repository secret**. The CI checks the APK signature after building and fails if only some of the four secrets are configured. If none are configured, it deliberately produces an unsigned APK instead of creating a temporary key. The manual release workflow still runs only from `main`, verifies the APK signature and embedded version, and publishes a draft prerelease for review. Never commit the keystore or secret values. Keep the signing key backed up securely; losing it can prevent updates to an already-published application ID.
 
 ## Current limits
 

@@ -66,6 +66,19 @@ class TransferCheckpointPolicyTest {
         )
     }
     @Test
+    fun rejectsCheckpointWhenRangeMapNoLongerMatches() {
+        assertFalse(
+            TransferCheckpointPolicy.canReuse(
+                etag = "stable",
+                lastModified = "",
+                targetMatches = true,
+                metadataMatches = true,
+                mapMatches = false
+            )
+        )
+    }
+
+    @Test
     fun onlyUsesParallelRangesWhenCdnHasStableValidator() {
         assertTrue(TransferCheckpointPolicy.supportsVerifiedRanges("\"e1\"", ""))
         assertTrue(TransferCheckpointPolicy.supportsVerifiedRanges("", "Thu, 26 Nov 2026 10:00:00 GMT"))

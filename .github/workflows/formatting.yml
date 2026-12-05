@@ -4,10 +4,14 @@ on:
   push:
     branches: [main, integration/port-bilivdl-ui]
   pull_request:
-    branches: [main]
+    branches: [main, integration/port-bilivdl-ui]
 
 permissions:
   contents: read
+
+concurrency:
+  group: source-checks-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   source-checks:

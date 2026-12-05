@@ -1,0 +1,288 @@
+package com.sxsbsxs.bilivdl.ui
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.happycola233.bilitools.data.model.DownloadGroup
+import com.happycola233.bilitools.data.model.DownloadItem
+import com.happycola233.bilitools.data.model.DownloadMediaParams
+import com.happycola233.bilitools.data.model.DownloadStatus
+import com.happycola233.bilitools.data.model.DownloadTaskType
+import com.happycola233.bilitools.ui.downloads.DownloadSectionType
+import com.happycola233.bilitools.ui.downloads.DownloadsListContent
+
+/**
+ * Direct BiliTools DownloadsListContent transplant, connected to BiliDl's
+ * existing WorkManager/Room task stream via an explicit model adapter.
+ *
+ * Upstream: happycola233/BiliTools
+ * Fixed upstream commit: 9137ae1b6a4e1bf5a56fe0dbac2cf898be065185
+ * Source: app/src/main/java/com/happycola233/bilitools/ui/downloads/DownloadsListContent.kt
+ * GPL-3.0; source attribution and license retained in third_party/ui-transplants/bilitools.
+ */
+@Composable
+internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
+    var tasks by remember { mutableStateOf<List<BiliVdlDownloadTask>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedGroupIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var expandedGroupIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var collapsedSections by remember { mutableStateOf<Set<DownloadSectionType>>(emptySet()) }
+    var swipedGroupId by remember { mutableStateOf<Long?>(null) }
+    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    fun refresh() {
+        loading = true
+        host.loadDownloadTasks { value ->
+            main.post {
+                tasks = value
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(version) { refresh() }
+
+    val groups = remember(tasks) {
+        tasks.map { task ->
+            val groupId = stableBiliTaskId(task.id)
+            val status = when (task.status.lowercase()) {
+                "downloading", "running" -> DownloadStatus.Running
+                "completed", "success" -> DownloadStatus.Success
+                "failed" -> DownloadStatus.Failed
+                "paused" -> DownloadStatus.Paused
+                "cancelled" -> DownloadStatus.Cancelled
+                else -> DownloadStatus.Pending
+            }
+            val taskItem = DownloadItem(
+                id = groupId,
+                groupId = groupId,
+                taskType = DownloadTaskType.AudioVideo,
+                title = task.title,
+                fileName = task.title,
+                url = "",
+                status = status,
+                progress = task.progress.coerceIn(0, 100),
+                progressIndeterminate = false,
+                downloadedBytes = 0L,
+                totalBytes = 0L,
+                speedBytesPerSec = 0L,
+                etaSeconds = null,
+                localUri = task.savedUri,
+                outputMissing = status == DownloadStatus.Success && task.savedUri.isNullOrBlank(),
+                userPaused = status == DownloadStatus.Paused,
+                errorMessage = task.detail.takeIf { status == DownloadStatus.Failed && it.isNotBlank() },
+                statusDetail = task.detail.takeIf { it.isNotBlank() },
+                mediaParams = DownloadMediaParams(resolution = task.quality.takeIf { it.isNotBlank() })
+            )
+            DownloadGroup(
+                id = groupId,
+                title = task.title,
+                subtitle = listOf(task.quality, task.uploader).filter { it.isNotBlank() }.joinToString(" · ").takeIf { it.isNotBlank() },
+                coverUrl = task.coverUrl,
+                createdAt = 0L,
+                tasks = listOf(taskItem)
+            )
+        }
+    }
+    val taskByGroup = remember(tasks) { tasks.associateBy { stableBiliTaskId(it.id) } }
+
+    LaunchedEffect(groups) {
+        expandedGroupIds = groups.mapTo(linkedSetOf()) { it.id }
+        selectedGroupIds = selectedGroupIds.intersect(groups.mapTo(hashSetOf()) { it.id })
+        if (swipedGroupId != null && groups.none { it.id == swipedGroupId }) swipedGroupId = null
+    }
+
+    val runningCount = tasks.count { it.status.lowercase() in setOf("downloading", "running", "queued", "waiting", "paused") }
+    val completedCount = tasks.count { it.status.equals("completed", true) }
+    val failedCount = tasks.count { it.status.equals("failed", true) }
+
+    Column(Modifier.fillMaxSize().background(Color(0xFFF7F7F8))) {
+        Row(
+            Modifier.fillMaxWidth().background(Color.White)
+                .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("下载", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF18181B), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text("管理下载内容与进度", style = MaterialTheme.typography.labelMedium, color = Color(0xFF777780))
+            }
+            if (selectionMode) {
+                TextButtonCompat(
+                    label = "全选",
+                    onClick = { selectedGroupIds = groups.mapTo(linkedSetOf()) { it.id } }
+                )
+                IconButton(onClick = {
+                    selectionMode = false
+                    selectedGroupIds = emptySet()
+                }) {
+                    Icon(Icons.Default.Close, "退出选择", tint = MaterialTheme.colorScheme.onSurface)
+                }
+            } else {
+                IconButton(onClick = { refresh() }, enabled = !loading) {
+                    Icon(Icons.Default.Refresh, "刷新下载", tint = MaterialTheme.colorScheme.onSurface)
+                }
+                IconButton(onClick = { selectionMode = true }) {
+                    Icon(Icons.Default.SelectAll, "选择任务", tint = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                .animateContentSize(),
+            shape = RoundedCornerShape(16.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, Color(0xFFE5E7EB))
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 15.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DownloadStatusMetric("进行中", runningCount, Color(0xFFFB7299))
+                Box(Modifier.width(1.dp).height(30.dp).background(Color(0xFFEDEDF0)))
+                DownloadStatusMetric("已完成", completedCount, Color(0xFF26966D))
+                Box(Modifier.width(1.dp).height(30.dp).background(Color(0xFFEDEDF0)))
+                DownloadStatusMetric("失败", failedCount, Color(0xFFE05252))
+            }
+        }
+        if (loading && tasks.isEmpty()) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            }
+        } else if (groups.isEmpty()) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxSize().padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Download, null, tint = Color(0xFF9A9AA2), modifier = Modifier.size(44.dp))
+                    Text("暂无下载任务", color = Color(0xFF18181B), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Text("解析视频后，下载任务会显示在这里", color = Color(0xFF777780), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        } else {
+            DownloadsListContent(
+                groups = groups,
+                selectionMode = selectionMode,
+                selectedGroupIds = selectedGroupIds,
+                expandedGroupIds = expandedGroupIds,
+                collapsedSections = collapsedSections,
+                swipedGroupId = swipedGroupId,
+                contentTopPadding = 4.dp,
+                listBottomPadding = 20.dp,
+                onToggleSection = { type ->
+                    collapsedSections = if (type in collapsedSections) collapsedSections - type else collapsedSections + type
+                },
+                onToggleGroupExpanded = { id ->
+                    expandedGroupIds = if (id in expandedGroupIds) expandedGroupIds - id else expandedGroupIds + id
+                },
+                onSwipedGroupChange = { swipedGroupId = it },
+                onGroupSelectionToggle = { id ->
+                    selectedGroupIds = if (id in selectedGroupIds) selectedGroupIds - id else selectedGroupIds + id
+                },
+                onGroupDelete = { group, deleteFiles ->
+                    taskByGroup[group.id]?.let { host.deleteDownload(it.id, deleteFiles) }
+                    refresh()
+                },
+                onGroupPause = { group -> taskByGroup[group.id]?.let { host.pauseDownload(it.id) }; refresh() },
+                onGroupResume = { group -> taskByGroup[group.id]?.let { host.resumeDownload(it.id) }; refresh() },
+                onGroupReparse = { group -> taskByGroup[group.id]?.let { host.reparseDownload(it.id) } },
+                onGroupShowDetails = { group -> taskByGroup[group.id]?.let { host.openDownloadDetails(it.id) } },
+                onTaskPauseResume = { item ->
+                    val task = taskByGroup[item.groupId]
+                    if (task != null) {
+                        if (item.status == DownloadStatus.Running || item.status == DownloadStatus.Pending) host.pauseDownload(task.id)
+                        else host.resumeDownload(task.id)
+                    }
+                    refresh()
+                },
+                onTaskRetry = { item ->
+                    taskByGroup[item.groupId]?.let { host.resumeDownload(it.id) }
+                    refresh()
+                },
+                onTaskClick = { item, _ ->
+                    taskByGroup[item.groupId]?.let { task ->
+                        if (task.status.equals("completed", true)) host.openDownloadedTask(task.id)
+                        else host.openDownloadDetails(task.id)
+                    }
+                },
+                onDragSelectionStart = { anchor ->
+                    selectionMode = true
+                    selectedGroupIds = setOf(anchor)
+                },
+                onDragSelectionRange = { selectedGroupIds = it },
+                onDragSelectionEnd = { }
+            )
+        }
+    }
+}
+
+@Composable
+private fun DownloadStatusMetric(label: String, value: Int, accent: Color) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+        modifier = Modifier.widthIn(min = 72.dp)
+    ) {
+        Text(
+            value.toString(),
+            style = MaterialTheme.typography.titleLarge,
+            color = Color(0xFF18181B),
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+        )
+        Text(label, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+    }
+}
+
+private fun stableBiliTaskId(value: String): Long {
+    var hash = 1469598103934665603L
+    value.forEach { char ->
+        hash = (hash xor char.code.toLong()) * 1099511628211L
+    }
+    return hash and Long.MAX_VALUE
+}
+
+@Composable
+private fun TextButtonCompat(label: String, onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(onClick = onClick) {
+        Text(label, color = MaterialTheme.colorScheme.primary)
+    }
+}

@@ -1,5 +1,12 @@
 package com.sxsbsxs.bilivdl.ui
 
+data class BiliVdlPage(
+    val pageNumber: Int,
+    val cid: Long,
+    val part: String,
+    val durationSeconds: Int
+)
+
 data class BiliVdlVideo(
     val title: String,
     val cover: String,
@@ -14,7 +21,21 @@ data class BiliVdlVideo(
     val targetUrl: String? = null,
     val kindLabel: String = "视频",
     val danmaku: String = "",
-    val publishTime: Long = 0L
+    val publishTime: Long = 0L,
+    val viewCountText: String = "",
+    val danmakuCountText: String = "",
+    val likeCountText: String = "",
+    val coinCountText: String = "",
+    val favoriteCountText: String = "",
+    val publishTimeText: String = "",
+    val userLiked: Boolean = false,
+    val userCoin: Int = 0,
+    val userFavorited: Boolean = false,
+    val pageCount: Int = 1,
+    val currentPage: Int = 1,
+    val pages: List<BiliVdlPage> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val categoryName: String = ""
 )
 
 data class BiliVdlComment(
@@ -26,7 +47,9 @@ data class BiliVdlComment(
     val liked: Boolean = false,
     val avatarUrl: String? = null,
     val userMid: Long = 0L,
-    val ownedByMe: Boolean = false
+    val ownedByMe: Boolean = false,
+    val timeText: String = "",
+    val isUploader: Boolean = false
 )
 
 data class BiliVdlDanmaku(

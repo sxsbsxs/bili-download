@@ -92,6 +92,19 @@ class DownloadResumeCheckpointPolicyTest {
     }
 
     @Test
+    fun audioOnlyTaskCannotAcceptDualTrackDashCheckpoint() {
+        assertFalse(
+            DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(
+                restoredProgress = 40,
+                restoredStage = "已暂停",
+                audioOnly = true,
+                currentProgress = 40,
+                currentDetail = "并行媒体流 · 视频 40% | 音频 40%"
+            )
+        )
+    }
+
+    @Test
     fun packagingCheckpointMatchesTheSamePackagingPhase() {
         assertFalse(
             DownloadResumeCheckpointPolicy.hasReachedSavedCheckpoint(

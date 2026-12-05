@@ -32,6 +32,18 @@ class BiliWbiKeyPolicyTest {
         assertNotEquals(expectedKey, otherKey)
     }
 
+    @Test
+    fun extractsKeysFromUrlsWithQueryAndFragmentSuffixes() {
+        assertEquals(
+            BiliWbiKeyPolicy.createMixinKey(0, imgUrl, subUrl),
+            BiliWbiKeyPolicy.createMixinKey(
+                -101,
+                imgUrl + "?width=256#preview",
+                subUrl + "?width=256#preview"
+            )
+        )
+    }
+
     @Test(expected = IOException::class)
     fun rejectsUnexpectedNavApiErrorEvenWhenKeysArePresent() {
         BiliWbiKeyPolicy.createMixinKey(-403, imgUrl, subUrl)

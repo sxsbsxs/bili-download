@@ -2,16 +2,16 @@ name: Android build
 
 on:
   push:
-    branches: [main, feat/real-bilibili-download, feat/bilivdl-ui-adoption, ui/bilidl-bilibili-first-redesign, integration/port-bilivdl-ui]
+    branches: [main, feat/real-bilibili-download, feat/bilivdl-ui-adoption, ui/bilidl-bilibili-first-redesign, integration/port-bilivdl-ui, "work/**"]
   pull_request:
-    branches: [main]
+    branches: [main, integration/port-bilivdl-ui]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.event.pull_request.number || github.ref }}
+  group: android-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -43,19 +43,78 @@ jobs:
             sleep "$((attempt * 10))"
           done
           test "$installed" -eq 1
+      - name: Prepare release signing key
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          configured=0
+          missing=()
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -n "${!name}" ]]; then
+              configured=$((configured + 1))
+            else
+              missing+=("$name")
+            fi
+          done
+
+          if [[ "$configured" -eq 0 ]]; then
+            echo "Release signing secrets are not configured; this run will upload an unsigned APK."
+            echo "RELEASE_SIGNING_ENABLED=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          if [[ "$configured" -ne 4 ]]; then
+            echo "Release signing is only partially configured. Missing: ${missing[*]}" >&2
+            exit 1
+          fi
+
+          KEYSTORE_PATH="$RUNNER_TEMP/bilidl-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "RELEASE_SIGNING_ENABLED=true" >> "$GITHUB_ENV"
       - name: Assemble debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
       - name: Assemble optimized release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon :app:assembleRelease
+      - name: Locate optimized release APK
+        id: release-apk
+        run: |
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name 'app-release*.apk' -print -quit)"
+          test -n "$APK" && test -s "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "Release APK: $APK"
+      - name: Verify release signature when signing is enabled
+        env:
+          APK: ${{ steps.release-apk.outputs.path }}
+        run: |
+          if [[ "${RELEASE_SIGNING_ENABLED:-false}" == "true" ]]; then
+            APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -1)"
+            test -n "$APKSIGNER"
+            "$APKSIGNER" verify --verbose "$APK"
+          else
+            echo "No signing key was provided. The APK is unsigned; configure the four repository Actions secrets to enable automatic signing."
+          fi
       - name: Report debug and release APK sizes
+        env:
+          RELEASE_APK: ${{ steps.release-apk.outputs.path }}
         run: |
           stat -c '%n %s bytes' app/build/outputs/apk/debug/app-debug.apk
-          stat -c '%n %s bytes' app/build/outputs/apk/release/app-release-unsigned.apk
+          stat -c '%n %s bytes' "$RELEASE_APK"
       - name: Upload optimized release APK
         uses: actions/upload-artifact@v4
         with:
-          name: bili-download-release-unsigned
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          name: bili-download-release
+          path: ${{ steps.release-apk.outputs.path }}
+          if-no-files-found: error
       - name: Verify packaged native libraries and product assets
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
@@ -77,8 +136,17 @@ jobs:
             robolectric-${{ runner.os }}-
       - name: Run unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest :bilivdl-ui:testDebugUnitTest
-      - name: Run Room SQLite integration tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.example.bilidl.data.local.BiliDownloadDatabaseTest"
+      - name: Run Android lint
+        run: ./gradlew --continue --no-daemon :app:lintDebug :bilivdl-ui:lintDebug
+      - name: Upload Android lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-lint-reports
+          path: |
+            app/build/reports/lint-results-debug.*
+            bilivdl-ui/build/reports/lint-results-debug.*
+          if-no-files-found: warn
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

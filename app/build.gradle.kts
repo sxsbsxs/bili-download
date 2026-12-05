@@ -6,11 +6,25 @@ import org.gradle.api.tasks.testing.Test
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
 
 val configuredVersionName = providers.gradleProperty("appVersionName").orElse("1.2.0").get()
 val configuredVersionCode = providers.gradleProperty("appVersionCode").orElse("10200").get().toInt()
+
+// Release signing is supplied only through CI secrets or local environment variables.
+// Never commit the keystore or its passwords to the repository.
+val releaseStoreFile = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
 
 val launcherIconSource = file("src/main/res/mipmap-nodpi/bilidl_icon_source.png")
 val generatedLauncherRes = layout.buildDirectory.dir("generated/res/launcherIcon")
@@ -79,14 +93,25 @@ val generateLauncherIcon = tasks.register("generateLauncherIcon") {
 }
 
 android {
-    namespace = "com.example.bilidl"
+    signingConfigs {
+        create("release") {
+            if (hasReleaseSigning) {
+                storeFile = file(checkNotNull(releaseStoreFile))
+                storePassword = checkNotNull(releaseStorePassword)
+                keyAlias = checkNotNull(releaseKeyAlias)
+                keyPassword = checkNotNull(releaseKeyPassword)
+            }
+        }
+    }
+
+    namespace = "com.sxsbsxs.bilidl"
     compileSdk = 36
     ndkVersion = "27.2.12479018"
 
     sourceSets.getByName("main").res.srcDir(generatedLauncherRes)
 
     defaultConfig {
-        applicationId = "com.example.bilidl"
+        applicationId = "com.sxsbsxs.bilidl"
         minSdk = 29
         targetSdk = 35
         versionCode = configuredVersionCode
@@ -123,6 +148,9 @@ android {
             // as the product-size baseline.
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -143,6 +171,9 @@ android {
 }
 
 dependencies {
+    implementation(platform("androidx.compose:compose-bom:2025.10.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.runtime:runtime")
     implementation(project(":bilivdl-ui"))
     implementation("androidx.room:room-runtime:2.8.4")
     implementation("androidx.room:room-ktx:2.8.4")
@@ -154,6 +185,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.documentfile:documentfile:1.0.1")
     implementation("androidx.work:work-runtime-ktx:2.10.5")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.zxing:core:3.5.3")
 
     // Native in-app playback for Bilibili DASH audio/video streams.
@@ -162,6 +194,7 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.11.1")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.room:room-testing:2.8.4")
     testImplementation("org.robolectric:robolectric:4.14.1")

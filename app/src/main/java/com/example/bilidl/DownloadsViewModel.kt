@@ -27,9 +27,9 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         BiliDownloadTaskRepository.getInstance(getApplication())
     }
 
-    fun registerTask(task: DownloadTaskEntity) {
+    fun registerTask(task: DownloadTaskEntity, preferIncomingSpec: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
-            runCatching { repository.registerTask(task, preferIncomingSpec = true) }
+            runCatching { repository.registerTask(task, preferIncomingSpec = preferIncomingSpec) }
                 .onFailure { Log.e(TAG, "Unable to save task ${task.taskId}", it) }
         }
     }
@@ -43,6 +43,10 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
 
     suspend fun loadTasks(): List<DownloadTaskEntity> = withContext(Dispatchers.IO) {
         repository.getAllTasks()
+    }
+
+    suspend fun loadTask(taskId: String): DownloadTaskEntity? = withContext(Dispatchers.IO) {
+        repository.getTask(taskId)
     }
 
     suspend fun loadRecentEvents(taskId: String, limit: Int = 50): List<DownloadTaskEventEntity> =

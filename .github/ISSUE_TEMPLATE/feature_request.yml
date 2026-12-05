@@ -1,0 +1,34 @@
+name: Feature request
+description: Propose a Bilibili-specific workflow or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What task is currently difficult or impossible?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the user flow, not just the implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Compatibility and constraints
+      options:
+        - label: This request does not require bypassing DRM, paid access, or access controls.
+          required: true
+        - label: I have checked for an existing request.
+          required: true
