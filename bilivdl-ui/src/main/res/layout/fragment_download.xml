@@ -71,7 +71,7 @@
                     android:text="正在读取下载任务…"
                     style="@style/BiliVdlSecondary"
                     android:textColor="@color/content_secondary"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
                 <LinearLayout
                     android:id="@+id/download_stats"
                     android:layout_width="match_parent"
