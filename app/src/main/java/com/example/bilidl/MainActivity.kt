@@ -895,6 +895,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
         )
         commentsList.layoutManager = LinearLayoutManager(this)
+        commentsList.isNestedScrollingEnabled = false
         commentsList.adapter = detailCommentsAdapter
         commentsList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -965,6 +966,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 },
                 commentsInput = commentDraft,
                 commentsStatus = detailCommentsStatus?.text?.toString().orEmpty(),
+                commentsHasMore = commentsHasMore,
+                commentsLoading = commentsLoading,
                 loggedIn = loggedIn,
                 qualityLabel = qualityLabelForSelection(currentVideo),
                 speedLabel = "倍速 " + (currentPlayer?.playbackParameters?.speed ?: 1f) + "x",
