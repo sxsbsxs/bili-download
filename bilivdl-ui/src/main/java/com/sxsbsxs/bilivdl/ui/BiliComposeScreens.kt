@@ -594,26 +594,34 @@ private fun BiliChoiceRow(label: String, selected: String, options: List<String>
 @Composable
 private fun BiliSwitchRow(label: String, description: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberAppHaptics()
     Row(
         Modifier.fillMaxWidth()
             .biliPressFeedback(interactionSource, RoundedCornerShape(12.dp))
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .clickable(interactionSource = interactionSource, indication = null) {
+                haptics.tap()
+                onChecked(!checked)
+            }
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(label, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Text(description, color = Muted, fontSize = 11.sp)
+            Text(description, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
         }
         Switch(
             checked = checked,
-            onCheckedChange = onChecked,
+            onCheckedChange = {
+                haptics.tap()
+                onChecked(it)
+            },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = Pink,
                 checkedBorderColor = Pink,
                 uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color(0xFFD9DCE1),
-                uncheckedBorderColor = Color(0xFFD9DCE1)
+                uncheckedTrackColor = Color(0xFFE8E8EB),
+                uncheckedBorderColor = Color(0xFFD5D5DA)
             )
         )
     }
