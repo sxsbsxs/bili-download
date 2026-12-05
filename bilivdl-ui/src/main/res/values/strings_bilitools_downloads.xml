@@ -92,4 +92,5 @@
     <plurals name="downloads_group_task_count">
             <item quantity="other">%1$d 个任务</item>
         </plurals>
+    <string name="download_detail_unavailable">%1$s，已跳过</string>
 </resources>
