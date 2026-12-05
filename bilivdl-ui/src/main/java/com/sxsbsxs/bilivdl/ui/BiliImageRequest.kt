@@ -17,5 +17,9 @@ internal fun biliImageRequest(context: Context, rawUrl: String?): ImageRequest? 
         .add("Referer", "https://www.bilibili.com/")
         .add("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
         .build()
-    return ImageRequest.Builder(context).data(secureUrl).httpHeaders(headers).crossfade(true).build()
+    return ImageRequest.Builder(context)
+        .data(secureUrl)
+        .headers(headers)
+        .crossfade(true)
+        .build()
 }
