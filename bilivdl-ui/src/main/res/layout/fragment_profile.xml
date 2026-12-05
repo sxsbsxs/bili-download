@@ -270,7 +270,7 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_quality"
-                android:tint="@color/icon_primary"
+                app:tint="@color/icon_primary"
                 android:importantForAccessibility="no" />
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="优先画质" style="@style/BiliVdlCardTitle" />
@@ -297,7 +297,7 @@
                     android:layout_height="22dp"
                     android:layout_marginEnd="12dp"
                     android:src="@drawable/ic_settings"
-                    android:tint="@color/icon_primary"
+                    app:tint="@color/icon_primary"
                     android:importantForAccessibility="no" />
                 <LinearLayout
                     android:layout_width="0dp"
@@ -349,7 +349,7 @@
                     android:layout_height="22dp"
                     android:layout_marginEnd="12dp"
                     android:src="@drawable/ic_settings"
-                    android:tint="@color/icon_primary"
+                    app:tint="@color/icon_primary"
                     android:importantForAccessibility="no" />
                 <LinearLayout
                     android:layout_width="0dp"
@@ -401,7 +401,7 @@
                     android:layout_height="22dp"
                     android:layout_marginEnd="12dp"
                     android:src="@drawable/ic_settings"
-                    android:tint="@color/icon_primary"
+                    app:tint="@color/icon_primary"
                     android:importantForAccessibility="no" />
                 <LinearLayout
                     android:layout_width="0dp"
@@ -453,7 +453,7 @@
                     android:layout_height="22dp"
                     android:layout_marginEnd="12dp"
                     android:src="@drawable/ic_settings"
-                    android:tint="@color/icon_primary"
+                    app:tint="@color/icon_primary"
                     android:importantForAccessibility="no" />
                 <LinearLayout
                     android:layout_width="0dp"
@@ -615,7 +615,7 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_settings"
-                android:tint="@color/icon_primary"
+                app:tint="@color/icon_primary"
                 android:importantForAccessibility="no" />
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="分P规格不一致时" style="@style/BiliVdlCardTitle" />
@@ -652,7 +652,7 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_speed"
-                android:tint="@color/icon_primary"
+                app:tint="@color/icon_primary"
                 android:importantForAccessibility="no" />
             <LinearLayout
                 android:layout_width="0dp"
@@ -700,7 +700,7 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_refresh"
-                android:tint="@color/icon_primary"
+                app:tint="@color/icon_primary"
                 android:importantForAccessibility="no" />
             <LinearLayout
                 android:layout_width="0dp"
@@ -748,7 +748,7 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_refresh"
-                android:tint="@color/icon_primary"
+                app:tint="@color/icon_primary"
                 android:importantForAccessibility="no" />
             <LinearLayout
                 android:layout_width="0dp"
@@ -809,7 +809,7 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_wifi"
-                android:tint="@color/icon_primary"
+                app:tint="@color/icon_primary"
                 android:importantForAccessibility="no" />
             <LinearLayout
                 android:layout_width="0dp"
@@ -854,13 +854,13 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_folder_video"
-                android:tint="@color/icon_primary"
+                app:tint="@color/icon_primary"
                 android:importantForAccessibility="no" />
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="保存位置" style="@style/BiliVdlCardTitle" />
                         <TextView android:id="@+id/setting_download_path" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Download/BiliDl" style="@style/BiliVdlCaption" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="12dp" android:src="@drawable/ic_chevron_right" android:tint="@color/icon_primary" android:importantForAccessibility="no" />
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="12dp" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_primary" android:importantForAccessibility="no" />
                 </LinearLayout>
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline_subtle" />
                 <LinearLayout android:id="@+id/setting_clear_cache" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:minHeight="68dp" android:orientation="horizontal">
@@ -869,13 +869,13 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_cleanup"
-                android:tint="@color/icon_primary"
+                app:tint="@color/icon_primary"
                 android:importantForAccessibility="no" />
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="清理临时缓存" style="@style/BiliVdlCardTitle" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="只清理临时数据，不会删除已下载的视频" style="@style/BiliVdlCaption" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="12dp" android:src="@drawable/ic_chevron_right" android:tint="@color/icon_primary" android:importantForAccessibility="no" />
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="12dp" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_primary" android:importantForAccessibility="no" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -938,7 +938,7 @@
                         android:layout_height="20dp"
                         android:layout_marginStart="12dp"
                         android:src="@drawable/ic_chevron_right"
-                        android:tint="@color/icon_primary"
+                        app:tint="@color/icon_primary"
                         android:importantForAccessibility="no" />
                 </LinearLayout>
                 <View
@@ -979,7 +979,7 @@
                         android:layout_height="20dp"
                         android:layout_marginStart="12dp"
                         android:src="@drawable/ic_chevron_right"
-                        android:tint="@color/icon_primary"
+                        app:tint="@color/icon_primary"
                         android:importantForAccessibility="no" />
                 </LinearLayout>
                 <View
@@ -1020,7 +1020,7 @@
                         android:layout_height="20dp"
                         android:layout_marginStart="12dp"
                         android:src="@drawable/ic_chevron_right"
-                        android:tint="@color/icon_primary"
+                        app:tint="@color/icon_primary"
                         android:importantForAccessibility="no" />
                 </LinearLayout>
                 <View
@@ -1059,7 +1059,7 @@
                         android:layout_height="20dp"
                         android:layout_marginStart="12dp"
                         android:src="@drawable/ic_chevron_right"
-                        android:tint="@color/icon_primary"
+                        app:tint="@color/icon_primary"
                         android:importantForAccessibility="no" />
                 </LinearLayout>
             </LinearLayout>
@@ -1089,13 +1089,13 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_code"
-                android:tint="@color/icon_primary"
+                app:tint="@color/icon_primary"
                 android:importantForAccessibility="no" />
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/about_repository_title" style="@style/BiliVdlCardTitle" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/about_repository_url" style="@style/BiliVdlCaption" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="12dp" android:src="@drawable/ic_chevron_right" android:tint="@color/icon_primary" android:importantForAccessibility="no" />
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="12dp" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_primary" android:importantForAccessibility="no" />
                 </LinearLayout>
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/outline_subtle" />
                 <LinearLayout android:id="@+id/setting_check_updates" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:minHeight="68dp" android:orientation="horizontal">
@@ -1104,13 +1104,13 @@
                 android:layout_height="22dp"
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_refresh"
-                android:tint="@color/icon_primary"
+                app:tint="@color/icon_primary"
                 android:importantForAccessibility="no" />
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/about_update_title" style="@style/BiliVdlCardTitle" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/about_update_summary" style="@style/BiliVdlCaption" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="12dp" android:src="@drawable/ic_chevron_right" android:tint="@color/icon_primary" android:importantForAccessibility="no" />
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="12dp" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_primary" android:importantForAccessibility="no" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
