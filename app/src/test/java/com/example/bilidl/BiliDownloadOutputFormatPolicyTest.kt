@@ -90,6 +90,19 @@ class BiliDownloadOutputFormatPolicyTest {
     }
 
     @Test
+    fun rejectsTruncatedAndEmptyFilesBeforeContainerValidation() {
+        val file = File.createTempFile("bilidl-short-header", ".tmp")
+        try {
+            file.writeBytes(byteArrayOf(0x46, 0x4c, 0x56))
+            assertFalse(BiliDownloadOutputFormatPolicy.hasValidContainerHeader(file, "flv"))
+            file.writeBytes(byteArrayOf())
+            assertFalse(BiliDownloadOutputFormatPolicy.hasValidContainerHeader(file, "mp4"))
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun flvSignatureAllowsBlvAndHlvAliasesWithoutChangingBytes() {
         val file = File.createTempFile("bilidl-format", ".tmp")
         try {
