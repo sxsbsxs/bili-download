@@ -1292,10 +1292,9 @@ class BiliRepository(
      */
     fun getDownloadStreamOptions(
         video: BiliVideo,
-        @Suppress("UNUSED_PARAMETER") requestedQuality: Int
+        requestedQuality: Int
     ): BiliDownloadStreamOptions {
-        // Match BVD: omit qn to enumerate every actual video/audio track for this CID.
-        val data = checkedData(getPlayInfo(video.bvid, video.aid, video.cid, null))
+        val data = checkedData(getPlayInfo(video.bvid, video.aid, video.cid, requestedQuality))
         val dash = data.optJSONObject("dash")
         if (dash == null) {
             val direct = data.optJSONArray("durl")
@@ -1961,13 +1960,8 @@ class BiliRepository(
         includeAudio: Boolean = true,
         audioOnly: Boolean = false
     ): BiliPlaySource {
-        // When a concrete track has been selected, re-query without qn so Bilibili
-        // returns the full candidate set again. CDN URLs expire; stored tasks keep
-        // only track identity and resolve fresh URLs for each retry.
-        val root = getPlayInfo(
-            video.bvid, video.aid, video.cid,
-            requestedQuality.takeIf { videoChoice == null && audioChoice == null }
-        )
+        val qualityToRequest = if (audioOnly) null else videoChoice?.id ?: requestedQuality
+        val root = getPlayInfo(video.bvid, video.aid, video.cid, qualityToRequest)
         val data = checkedData(root)
         val dash = data.optJSONObject("dash")
         if (dash != null) {
