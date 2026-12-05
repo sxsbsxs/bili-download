@@ -46,7 +46,7 @@ Use JDK 17 and the checked-in Gradle Wrapper (it downloads the pinned Gradle ver
     ./gradlew --no-daemon :app:assembleDebug
     ./gradlew --no-daemon :app:testDebugUnitTest
 
-The Android workflow builds Debug and optimized unsigned Release APKs, runs native MP4 inspector tests, verifies native libraries and product assets, executes unit/Room integration tests, and uploads both APK artifacts.
+The Android workflow builds Debug and an optimized Release APK, runs native MP4 inspector tests, verifies native libraries and product assets, executes unit/Room integration tests, and uploads both APKs. On non-PR pushes (including `work/**` branches), the Release APK is automatically signed when all four signing secrets are configured; pull-request builds remain unsigned because GitHub does not expose repository secrets to forked PRs.
 
 ## License
 
@@ -54,18 +54,18 @@ This project is distributed under **GNU GPL-3.0-only**. The integrated `bilivdl-
 
 ## Downloads
 
-Official install packages, when a reviewed release is published, will be listed on the [GitHub Releases page](https://github.com/sxsbsxs/bili-download/releases). There is currently no stable tagged release. CI's unsigned Release APK is a build artifact for verification, not a production install package.
+Official install packages, when a reviewed release is published, will be listed on the [GitHub Releases page](https://github.com/sxsbsxs/bili-download/releases). There is currently no stable tagged release. The CI Release artifact is signed when signing secrets are configured; otherwise it is unsigned and intended only for build verification.
 
 ## Release signing
 
-The regular Android CI uploads an **unsigned optimized Release APK** for build verification. The manual release workflow creates a **signed, optimized draft APK** only when the following repository Actions secrets are configured:
+The Android CI automatically signs optimized Release APKs on non-PR pushes when the following repository Actions secrets are configured. Pull-request builds remain unsigned. The manual release workflow also uses these secrets to create a signed, optimized draft APK:
 
 - `ANDROID_KEYSTORE_BASE64`: base64-encoded JKS or PKCS12 keystore.
 - `ANDROID_KEYSTORE_PASSWORD`: keystore password.
 - `ANDROID_KEY_ALIAS`: signing key alias.
 - `ANDROID_KEY_PASSWORD`: signing key password.
 
-The workflow runs only from `main`, verifies the APK signature and embedded version, and publishes a draft prerelease for review. Never commit the keystore or secret values. Keep the signing key backed up securely; losing it can prevent updates to an already-published application ID.
+Add these values in **Settings → Secrets and variables → Actions → New repository secret**. The CI checks the APK signature after building and fails if only some of the four secrets are configured. If none are configured, it deliberately produces an unsigned APK instead of creating a temporary key. The manual release workflow still runs only from `main`, verifies the APK signature and embedded version, and publishes a draft prerelease for review. Never commit the keystore or secret values. Keep the signing key backed up securely; losing it can prevent updates to an already-published application ID.
 
 ## Current limits
 
