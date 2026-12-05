@@ -3,6 +3,7 @@ package com.example.bilidl
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -59,6 +60,21 @@ class BiliHttpTransportTest {
         assertEquals(200, response.statusCode)
         assertEquals("POST", request.method)
         assertEquals(signedBody, request.body.readUtf8())
+    }
+
+    @Test
+    fun doesNotReplayMutationPostAfterAnAmbiguousDisconnect() {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        val error = runCatching {
+            transport.execute(
+                url = server.url("/x/relation/modify").toString(),
+                method = "POST",
+                headers = mapOf("Content-Type" to "application/x-www-form-urlencoded"),
+                body = "act=1".toByteArray(Charsets.UTF_8)
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IOException)
+        assertEquals(1, server.requestCount)
     }
 
     @Test
