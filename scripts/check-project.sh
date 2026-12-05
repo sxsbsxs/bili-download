@@ -69,6 +69,8 @@ require_text "app/src/test/java/com/example/bilidl/SegmentedHttpDownloaderTest.k
 require_text "app/src/test/java/com/example/bilidl/SegmentedHttpDownloaderTest.kt" 'syncsCompletedRangesAndPersistsCheckpointWhenPaused'
 require_text "bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/HomeFragment.kt" 'RecyclerView.OnScrollListener'
 require_text "bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/HomeFragment.kt" 'STATE_SEARCH_MODE'
+require_text "app/src/main/java/com/example/bilidl/MainActivity.kt" 'private val downloadsViewModel: DownloadsViewModel by viewModels()'
+require_text "app/src/main/java/com/example/bilidl/DownloadsViewModel.kt" 'suspend fun loadTask(taskId: String)'
 require_text "bilivdl-ui/src/main/res/layout/fragment_home.xml" '@+id/home_recommendations'
 require_text "bilivdl-ui/src/main/res/layout/fragment_home.xml" '@+id/home_search_panel'
 
@@ -78,6 +80,7 @@ reject_text "app/build.gradle.kts" 'aria2'
 reject_text "bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/HomeFragment.kt" 'NestedScrollView'
 reject_text "bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/HomeFragment.kt" 'homeSearchResults'
 reject_text "app/src/main/java/com/example/bilidl/SegmentedHttpDownloader.kt" 'disconnect()'
+reject_text "app/src/main/java/com/example/bilidl/MainActivity.kt" 'runBlocking'
 
 if [[ -e "app/src/test/java/com/example/bilivdl/SegmentedHttpDownloaderTest.kt" ]]; then
   echo "Duplicate segmented downloader test source still exists." >&2
