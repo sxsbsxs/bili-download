@@ -55,3 +55,10 @@ License: GPL-3.0. This scan records UI and interaction patterns for adaptation i
 - The overflow menu exposes the correct action for the current comment owner: report another user's comment or delete the user's own comment.
 - Long-pressing a comment opens the same contextual menu; the normal tap continues to enter the reply flow.
 - The row remains a flat list item with a subtle inset divider and a separate reply-count surface.
+
+
+## Related videos and cover reliability
+
+- Fixed a concrete recommendations bug: `/x/web-interface/archive/related` returns `data` as a JSON array, but the previous implementation passed it to the object-only `checkedData()` helper. Added an array-aware response checker and now feed the actual array into the existing video parser.
+- Replaced the separate raw `BitmapFactory` cover-download path in search/related cards with Glide requests carrying Bilibili's Referer and a mobile User-Agent. Glide now handles request caching, asynchronous decode, placeholder and error fallback consistently with the avatar path.
+- Removed the now-unused per-screen image executor, manual bitmap LruCache and in-flight cover URL set.
