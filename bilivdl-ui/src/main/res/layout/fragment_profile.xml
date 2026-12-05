@@ -1071,6 +1071,6 @@
             android:paddingBottom="20dp"
             android:text="仅供个人学习使用 · 请尊重 UP 主版权"
             android:textColor="@color/content_secondary"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 </ScrollView>
