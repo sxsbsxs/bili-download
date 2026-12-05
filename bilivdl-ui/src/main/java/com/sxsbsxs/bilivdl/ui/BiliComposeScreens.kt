@@ -257,7 +257,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                             }
                             Column(
                                 Modifier.fillMaxWidth().weight(1f)
-                                    .padding(top = 8.dp, bottom = 9.dp)
+                                    .padding(horizontal = 10.dp, vertical = 9.dp)
                             ) {
                                 Text(
                                     video.title,
@@ -290,6 +290,13 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                                         fontSize = 12.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        "UP",
+                                        color = Pink,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(start = 3.dp, end = 5.dp)
                                     )
                                     if (video.kindLabel == "视频" && video.play.isNotBlank()) {
                                         Icon(
