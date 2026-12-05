@@ -660,46 +660,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 formatCount(video.likeCount) + " 点赞  ·  " +
                 formatCount(video.commentCount) + " 评论"
 
-        val pagesScroll = content.findViewById<HorizontalScrollView>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_pages_scroll
-        )
-        val pagesContainer = content.findViewById<LinearLayout>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_pages_container
-        )
-        pagesContainer.removeAllViews()
-        pagesScroll.visibility = View.GONE
-        video.pages.sortedBy { it.pageNumber }.forEach { pageInfo ->
-            val currentPage = pageInfo.pageNumber == video.page
-            val pageCard = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = rippleShape(if (currentPage) pinkLight else field, 12)
-                setPadding(dp(12), dp(8), dp(12), dp(8))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    if (pageInfo.cid != video.cid) onParseClicked(pageUrl(video, pageInfo))
-                }
-            }
-            pageCard.addView(TextView(this).apply {
-                text = "P${pageInfo.pageNumber}"
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (currentPage) pink else ink)
-            }, LinearLayout.LayoutParams(wrap, wrap))
-            pageCard.addView(TextView(this).apply {
-                text = pageInfo.part.ifBlank { formatDuration(pageInfo.durationSeconds) }
-                textSize = 12f
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(sub)
-            }, LinearLayout.LayoutParams(dp(102), wrap))
-            pagesContainer.addView(
-                pageCard,
-                LinearLayout.LayoutParams(wrap, dp(52)).apply { marginEnd = dp(8) }
-            )
-        }
-
         val tagsScroll = content.findViewById<HorizontalScrollView>(
             com.sxsbsxs.bilivdl.ui.R.id.video_tags_scroll
         )
