@@ -45,16 +45,40 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/mp4_inspector.cpp app/src/test/cpp/mp4_inspector_test.cpp -o /tmp/mp4_inspector_test
           /tmp/mp4_inspector_test
+      - name: Validate release signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in repository Actions secrets." >&2
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/bilidl-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
       - name: Install NDK, platform and CMake
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;27.2.12479018" "cmake;3.22.1"
-      - name: Build versioned debug-signed test APK
-        run: gradle --no-daemon -PappVersionName="$APP_VERSION_NAME" -PappVersionCode="$APP_VERSION_CODE" :app:assembleDebug
-      - name: Verify APK assets, ABIs and embedded version
+      - name: Build signed optimized release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon -PappVersionName="$APP_VERSION_NAME" -PappVersionCode="$APP_VERSION_CODE" :app:assembleRelease
+      - name: Verify release signature, version, native ABIs and assets
         run: |
-          APK=app/build/outputs/apk/debug/app-debug.apk
+          APK=app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort | tail -1)"
+          test -n "$APKSIGNER" && test -n "$AAPT"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$AAPT" dump badging "$APK" | grep -F "versionName='$APP_VERSION_NAME'"
           for ABI in arm64-v8a armeabi-v7a x86_64; do
             unzip -l "$APK" | grep -q "lib/$ABI/libbilidl_core.so" || {
               echo "Missing native core for $ABI" >&2
@@ -63,25 +87,22 @@ jobs:
           done
           unzip -l "$APK" | grep -q "res/mipmap-anydpi-v26/ic_launcher.xml"
           unzip -l "$APK" | grep -q "res/drawable/ic_stat_download.xml"
-          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort | tail -1)"
-          test -n "$AAPT"
-          "$AAPT" dump badging "$APK" | grep -F "versionName='$APP_VERSION_NAME'"
       - name: Run unit tests
-        run: gradle --no-daemon -PappVersionName="$APP_VERSION_NAME" -PappVersionCode="$APP_VERSION_CODE" :app:testDebugUnitTest
+        run: ./gradlew --no-daemon -PappVersionName="$APP_VERSION_NAME" -PappVersionCode="$APP_VERSION_CODE" :app:testDebugUnitTest :bilivdl-ui:testDebugUnitTest
       - name: Run Room SQLite integration tests
-        run: gradle --no-daemon -PappVersionName="$APP_VERSION_NAME" -PappVersionCode="$APP_VERSION_CODE" :app:testDebugUnitTest --tests "com.example.bilidl.data.local.BiliDownloadDatabaseTest"
+        run: ./gradlew --no-daemon -PappVersionName="$APP_VERSION_NAME" -PappVersionCode="$APP_VERSION_CODE" :app:testDebugUnitTest --tests "com.example.bilidl.data.local.BiliDownloadDatabaseTest"
       - name: Prepare release asset
         env:
           RELEASE_VERSION: ${{ inputs.version }}
         run: |
           mkdir -p release
-          cp app/build/outputs/apk/debug/app-debug.apk "release/BiliDl-$RELEASE_VERSION-debug.apk"
-      - name: Publish draft test release
+          cp app/build/outputs/apk/release/app-release.apk "release/BiliDl-$RELEASE_VERSION.apk"
+      - name: Publish draft signed release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.version }}
           target_commitish: ${{ github.sha }}
-          name: "BiliDl ${{ inputs.version }} (test build)"
+          name: "BiliDl ${{ inputs.version }}"
           draft: true
           prerelease: true
           files: release/*.apk
