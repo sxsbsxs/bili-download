@@ -383,7 +383,7 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             color = Muted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
     if (templateDialog != null) {
-        AlertDialog(
+        BiliVdlAlertDialog(
             onDismissRequest = { templateDialog = null },
             containerColor = Color.White,
             tonalElevation = 0.dp,
@@ -413,7 +413,7 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
         )
     }
     if (customHostDialog) {
-        AlertDialog(
+        BiliVdlAlertDialog(
             onDismissRequest = { customHostDialog = false },
             containerColor = Color.White,
             tonalElevation = 0.dp,
