@@ -14,7 +14,19 @@ data class BiliVdlVideo(
     val targetUrl: String? = null,
     val kindLabel: String = "视频",
     val danmaku: String = "",
-    val publishTime: Long = 0L
+    val publishTime: Long = 0L,
+    val viewCountText: String = "",
+    val danmakuCountText: String = "",
+    val likeCountText: String = "",
+    val coinCountText: String = "",
+    val favoriteCountText: String = "",
+    val publishTimeText: String = "",
+    val userLiked: Boolean = false,
+    val userCoin: Int = 0,
+    val userFavorited: Boolean = false,
+    val pageCount: Int = 1,
+    val tags: List<String> = emptyList(),
+    val categoryName: String = ""
 )
 
 data class BiliVdlComment(

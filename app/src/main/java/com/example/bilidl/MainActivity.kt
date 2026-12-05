@@ -490,21 +490,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun buildVideoDetailPage(video: BiliVideo, searchItem: BiliSearchVideo?): View {
-        val page = BiliVdlUiKit.pageRoot(this)
-        page.addView(
-            BiliVdlUiKit.toolbar(
-                context = this,
-                title = "视频详情",
-                onBack = { closeVideoDetail() }
-            )
-        )
-
+        val page = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         val content = layoutInflater.inflate(
             com.sxsbsxs.bilivdl.ui.R.layout.activity_video_player,
             page,
             false
         )
-        page.addView(content, LinearLayout.LayoutParams(match, 0, 1f))
+        val composeView = androidx.compose.ui.platform.ComposeView(this)
+        page.addView(composeView, FrameLayout.LayoutParams(match, match))
 
         // Keep the playback viewport close to 16:9 across phones, foldables and tablets.
         // Recompute on width changes so unfolding or rotating the device keeps the player balanced.
@@ -727,6 +720,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val speed = speeds[which]
                     currentPlayer?.playbackParameters = PlaybackParameters(speed)
                     speedButton.text = "倍速 " + speed + "x"
+                    refreshDetailCompose?.invoke()
                     dialog.dismiss()
                 }
                 .setNegativeButton("取消", null)
@@ -786,6 +780,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             prefs.edit().putBoolean("danmaku_display_enabled", detailDanmakuVisible).apply()
             detailDanmakuOverlay?.danmakuEnabled = detailDanmakuVisible
             updateDanmakuButton()
+            refreshDetailCompose?.invoke()
         }
         danmakuButton.setOnLongClickListener {
             showDanmakuDisplaySettings()
@@ -866,46 +861,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             loadVideoComments(video, true)
         }
 
-        // BiliMiao-style separation: keep the player anchored while details and replies
-        // switch independently, rather than stacking every interaction into one long page.
-        val detailInfoSection = content.findViewById<View>(
-            com.sxsbsxs.bilivdl.ui.R.id.detail_info_section
-        )
-        (detailInfoSection as? LinearLayout)?.addView(
-            buildRelatedSection(),
-            LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(12) }
-        )
-        val commentsSection = content.findViewById<View>(
-            com.sxsbsxs.bilivdl.ui.R.id.detail_comments_section
-        )
-        val detailsTab = content.findViewById<TextView>(
-            com.sxsbsxs.bilivdl.ui.R.id.tab_details
-        )
-        val commentsTab = content.findViewById<TextView>(
-            com.sxsbsxs.bilivdl.ui.R.id.tab_comments
-        )
-        val detailsIndicator = content.findViewById<View>(
-            com.sxsbsxs.bilivdl.ui.R.id.details_indicator
-        )
-        val commentsIndicator = content.findViewById<View>(
-            com.sxsbsxs.bilivdl.ui.R.id.comments_indicator
-        )
-        fun selectDetailTab(showComments: Boolean) {
-            detailInfoSection.visibility = if (showComments) View.GONE else View.VISIBLE
-            commentsSection.visibility = if (showComments) View.VISIBLE else View.GONE
-            detailsTab.setTextColor(if (showComments) sub else ink)
-            commentsTab.setTextColor(if (showComments) ink else sub)
-            detailsTab.typeface = if (showComments) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
-            commentsTab.typeface = if (showComments) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            detailsIndicator.visibility = if (showComments) View.GONE else View.VISIBLE
-            commentsIndicator.visibility = if (showComments) View.VISIBLE else View.GONE
-            if (showComments && detailComments.isEmpty() && !commentsLoading) {
-                loadVideoComments(video, true)
-            }
-        }
-        detailsTab.setOnClickListener { selectDetailTab(false) }
-        commentsTab.setOnClickListener { selectDetailTab(true) }
-        selectDetailTab(false)
+        val relatedSection = buildRelatedSection()
 
         val commentsList = content.findViewById<RecyclerView>(
             com.sxsbsxs.bilivdl.ui.R.id.comments_list
@@ -952,6 +908,95 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
         })
 
+        val playerSurface = videoContainer
+        (playerSurface.parent as? ViewGroup)?.removeView(playerSurface)
+        playerSurface.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        val playbackStatusView = detailPlaybackStatus
+            ?: TextView(this).apply { text = "正在获取播放地址…" }
+        (playbackStatusView.parent as? ViewGroup)?.removeView(playbackStatusView)
+        playbackStatusView.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        (commentsList.parent as? ViewGroup)?.removeView(commentsList)
+        commentsList.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        (relatedSection.parent as? ViewGroup)?.removeView(relatedSection)
+        relatedSection.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+
+        val uiRevision = androidx.compose.runtime.mutableIntStateOf(0)
+        refreshDetailCompose = { uiRevision.intValue++ }
+        composeView.setViewCompositionStrategy(
+            androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnDetachedFromWindow
+        )
+        composeView.setContent {
+            uiRevision.intValue
+            val commentDraftState = androidx.compose.runtime.remember(video.aid) {
+                androidx.compose.runtime.mutableStateOf("")
+            }
+            val commentDraft = commentDraftState.value
+            val currentVideo = parsedVideo?.takeIf { it.aid == video.aid } ?: video
+            com.sxsbsxs.bilivdl.ui.BiliVideoDetailScreen(
+                video = currentVideo.toBiliVdlUiVideo(),
+                playerSurface = playerSurface,
+                playbackStatus = playbackStatusView,
+                commentsList = commentsList,
+                relatedSection = relatedSection,
+                comments = detailComments.map { item ->
+                    com.sxsbsxs.bilivdl.ui.BiliVdlComment(
+                        id = item.id,
+                        user = item.userName,
+                        text = item.message,
+                        likes = item.likeCount,
+                        replyCount = item.replyCount,
+                        liked = item.likedByMe,
+                        avatarUrl = item.avatarUrl,
+                        userMid = item.userMid,
+                        ownedByMe = currentUserMid > 0L && item.userMid == currentUserMid
+                    )
+                },
+                commentsInput = commentDraft,
+                commentsStatus = detailCommentsStatus?.text?.toString().orEmpty(),
+                loggedIn = loggedIn,
+                qualityLabel = qualityLabelForSelection(currentVideo),
+                speedLabel = "倍速 " + (currentPlayer?.playbackParameters?.speed ?: 1f) + "x",
+                danmakuVisible = detailDanmakuVisible,
+                commentsSortLabel = if (commentsSort == 2) "按热度" else "按时间",
+                onBack = { closeVideoDetail() },
+                onUploader = { if (currentVideo.ownerMid > 0L) openUserSpacePage(currentVideo.ownerMid) },
+                onLike = { performVideoLike(parsedVideo ?: video) },
+                onCoin = { showCoinDialog(parsedVideo ?: video) },
+                onFavorite = { showFavoriteFolderPicker(parsedVideo ?: video) },
+                onTriple = { performTripleLike(parsedVideo ?: video) },
+                onShare = { showVideoMoreActions(parsedVideo ?: video) },
+                onQuality = { showAvailableQualities() },
+                onSpeed = { speedButton.performClick() },
+                onDownload = { onDownloadClicked() },
+                onParts = { showAvailablePages() },
+                onDanmaku = { danmakuButton.performClick() },
+                onDanmakuSettings = { showDanmakuDisplaySettings() },
+                onMore = { showVideoMoreActions(parsedVideo ?: video) },
+                onSendDanmaku = { showDanmakuComposer(parsedVideo ?: video) },
+                onCommentsInput = { commentDraftState.value = it },
+                onSendComment = {
+                    detailCommentInput.setText(commentDraft)
+                    sendDetailComment(parsedVideo ?: video)
+                    commentDraftState.value = ""
+                },
+                onCommentsSort = { detailCommentSortButton?.performClick() },
+                onLoadMoreComments = {
+                    if (!commentsLoading && commentsHasMore) loadVideoComments(parsedVideo ?: video, false)
+                }
+            )
+        }
         return page
     }
 
@@ -1723,6 +1768,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val latest = parsedVideo ?: video
                     val nextCount = (latest.likeCount + if (targetLiked) 1L else -1L).coerceAtLeast(0L)
                     parsedVideo = latest.copy(userLiked = targetLiked, likeCount = nextCount)
+                    refreshDetailCompose?.invoke()
                     detailLikeButton.text = ""
                     detailLikeButton.contentDescription = if (targetLiked) "取消点赞" else "点赞"
                     applyDetailToggleStyle(detailLikeButton, targetLiked)
@@ -1759,6 +1805,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         userCoin = (latest.userCoin + 2).coerceAtMost(2),
                         coinCount = (latest.coinCount + 2L).coerceAtLeast(0L)
                     )
+                    refreshDetailCompose?.invoke()
                     likeButton.text = "已点赞"
                     applyDetailToggleStyle(likeButton, true)
                     toast("一键三连成功")
@@ -1800,6 +1847,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 coinCount = latest.coinCount + coins,
                                 userCoin = (latest.userCoin + coins).coerceAtMost(2)
                             )
+                            refreshDetailCompose?.invoke()
                             toast("投币成功")
                         }.onFailure { error -> handleInteractionFailure(error, "投币失败") }
                     }
@@ -1830,6 +1878,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (parsedVideo?.aid == video.aid) {
                         val latest = parsedVideo ?: video
                         parsedVideo = latest.copy(userFavorited = isAlreadyFavorited)
+                        refreshDetailCompose?.invoke()
                         detailFavoriteButton.text = ""
                         detailFavoriteButton.contentDescription = if (isAlreadyFavorited) "取消收藏" else "收藏"
                         applyDetailToggleStyle(detailFavoriteButton, isAlreadyFavorited)
@@ -1902,6 +1951,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                         val isFavorited = selectedIds.isNotEmpty()
                                         val latest = parsedVideo ?: video
                                         parsedVideo = latest.copy(userFavorited = isFavorited)
+                                        refreshDetailCompose?.invoke()
                                         detailFavoriteButton.text = ""
                                         detailFavoriteButton.contentDescription = if (isFavorited) "取消收藏" else "收藏"
                                         applyDetailToggleStyle(detailFavoriteButton, isFavorited)
@@ -2052,6 +2102,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setOnClickListener(null)
         }
         detailCommentSortButton?.text = if (commentsSort == 2) "按热度" else "按时间"
+        refreshDetailCompose?.invoke()
     }
 
     private fun buildCommentIdentityRow(
@@ -2806,6 +2857,33 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
     }
 
+    private fun BiliVideo.toBiliVdlUiVideo(): com.sxsbsxs.bilivdl.ui.BiliVdlVideo =
+        com.sxsbsxs.bilivdl.ui.BiliVdlVideo(
+            title = title,
+            cover = coverUrl.orEmpty(),
+            author = uploader,
+            play = formatCount(viewCount),
+            duration = formatDuration(durationSeconds),
+            bvid = bvid.orEmpty(),
+            aid = aid,
+            description = description,
+            authorMid = ownerMid,
+            authorAvatarUrl = ownerAvatarUrl,
+            publishTime = publishTime,
+            viewCountText = formatCount(viewCount) + " 播放",
+            danmakuCountText = formatCount(danmakuCount) + " 弹幕",
+            likeCountText = formatCount(likeCount),
+            coinCountText = formatCount(coinCount),
+            favoriteCountText = formatCount(favoriteCount),
+            publishTimeText = if (publishTime > 0L) formatPublishDate(publishTime) else "",
+            userLiked = userLiked,
+            userCoin = userCoin,
+            userFavorited = userFavorited,
+            pageCount = pages.size.coerceAtLeast(1),
+            tags = tags,
+            categoryName = categoryName
+        )
+
     private fun closeVideoDetail() {
         detailLoadToken++
         playerRequestToken++
@@ -2827,6 +2905,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailQualityLabel = null
         detailPage?.let { rootFrame.removeView(it) }
         detailPage = null
+        refreshDetailCompose = null
         detailSearchItem = null
         if (::mainContainer.isInitialized) {
             mainContainer.visibility = View.VISIBLE
@@ -4884,6 +4963,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .setTitle("当前视频实际可用画质")
             .setSingleChoiceItems(labels, selected) { dialog, which ->
                 selectedQualityId = video.qualities[which].id
+                refreshDetailCompose?.invoke()
                 homeQualityTv.text = video.qualities[which].label
                 detailQualityLabel?.text = video.qualities[which].label + "  ▾"
                 dialog.dismiss()
@@ -5082,6 +5162,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private lateinit var rootFrame: FrameLayout
     private lateinit var mainContainer: LinearLayout
     private var detailPage: View? = null
+    private var refreshDetailCompose: (() -> Unit)? = null
     private var detailPlayerView: PlayerView? = null
     private var detailDanmakuOverlay: com.sxsbsxs.bilivdl.ui.DanmakuOverlayView? = null
     private var savedPlayerScreenBrightness: Float? = null

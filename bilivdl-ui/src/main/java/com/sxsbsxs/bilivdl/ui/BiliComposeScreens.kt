@@ -240,6 +240,8 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     var settings by remember { mutableStateOf<BiliVdlSettings?>(null) }
     var templateDialog by remember { mutableStateOf<String?>(null) }
     var templateValue by remember { mutableStateOf("") }
+    var customHostDialog by remember { mutableStateOf(false) }
+    var customHostValue by remember { mutableStateOf("") }
     val main = remember { Handler(Looper.getMainLooper()) }
     val qualities = listOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
     val connections = listOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（推荐）", "16 连接")
@@ -286,6 +288,19 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             BiliChoiceRow("下载线路", listOf("默认线路", "自动测速选择", "自定义 CDN").getOrElse(current.downloadSourceMode) { "自动测速选择" },
                 listOf("默认线路", "自动测速选择", "自定义 CDN")) {
                 host.updateSetting("download_source_mode", it); settings = current.copy(downloadSourceMode = it)
+            }
+            if (current.downloadSourceMode == 2) {
+                BiliActionRow("自定义 CDN Host", current.downloadSourceHost.ifBlank { "设置 B 站 CDN 域名" }, Icons.Default.Dns) {
+                    customHostValue = current.downloadSourceHost
+                    customHostDialog = true
+                }
+            }
+            if (current.downloadSourceMode == 2 && current.downloadSourcePresets.isNotEmpty()) {
+                BiliChoiceRow("常用 CDN", current.downloadSourceHost, current.downloadSourcePresets) {
+                    val preset = current.downloadSourcePresets.getOrNull(it) ?: return@BiliChoiceRow
+                    host.updateSetting("download_source_custom_host", preset)
+                    settings = current.copy(downloadSourceHost = preset)
+                }
             }
             BiliSwitchRow("自动刷新失效链接", "下载地址过期时重新获取", current.autoRefreshExpiredUrls) {
                 host.updateSetting("auto_refresh_expired_urls", it); settings = current.copy(autoRefreshExpiredUrls = it)
@@ -339,6 +354,8 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
         }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = Line)
         Text("应用", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
+        BiliActionRow("弹幕显示设置", "调整弹幕显示效果", Icons.Default.Subtitles) { host.openDanmakuSettings() }
+        BiliActionRow("清理临时缓存", "删除可重新生成的缓存文件", Icons.Default.DeleteSweep) { host.clearTemporaryCache() }
         BiliActionRow("检查更新", "获取 GitHub 最新 APK", Icons.Default.Update) { host.checkForUpdates() }
         BiliActionRow("GitHub 仓库", "查看源代码与版本记录", Icons.Default.Code) { host.openRepository() }
         Text("BiliDl · B 站视频下载工具", Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 24.dp),
@@ -370,6 +387,30 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             },
             dismissButton = { TextButton(onClick = { templateDialog = null }) { Text("取消", color = Ink) }
             }
+        )
+    }
+    if (customHostDialog) {
+        AlertDialog(
+            onDismissRequest = { customHostDialog = false },
+            title = { Text("自定义 CDN Host", color = Ink) },
+            text = {
+                OutlinedTextField(
+                    value = customHostValue,
+                    onValueChange = { customHostValue = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("例如：upos-sz-mirrorali.bilivideo.com") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val hostValue = customHostValue.trim()
+                    host.updateSetting("download_source_custom_host", hostValue)
+                    settings = settings?.copy(downloadSourceHost = hostValue)
+                    customHostDialog = false
+                }) { Text("保存", color = Pink) }
+            },
+            dismissButton = { TextButton(onClick = { customHostDialog = false }) { Text("取消", color = Ink) } }
         )
     }
 }
