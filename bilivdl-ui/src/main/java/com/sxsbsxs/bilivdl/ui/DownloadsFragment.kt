@@ -51,7 +51,6 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private var renderedOrder: List<String> = emptyList()
     private val taskCards = linkedMapOf<String, TaskCard>()
     private var taskListAdapter: TaskListAdapter? = null
-    private var lastStats = ""
     private var refreshInFlight = false
     private var refreshGeneration = 0L
 
@@ -109,7 +108,6 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         b.downloadTaskControls.layoutManager = LinearLayoutManager(requireContext())
         b.downloadTaskControls.adapter = taskListAdapter
         b.downloadTaskControls.setHasFixedSize(false)
-        b.downloadLocalResources.setOnClickListener { host.openLocalResourceCenter() }
         b.clearCompleted.setOnClickListener { host.clearCompletedDownloads() }
         b.retryFailed.setOnClickListener { host.retryFailedDownloads() }
         b.clearHistory.contentDescription = "下载管理操作"
@@ -306,59 +304,10 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
     private fun updateSummaryAndStats() {
         val b = binding ?: return
-        val active = allTasks.count { it.status == "downloading" || it.status == "queued" }
-        val completed = allTasks.count { it.status == "completed" }
-        val attention = allTasks.count { it.status == "failed" || it.status == "paused" }
-        b.downloadSummary.text = "共 " + allTasks.size + " 个任务  ·  " + active + " 个进行中"
-
-        val statsKey = "$active:$completed:$attention"
-        if (lastStats != statsKey) {
-            lastStats = statsKey
-            b.downloadStats.removeAllViews()
-            addStat(b.downloadStats, "进行中", active, R.color.brand_dark)
-            addStat(b.downloadStats, "已完成", completed, R.color.status_success)
-            addStat(b.downloadStats, "需处理", attention, R.color.status_warning)
-        }
-
-        b.downloadFilterAll.text = "全部 " + allTasks.size
-        b.downloadFilterActive.text = "进行中 " + active
-        b.downloadFilterAttention.text = "需处理 " + attention
-        b.downloadFilterCompleted.text = "已完成 " + completed
-    }
-
-    private fun addStat(parent: LinearLayout, label: String, count: Int, accent: Int) {
-        val context = requireContext()
-        if (parent.childCount > 0) {
-            parent.addView(View(context).apply {
-                setBackgroundColor(context.getColor(R.color.outline_subtle))
-            }, LinearLayout.LayoutParams(dp(1), dp(30)).apply {
-                marginStart = dp(5)
-                marginEnd = dp(5)
-            })
-        }
-        val cell = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(4), dp(5), dp(4), dp(5))
-        }
-        cell.addView(TextView(context).apply {
-            text = count.toString()
-            textSize = 18f
-            includeFontPadding = false
-            typeface = android.graphics.Typeface.create(
-                "sans-serif-medium",
-                android.graphics.Typeface.BOLD
-            )
-            setTextColor(context.getColor(accent))
-        })
-        cell.addView(TextView(context).apply {
-            text = label
-            textSize = 12f
-            includeFontPadding = false
-            setPadding(0, dp(3), 0, 0)
-            setTextColor(context.getColor(R.color.content_secondary))
-        })
-        parent.addView(cell, LinearLayout.LayoutParams(0, dp(58), 1f))
+        b.downloadFilterAll.text = "全部"
+        b.downloadFilterActive.text = "进行中"
+        b.downloadFilterAttention.text = "需处理"
+        b.downloadFilterCompleted.text = "已完成"
     }
 
     private fun renderVisibleTasks() {
