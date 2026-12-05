@@ -19,7 +19,7 @@
     </style>
     <style name="BiliVdlPageTitle">
         <item name="android:fontFamily">sans-serif</item>
-        <item name="android:textSize">25sp</item>
+        <item name="android:textSize">24sp</item>
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/content_primary</item>
@@ -33,7 +33,7 @@
     </style>
     <style name="BiliVdlCardTitle">
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/content_primary</item>
         <item name="android:letterSpacing">-0.01</item>
@@ -53,7 +53,7 @@
     </style>
     <style name="BiliVdlSecondary">
         <item name="android:fontFamily">sans-serif</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:lineHeight">18sp</item>
         <item name="android:textColor">@color/content_secondary</item>
     </style>
@@ -76,7 +76,7 @@
         <item name="android:textAllCaps">false</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:textSize">14sp</item>
     </style>
     <style name="BiliVdlButtonCompact" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:minHeight">44dp</item><item name="android:insetTop">0dp</item><item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">48dp</item><item name="android:insetTop">0dp</item><item name="android:insetBottom">0dp</item>
         <item name="android:paddingStart">10dp</item><item name="android:paddingEnd">10dp</item>
         <item name="cornerRadius">12dp</item><item name="backgroundTint">@color/action_secondary_bg</item><item name="strokeColor">@color/outline_control</item><item name="strokeWidth">1dp</item>
         <item name="rippleColor">@color/ripple_neutral</item><item name="android:textColor">@color/action_secondary_text</item><item name="iconTint">@color/icon_primary</item>
