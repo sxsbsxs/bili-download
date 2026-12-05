@@ -25,6 +25,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -441,25 +442,106 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BiliChoiceRow(label: String, selected: String, options: List<String>, onSelected: (Int) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
+    var sheetVisible by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
     val interactionSource = remember { MutableInteractionSource() }
     val haptics = rememberAppHaptics()
-    Row(Modifier.fillMaxWidth().biliPressFeedback(interactionSource, RoundedCornerShape(12.dp))
-        .clickable(interactionSource = interactionSource, indication = null) { haptics.tap(); expanded = true }
-        .padding(horizontal = 20.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+
+    Row(
+        Modifier.fillMaxWidth()
+            .biliPressFeedback(interactionSource, RoundedCornerShape(12.dp))
+            .clickable(interactionSource = interactionSource, indication = null) {
+                haptics.tap()
+                sheetVisible = true
+            }
+            .padding(horizontal = 20.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(label, Modifier.weight(1f), color = Ink, fontSize = 14.sp)
-        Text(selected, color = Muted, fontSize = 13.sp)
-        BiliVdlIcon(R.drawable.bt_ic_chevron_right_24, null, tint = Muted, modifier = Modifier.padding(start = 6.dp).size(18.dp))
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.background(Color.White), containerColor = Color.White, tonalElevation = 0.dp) {
-            options.forEachIndexed { index, option ->
-                DropdownMenuItem(text = { Text(option) }, onClick = { expanded = false; onSelected(index) })
+        Text(selected, color = Muted, fontSize = 13.sp, maxLines = 1)
+        BiliVdlIcon(
+            R.drawable.bt_ic_chevron_right_24,
+            null,
+            tint = Muted,
+            modifier = Modifier.padding(start = 6.dp).size(18.dp)
+        )
+    }
+    HorizontalDivider(color = Line)
+
+    if (sheetVisible) {
+        ModalBottomSheet(
+            onDismissRequest = { sheetVisible = false },
+            sheetState = sheetState,
+            containerColor = Color.White,
+            contentColor = Ink,
+            tonalElevation = 0.dp,
+            dragHandle = {
+                BottomSheetDefaults.DragHandle(color = Line)
+            }
+        ) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+            ) {
+                Text(
+                    label,
+                    color = Ink,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 5.dp)
+                )
+                Text(
+                    "当前：$selected",
+                    color = Muted,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
+                )
+                options.forEachIndexed { index, option ->
+                    val isSelected = option == selected
+                    val optionInteraction = remember(index) { MutableInteractionSource() }
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .biliPressFeedback(optionInteraction, RoundedCornerShape(12.dp))
+                            .clickable(
+                                interactionSource = optionInteraction,
+                                indication = null
+                            ) {
+                                haptics.tap()
+                                scope.launch {
+                                    sheetState.hide()
+                                    sheetVisible = false
+                                    onSelected(index)
+                                }
+                            }
+                            .padding(horizontal = 14.dp, vertical = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            option,
+                            Modifier.weight(1f),
+                            color = if (isSelected) Pink else Ink,
+                            fontSize = 14.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                        if (isSelected) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = "当前选项",
+                                tint = Pink,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
     }
-    HorizontalDivider(color = Line)
 }
 
 @Composable
