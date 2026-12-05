@@ -34,4 +34,5 @@ object DownloadResourceType {
     const val DANMAKU_XML = 1
     const val SUBTITLE_SRT = 2
     const val COVER_IMAGE = 3
+    const val NFO = 4
 }
