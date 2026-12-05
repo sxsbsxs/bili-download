@@ -75,7 +75,7 @@ private object NativePositionalFileWriterFactory : PositionalFileWriterFactory {
 }
 
 internal object SegmentedHttpDownloader {
-    private const val CHUNK_SIZE = 4L * 1024L * 1024L
+    private const val CHUNK_SIZE = 16L * 1024L * 1024L
     private const val BUFFER_SIZE = 256 * 1024
     private const val MAX_RANGE_ATTEMPTS = 3
     private const val MAX_SEQUENTIAL_ATTEMPTS = 3
@@ -91,6 +91,7 @@ internal object SegmentedHttpDownloader {
     private const val COMPLETE_MARKER_VERSION = "bili-transfer-v2"
     private const val SOURCE_PROBE_TIMEOUT_MS = 3_000
     private const val MAX_SOURCE_PROBES = 6
+    private const val CHECKPOINT_SYNC_BATCH = 4
 
     /**
      * BVD-style bounded CDN sampling: probe every candidate in parallel with at
@@ -164,7 +165,7 @@ internal object SegmentedHttpDownloader {
             currentCoroutineContext().ensureActive()
             DownloadSourceSample(url, 0, elapsedSince(startedAt))
         } finally {
-            connection.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -414,7 +415,7 @@ internal object SegmentedHttpDownloader {
                 }.getOrDefault("")
             )
         } finally {
-            connection.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -504,13 +505,15 @@ internal object SegmentedHttpDownloader {
         onTransferStats(completedBytes.get(), total)
 
         writerFactory.open(target).use { writer ->
-            val effectiveConcurrency = concurrency.coerceIn(1, 8)
+            val effectiveConcurrency = concurrency.coerceIn(1, 16)
             val semaphore = Semaphore(effectiveConcurrency)
             val pendingIndices = completed.indices.filterNot { completed[it] }
+            var completedSinceSync = 0
+            var transferFailure: Throwable? = null
 
             suspend fun transferRange(index: Int) {
                 semaphore.withPermit {
-                    if (isCancelled()) throw CancellationException("下载已取消")
+                    if (isCancelled()) throw CancellationException("下载已暂停")
                     val start = index.toLong() * CHUNK_SIZE
                     val end = minOf(total - 1L, start + CHUNK_SIZE - 1L)
                     downloadRangeWithRetry(
@@ -528,36 +531,69 @@ internal object SegmentedHttpDownloader {
                         onTransferStats = onTransferStats
                     )
                     synchronized(lock) {
-                        // A completed range is reusable only after its bytes are durable.
-                        // Persist every range so pausing a short download never loses
-                        // all progress just because fewer than four chunks finished.
-                        if (!writer.sync()) {
-                            throw IOException("分段写入同步失败")
-                        }
                         completed[index] = true
-                        mapFile.writeText(
-                            completed.joinToString("") { if (it) "1" else "0" }
-                        )
+                        completedSinceSync++
+                        // Sync and persist in small batches rather than forcing the
+                        // storage device after every 16 MiB range. The map is only
+                        // advanced after the corresponding bytes have been synced.
+                        if (completedSinceSync >= CHECKPOINT_SYNC_BATCH) {
+                            if (!writer.sync()) {
+                                throw IOException("分段写入同步失败")
+                            }
+                            mapFile.writeText(
+                                completed.joinToString("") { if (it) "1" else "0" }
+                            )
+                            completedSinceSync = 0
+                        }
                     }
                 }
             }
 
-            if (effectiveConcurrency == 1) {
-                // A single-connection download is deliberately sequential. Do not rely on
-                // semaphore acquisition order: the first byte range must finish and persist
-                // before the next range begins, making pause/resume checkpoints predictable.
-                for (index in pendingIndices) {
-                    currentCoroutineContext().ensureActive()
-                    transferRange(index)
+            try {
+                if (effectiveConcurrency == 1) {
+                    // Keep deterministic checkpoint order for the single-connection mode.
+                    for (index in pendingIndices) {
+                        currentCoroutineContext().ensureActive()
+                        transferRange(index)
+                    }
+                } else {
+                    pendingIndices.map { index ->
+                        async(Dispatchers.IO) { transferRange(index) }
+                    }.awaitAll()
                 }
-            } else {
-                pendingIndices.map { index ->
-                    async(Dispatchers.IO) { transferRange(index) }
-                }.awaitAll()
-            }
 
-            if (!writer.sync()) {
-                throw IOException("无法将下载数据同步到磁盘")
+                // Commit all remaining completed ranges before reporting 100%.
+                synchronized(lock) {
+                    if (!writer.sync()) {
+                        throw IOException("无法将下载数据同步到磁盘")
+                    }
+                    mapFile.writeText(
+                        completed.joinToString("") { if (it) "1" else "0" }
+                    )
+                    completedSinceSync = 0
+                }
+            } catch (error: Throwable) {
+                transferFailure = error
+                throw error
+            } finally {
+                // Coroutine cancellation waits for child range jobs to stop before
+                // reaching this block. Flush only fully completed ranges so pause
+                // and retry retain a truthful, durable checkpoint.
+                synchronized(lock) {
+                    if (completedSinceSync > 0) {
+                        try {
+                            if (!writer.sync()) {
+                                throw IOException("暂停时无法同步已完成分段")
+                            }
+                            mapFile.writeText(
+                                completed.joinToString("") { if (it) "1" else "0" }
+                            )
+                            completedSinceSync = 0
+                        } catch (checkpointError: Exception) {
+                            if (transferFailure == null) throw checkpointError
+                        }
+                    }
+                }
             }
         }
 
@@ -688,7 +724,7 @@ internal object SegmentedHttpDownloader {
             }
             received
         } finally {
-            connection.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -842,7 +878,7 @@ internal object SegmentedHttpDownloader {
                 }
             }
         } finally {
-            connection.disconnect()
+            releaseConnection(connection)
         }
 
         if (restartFromBeginning) {
@@ -896,7 +932,7 @@ internal object SegmentedHttpDownloader {
                 validateSequentialLength(copied, total)
             }
         } finally {
-            connection.disconnect()
+            releaseConnection(connection)
         }
     }
 
@@ -975,6 +1011,16 @@ internal object SegmentedHttpDownloader {
         if (total > 0L && copied != total) {
             throw RetryableDownloadException("下载长度不匹配：$copied / $total 字节")
         }
+    }
+
+    /**
+     * Close response streams but do not explicitly disconnect the HttpURLConnection.
+     * Fully consumed HTTP/1.1 responses can therefore return their socket to the
+     * platform keep-alive pool for the next CDN range request.
+     */
+    private fun releaseConnection(connection: HttpURLConnection) {
+        runCatching { connection.errorStream?.close() }
+        runCatching { connection.inputStream.close() }
     }
 
     private fun openConnection(url: String, cookie: String?): HttpURLConnection {
