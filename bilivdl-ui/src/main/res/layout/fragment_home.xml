@@ -154,8 +154,8 @@
                             android:layout_marginStart="@dimen/space_2"
                             android:minWidth="0dp"
                             android:text="粘贴"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp" />
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp" />
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/home_search_button"
                             style="@style/BiliVdlButtonPrimary"
@@ -306,7 +306,7 @@
                         android:id="@+id/home_search_duration_group"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="4dp"
                         android:visibility="gone"
                         app:chipSpacingHorizontal="6dp"
                         app:chipSpacingVertical="2dp"
