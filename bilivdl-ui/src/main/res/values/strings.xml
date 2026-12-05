@@ -60,4 +60,24 @@
     <string name="home_feed_refresh_failed">刷新失败，仍显示上次内容 · 点击重试</string>
     <string name="network_connection_error">网络连接异常</string>
     <string name="network_error">网络异常</string>
+    <string name="download_local_resources">本地资源</string>
+    <string name="download_loading_summary">正在读取下载任务…</string>
+    <string name="download_filter_all">全部</string>
+    <string name="download_filter_active">进行中</string>
+    <string name="download_filter_attention">需处理</string>
+    <string name="download_filter_completed">已完成</string>
+    <string name="download_clear_completed">清理已完成</string>
+    <string name="download_retry_failed">重试失败</string>
+    <string name="download_manage">管理</string>
+    <string name="download_manage_description">下载管理操作</string>
+    <string name="download_task_list">任务列表</string>
+    <string name="download_select">选择</string>
+    <string name="download_select_description">选择下载任务进行批量操作</string>
+    <string name="download_sort_latest">最新优先</string>
+    <string name="download_search_hint">搜索任务名称或 UP 主</string>
+    <string name="download_select_all">全选</string>
+    <string name="download_pause">暂停</string>
+    <string name="download_resume">继续</string>
+    <string name="download_cancel">取消</string>
+    <string name="download_empty">还没有下载任务</string>
 </resources>
