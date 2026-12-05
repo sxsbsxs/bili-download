@@ -667,7 +667,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             com.sxsbsxs.bilivdl.ui.R.id.video_pages_container
         )
         pagesContainer.removeAllViews()
-        pagesScroll.visibility = if (video.pages.size > 1) View.VISIBLE else View.GONE
+        pagesScroll.visibility = View.GONE
         video.pages.sortedBy { it.pageNumber }.forEach { pageInfo ->
             val currentPage = pageInfo.pageNumber == video.page
             val pageCard = LinearLayout(this).apply {
@@ -780,7 +780,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val partButton = content.findViewById<MaterialButton>(
             com.sxsbsxs.bilivdl.ui.R.id.part_button
         )
-        partButton.visibility = if (video.pages.size > 4) View.VISIBLE else View.GONE
+        partButton.visibility = if (video.pages.size > 1) View.VISIBLE else View.GONE
         partButton.text = "全部分P（共 " + video.pages.size + " P）"
         partButton.setOnClickListener { showAvailablePages() }
 
@@ -2612,17 +2612,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 runOnUiThread {
                     if (detailPage == null || parsedVideo?.aid != video.aid) return@runOnUiThread
                     detailRelatedContainer.removeAllViews()
-                    related.filterNot { it.aid == video.aid }.take(8).chunked(2).forEach { pair ->
-                        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                        pair.forEachIndexed { index, item ->
-                            row.addView(buildSearchCard(item), LinearLayout.LayoutParams(0, wrap, 1f).apply {
-                                if (index == 0) rightMargin = dp(8) else leftMargin = dp(8)
-                            })
-                        }
-                        if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, wrap, 1f))
-                        detailRelatedContainer.addView(row, LinearLayout.LayoutParams(match, wrap).apply {
-                            bottomMargin = dp(12)
-                        })
+                    related.filterNot { it.aid == video.aid }.take(8).forEach { item ->
+                        detailRelatedContainer.addView(
+                            buildSearchCard(item),
+                            LinearLayout.LayoutParams(match, wrap).apply {
+                                bottomMargin = dp(12)
+                            }
+                        )
                     }
                     if (related.isEmpty()) {
                         detailRelatedContainer.addView(TextView(this).apply {
