@@ -4,6 +4,7 @@ import android.view.View
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -254,8 +255,15 @@ private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.fillMaxHeight().heightIn(min = 48.dp).clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier.fillMaxHeight()
+            .heightIn(min = 48.dp)
+            .biliPressFeedback(interactionSource, RoundedCornerShape(6.dp))
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom
+    ) {
         Text(
             label, color = if (selected) PlayerInk else PlayerMuted,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -277,8 +285,14 @@ private fun PlayerAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier.heightIn(min = 52.dp).clickable(onClick = onClick).padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier.heightIn(min = 52.dp)
+            .biliPressFeedback(interactionSource, RoundedCornerShape(10.dp))
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Icon(icon, null, tint = if (selected) PlayerPink else PlayerInk, modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(4.dp))
         Text(label, color = PlayerMuted, fontSize = 10.sp, maxLines = 1)
