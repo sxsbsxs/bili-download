@@ -16,6 +16,7 @@ This file is a status sheet, not a marketing checklist.
 | Task search and observation | Implemented | Search title/uploader/BV and observe task/resource/event Flow |
 | Resource history | Implemented | Main media and sidecar content URIs are stored per task |
 | MP4 validation | Implemented | C++ box/sample-table checks before publication |
+| NFO metadata export | Implemented | Every completed media download writes a Kodi-compatible local `.nfo` sidecar with BVID/AV, uploader, description, category, tags, duration, and publish date; no telemetry or account request is involved |
 | Danmaku export | Implemented, needs live-device verification | Segmented protobuf is exported as Bilibili XML; opt-in in settings |
 | Subtitle export | Implemented, needs live-device verification | BCC subtitle JSON is exported as SRT; opt-in in settings |
 | Multiple DURL/FLV segments | Not implemented | Multi-segment legacy streams are rejected instead of concatenated unsafely |
