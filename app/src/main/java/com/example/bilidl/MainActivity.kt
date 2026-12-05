@@ -999,6 +999,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 onSpeed = { speedButton.performClick() },
                 onDownload = { onDownloadClicked() },
                 onParts = { showAvailablePages() },
+                onSelectPage = { pageNumber ->
+                    val currentVideo = parsedVideo ?: video
+                    currentVideo.pages.firstOrNull { it.pageNumber == pageNumber }?.let { selectedPage ->
+                        onParseClicked(pageUrl(currentVideo, selectedPage))
+                    }
+                },
                 onDanmaku = { danmakuButton.performClick() },
                 onDanmakuSettings = { showDanmakuDisplaySettings() },
                 onMore = { showVideoMoreActions(parsedVideo ?: video) },
@@ -2903,6 +2909,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             userCoin = userCoin,
             userFavorited = userFavorited,
             pageCount = pages.size.coerceAtLeast(1),
+            currentPage = page,
+            pages = pages.map { part ->
+                com.sxsbsxs.bilivdl.ui.BiliVdlPage(
+                    pageNumber = part.pageNumber,
+                    cid = part.cid,
+                    part = part.part,
+                    durationSeconds = part.durationSeconds
+                )
+            },
             tags = tags,
             categoryName = categoryName
         )
