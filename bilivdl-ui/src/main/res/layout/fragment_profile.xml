@@ -17,7 +17,136 @@
         android:paddingEnd="@dimen/page_horizontal_padding"
         android:paddingBottom="@dimen/space_6">
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/nav_profile"
+            style="@style/BiliVdlPageTitle" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:layout_marginBottom="@dimen/space_2"
+            android:text="@string/profile_account_section"
+            style="@style/BiliVdlSectionTitle" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/account_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
+            app:cardBackgroundColor="@color/surface"
+            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/outline_subtle"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+<LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="12dp">
+
+                <ImageView
+                    android:id="@+id/account_avatar"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:contentDescription="@string/profile_account_avatar_description"
+                    android:scaleType="centerCrop"
+                    android:background="@color/surface_raised"
+                    android:clipToOutline="true"
+                    android:src="@drawable/ic_account_placeholder" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/account_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/profile_guest_title"
+                        style="@style/BiliVdlSectionTitle" />
+
+
+                </LinearLayout>
+                </LinearLayout>
+</LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/account_login"
+            style="@style/BiliVdlButtonPrimary"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/profile_login_button"
+            app:icon="@drawable/ic_qr_scan"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconTint="@color/action_primary_text"
+            android:textAllCaps="false" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/account_refresh"
+                style="@style/BiliVdlButtonOutlined"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:text=""
+                app:icon="@drawable/ic_refresh"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/icon_primary"
+                android:textAllCaps="false"
+                android:gravity="center"
+                android:contentDescription="刷新账号状态" android:contentDescription="刷新账号状态"
+                />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/account_logout"
+                style="@style/BiliVdlButtonDangerOutlined"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:text=""
+                app:icon="@drawable/ic_logout"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/status_error"
+                android:textAllCaps="false"
+                android:gravity="center"
+                android:contentDescription="退出登录" android:contentDescription="退出登录"
+                />
+        </LinearLayout>
+
+        
+
         <HorizontalScrollView
+            android:visibility="gone"
             android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
