@@ -47,24 +47,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="92dp"
-                    android:background="@color/brand">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="end|center_vertical"
-                        android:paddingEnd="16dp"
-                        android:text="BILIBILI"
-                        android:textColor="#33FFFFFF"
-                        android:textSize="25sp"
-                        android:fontFamily="sans-serif-black"
-                        android:letterSpacing="0.12" />
-                </FrameLayout>
-
-                <LinearLayout
+<LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -75,11 +58,11 @@
 
                 <ImageView
                     android:id="@+id/account_avatar"
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:contentDescription="@string/profile_account_avatar_description"
                     android:scaleType="centerCrop"
-                    android:background="@color/brand_tint"
+                    android:background="@color/surface_raised"
                     android:clipToOutline="true"
                     android:src="@drawable/ic_account_placeholder" />
 
@@ -97,15 +80,7 @@
                         android:text="@string/profile_guest_title"
                         style="@style/BiliVdlSectionTitle" />
 
-                    <TextView
-                        android:id="@+id/account_status"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/profile_login_summary"
-                        style="@style/BiliVdlSecondary" />
-
-                    <TextView
+<TextView
                         android:id="@+id/account_signature"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -115,15 +90,7 @@
                         style="@style/BiliVdlSecondary" />
                 </LinearLayout>
                 </LinearLayout>
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="16dp"
-                    android:text="@string/profile_guest_capability"
-                    style="@style/BiliVdlSecondary" />
-            </LinearLayout>
+</LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.button.MaterialButton
@@ -131,7 +98,7 @@
             style="@style/BiliVdlButtonPrimary"
             android:layout_width="match_parent"
             android:layout_height="54dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="10dp"
             android:text="@string/profile_login_button"
             app:icon="@drawable/ic_qr_scan"
             app:iconGravity="textStart"
@@ -152,13 +119,14 @@
                 android:layout_height="@dimen/control_min_height"
                 android:layout_weight="1"
                 android:minWidth="0dp"
-                android:text="@string/profile_refresh_status"
+                android:text=""
                 app:icon="@drawable/ic_refresh"
                 app:iconGravity="textStart"
                 app:iconPadding="5dp"
                 app:iconSize="18dp"
                 app:iconTint="@color/icon_primary"
-                android:textAllCaps="false" />
+                android:textAllCaps="false" android:contentDescription="刷新账号状态"
+                />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/account_logout"
@@ -168,13 +136,14 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:minWidth="0dp"
-                android:text="@string/profile_logout"
+                android:text=""
                 app:icon="@drawable/ic_logout"
                 app:iconGravity="textStart"
                 app:iconPadding="5dp"
                 app:iconSize="18dp"
                 app:iconTint="@color/status_error"
-                android:textAllCaps="false" />
+                android:textAllCaps="false" android:contentDescription="退出登录"
+                />
         </LinearLayout>
 
         <TextView
@@ -185,6 +154,7 @@
             style="@style/BiliVdlSecondary" />
 
         <HorizontalScrollView
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_4"
