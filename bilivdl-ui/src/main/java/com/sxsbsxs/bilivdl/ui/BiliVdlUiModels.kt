@@ -1,5 +1,12 @@
 package com.sxsbsxs.bilivdl.ui
 
+data class BiliVdlPage(
+    val pageNumber: Int,
+    val cid: Long,
+    val part: String,
+    val durationSeconds: Int
+)
+
 data class BiliVdlVideo(
     val title: String,
     val cover: String,
@@ -25,6 +32,8 @@ data class BiliVdlVideo(
     val userCoin: Int = 0,
     val userFavorited: Boolean = false,
     val pageCount: Int = 1,
+    val currentPage: Int = 1,
+    val pages: List<BiliVdlPage> = emptyList(),
     val tags: List<String> = emptyList(),
     val categoryName: String = ""
 )
