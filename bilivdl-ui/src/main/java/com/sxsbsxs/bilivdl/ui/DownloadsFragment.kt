@@ -409,8 +409,13 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         b.downloadBatchPause.isEnabled = selected.any {
             it.status == "downloading" || it.status == "queued"
         }
-        b.downloadBatchResume.isEnabled = selected.any {
-            it.status == "paused" || it.status == "failed"
+        val hasPaused = selected.any { it.status == "paused" }
+        val hasFailed = selected.any { it.status == "failed" }
+        b.downloadBatchResume.isEnabled = hasPaused || hasFailed
+        b.downloadBatchResume.text = when {
+            hasPaused && hasFailed -> "继续/重试"
+            hasFailed -> "重试"
+            else -> "继续"
         }
         val hasCancellable = selected.any {
             it.status == "downloading" || it.status == "queued" || it.status == "paused"
@@ -739,14 +744,15 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         card.share.visibility = if (task.status == "completed") View.VISIBLE else View.GONE
         card.primary.text = when (task.status) {
             "downloading", "queued" -> "暂停"
-            "paused", "failed" -> "继续"
+            "paused" -> "继续"
+            "failed" -> "重试"
             "completed" -> "播放"
             else -> ""
         }
-        val primaryIcon = if (task.status == "downloading" || task.status == "queued") {
-            R.drawable.ic_pause
-        } else {
-            R.drawable.ic_play
+        val primaryIcon = when (task.status) {
+            "downloading", "queued" -> R.drawable.ic_pause
+            "failed" -> R.drawable.ic_refresh
+            else -> R.drawable.ic_play
         }
         card.primary.icon = ContextCompat.getDrawable(context, primaryIcon)
         val primaryIsEmphasized = task.status in setOf("paused", "failed", "completed")
@@ -849,9 +855,9 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             "downloading", "queued", "paused" -> {
                 addAction("取消任务") { host.cancelDownload(taskId) }
             }
-            "failed", "cancelled" -> {
-                if (current.status == "failed") {
-                    addAction("查看失败详情") {
+            "failed" -> {
+                addAction("重试下载") { host.resumeDownload(taskId) }
+                addAction("查看失败详情") {
                         val message = current.detail.ifBlank { "没有保存可用的错误详情" }
                         MaterialAlertDialogBuilder(requireContext())
                             .setTitle("下载失败详情")
@@ -868,6 +874,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
                 }
                 addAction("删除记录") { host.deleteDownload(taskId, false) }
             }
+            "cancelled" -> addAction("删除记录") { host.deleteDownload(taskId, false) }
             "completed" -> {
                 addAction("分享视频") { host.shareDownloadedTask(taskId) }
                 addAction("删除本地视频") {
