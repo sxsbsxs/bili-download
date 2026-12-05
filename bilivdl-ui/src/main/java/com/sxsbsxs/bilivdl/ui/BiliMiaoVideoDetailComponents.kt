@@ -1,6 +1,7 @@
 package com.sxsbsxs.bilivdl.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyRow
@@ -25,8 +26,6 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
+import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 
 /**
  * Native Android port of bilimiao2's VideoStatBox / VideoStatButton.
@@ -120,32 +120,38 @@ private fun BiliMiaoVideoStatButton(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    ElevatedAssistChip(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = 48.dp)
-            .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(8.dp)),
-        colors = AssistChipDefaults.assistChipColors(
-            containerColor = Color.White,
-            labelColor = Color(0xFF18181B),
-            leadingIconContentColor = if (selected) Color(0xFFFB7299) else Color(0xFF777780)
+    val haptics = rememberAppHaptics()
+    Surface(
+        onClick = { haptics.tap(); onClick() },
+        modifier = Modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = Color.White,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (selected) Color(0xFFFB7299).copy(alpha = 0.62f) else Color(0xFFE7E7EB)
         ),
-        leadingIcon = {
+        tonalElevation = 0.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(18.dp),
                 tint = if (selected) Color(0xFFFB7299) else Color(0xFF777780)
             )
-        },
-        label = {
             Text(
                 text = count,
-                color = Color(0xFF18181B),
-                modifier = Modifier.padding(start = 2.dp),
+                color = if (selected) Color(0xFFFB7299) else Color(0xFF303036),
+                fontSize = 12.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1
             )
         }
-    )
+    }
 }
 
 /**
@@ -164,6 +170,10 @@ internal fun BiliMiaoUploaderRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White)
+            .border(1.dp, Color(0xFFE7E7EB), RoundedCornerShape(14.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
             .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
