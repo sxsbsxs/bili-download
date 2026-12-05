@@ -409,122 +409,152 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     val main = remember { Handler(Looper.getMainLooper()) }
     val qualities = listOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
     val connections = listOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（推荐）", "16 连接")
+
     LaunchedEffect(version) {
         host.loadAccount { main.post { account = it } }
         host.loadSettings { main.post { settings = it } }
     }
+
     Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState())) {
-        Text("我的", Modifier.padding(start = 20.dp, top = 18.dp, bottom = 14.dp), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl), contentDescription = "账号头像", modifier = Modifier.size(54.dp).clip(CircleShape),
-                placeholder = painterResource(GuestAvatar), error = painterResource(GuestAvatar))
-            Spacer(Modifier.width(12.dp))
-            Text(account.name.ifBlank { "未登录" }, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = { if (account.loggedIn) host.openAccountCenter() else host.requestLogin() }) { Icon(Icons.Default.Login, "登录或账号中心", tint = Ink) }
-            IconButton(onClick = { host.loadAccount { main.post { account = it } } }) { Icon(Icons.Default.Refresh, "刷新账号", tint = Ink) }
-            if (account.loggedIn) IconButton(onClick = { host.requestLogout(); account = BiliVdlAccount("未登录", "", false) }) {
-                Icon(Icons.Default.Logout, "退出登录", tint = Ink)
+        Text("设置", Modifier.padding(start = 20.dp, top = 18.dp, bottom = 14.dp), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+
+        BiliSettingsSection("B 站账号") {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AsyncImage(
+                    model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl),
+                    contentDescription = "账号头像",
+                    modifier = Modifier.size(48.dp).clip(CircleShape),
+                    placeholder = painterResource(GuestAvatar),
+                    error = painterResource(GuestAvatar)
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(account.name.ifBlank { "未登录" }, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (account.loggedIn) "已连接 B 站账号" else "基础解析和下载无需登录", color = Muted, fontSize = 11.sp)
+                }
+                IconButton(onClick = { if (account.loggedIn) host.openAccountCenter() else host.requestLogin() }) {
+                    Icon(Icons.Default.Login, "登录或账号中心", tint = Ink)
+                }
+                IconButton(onClick = { host.loadAccount { main.post { account = it } } }) {
+                    Icon(Icons.Default.Refresh, "刷新账号", tint = Ink)
+                }
+                if (account.loggedIn) IconButton(onClick = {
+                    host.requestLogout()
+                    account = BiliVdlAccount("未登录", "", false)
+                }) {
+                    Icon(Icons.Default.Logout, "退出登录", tint = Ink)
+                }
             }
         }
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = Line)
+
         val current = settings
         if (current == null) {
             Text("正在读取设置…", Modifier.padding(horizontal = 20.dp, vertical = 14.dp), color = Muted, fontSize = 13.sp)
         } else {
-            Text("下载设置", Modifier.padding(start = 20.dp, top = 6.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
-            BiliChoiceRow("优先画质", qualities.getOrElse(current.qualityIndex) { qualities[0] }, qualities) {
-                host.updateSetting("quality", it); settings = current.copy(qualityIndex = it)
+            BiliSettingsSection("下载设置") {
+                BiliChoiceRow("优先画质", qualities.getOrElse(current.qualityIndex) { qualities[0] }, qualities) {
+                    host.updateSetting("quality", it); settings = current.copy(qualityIndex = it)
+                }
+                BiliChoiceRow("并发连接", connections.getOrElse(current.concurrencyIndex) { connections[4] }, connections) {
+                    host.updateSetting("concurrent", it); settings = current.copy(concurrencyIndex = it)
+                }
+                BiliSwitchRow("仅 Wi-Fi 下载", "使用移动数据时暂停自动下载", current.wifiOnly) {
+                    host.updateSetting("wifi_only", it); settings = current.copy(wifiOnly = it)
+                }
+                BiliActionRow("下载位置", current.downloadPath, Icons.Default.FolderOpen) { host.chooseDownloadDirectory() }
             }
-            BiliChoiceRow("并发连接", connections.getOrElse(current.concurrencyIndex) { connections[4] }, connections) {
-                host.updateSetting("concurrent", it); settings = current.copy(concurrencyIndex = it)
-            }
-            BiliSwitchRow("仅 Wi-Fi 下载", "使用移动数据时暂停自动下载", current.wifiOnly) {
-                host.updateSetting("wifi_only", it); settings = current.copy(wifiOnly = it)
-            }
-            BiliActionRow("下载位置", current.downloadPath, Icons.Default.FolderOpen) { host.chooseDownloadDirectory() }
 
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Line)
-            Text("下载行为", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
-            BiliChoiceRow("批量画质不一致时", listOf("按最高可用画质", "按所选画质", "跳过不符合的视频").getOrElse(current.batchQualityMismatchIndex) { "按最高可用画质" },
-                listOf("按最高可用画质", "按所选画质", "跳过不符合的视频")) {
-                host.updateSetting("batch_quality_mismatch", it); settings = current.copy(batchQualityMismatchIndex = it)
-            }
-            BiliChoiceRow("下载线路", listOf("默认线路", "自动测速选择", "自定义 CDN").getOrElse(current.downloadSourceMode) { "自动测速选择" },
-                listOf("默认线路", "自动测速选择", "自定义 CDN")) {
-                host.updateSetting("download_source_mode", it); settings = current.copy(downloadSourceMode = it)
-            }
-            if (current.downloadSourceMode == 2) {
-                BiliActionRow("自定义 CDN Host", current.downloadSourceHost.ifBlank { "设置 B 站 CDN 域名" }, Icons.Default.Dns) {
-                    customHostValue = current.downloadSourceHost
-                    customHostDialog = true
+            BiliSettingsSection("下载行为") {
+                BiliChoiceRow("批量画质不一致时", listOf("按最高可用画质", "按所选画质", "跳过不符合的视频").getOrElse(current.batchQualityMismatchIndex) { "按最高可用画质" },
+                    listOf("按最高可用画质", "按所选画质", "跳过不符合的视频")) {
+                    host.updateSetting("batch_quality_mismatch", it); settings = current.copy(batchQualityMismatchIndex = it)
+                }
+                BiliChoiceRow("下载线路", listOf("默认线路", "自动测速选择", "自定义 CDN").getOrElse(current.downloadSourceMode) { "自动测速选择" },
+                    listOf("默认线路", "自动测速选择", "自定义 CDN")) {
+                    host.updateSetting("download_source_mode", it); settings = current.copy(downloadSourceMode = it)
+                }
+                if (current.downloadSourceMode == 2) {
+                    BiliActionRow("自定义 CDN Host", current.downloadSourceHost.ifBlank { "设置 B 站 CDN 域名" }, Icons.Default.Dns) {
+                        customHostValue = current.downloadSourceHost
+                        customHostDialog = true
+                    }
+                }
+                if (current.downloadSourceMode == 2 && current.downloadSourcePresets.isNotEmpty()) {
+                    BiliChoiceRow("常用 CDN", current.downloadSourceHost, current.downloadSourcePresets) {
+                        val preset = current.downloadSourcePresets.getOrNull(it) ?: return@BiliChoiceRow
+                        host.updateSetting("download_source_custom_host", preset)
+                        settings = current.copy(downloadSourceHost = preset)
+                    }
+                }
+                BiliSwitchRow("自动刷新失效链接", "下载地址过期时重新获取", current.autoRefreshExpiredUrls) {
+                    host.updateSetting("auto_refresh_expired_urls", it); settings = current.copy(autoRefreshExpiredUrls = it)
+                }
+                BiliChoiceRow("失败重试次数", "${current.downloadRetryCount} 次", listOf("0 次", "1 次", "3 次", "5 次")) {
+                    val count = listOf(0, 1, 3, 5)[it]
+                    host.updateSetting("download_retry_count", count); settings = current.copy(downloadRetryCount = count)
+                }
+                BiliChoiceRow("视频编码偏好", listOf("自动（兼容优先）", "AVC / H.264", "HEVC / H.265", "AV1").getOrElse(current.preferredVideoCodecIndex) { "自动（兼容优先）" },
+                    listOf("自动（兼容优先）", "AVC / H.264", "HEVC / H.265", "AV1")) {
+                    host.updateSetting("preferred_video_codec", it); settings = current.copy(preferredVideoCodecIndex = it)
+                }
+                BiliChoiceRow("同名文件处理", listOf("自动添加序号", "保留原文件名").getOrElse(current.duplicateFilePolicyIndex) { "自动添加序号" },
+                    listOf("自动添加序号", "保留原文件名")) {
+                    host.updateSetting("duplicate_file_policy", it); settings = current.copy(duplicateFilePolicyIndex = it)
                 }
             }
-            if (current.downloadSourceMode == 2 && current.downloadSourcePresets.isNotEmpty()) {
-                BiliChoiceRow("常用 CDN", current.downloadSourceHost, current.downloadSourcePresets) {
-                    val preset = current.downloadSourcePresets.getOrNull(it) ?: return@BiliChoiceRow
-                    host.updateSetting("download_source_custom_host", preset)
-                    settings = current.copy(downloadSourceHost = preset)
+
+            BiliSettingsSection("下载内容") {
+                BiliSwitchRow("默认下载封面", "将视频封面保存为独立文件", current.defaultDownloadCover) {
+                    host.updateSetting("default_download_cover", it); settings = current.copy(defaultDownloadCover = it)
+                }
+                BiliSwitchRow("默认下载弹幕", "同时保存弹幕文件", current.defaultDownloadDanmaku) {
+                    host.updateSetting("default_download_danmaku", it); settings = current.copy(defaultDownloadDanmaku = it)
+                }
+                BiliSwitchRow("默认下载字幕", "同时保存可用字幕", current.defaultDownloadSubtitles) {
+                    host.updateSetting("default_download_subtitles", it); settings = current.copy(defaultDownloadSubtitles = it)
+                }
+                BiliChoiceRow("MP4 输出扩展名", current.mp4OutputExtension, listOf("mp4", "m4v", "mpeg4")) {
+                    val ext = listOf("mp4", "m4v", "mpeg4")[it]
+                    host.updateSetting("mp4_output_extension", ext); settings = current.copy(mp4OutputExtension = ext)
+                }
+                BiliChoiceRow("FLV 输出扩展名", current.flvOutputExtension, listOf("flv", "blv", "hlv")) {
+                    val ext = listOf("flv", "blv", "hlv")[it]
+                    host.updateSetting("flv_output_extension", ext); settings = current.copy(flvOutputExtension = ext)
                 }
             }
-            BiliSwitchRow("自动刷新失效链接", "下载地址过期时重新获取", current.autoRefreshExpiredUrls) {
-                host.updateSetting("auto_refresh_expired_urls", it); settings = current.copy(autoRefreshExpiredUrls = it)
-            }
-            BiliChoiceRow("失败重试次数", "${current.downloadRetryCount} 次", listOf("0 次", "1 次", "3 次", "5 次")) {
-                val count = listOf(0, 1, 3, 5)[it]
-                host.updateSetting("download_retry_count", count); settings = current.copy(downloadRetryCount = count)
-            }
-            BiliChoiceRow("视频编码偏好", listOf("自动（兼容优先）", "AVC / H.264", "HEVC / H.265", "AV1").getOrElse(current.preferredVideoCodecIndex) { "自动（兼容优先）" },
-                listOf("自动（兼容优先）", "AVC / H.264", "HEVC / H.265", "AV1")) {
-                host.updateSetting("preferred_video_codec", it); settings = current.copy(preferredVideoCodecIndex = it)
-            }
-            BiliChoiceRow("同名文件处理", listOf("自动添加序号", "保留原文件名").getOrElse(current.duplicateFilePolicyIndex) { "自动添加序号" },
-                listOf("自动添加序号", "保留原文件名")) {
-                host.updateSetting("duplicate_file_policy", it); settings = current.copy(duplicateFilePolicyIndex = it)
-            }
 
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Line)
-            Text("下载内容", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
-            BiliSwitchRow("默认下载封面", "将视频封面保存为独立文件", current.defaultDownloadCover) {
-                host.updateSetting("default_download_cover", it); settings = current.copy(defaultDownloadCover = it)
+            BiliSettingsSection("文件命名") {
+                BiliActionRow("视频文件名", current.videoNameTemplate, Icons.Default.Edit) {
+                    templateValue = current.videoNameTemplate; templateDialog = "file_name_template_video"
+                }
+                BiliActionRow("音频文件名", current.audioNameTemplate, Icons.Default.Edit) {
+                    templateValue = current.audioNameTemplate; templateDialog = "file_name_template_audio"
+                }
+                BiliActionRow("音视频合并文件名", current.mixedNameTemplate, Icons.Default.Edit) {
+                    templateValue = current.mixedNameTemplate; templateDialog = "file_name_template_mixed"
+                }
+                Text("可用变量：{VideoName}、{PartName}、{BVID}、{UPName}、{Page}",
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = Muted, fontSize = 11.sp)
             }
-            BiliSwitchRow("默认下载弹幕", "同时保存弹幕文件", current.defaultDownloadDanmaku) {
-                host.updateSetting("default_download_danmaku", it); settings = current.copy(defaultDownloadDanmaku = it)
-            }
-            BiliSwitchRow("默认下载字幕", "同时保存可用字幕", current.defaultDownloadSubtitles) {
-                host.updateSetting("default_download_subtitles", it); settings = current.copy(defaultDownloadSubtitles = it)
-            }
-            BiliChoiceRow("MP4 输出扩展名", current.mp4OutputExtension, listOf("mp4", "m4v", "mpeg4")) {
-                val ext = listOf("mp4", "m4v", "mpeg4")[it]
-                host.updateSetting("mp4_output_extension", ext); settings = current.copy(mp4OutputExtension = ext)
-            }
-            BiliChoiceRow("FLV 输出扩展名", current.flvOutputExtension, listOf("flv", "blv", "hlv")) {
-                val ext = listOf("flv", "blv", "hlv")[it]
-                host.updateSetting("flv_output_extension", ext); settings = current.copy(flvOutputExtension = ext)
-            }
-
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Line)
-            Text("文件命名", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
-            BiliActionRow("视频文件名", current.videoNameTemplate, Icons.Default.Edit) {
-                templateValue = current.videoNameTemplate; templateDialog = "file_name_template_video"
-            }
-            BiliActionRow("音频文件名", current.audioNameTemplate, Icons.Default.Edit) {
-                templateValue = current.audioNameTemplate; templateDialog = "file_name_template_audio"
-            }
-            BiliActionRow("音视频合并文件名", current.mixedNameTemplate, Icons.Default.Edit) {
-                templateValue = current.mixedNameTemplate; templateDialog = "file_name_template_mixed"
-            }
-            Text("可用变量：{VideoName}、{PartName}、{BVID}、{UPName}、{Page}",
-                Modifier.padding(horizontal = 20.dp, vertical = 6.dp), color = Muted, fontSize = 11.sp)
         }
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = Line)
-        Text("应用", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
-        BiliActionRow("弹幕显示设置", "调整弹幕显示效果", Icons.Default.Subtitles) { host.openDanmakuSettings() }
-        BiliActionRow("清理临时缓存", "删除可重新生成的缓存文件", Icons.Default.DeleteSweep) { host.clearTemporaryCache() }
-        BiliActionRow("检查更新", "获取 GitHub 最新 APK", Icons.Default.Update) { host.checkForUpdates() }
-        BiliActionRow("GitHub 仓库", "查看源代码与版本记录", Icons.Default.Code) { host.openRepository() }
-        Text("BiliDl · B 站视频下载工具", Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 24.dp),
-            color = Muted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+
+        BiliSettingsSection("应用") {
+            BiliActionRow("弹幕显示设置", "调整弹幕显示效果", Icons.Default.Subtitles) { host.openDanmakuSettings() }
+            BiliActionRow("清理临时缓存", "删除可重新生成的缓存文件", Icons.Default.DeleteSweep) { host.clearTemporaryCache() }
+            BiliActionRow("检查更新", "获取 GitHub 最新 APK", Icons.Default.Update) { host.checkForUpdates() }
+            BiliActionRow("GitHub 仓库", "查看源代码与版本记录", Icons.Default.Code) { host.openRepository() }
+        }
+
+        Text(
+            "BiliDl · B 站视频发现、解析与下载工具",
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
+            color = Muted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
     }
+
     if (templateDialog != null) {
         AlertDialog(
             onDismissRequest = { templateDialog = null },
@@ -533,8 +563,15 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             title = { Text("编辑文件名模板", color = Ink) },
             text = {
                 Column {
-                    OutlinedTextField(value = templateValue, onValueChange = { templateValue = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("模板") })
+                    OutlinedTextField(
+                        value = templateValue, onValueChange = { templateValue = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("模板") },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Pink, unfocusedBorderColor = Line,
+                            focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                            cursorColor = Pink
+                        )
+                    )
                     Text("支持变量：{VideoName}、{PartName}、{BVID}、{UPName}、{Page}",
                         color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 }
@@ -551,10 +588,12 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                     templateDialog = null
                 }) { Text("保存", color = Pink) }
             },
-            dismissButton = { TextButton(onClick = { templateDialog = null }) { Text("取消", color = Ink) }
+            dismissButton = {
+                TextButton(onClick = { templateDialog = null }) { Text("取消", color = Ink) }
             }
         )
     }
+
     if (customHostDialog) {
         AlertDialog(
             onDismissRequest = { customHostDialog = false },
@@ -567,7 +606,12 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                     onValueChange = { customHostValue = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    placeholder = { Text("例如：upos-sz-mirrorali.bilivideo.com") }
+                    placeholder = { Text("例如：upos-sz-mirrorali.bilivideo.com") },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Pink, unfocusedBorderColor = Line,
+                        focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                        cursorColor = Pink
+                    )
                 )
             },
             confirmButton = {
@@ -578,7 +622,28 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                     customHostDialog = false
                 }) { Text("保存", color = Pink) }
             },
-            dismissButton = { TextButton(onClick = { customHostDialog = false }) { Text("取消", color = Ink) } }
+            dismissButton = {
+                TextButton(onClick = { customHostDialog = false }) { Text("取消", color = Ink) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun BiliSettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp)) {
+        Text(
+            title,
+            Modifier.padding(start = 4.dp, bottom = 7.dp),
+            color = Muted,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium
+        )
+        val cardShape = RoundedCornerShape(13.dp)
+        Column(
+            Modifier.fillMaxWidth().clip(cardShape).background(Color.White)
+                .border(1.dp, Line, cardShape),
+            content = content
         )
     }
 }
@@ -597,7 +662,7 @@ private fun BiliChoiceRow(label: String, selected: String, options: List<String>
             }
         }
     }
-    HorizontalDivider(color = Line)
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Line)
 }
 
 @Composable
@@ -609,7 +674,7 @@ private fun BiliSwitchRow(label: String, description: String, checked: Boolean, 
         }
         Switch(checked = checked, onCheckedChange = onChecked)
     }
-    HorizontalDivider(color = Line)
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Line)
 }
 
 @Composable
@@ -624,5 +689,5 @@ private fun BiliActionRow(label: String, value: String, icon: androidx.compose.u
         }
         Icon(Icons.Default.ChevronRight, null, tint = Muted, modifier = Modifier.size(18.dp))
     }
-    HorizontalDivider(color = Line)
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Line)
 }
