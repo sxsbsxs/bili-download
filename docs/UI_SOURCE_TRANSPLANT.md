@@ -32,7 +32,7 @@ BVD 是下载器，不提供与 PiliPlus / bilimiao 相同的完整 B 站视频�
 | --- | --- | --- |
 | PiliPlus | https://github.com/bggRGjQaUbCoE/PiliPlus | 视频详情页、评论列表/楼中楼、相关推荐、视频互动、弹窗 |
 | bilimiao2 | https://github.com/10miaomiao/bilimiao2 | Compose 视频详情、评论列表、回复交互、视频信息分区 |
-| BiliTools for Android | https://github.com/happycola233/BiliTools | 下载解析页、画质/格式选择、下载任务卡片、设置与弹窗 |
+| BiliTools for Android | https://github.com/happycola233/BiliTools | 下载解析页、画质/格式选择、下载任务卡片、设置与弹窗；触摸反馈源码 `app/src/main/java/com/happycola233/bilitools/ui/PressFeedback.kt`、模态入口 `ui/AppDialogs.kt`、表面层级 `ui/theme/AppSurfaces.kt` |
 | BVD | https://github.com/KafuuNeko/BiliDownload | 播放器控件、流选择、格式选择、主题与通用组件 |
 
 ## 许可证与来源要求
@@ -44,7 +44,7 @@ BVD 是下载器，不提供与 PiliPlus / bilimiao 相同的完整 B 站视频�
 
 ## 移植状态与验收
 
-当前已完成目标仓库身份纠错和源码入口核验。第一项实际移植已落地：BVD 的 `AppTopBar.kt` 结构已移入 `BvdTransplantedTopBar.kt`，并替换视频详情页原顶部栏；保留上游路径与来源说明，增加本项目的“更多”操作并使用本项目主题色。播放器控件、流选择弹窗等仍在移植中，不能把清单误读为全部完成。后续每个移植提交必须记录：
+当前已完成目标仓库身份纠错和源码入口核验。实际移植已落地两项：① BVD 的 `AppTopBar.kt` 结构移入 `BvdTransplantedTopBar.kt` 并替换视频详情页顶部栏，增加本项目的“更多”操作；② BiliTools 的 `PressFeedback.kt` 交互源驱动绘制逻辑移入 `BiliPressFeedback.kt`，并应用到播放页 Tab 与五个互动操作区。适配版用本项目锁定的 Compose 动画 API，保留按压覆盖层不改变布局尺寸的机制。BVD 播放器控制层、流选择弹窗、PiliPlus/bilimiao 评论列表和相关推荐组件仍在移植中，不能把清单误读为全部完成。后续每个移植提交必须记录：
 1. 上游仓库、固定 commit SHA、原始文件路径和许可证；
 2. 本仓库落地路径、修改范围及适配原因；
 3. 是否保留原文件头、LICENSE/NOTICE；
