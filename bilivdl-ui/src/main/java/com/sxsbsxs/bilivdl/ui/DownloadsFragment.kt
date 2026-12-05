@@ -48,6 +48,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private var renderedOrder: List<String> = emptyList()
     private val taskCards = linkedMapOf<String, TaskCard>()
     private var lastStats = ""
+    private var refreshInFlight = false
+    private var refreshGeneration = 0L
 
     private data class TaskCard(
         val root: MaterialCardView,
@@ -70,7 +72,13 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         override fun run() {
             if (binding == null || isHidden || !isAdded) return
             refreshTasks()
-            handler.postDelayed(this, 1000L)
+            // Active transfers need responsive progress; an idle queue does not need
+            // a database query every second.
+            val interval = if (allTasks.any {
+                    it.status == "downloading" || it.status == "queued"
+                }
+            ) ACTIVE_REFRESH_INTERVAL_MS else IDLE_REFRESH_INTERVAL_MS
+            handler.postDelayed(this, interval)
         }
     }
 
@@ -231,12 +239,23 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     }
 
     private fun refreshTasks() {
-        if (binding == null) return
-        host.loadDownloadTasks { tasks ->
-            if (binding == null) return@loadDownloadTasks
-            allTasks = tasks.toList()
-            updateSummaryAndStats()
-            renderVisibleTasks()
+        if (binding == null || refreshInFlight) return
+        refreshInFlight = true
+        val requestGeneration = refreshGeneration
+        try {
+            host.loadDownloadTasks { tasks ->
+                // Ignore callbacks from an older view/request. A delayed database
+                // response must never overwrite the state of a newly-created page.
+                if (requestGeneration != refreshGeneration) return@loadDownloadTasks
+                refreshInFlight = false
+                if (binding == null || !isAdded) return@loadDownloadTasks
+                allTasks = tasks.toList()
+                updateSummaryAndStats()
+                renderVisibleTasks()
+            }
+        } catch (error: RuntimeException) {
+            if (requestGeneration == refreshGeneration) refreshInFlight = false
+            throw error
         }
     }
 
@@ -849,6 +868,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
     override fun onDestroyView() {
         stopPolling()
+        refreshGeneration += 1L
+        refreshInFlight = false
         binding = null
         selectedTaskIds.clear()
         selectionMode = false
@@ -868,5 +889,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         const val SORT_NEWEST = 0
         const val SORT_OLDEST = 1
         const val SORT_TITLE = 2
+        const val ACTIVE_REFRESH_INTERVAL_MS = 1_000L
+        const val IDLE_REFRESH_INTERVAL_MS = 5_000L
     }
 }
