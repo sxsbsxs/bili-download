@@ -444,7 +444,6 @@ private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -463,7 +462,7 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
         )
         val indicatorColor by animateColorAsState(
             targetValue = if (selected) PlayerPink else Color.Transparent,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            animationSpec = tween(durationMillis = 180),
             label = "PlayerTabIndicator"
         )
         Text(
