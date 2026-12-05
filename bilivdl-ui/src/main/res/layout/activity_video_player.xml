@@ -25,6 +25,10 @@
                 android:layout_height="match_parent"
                 app:resize_mode="fit"
                 app:show_buffering="when_playing"
+                app:controller_layout_id="@layout/bili_player_controller"
+                app:show_timeout="3000"
+                app:hide_on_touch="true"
+                app:time_bar_min_update_interval="100"
                 app:use_controller="true" />
 
             <com.sxsbsxs.bilivdl.ui.BiliPlayerGestureView
