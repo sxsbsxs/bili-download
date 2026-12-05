@@ -681,12 +681,20 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             ?.getOrNull(1)
             ?.toIntOrNull()
             ?.coerceIn(0, 100)
+        val sidecarProgress = Regex("""(?:获取弹幕|获取字幕)\s*(\d+)/(\d+)""")
+            .find(detailText)
+            ?.let { match ->
+                val completed = match.groupValues[1].toIntOrNull() ?: return@let null
+                val total = match.groupValues[2].toIntOrNull() ?: return@let null
+                if (total <= 0) null else (completed * 100 / total).coerceIn(0, 100)
+            }
         val processingLabel = when {
             detailText.contains("封装") -> "正在封装"
             detailText.contains("合并") -> "正在合并"
             detailText.contains("校验") -> "正在校验"
             detailText.contains("保存") -> "正在保存"
-            detailText.contains("获取弹幕") || detailText.contains("获取字幕") -> "正在整理资源"
+            detailText.contains("获取弹幕") -> "正在获取弹幕"
+            detailText.contains("获取字幕") -> "正在获取字幕"
             else -> null
         }
         val isPostProcessing = processingLabel != null
@@ -710,14 +718,19 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         card.percent.text = when (task.status) {
             "completed" -> "100%"
-            "downloading" -> copyPercent?.let { "保存 $it%" }
-                ?: if (isPostProcessing) "处理中" else "$progress%"
+            "downloading" -> when {
+                copyPercent != null -> "保存 $copyPercent%"
+                sidecarProgress != null -> "资源 $sidecarProgress%"
+                isPostProcessing -> "处理中"
+                else -> "$progress%"
+            }
             "paused", "failed" -> "$progress%"
             else -> ""
         }
-        card.progress.progress = copyPercent ?: progress
+        card.progress.progress = copyPercent ?: sidecarProgress ?: progress
         card.progress.isIndeterminate =
-            task.status == "downloading" && isPostProcessing && copyPercent == null
+            task.status == "downloading" && isPostProcessing &&
+                copyPercent == null && sidecarProgress == null
         card.progress.visibility = if (
             task.status in setOf("downloading", "queued", "paused", "failed")
         ) View.VISIBLE else View.GONE
@@ -774,6 +787,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         val accessibleProgress = when {
             task.status == "downloading" && copyPercent != null -> "保存 $copyPercent%"
+            task.status == "downloading" && sidecarProgress != null -> "附加资源 $sidecarProgress%"
             task.status == "downloading" && isPostProcessing -> "处理中"
             else -> "$progress%"
         }
