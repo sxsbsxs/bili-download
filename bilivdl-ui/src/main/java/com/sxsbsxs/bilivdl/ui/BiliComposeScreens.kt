@@ -119,8 +119,8 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("首页", fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { expanded.value = !expanded.value }) { Icon(Icons.Default.Search, "搜索", tint = Ink) }
-            IconButton(onClick = { popular() }) { Icon(Icons.Default.Refresh, "刷新", tint = Ink) }
+            IconButton(onClick = { expanded.value = !expanded.value }) { BiliVdlIcon(R.drawable.bt_ic_search_24, "搜索", tint = Ink) }
+            IconButton(onClick = { popular() }) { BiliVdlIcon(R.drawable.bt_ic_refresh_24, "刷新", tint = Ink) }
         }
         if (expanded.value) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -130,7 +130,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { search() })
                 )
-                IconButton(onClick = { search() }) { Icon(Icons.Default.Search, "开始搜索", tint = Pink) }
+                IconButton(onClick = { search() }) { BiliVdlIcon(R.drawable.bt_ic_search_24, "开始搜索", tint = Pink) }
             }
         }
         if (loading && videos.isEmpty()) {
@@ -207,13 +207,13 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("下载", fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { refresh() }) { Icon(Icons.Default.Refresh, "刷新下载", tint = Ink) }
+            IconButton(onClick = { refresh() }) { BiliVdlIcon(R.drawable.bt_ic_refresh_24, "刷新下载", tint = Ink) }
         }
         when {
             loading && tasks.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }
             tasks.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.PlayArrow, null, tint = Muted, modifier = Modifier.size(42.dp))
+                    BiliVdlIcon(R.drawable.bt_ic_play_arrow_24, null, tint = Muted, modifier = Modifier.size(42.dp))
                     Text("暂无下载任务", color = Ink, fontWeight = FontWeight.Medium)
                     Text("解析视频后即可在这里管理下载", color = Muted, fontSize = 13.sp)
                 }
@@ -239,13 +239,13 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                             if (task.sizeText.isNotBlank()) Text(" · " + task.sizeText, color = Muted, fontSize = 11.sp)
                             Spacer(Modifier.weight(1f))
                             when (task.status.lowercase()) {
-                                "downloading", "running" -> IconButton(onClick = { host.pauseDownload(task.id); refresh() }) { Icon(Icons.Default.Pause, "暂停", tint = Ink) }
-                                "paused", "queued", "waiting" -> IconButton(onClick = { host.resumeDownload(task.id); refresh() }) { Icon(Icons.Default.PlayArrow, "继续", tint = Ink) }
-                                "failed" -> IconButton(onClick = { host.retryFailedDownloads(); refresh() }) { Icon(Icons.Default.Refresh, "重试", tint = Ink) }
-                                "completed" -> IconButton(onClick = { host.openDownloadedTask(task.id) }) { Icon(Icons.Default.PlayArrow, "播放", tint = Ink) }
+                                "downloading", "running" -> IconButton(onClick = { host.pauseDownload(task.id); refresh() }) { BiliVdlIcon(R.drawable.bt_ic_pause_24, "暂停", tint = Ink) }
+                                "paused", "queued", "waiting" -> IconButton(onClick = { host.resumeDownload(task.id); refresh() }) { BiliVdlIcon(R.drawable.bt_ic_play_arrow_24, "继续", tint = Ink) }
+                                "failed" -> IconButton(onClick = { host.retryFailedDownloads(); refresh() }) { BiliVdlIcon(R.drawable.bt_ic_retry_24, "重试", tint = Ink) }
+                                "completed" -> IconButton(onClick = { host.openDownloadedTask(task.id) }) { BiliVdlIcon(R.drawable.bt_ic_play_arrow_24, "播放", tint = Ink) }
                             }
-                            if (task.status == "completed") IconButton(onClick = { host.shareDownloadedTask(task.id) }) { Icon(Icons.Default.Share, "分享", tint = Ink) }
-                            IconButton(onClick = { host.deleteDownload(task.id, false); refresh() }) { Icon(Icons.Default.Delete, "删除记录", tint = Muted) }
+                            if (task.status == "completed") IconButton(onClick = { host.shareDownloadedTask(task.id) }) { BiliVdlIcon(R.drawable.bt_ic_share_24, "分享", tint = Ink) }
+                            IconButton(onClick = { host.deleteDownload(task.id, false); refresh() }) { BiliVdlIcon(R.drawable.bt_ic_delete_outline_rounded_24, "删除记录", tint = Muted) }
                         }
                     }
                     HorizontalDivider(color = Line)
@@ -277,10 +277,10 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                 placeholder = painterResource(GuestAvatar), error = painterResource(GuestAvatar))
             Spacer(Modifier.width(12.dp))
             Text(account.name.ifBlank { "未登录" }, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = { if (account.loggedIn) host.openAccountCenter() else host.requestLogin() }) { Icon(Icons.Default.Login, "登录或账号中心", tint = Ink) }
-            IconButton(onClick = { host.loadAccount { main.post { account = it } } }) { Icon(Icons.Default.Refresh, "刷新账号", tint = Ink) }
+            IconButton(onClick = { if (account.loggedIn) host.openAccountCenter() else host.requestLogin() }) { BiliVdlIcon(R.drawable.bt_ic_account_circle_24, "登录或账号中心", tint = Ink) }
+            IconButton(onClick = { host.loadAccount { main.post { account = it } } }) { BiliVdlIcon(R.drawable.bt_ic_refresh_24, "刷新账号", tint = Ink) }
             if (account.loggedIn) IconButton(onClick = { host.requestLogout(); account = BiliVdlAccount("未登录", "", false) }) {
-                Icon(Icons.Default.Logout, "退出登录", tint = Ink)
+                BiliVdlIcon(R.drawable.bt_ic_logout_24, "退出登录", tint = Ink)
             }
         }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = Line)
@@ -298,7 +298,7 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             BiliSwitchRow("仅 Wi-Fi 下载", "使用移动数据时暂停自动下载", current.wifiOnly) {
                 host.updateSetting("wifi_only", it); settings = current.copy(wifiOnly = it)
             }
-            BiliActionRow("下载位置", current.downloadPath, Icons.Default.FolderOpen) { host.chooseDownloadDirectory() }
+            BiliActionRow("下载位置", current.downloadPath, R.drawable.bt_ic_folder_24) { host.chooseDownloadDirectory() }
 
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Line)
             Text("下载行为", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
@@ -311,7 +311,7 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                 host.updateSetting("download_source_mode", it); settings = current.copy(downloadSourceMode = it)
             }
             if (current.downloadSourceMode == 2) {
-                BiliActionRow("自定义 CDN Host", current.downloadSourceHost.ifBlank { "设置 B 站 CDN 域名" }, Icons.Default.Dns) {
+                BiliActionRow("自定义 CDN Host", current.downloadSourceHost.ifBlank { "设置 B 站 CDN 域名" }, R.drawable.bt_ic_cell_tower_24) {
                     customHostValue = current.downloadSourceHost
                     customHostDialog = true
                 }
@@ -361,13 +361,13 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
 
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Line)
             Text("文件命名", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
-            BiliActionRow("视频文件名", current.videoNameTemplate, Icons.Default.Edit) {
+            BiliActionRow("视频文件名", current.videoNameTemplate, R.drawable.bt_ic_style_24) {
                 templateValue = current.videoNameTemplate; templateDialog = "file_name_template_video"
             }
-            BiliActionRow("音频文件名", current.audioNameTemplate, Icons.Default.Edit) {
+            BiliActionRow("音频文件名", current.audioNameTemplate, R.drawable.bt_ic_style_24) {
                 templateValue = current.audioNameTemplate; templateDialog = "file_name_template_audio"
             }
-            BiliActionRow("音视频合并文件名", current.mixedNameTemplate, Icons.Default.Edit) {
+            BiliActionRow("音视频合并文件名", current.mixedNameTemplate, R.drawable.bt_ic_style_24) {
                 templateValue = current.mixedNameTemplate; templateDialog = "file_name_template_mixed"
             }
             Text("可用变量：{VideoName}、{PartName}、{BVID}、{UPName}、{Page}",
@@ -375,10 +375,10 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
         }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = Line)
         Text("应用", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
-        BiliActionRow("弹幕显示设置", "调整弹幕显示效果", Icons.Default.Subtitles) { host.openDanmakuSettings() }
-        BiliActionRow("清理临时缓存", "删除可重新生成的缓存文件", Icons.Default.DeleteSweep) { host.clearTemporaryCache() }
-        BiliActionRow("检查更新", "获取 GitHub 最新 APK", Icons.Default.Update) { host.checkForUpdates() }
-        BiliActionRow("GitHub 仓库", "查看源代码与版本记录", Icons.Default.Code) { host.openRepository() }
+        BiliActionRow("弹幕显示设置", "调整弹幕显示效果", R.drawable.bt_ic_subtitles_24) { host.openDanmakuSettings() }
+        BiliActionRow("清理临时缓存", "删除可重新生成的缓存文件", R.drawable.bt_ic_delete_sweep_24) { host.clearTemporaryCache() }
+        BiliActionRow("检查更新", "获取 GitHub 最新 APK", R.drawable.bt_ic_update_24) { host.checkForUpdates() }
+        BiliActionRow("GitHub 仓库", "查看源代码与版本记录", R.drawable.bt_ic_code_24) { host.openRepository() }
         Text("BiliDl · B 站视频下载工具", Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 24.dp),
             color = Muted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
@@ -447,7 +447,7 @@ private fun BiliChoiceRow(label: String, selected: String, options: List<String>
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = Ink, fontSize = 14.sp)
         Text(selected, color = Muted, fontSize = 13.sp)
-        Icon(Icons.Default.ChevronRight, null, tint = Muted, modifier = Modifier.padding(start = 6.dp).size(18.dp))
+        BiliVdlIcon(R.drawable.bt_ic_chevron_right_24, null, tint = Muted, modifier = Modifier.padding(start = 6.dp).size(18.dp))
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.background(Color.White), containerColor = Color.White, tonalElevation = 0.dp) {
             options.forEachIndexed { index, option ->
                 DropdownMenuItem(text = { Text(option) }, onClick = { expanded = false; onSelected(index) })
@@ -470,16 +470,16 @@ private fun BiliSwitchRow(label: String, description: String, checked: Boolean, 
 }
 
 @Composable
-private fun BiliActionRow(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun BiliActionRow(label: String, value: String, iconRes: Int, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = Muted)
+        BiliVdlIcon(iconRes, null, tint = Muted)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(label, color = Ink, fontSize = 14.sp)
             Text(value, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Icon(Icons.Default.ChevronRight, null, tint = Muted, modifier = Modifier.size(18.dp))
+        BiliVdlIcon(R.drawable.bt_ic_chevron_right_24, null, tint = Muted, modifier = Modifier.size(18.dp))
     }
     HorizontalDivider(color = Line)
 }
