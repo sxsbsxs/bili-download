@@ -23,7 +23,7 @@ import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.ThumbUpOffAlt
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +55,7 @@ import coil.compose.AsyncImage
  * loader and Material icon resources. Layout hierarchy and interaction roles
  * remain based on the upstream component. GPL-3.0; see third_party/ui-transplants/bilimiao2/LICENSE.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BiliMiaoReplyItem(
     comment: BiliVdlComment,
