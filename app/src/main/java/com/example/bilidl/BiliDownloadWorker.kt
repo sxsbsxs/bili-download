@@ -68,7 +68,10 @@ class BiliDownloadWorker(
             val durationSeconds = inputData.getInt(KEY_DURATION, 0)
             val page = inputData.getInt(KEY_PAGE, 1)
             val transferId = inputData.getString(KEY_TASK_ID).orEmpty()
-            val concurrency = inputData.getInt(KEY_CONCURRENT, 2)
+            val concurrency = inputData.getInt(
+                KEY_CONCURRENT,
+                DownloadConcurrencyPolicy.connectionsForIndex(DownloadConcurrencyPolicy.DEFAULT_INDEX)
+            )
             val fileNameOverride = inputData.getString(KEY_FILE_NAME_OVERRIDE).orEmpty()
             val outputExtension = inputData.getString(KEY_OUTPUT_EXTENSION).orEmpty()
                 .ifBlank { "auto" }
