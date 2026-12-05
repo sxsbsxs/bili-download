@@ -300,13 +300,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             pair.forEachIndexed { index, item ->
                 val params = LinearLayout.LayoutParams(0, wrap, 1f).apply {
-                    if (index == 0) rightMargin = dp(6) else leftMargin = dp(6)
+                    if (index == 0) rightMargin = dp(8) else leftMargin = dp(8)
                 }
                 row.addView(buildSearchCard(item), params)
             }
             if (pair.size == 1) {
                 row.addView(View(this), LinearLayout.LayoutParams(0, wrap, 1f).apply {
-                    leftMargin = dp(6)
+                    leftMargin = dp(8)
                 })
             }
             resultGrid.addView(row, LinearLayout.LayoutParams(match, wrap).apply {
@@ -336,18 +336,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             text = item.duration.ifBlank { "--:--" }
             textSize = 12f
             setTextColor(Color.WHITE)
-            setPadding(dp(5), dp(2), dp(5), dp(2))
+            setPadding(dp(4), dp(4), dp(4), dp(4))
             background = shape(Color.parseColor("#B8000000"), 5)
         }
         imageFrame.addView(duration, FrameLayout.LayoutParams(wrap, wrap, Gravity.END or Gravity.BOTTOM).apply {
-            rightMargin = dp(6)
-            bottomMargin = dp(6)
+            rightMargin = dp(8)
+            bottomMargin = dp(8)
         })
         root.addView(imageFrame, LinearLayout.LayoutParams(match, dp(100)))
 
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(9), dp(8), dp(9), dp(10))
+            setPadding(dp(8), dp(8), dp(8), dp(12))
         }
         body.addView(TextView(this).apply {
             text = item.title
@@ -361,7 +361,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val authorRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, 0)
+            setPadding(0, dp(8), 0, 0)
         }
         val authorAvatar = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -388,7 +388,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setTextColor(sub)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(dp(7), 0, 0, 0)
+            setPadding(dp(8), 0, 0, 0)
             isClickable = item.authorMid > 0L
             setOnClickListener { openUserSpacePage(item.authorMid) }
         }, LinearLayout.LayoutParams(0, wrap, 1f))
@@ -398,7 +398,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 12f
             setTextColor(sub)
             maxLines = 1
-            setPadding(0, dp(3), 0, 0)
+            setPadding(0, dp(4), 0, 0)
         }, LinearLayout.LayoutParams(match, wrap))
         root.addView(body, LinearLayout.LayoutParams(match, wrap))
         root.setOnClickListener { onSearchItemClicked(item) }
@@ -670,7 +670,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
                 background = rippleShape(if (currentPage) pinkLight else field, 12)
-                setPadding(dp(12), dp(7), dp(12), dp(7))
+                setPadding(dp(12), dp(8), dp(12), dp(8))
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -710,13 +710,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 textSize = 12f
                 setTextColor(ink)
                 background = rippleShape(field, 14)
-                setPadding(dp(10), dp(5), dp(10), dp(5))
+                setPadding(dp(12), dp(4), dp(12), dp(4))
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
                     openExternalPage("https://search.bilibili.com/all?keyword=" + Uri.encode(tag))
                 }
-            }, LinearLayout.LayoutParams(wrap, wrap).apply { marginEnd = dp(7) })
+            }, LinearLayout.LayoutParams(wrap, wrap).apply { marginEnd = dp(8) })
         }
 
         val descriptionView = content.findViewById<TextView>(
@@ -1029,7 +1029,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(10), 0, dp(8))
+            setPadding(0, dp(12), 0, dp(8))
         }
         detailCommentInput = EditText(this).apply {
             hint = if (loggedIn) "说点什么…" else "登录后参与评论"
@@ -1040,7 +1040,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             maxLines = 3
             minHeight = dp(48)
             background = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_outline)
-            setPadding(dp(12), dp(9), dp(12), dp(9))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         detailCommentSend = chip("发送", true)
         detailCommentSend.setOnClickListener { sendDetailComment(video) }
@@ -1053,10 +1053,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
         }
         composer.addView(detailCommentInput, LinearLayout.LayoutParams(0, wrap, 1f).apply {
-            rightMargin = dp(6)
+            rightMargin = dp(8)
         })
         composer.addView(emoteButton, LinearLayout.LayoutParams(wrap, dp(48)).apply {
-            rightMargin = dp(6)
+            rightMargin = dp(8)
         })
         composer.addView(detailCommentSend, LinearLayout.LayoutParams(wrap, dp(48)))
         section.addView(composer, LinearLayout.LayoutParams(match, wrap))
@@ -1076,7 +1076,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(pink)
-            setPadding(dp(10), dp(12), dp(10), dp(8))
+            setPadding(dp(12), dp(12), dp(12), dp(8))
             visibility = View.GONE
             setOnClickListener {
                 if (!commentsLoading && commentsHasMore) loadVideoComments(video, false)
@@ -1098,7 +1098,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             orientation = LinearLayout.VERTICAL
         }
         section.addView(detailRelatedContainer, LinearLayout.LayoutParams(match, wrap).apply {
-            topMargin = dp(10)
+            topMargin = dp(12)
         })
         return section
     }
@@ -1265,7 +1265,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             text = "账号表情 · 点选插入"
             textSize = 12f
             setTextColor(sub)
-            setPadding(dp(6), dp(4), dp(6), dp(6))
+            setPadding(dp(8), dp(4), dp(8), dp(8))
         })
         val grid = GridLayout(this).apply {
             columnCount = 6
@@ -1276,7 +1276,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(3), dp(5), dp(3), dp(5))
+                setPadding(dp(4), dp(4), dp(4), dp(4))
                 background = rippleShape(field, 9)
                 contentDescription = "插入表情 ${emote.text}"
                 isClickable = true
@@ -1321,7 +1321,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 width = 0
                 height = dp(66)
                 columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                setMargins(dp(2), dp(2), dp(2), dp(2))
+                setMargins(dp(4), dp(4), dp(4), dp(4))
             }
             grid.addView(tile, params)
         }
@@ -1485,7 +1485,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(android.text.InputFilter.LengthFilter(50))
             background = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_outline)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         val modeOptions = listOf("滚动弹幕", "顶部弹幕", "底部弹幕")
         var selectedModeIndex = 0
@@ -1527,21 +1527,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 text = "显示方式"
                 textSize = 12f
                 setTextColor(sub)
-                setPadding(0, dp(12), 0, dp(2))
+                setPadding(0, dp(12), 0, dp(4))
             })
             addView(modeButton, LinearLayout.LayoutParams(match, dp(48)))
             addView(TextView(this@MainActivity).apply {
                 text = "弹幕颜色"
                 textSize = 12f
                 setTextColor(sub)
-                setPadding(0, dp(8), 0, dp(2))
+                setPadding(0, dp(8), 0, dp(4))
             })
             addView(colorButton, LinearLayout.LayoutParams(match, dp(48)))
             addView(TextView(this@MainActivity).apply {
                 text = "字体大小"
                 textSize = 12f
                 setTextColor(sub)
-                setPadding(0, dp(8), 0, dp(2))
+                setPadding(0, dp(8), 0, dp(4))
             })
             addView(fontSizeButton, LinearLayout.LayoutParams(match, dp(48)))
         }
@@ -1632,7 +1632,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 text = "$title · ${valueText(initial)}"
                 textSize = 12f
                 setTextColor(sub)
-                setPadding(0, dp(10), 0, dp(2))
+                setPadding(0, dp(12), 0, dp(4))
             }
             val slider = android.widget.SeekBar(this).apply {
                 this.max = max
@@ -1647,7 +1647,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
                     )
                 )
-                setPadding(dp(8), dp(2), dp(8), dp(2))
+                setPadding(dp(8), dp(4), dp(8), dp(4))
             }
             slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(
@@ -1863,7 +1863,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     }
                     val content = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
-                        setPadding(dp(18), dp(4), dp(18), dp(4))
+                        setPadding(dp(16), dp(4), dp(16), dp(4))
                     }
                     content.addView(TextView(this).apply {
                         text = "可同时勾选多个收藏夹；取消勾选已收藏的项目即可移出。"
@@ -1880,7 +1880,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             textSize = 14f
                             setTextColor(ink)
                             isChecked = folder.favState
-                            setPadding(dp(4), dp(5), dp(4), dp(5))
+                            setPadding(dp(4), dp(4), dp(4), dp(4))
                             list.addView(this, LinearLayout.LayoutParams(match, wrap))
                         }
                     }
@@ -2135,19 +2135,19 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             text = meta
             textSize = 12f
             setTextColor(sub)
-        }, LinearLayout.LayoutParams(wrap, wrap).apply { topMargin = dp(2) })
+        }, LinearLayout.LayoutParams(wrap, wrap).apply { topMargin = dp(4) })
         row.addView(identity, LinearLayout.LayoutParams(0, wrap, 1f))
         if (onReport != null) {
             row.addView(chip("举报", false).apply {
                 textSize = 12f
-                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener { onReport() }
             })
         }
         if (onDelete != null) {
             row.addView(chip("删除", false).apply {
                 textSize = 12f
-                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener { onDelete() }
             })
         }
@@ -2158,7 +2158,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         lateinit var dialog: AlertDialog
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setPadding(dp(16), dp(8), dp(16), dp(8))
         }
         body.addView(
             buildCommentIdentityRow(
@@ -2189,7 +2189,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             text = rootComment.message
             textSize = 14f
             setTextColor(ink)
-            setPadding(0, dp(6), 0, dp(12))
+            setPadding(0, dp(8), 0, dp(12))
         })
         val repliesContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2206,7 +2206,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(pink)
-            setPadding(0, dp(10), 0, dp(8))
+            setPadding(0, dp(12), 0, dp(8))
         }
         body.addView(more)
 
@@ -2219,15 +2219,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             maxLines = 3
             minHeight = dp(48)
             background = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_outline)
-            setPadding(dp(12), dp(9), dp(12), dp(9))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         body.addView(editor, LinearLayout.LayoutParams(match, wrap).apply {
-            topMargin = dp(6)
+            topMargin = dp(8)
         })
         val replyComposerTools = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, 0)
+            setPadding(0, dp(8), 0, 0)
         }
         val replyEmotePanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2255,15 +2255,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     text = if (loading) "正在加载回复…" else "暂无回复"
                     textSize = 12f
                     setTextColor(sub)
-                    setPadding(0, dp(10), 0, dp(10))
+                    setPadding(0, dp(12), 0, dp(12))
                 })
             } else {
                 replyItems.forEachIndexed { index, reply ->
                     if (index > 0) repliesContainer.addView(View(this).apply {
                         setBackgroundColor(field)
                     }, LinearLayout.LayoutParams(match, dp(1)).apply {
-                        topMargin = dp(7)
-                        bottomMargin = dp(7)
+                        topMargin = dp(8)
+                        bottomMargin = dp(8)
                     })
                     val row = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
@@ -2523,7 +2523,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         maxLines = 4
                         textSize = 14f
                         minHeight = dp(88)
-                        setPadding(dp(12), dp(9), dp(12), dp(9))
+                        setPadding(dp(12), dp(8), dp(12), dp(8))
                         background = getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.bg_input_outline)
                     }
                     com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
@@ -2602,12 +2602,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                         pair.forEachIndexed { index, item ->
                             row.addView(buildSearchCard(item), LinearLayout.LayoutParams(0, wrap, 1f).apply {
-                                if (index == 0) rightMargin = dp(6) else leftMargin = dp(6)
+                                if (index == 0) rightMargin = dp(8) else leftMargin = dp(8)
                             })
                         }
                         if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, wrap, 1f))
                         detailRelatedContainer.addView(row, LinearLayout.LayoutParams(match, wrap).apply {
-                            bottomMargin = dp(10)
+                            bottomMargin = dp(12)
                         })
                     }
                     if (related.isEmpty()) {
@@ -2980,7 +2980,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(8), dp(18), dp(10))
+            setPadding(dp(16), dp(8), dp(16), dp(12))
         }
         val summary = TextView(this).apply {
             textSize = 12f
@@ -3052,7 +3052,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             videos.forEachIndexed { index, item ->
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(0, dp(5), 0, dp(5))
+                    setPadding(0, dp(4), 0, dp(4))
                 }
                 val check = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
                     text = item.title
@@ -3070,7 +3070,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     text = item.author + "  ·  " + item.duration + "  ·  " + formatCount(item.viewCount) + " 播放"
                     textSize = 12f
                     setTextColor(sub)
-                    setPadding(dp(34), 0, 0, dp(2))
+                    setPadding(dp(34), 0, 0, dp(4))
                 }, LinearLayout.LayoutParams(match, wrap))
                 list.addView(row, LinearLayout.LayoutParams(match, wrap))
                 if (index < videos.lastIndex) {
@@ -3294,7 +3294,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 14,
                 BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
             )
-            setPadding(dp(10), dp(10), dp(12), dp(10))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         val coverPreview = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -3306,7 +3306,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val summaryText = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), 0, 0, 0)
+            setPadding(dp(12), 0, 0, 0)
         }
         summaryText.addView(TextView(this).apply {
             text = video.title
@@ -3324,7 +3324,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }, LinearLayout.LayoutParams(match, wrap))
         videoSummary.addView(summaryText, LinearLayout.LayoutParams(0, wrap, 1f))
         content.addView(videoSummary, LinearLayout.LayoutParams(match, wrap).apply {
-            bottomMargin = dp(14)
+            bottomMargin = dp(16)
         })
 
         content.addView(TextView(this).apply {
@@ -3340,7 +3340,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 textSize = 14f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(ink)
-                setPadding(0, dp(16), 0, dp(7))
+                setPadding(0, dp(16), 0, dp(8))
             }.also { content.addView(it, LinearLayout.LayoutParams(match, wrap)) }
         }
 
@@ -3414,7 +3414,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 )
                 setTextColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_secondary_text))
                 tag = label
-                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setPadding(dp(16), dp(8), dp(16), dp(8))
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 setOnClickListener {
                     if (!enabled) return@setOnClickListener
@@ -3461,13 +3461,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
 
         content.addView(combinedOption, LinearLayout.LayoutParams(match, dp(50)).apply {
-            topMargin = dp(6)
+            topMargin = dp(8)
         })
         content.addView(videoOnlyOption, LinearLayout.LayoutParams(match, dp(50)).apply {
-            topMargin = dp(6)
+            topMargin = dp(8)
         })
         content.addView(audioOption, LinearLayout.LayoutParams(match, dp(50)).apply {
-            topMargin = dp(6)
+            topMargin = dp(8)
         })
 
         val outputFormat = BiliDownloadOutputFormatPolicy.resolve(
@@ -3517,7 +3517,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             textSize = 12f
             setTextColor(sub)
-            setPadding(dp(2), dp(4), dp(2), dp(2))
+            setPadding(dp(4), dp(4), dp(4), dp(4))
         }, LinearLayout.LayoutParams(match, wrap))
 
         updateStreamEnabledState = {
@@ -3539,8 +3539,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val concurrencyGroup = com.google.android.material.chip.ChipGroup(this).apply {
             isSingleSelection = true
             isSelectionRequired = true
-            chipSpacingHorizontal = dp(7)
-            chipSpacingVertical = dp(3)
+            chipSpacingHorizontal = dp(8)
+            chipSpacingVertical = dp(4)
         }
         val concurrencyChips = listOf(1, 2, 3, 5, 8).mapIndexed { index, connections ->
             com.google.android.material.chip.Chip(this).apply {
@@ -3549,7 +3549,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 isCheckable = true
                 isClickable = true
                 isChecked = index == selectedConcurrencyIndex
-                chipCornerRadius = dp(18).toFloat()
+                chipCornerRadius = dp(16).toFloat()
                 chipStrokeWidth = dp(1).toFloat()
                 chipStrokeColor = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
@@ -3584,7 +3584,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 .takeIf { it >= 0 } ?: selectedConcurrencyIndex
         }
         content.addView(concurrencyGroup, LinearLayout.LayoutParams(match, wrap).apply {
-            topMargin = dp(2)
+            topMargin = dp(4)
         })
 
         addSection("失败自动重试")
@@ -3595,8 +3595,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val retryGroup = com.google.android.material.chip.ChipGroup(this).apply {
             isSingleSelection = true
             isSelectionRequired = true
-            chipSpacingHorizontal = dp(7)
-            chipSpacingVertical = dp(3)
+            chipSpacingHorizontal = dp(8)
+            chipSpacingVertical = dp(4)
         }
         val retryChips = retryLabels.mapIndexed { index, label ->
             com.google.android.material.chip.Chip(this).apply {
@@ -3605,7 +3605,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 isCheckable = true
                 isClickable = true
                 isChecked = index == selectedRetryIndex
-                chipCornerRadius = dp(18).toFloat()
+                chipCornerRadius = dp(16).toFloat()
                 chipStrokeWidth = dp(1).toFloat()
                 chipStrokeColor = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
@@ -3643,13 +3643,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             text = "此项仅影响当前任务；重试次数沿用设置页默认值作为初始选择。"
             textSize = 12f
             setTextColor(sub)
-            setPadding(dp(2), dp(3), dp(2), dp(2))
+            setPadding(dp(4), dp(4), dp(4), dp(4))
         }, LinearLayout.LayoutParams(match, wrap))
         content.addView(TextView(this).apply {
             text = "连接数越高不代表固定 MB/s；线路和 CDN 会影响实际速度，过多连接也可能触发限流。"
             textSize = 12f
             setTextColor(sub)
-            setPadding(dp(2), dp(4), dp(2), dp(2))
+            setPadding(dp(4), dp(4), dp(4), dp(4))
         }, LinearLayout.LayoutParams(match, wrap))
 
         addSection("附加文件 · 可多选")
@@ -3692,7 +3692,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             } else {
                 "批量分P沿用设置里的命名模板"
             }
-            setPadding(dp(12), dp(11), dp(12), dp(11))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
             background = shape(
                 BiliVdlUiKit.color(
                     this@MainActivity,
@@ -3710,7 +3710,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             textSize = 12f
             setTextColor(sub)
-            setPadding(dp(2), dp(5), dp(2), 0)
+            setPadding(dp(4), dp(4), dp(4), 0)
         }, LinearLayout.LayoutParams(match, wrap))
         content.addView(TextView(this).apply {
             text = if (options.direct) {
@@ -3720,7 +3720,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             textSize = 12f
             setTextColor(sub)
-            setPadding(dp(2), dp(8), dp(2), 0)
+            setPadding(dp(4), dp(8), dp(4), 0)
         }, LinearLayout.LayoutParams(match, wrap))
 
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
@@ -4535,7 +4535,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 textSize = 14f
                 setTextColor(ink)
                 buttonTintList = android.content.res.ColorStateList.valueOf(pink)
-                setPadding(dp(2), dp(3), dp(4), dp(3))
+                setPadding(dp(4), dp(4), dp(4), dp(4))
                 setOnCheckedChangeListener { _, isChecked ->
                     checked[index] = isChecked
                     summary.text = "已选择 ${checked.count { it }} / ${pages.size} 个分P"
@@ -4654,7 +4654,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
             val body = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(20), dp(6), dp(20), dp(4))
+                setPadding(dp(20), dp(8), dp(20), dp(4))
             }
             fun heading(value: String) {
                 body.addView(TextView(this).apply {
@@ -4662,7 +4662,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     textSize = 12f
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(sub)
-                    setPadding(0, dp(10), 0, dp(4))
+                    setPadding(0, dp(12), 0, dp(4))
                 }, LinearLayout.LayoutParams(match, wrap))
             }
 
@@ -4720,7 +4720,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 text = "可只选视频、只选音频，或同时选择两条轨道。未选择的轨道不会加入该分P任务。"
                 textSize = 12f
                 setTextColor(sub)
-                setPadding(0, dp(10), 0, dp(2))
+                setPadding(0, dp(12), 0, dp(4))
             }, LinearLayout.LayoutParams(match, wrap))
 
             val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
@@ -5335,7 +5335,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             20,
             BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
         )
-        setPadding(dp(18), dp(18), dp(18), dp(18))
+        setPadding(dp(16), dp(16), dp(16), dp(16))
         elevation = 0f
     }
 
@@ -5378,7 +5378,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(14), dp(8), dp(14), dp(8))
+        setPadding(dp(16), dp(8), dp(16), dp(8))
         val backgroundColor = if (filled) {
             BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.action_primary_bg)
         } else {
@@ -6735,7 +6735,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             com.google.android.material.progressindicator.LinearProgressIndicator(this).apply {
                 this.max = max.coerceAtLeast(1)
                 isIndeterminate = false
-                trackCornerRadius = dp(2)
+                trackCornerRadius = dp(4)
                 trackThickness = dp(4)
                 trackColor = BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised)
                 setIndicatorColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
@@ -6747,7 +6747,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 addView(
                     com.google.android.material.progressindicator.CircularProgressIndicator(this@MainActivity).apply {
                         indicatorSize = dp(32)
-                        trackThickness = dp(3)
+                        trackThickness = dp(4)
                         setIndicatorColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
                     },
                     FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER)
@@ -6822,10 +6822,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val pasteButton = chip("粘贴", false)
         parseBtn = pillButton("搜索", true)
         searchRow.addView(input, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-            rightMargin = dp(6)
+            rightMargin = dp(8)
         })
         searchRow.addView(pasteButton, LinearLayout.LayoutParams(wrap, dp(48)).apply {
-            rightMargin = dp(6)
+            rightMargin = dp(8)
         })
         searchRow.addView(parseBtn, LinearLayout.LayoutParams(dp(70), dp(48)))
         searchCard.addView(searchRow, LinearLayout.LayoutParams(match, wrap))
@@ -6834,7 +6834,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         loginTip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(3), dp(4), dp(3))
+            setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         (loginTip as LinearLayout).addView(TextView(this).apply {
             text = "登录后可按账号权限获取更多画质"
@@ -6851,7 +6851,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
-            setPadding(dp(2), dp(16), dp(2), dp(8))
+            setPadding(dp(4), dp(16), dp(4), dp(8))
         }
         col.addView(feedSectionTitle, sideMargins(14))
 
@@ -6892,12 +6892,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary)
             )
             background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
-            setPadding(dp(16), dp(13), dp(16), dp(13))
+            setPadding(dp(16), dp(12), dp(16), dp(12))
             visibility = View.GONE
             isClickable = false
         }
         col.addView(loadMoreButton, sideMargins(12).apply {
-            topMargin = dp(2)
+            topMargin = dp(4)
             bottomMargin = dp(24)
         })
         renderSearchResults()
@@ -6945,7 +6945,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             background = shape(Color.parseColor("#33FFFFFF"), 16)
             visibility = View.GONE
             setOnClickListener { confirmClear() }
@@ -6958,7 +6958,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             background = shape(Color.parseColor("#33FFFFFF"), 16)
             setOnClickListener { setBatchMode(!batchMode) }
         }
@@ -6993,7 +6993,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val retryButton = chip("重试", true).apply { setOnClickListener { retrySelectedDownloads() } }
         val deleteButton = chip("删除", false).apply { setOnClickListener { confirmDeleteSelected() } }
         listOf(selectAllButton, pauseButton, retryButton, deleteButton).forEach { button ->
-            batchBar.addView(button, LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(5) })
+            batchBar.addView(button, LinearLayout.LayoutParams(wrap, wrap).apply { leftMargin = dp(4) })
         }
         page.addView(batchBar, sideMargins(8))
 
@@ -7004,7 +7004,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 14f
             isSingleLine = true
             background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 14, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(16), dp(12), dp(16), dp(12))
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -7053,7 +7053,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun buildRow(item: DlItem): Row {
-        val root = card().apply { setPadding(dp(14), dp(14), dp(14), dp(12)) }
+        val root = card().apply { setPadding(dp(16), dp(16), dp(16), dp(12)) }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -7078,7 +7078,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         val info = TextView(this).apply { textSize = 12f; setTextColor(sub) }
         col.addView(title, match, wrap)
-        col.addView(info, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(6) })
+        col.addView(info, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(8) })
         top.addView(selection, LinearLayout.LayoutParams(dp(28), dp(70)))
         top.addView(cover, LinearLayout.LayoutParams(dp(112), dp(70)))
         top.addView(col, LinearLayout.LayoutParams(0, wrap, 1f).apply { leftMargin = dp(12) })
@@ -7098,8 +7098,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         actions.addView(primary)
 
         root.addView(top, match, wrap)
-        root.addView(progress, LinearLayout.LayoutParams(match, dp(6)).apply { topMargin = dp(12) })
-        root.addView(actions, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(10) })
+        root.addView(progress, LinearLayout.LayoutParams(match, dp(8)).apply { topMargin = dp(12) })
+        root.addView(actions, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(12) })
 
         primary.setOnClickListener { onPrimary(item.id) }
         delete.setOnClickListener { confirmDelete(item.id) }
@@ -7373,13 +7373,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(14), dp(18), dp(14))
+            setPadding(dp(16), dp(16), dp(16), dp(16))
         }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(TextView(this).apply { text = title; textSize = 16f; setTextColor(ink) })
         if (desc != null) {
             col.addView(TextView(this).apply {
-                text = desc; textSize = 12f; setTextColor(sub); setPadding(0, dp(2), 0, 0)
+                text = desc; textSize = 12f; setTextColor(sub); setPadding(0, dp(4), 0, 0)
             })
         }
         row.addView(col, LinearLayout.LayoutParams(0, wrap, 1f))
@@ -7394,7 +7394,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun valueText(text: String) = TextView(this).apply {
-        this.text = text.removeSuffix("›").trim()
+        this.text = text
         textSize = 14f
         setTextColor(sub)
         compoundDrawablePadding = dp(4)
@@ -7443,12 +7443,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             orientation = LinearLayout.VERTICAL
             background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 20, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             clipToOutline = true
-            elevation = dp(2).toFloat()
+            elevation = dp(4).toFloat()
         }
         rowViews.forEachIndexed { i, r ->
             if (i > 0) {
                 val line = View(this).apply { setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)) }
-                box.addView(line, LinearLayout.LayoutParams(match, dp(1)).apply { leftMargin = dp(18) })
+                box.addView(line, LinearLayout.LayoutParams(match, dp(1)).apply { leftMargin = dp(16) })
             }
             box.addView(r, match, wrap)
         }
@@ -7488,11 +7488,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         acol.addView(nameTv)
         acol.addView(subTv, LinearLayout.LayoutParams(wrap, wrap).apply { topMargin = dp(4) })
         acct.addView(avatar, LinearLayout.LayoutParams(dp(60), dp(60)))
-        acct.addView(acol, LinearLayout.LayoutParams(0, wrap, 1f).apply { leftMargin = dp(14) })
+        acct.addView(acol, LinearLayout.LayoutParams(0, wrap, 1f).apply { leftMargin = dp(16) })
         acct.addView(accountBtn)
         acct.setOnClickListener { onAccountClick() }
         accountBtn.setOnClickListener { onAccountClick() }
-        col.addView(acct, sideMargins().apply { topMargin = -dp(32) })
+        col.addView(acct, sideMargins())
 
         // 下载
         setQualityTv = valueText(qualityText())
@@ -7526,8 +7526,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             group(
                 "通用",
                 switchRow("下载完成通知", "notify", true),
-                settingRow("清除缓存", null, valueText("›")) { onClearCacheClicked() },
-                settingRow("关于", null, valueText("v1.0  ›")) {
+                settingRow("清除缓存", null, valueText("")) { onClearCacheClicked() },
+                settingRow("关于", null, valueText("v1.0")) {
                     com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                         .setTitle("B站下载器 v1.0")
                         .setMessage("本工具仅供个人学习与备份使用。\n请尊重 UP 主的版权，不要二次上传或用于商业用途。")
@@ -7601,7 +7601,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 text = subtitle
                 textSize = 14f
                 setTextColor(Color.argb(220, 255, 255, 255))
-                setPadding(0, dp(6), 0, 0)
+                setPadding(0, dp(8), 0, 0)
             })
         }
         return panel
@@ -7634,7 +7634,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         qrPanel = card()
         val qrBox = FrameLayout(this).apply {
             background = shape(Color.WHITE, 16, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
-            setPadding(dp(10), dp(10), dp(10), dp(10))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         qrIv = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
         qrOverlay = TextView(this).apply {
@@ -7664,20 +7664,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
             isEnabled = true
             alpha = 0.72f
-            setPadding(0, dp(8), 0, dp(2))
+            setPadding(0, dp(8), 0, dp(4))
             setOnClickListener { openCurrentQrLoginLink() }
         }
         qrPanel.addView(qrLoginLinkTv, LinearLayout.LayoutParams(match, wrap))
 
         val refreshBtn = pillButton("刷新二维码", false)
         refreshBtn.setOnClickListener { refreshQr() }
-        qrPanel.addView(refreshBtn, LinearLayout.LayoutParams(match, dp(48)).apply { topMargin = dp(14) })
+        qrPanel.addView(refreshBtn, LinearLayout.LayoutParams(match, dp(48)).apply { topMargin = dp(16) })
         qrPanel.addView(TextView(this).apply {
             text = "只有一台手机？可截图保存二维码，再在哔哩哔哩 App 的扫一扫中从相册选取。"
             textSize = 12f
             setTextColor(sub)
             setLineSpacing(0f, 1.2f)
-            setPadding(0, dp(14), 0, 0)
+            setPadding(0, dp(16), 0, 0)
         }, match, wrap)
         col.addView(qrPanel, sideMargins())
 
