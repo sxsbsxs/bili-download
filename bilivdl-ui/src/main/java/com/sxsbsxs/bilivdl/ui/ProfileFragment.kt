@@ -63,24 +63,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
                 host.requestLogin()
             }
         }
-        binding?.settingsSectionGroup?.setOnCheckedStateChangeListener { _, checkedIds ->
-            val targetId = when (checkedIds.firstOrNull()) {
-                R.id.settings_anchor_default -> R.id.settings_heading_default
-                R.id.settings_anchor_batch -> R.id.settings_heading_batch
-                R.id.settings_anchor_network -> R.id.settings_heading_network
-                R.id.settings_anchor_traffic -> R.id.settings_heading_traffic
-                R.id.settings_anchor_storage -> R.id.settings_heading_storage
-                R.id.settings_anchor_filenames -> R.id.settings_heading_filenames
-                R.id.settings_anchor_about -> R.id.settings_heading_about
-                else -> return@setOnCheckedStateChangeListener
-            }
-            val current = binding ?: return@setOnCheckedStateChangeListener
-            val target = current.root.findViewById<View>(targetId)
-                ?: return@setOnCheckedStateChangeListener
-            current.root.post {
-                current.root.smoothScrollTo(0, (target.top - 8).coerceAtLeast(0))
-            }
-        }
         binding?.settingDownloadPathRow?.setOnClickListener { host.chooseDownloadDirectory() }
         binding?.accountLogin?.setOnClickListener { host.requestLogin() }
         binding?.accountRefresh?.setOnClickListener { refreshAccount() }
