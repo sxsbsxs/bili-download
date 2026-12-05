@@ -45,7 +45,7 @@
             android:paddingEnd="6dp"
             android:paddingBottom="3dp"
             android:textColor="@color/white"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </FrameLayout>
     <LinearLayout
