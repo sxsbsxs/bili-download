@@ -62,6 +62,7 @@ fun BiliVideoDetailScreen(
     onSpeed: () -> Unit,
     onDownload: () -> Unit,
     onParts: () -> Unit,
+    onSelectPage: (Int) -> Unit,
     onDanmaku: () -> Unit,
     onDanmakuSettings: () -> Unit,
     onMore: () -> Unit,
