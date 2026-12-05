@@ -14,12 +14,14 @@ required_files=(
   ".github/ISSUE_TEMPLATE/feature_request.yml"
   ".github/PULL_REQUEST_TEMPLATE.md"
   "app/src/main/java/com/example/bilidl/BiliRepository.kt"
+  "app/src/main/java/com/example/bilidl/BiliHttpTransport.kt"
   "app/src/main/java/com/example/bilidl/BiliDownloadEngine.kt"
   "app/src/main/java/com/example/bilidl/SegmentedHttpDownloader.kt"
   "app/src/main/java/com/example/bilidl/common/content/BiliDanmakuProtoParser.kt"
   "app/src/main/cpp/mp4_inspector.cpp"
   "app/src/test/cpp/mp4_inspector_test.cpp"
   "app/src/test/java/com/example/bilidl/SegmentedHttpDownloaderTest.kt"
+  "app/src/test/java/com/example/bilidl/BiliHttpTransportTest.kt"
   "app/src/androidTest/java/com/example/bilidl/BiliLivePipelineSmokeTest.kt"
   "bilivdl-ui/src/main/res/values/strings.xml"
   "bilivdl-ui/src/main/res/values-night/colors.xml"
@@ -60,6 +62,7 @@ reject_text() {
 require_text "LICENSE" "GNU GENERAL PUBLIC LICENSE"
 require_text "LICENSE" "Version 3, 29 June 2007"
 require_text "app/build.gradle.kts" 'isMinifyEnabled = true'
+require_text "app/build.gradle.kts" 'com.squareup.okhttp3:okhttp:4.12.0'
 require_text "app/build.gradle.kts" 'ANDROID_KEYSTORE_PATH'
 require_text "app/src/main/java/com/example/bilidl/DownloadConcurrencyPolicy.kt" 'const val DEFAULT_INDEX = 4'
 require_text "app/src/main/java/com/example/bilidl/DownloadConcurrencyPolicy.kt" 'intArrayOf(1, 2, 3, 5, 8, 16)'
@@ -67,12 +70,19 @@ require_text "app/src/main/java/com/example/bilidl/SegmentedHttpDownloader.kt" '
 require_text "app/src/main/java/com/example/bilidl/SegmentedHttpDownloader.kt" 'Close response streams but do not explicitly disconnect'
 require_text "app/src/test/java/com/example/bilidl/SegmentedHttpDownloaderTest.kt" 'syncsAllCompletedRangesOnceAfterSuccessfulTransfer'
 require_text "app/src/test/java/com/example/bilidl/SegmentedHttpDownloaderTest.kt" 'syncsCompletedRangesAndPersistsCheckpointWhenPaused'
+require_text "app/src/test/java/com/example/bilidl/BiliHttpTransportTest.kt" 'followsRedirectsAndReturnsTheFinalResponse'
+require_text "app/src/main/java/com/example/bilidl/BiliDurlParser.kt" '.filter(::isValidHttpUrl)'
+require_text "app/src/main/java/com/example/bilidl/BiliApiErrors.kt" 'CSRF 校验失败'
 require_text "bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/HomeFragment.kt" 'RecyclerView.OnScrollListener'
 require_text "bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/HomeFragment.kt" 'STATE_SEARCH_MODE'
 require_text "app/src/main/java/com/example/bilidl/MainActivity.kt" 'private val downloadsViewModel: DownloadsViewModel by viewModels()'
 require_text "app/src/main/java/com/example/bilidl/DownloadsViewModel.kt" 'suspend fun loadTask(taskId: String)'
 require_text "bilivdl-ui/src/main/res/layout/fragment_home.xml" '@+id/home_recommendations'
 require_text "bilivdl-ui/src/main/res/layout/fragment_home.xml" '@+id/home_search_panel'
+require_text "bilivdl-ui/src/main/res/layout/fragment_download.xml" '@string/download_task_list'
+require_text "bilivdl-ui/src/main/res/layout/fragment_profile.xml" '@string/profile_default_behavior'
+require_text ".github/workflows/android.yml" 'github.event.pull_request.head.ref || github.ref_name'
+require_text ".github/workflows/formatting.yml" 'github.event.pull_request.head.ref || github.ref_name'
 
 reject_text "app/build.gradle.kts" 'yt-dlp'
 reject_text "app/build.gradle.kts" 'ffmpeg'
@@ -80,6 +90,8 @@ reject_text "app/build.gradle.kts" 'aria2'
 reject_text "bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/HomeFragment.kt" 'NestedScrollView'
 reject_text "bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/HomeFragment.kt" 'homeSearchResults'
 reject_text "app/src/main/java/com/example/bilidl/SegmentedHttpDownloader.kt" 'disconnect()'
+reject_text "bilivdl-ui/src/main/res/layout/fragment_download.xml" 'android:text="下载"'
+reject_text "bilivdl-ui/src/main/res/layout/fragment_profile.xml" 'android:text="设置"'
 reject_text "app/src/main/java/com/example/bilidl/MainActivity.kt" 'runBlocking'
 reject_text "app/src/main/java/com/example/bilidl/BiliDownloadWorker.kt" 'runBlocking'
 
