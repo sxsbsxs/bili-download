@@ -24,6 +24,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             ?: error("Host Activity must implement BiliVdlUiHost")
 
     private val qualityOptions = arrayOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
+    private val concurrencyOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（推荐）", "16 连接（高并发）")
     private val batchMismatchOptions = arrayOf(
         "自动兼容较低规格",
         "不兼容时逐P选择",
@@ -89,6 +90,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             qualityOptions,
             currentQualityIndex
         ) { host.updateSetting("quality", it) } }
+        binding?.settingConcurrencyRow?.setOnClickListener { chooseConcurrency() }
+        binding?.settingConcurrencyValue?.setOnClickListener { chooseConcurrency() }
         binding?.settingBatchMismatchValue?.setOnClickListener { chooseSetting(
             "批量分P规格不一致时",
             batchMismatchOptions,
@@ -159,6 +162,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     }
 
     private var currentQualityIndex = 0
+    private var currentConcurrencyIndex = 4
     private var currentBatchMismatchIndex = 0
     private var currentVideoCodecIndex = 0
     private var currentMp4OutputExtension = "mp4"
@@ -248,6 +252,17 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         binding?.settingDefaultDownloadSubtitles?.setOnCheckedChangeListener { _, checked ->
             host.updateSetting("default_download_subtitles", checked)
+        }
+    }
+
+    private fun chooseConcurrency() {
+        chooseSetting(
+            "单文件并发连接数",
+            concurrencyOptions,
+            currentConcurrencyIndex
+        ) {
+            currentConcurrencyIndex = it
+            host.updateSetting("concurrent", it)
         }
     }
 
@@ -382,6 +397,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             val b = binding ?: return@loadSettings
             currentQualityIndex = settings.qualityIndex.coerceIn(qualityOptions.indices)
             b.settingQualityValue.text = qualityOptions[currentQualityIndex]
+            currentConcurrencyIndex = settings.concurrencyIndex.coerceIn(concurrencyOptions.indices)
+            b.settingConcurrencyValue.text = concurrencyOptions[currentConcurrencyIndex]
             currentBatchMismatchIndex = settings.batchQualityMismatchIndex
                 .coerceIn(batchMismatchOptions.indices)
             b.settingBatchMismatchValue.text = batchMismatchOptions[currentBatchMismatchIndex]
