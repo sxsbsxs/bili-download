@@ -3,8 +3,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingTop="10dp"
-    android:paddingBottom="10dp">
+    android:paddingTop="@dimen/space_2"
+    android:paddingBottom="@dimen/space_2">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -24,12 +24,12 @@
             android:id="@+id/comment_user"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="9dp"
+            android:layout_marginStart="@dimen/space_2"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/content_primary"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
@@ -66,14 +66,14 @@
         android:id="@+id/comment_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
+        android:layout_marginTop="@dimen/space_2"
         android:textColor="@color/content_primary"
         android:textSize="14sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/space_1"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -86,7 +86,7 @@
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
-            android:padding="7dp"
+            android:padding="@dimen/space_2"
             android:textColor="@color/content_secondary"
             android:textSize="12sp" />
 
@@ -96,7 +96,7 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:minHeight="@dimen/control_min_height"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="@dimen/space_3"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
@@ -107,6 +107,6 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/space_2"
         android:background="@color/outline_subtle" />
 </LinearLayout>
