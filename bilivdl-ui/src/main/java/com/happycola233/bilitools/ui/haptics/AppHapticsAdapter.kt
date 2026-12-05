@@ -14,7 +14,9 @@ import androidx.compose.ui.platform.LocalView
  */
 internal class AppHaptics(private val view: View) {
     fun tap() = view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-    fun toggle() = view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+    fun toggle(enabled: Boolean = true) = view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+    fun tick() = view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    fun longPress() = view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     fun thresholdActivate() = view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     fun thresholdDeactivate() = view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
 }
