@@ -12,6 +12,19 @@ plugins {
 val configuredVersionName = providers.gradleProperty("appVersionName").orElse("1.2.0").get()
 val configuredVersionCode = providers.gradleProperty("appVersionCode").orElse("10200").get().toInt()
 
+// Release signing is supplied only through CI secrets or local environment variables.
+// Never commit the keystore or its passwords to the repository.
+val releaseStoreFile = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
 val launcherIconSource = file("src/main/res/mipmap-nodpi/bilidl_icon_source.png")
 val generatedLauncherRes = layout.buildDirectory.dir("generated/res/launcherIcon")
 val generateLauncherIcon = tasks.register("generateLauncherIcon") {
@@ -79,6 +92,17 @@ val generateLauncherIcon = tasks.register("generateLauncherIcon") {
 }
 
 android {
+    signingConfigs {
+        create("release") {
+            if (hasReleaseSigning) {
+                storeFile = file(checkNotNull(releaseStoreFile))
+                storePassword = checkNotNull(releaseStorePassword)
+                keyAlias = checkNotNull(releaseKeyAlias)
+                keyPassword = checkNotNull(releaseKeyPassword)
+            }
+        }
+    }
+
     namespace = "com.example.bilidl"
     compileSdk = 36
     ndkVersion = "27.2.12479018"
@@ -123,6 +147,9 @@ android {
             // as the product-size baseline.
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
