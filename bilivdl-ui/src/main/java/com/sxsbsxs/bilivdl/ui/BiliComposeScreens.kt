@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,25 +56,69 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
     var query by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var page by remember { mutableStateOf(1) }
+    var searchMode by remember { mutableStateOf(false) }
+    var hasMore by remember { mutableStateOf(true) }
+    var requestToken by remember { mutableStateOf(0) }
+    val gridState = rememberLazyGridState()
     val main = remember { Handler(Looper.getMainLooper()) }
-    fun popular() {
+    fun popular(reset: Boolean = true) {
+        if (loading && !reset) return
+        val nextPage = if (reset) 1 else page + 1
+        if (reset) {
+            videos = emptyList()
+            searchMode = false
+            hasMore = true
+        }
+        page = nextPage
         loading = true
-        host.loadPopular(1) { result -> main.post {
-            result.onSuccess { videos = it }.onFailure { error = it.message ?: "加载失败" }
+        error = ""
+        val token = ++requestToken
+        host.loadPopular(nextPage) { result -> main.post {
+            if (token != requestToken) return@post
+            result.onSuccess {
+                videos = if (reset) it else videos + it
+                hasMore = it.size >= 20
+            }.onFailure { error = it.message ?: "加载失败"; hasMore = false }
             loading = false
         } }
     }
-    fun search() {
+    fun search(reset: Boolean = true) {
         val value = query.trim()
-        if (value.isEmpty()) return
+        if (value.isEmpty() || (loading && !reset)) return
+        val nextPage = if (reset) 1 else page + 1
+        if (reset) {
+            videos = emptyList()
+            searchMode = true
+            hasMore = true
+            host.saveSearchHistory(value)
+        }
+        page = nextPage
         loading = true
-        host.saveSearchHistory(value)
-        host.searchVideos(value, 1, "all", "totalrank", 0) { result -> main.post {
-            result.onSuccess { videos = it }.onFailure { error = it.message ?: "搜索失败" }
+        error = ""
+        val token = ++requestToken
+        host.searchVideos(value, nextPage, "all", "totalrank", 0) { result -> main.post {
+            if (token != requestToken) return@post
+            result.onSuccess {
+                videos = if (reset) it else videos + it
+                hasMore = it.size >= 20
+            }.onFailure { error = it.message ?: "搜索失败"; hasMore = false }
             loading = false
         } }
+    }
+    fun loadMore() {
+        if (loading || !hasMore || videos.isEmpty()) return
+        if (searchMode) search(reset = false) else popular(reset = false)
     }
     LaunchedEffect(version) { popular() }
+    LaunchedEffect(gridState, videos.size, hasMore, loading, searchMode) {
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .collect { lastVisible ->
+                if (videos.isNotEmpty() && hasMore && !loading && lastVisible >= videos.size - 4) {
+                    loadMore()
+                }
+            }
+    }
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("首页", fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
@@ -97,6 +143,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text(error, color = Muted) }
         } else {
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Adaptive(164.dp), modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
