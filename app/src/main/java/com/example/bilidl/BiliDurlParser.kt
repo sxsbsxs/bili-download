@@ -1,6 +1,7 @@
 package com.example.bilidl
 
 import org.json.JSONArray
+import java.net.URI
 
 /**
  * One old-style Bilibili DURL segment. A segment may expose several CDN URLs;
@@ -40,14 +41,21 @@ internal object BiliDurlParser {
         )
     }
 
+    private fun isValidHttpUrl(value: String): Boolean = runCatching {
+        val uri = URI(value)
+        (uri.scheme.equals("https", ignoreCase = true) ||
+            uri.scheme.equals("http", ignoreCase = true)) &&
+            !uri.host.isNullOrBlank() &&
+            uri.userInfo == null
+    }.getOrDefault(false)
+
     fun normalize(segments: List<BiliDirectSegment>): List<BiliDirectSegment> {
         return segments
             .mapNotNull { segment ->
                 val urls = segment.urls
                     .asSequence()
                     .map { it.trim() }
-                    .filter { it.startsWith("https://", ignoreCase = true) ||
-                        it.startsWith("http://", ignoreCase = true) }
+                    .filter(::isValidHttpUrl)
                     .distinct()
                     .toList()
                 if (urls.isEmpty()) null else segment.copy(
