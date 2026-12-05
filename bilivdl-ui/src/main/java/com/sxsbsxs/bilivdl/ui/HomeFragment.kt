@@ -472,4 +472,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         searching = false
         super.onDestroyView()
     }
+
+    private companion object {
+        const val STATE_SEARCH_QUERY = "home.search.query"
+        const val STATE_SEARCH_EXPANDED = "home.search.expanded"
+        const val STATE_HOME_SCROLL_Y = "home.scroll.y"
+    }
 }
