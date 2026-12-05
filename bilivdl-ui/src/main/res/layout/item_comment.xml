@@ -3,6 +3,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
     android:paddingTop="10dp"
@@ -16,8 +19,8 @@
 
         <ImageView
             android:id="@+id/comment_avatar"
-            android:layout_width="@dimen/control_min_height"
-            android:layout_height="@dimen/control_min_height"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="评论者头像，点击查看主页"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_account_placeholder" />
@@ -25,7 +28,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:orientation="vertical">
             <LinearLayout
@@ -74,7 +77,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="@dimen/control_min_height"
+            android:minHeight="40dp"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
@@ -88,7 +91,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="@dimen/control_min_height"
+            android:minHeight="40dp"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
@@ -103,7 +106,8 @@
         android:id="@+id/comment_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
+        android:layout_marginStart="50dp"
+        android:layout_marginTop="8dp"
         android:lineSpacingExtra="2dp"
         android:textColor="@color/content_primary"
         android:textSize="14sp" />
@@ -111,6 +115,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="48dp"
         android:layout_marginTop="5dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -120,11 +125,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="@dimen/control_min_height"
+            android:minHeight="40dp"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
-            android:padding="@dimen/space_2"
+            android:padding="8dp"
             android:textColor="@color/content_secondary"
             android:textSize="12sp" />
 
@@ -133,18 +138,22 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="@dimen/control_min_height"
-            android:layout_marginStart="@dimen/space_3"
-            android:background="?attr/selectableItemBackground"
+            android:minHeight="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_comment_reply_preview"
             android:clickable="true"
             android:focusable="true"
-            android:padding="7dp"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
             android:textColor="@color/content_secondary"
             android:textSize="12sp" />
     </LinearLayout>
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="@dimen/space_2"
+        android:layout_marginStart="50dp"
+        android:layout_marginTop="8dp"
         android:background="@color/outline_subtle" />
 </LinearLayout>
