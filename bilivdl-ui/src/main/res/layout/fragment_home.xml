@@ -35,7 +35,7 @@
                             android:layout_height="20dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_search"
-                            android:tint="@color/icon_primary" />
+                            app:tint="@color/icon_primary" />
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
