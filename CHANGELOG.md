@@ -10,5 +10,7 @@ All notable user-facing changes will be recorded here. Entries are grouped by de
 - Reduce successful segmented-download disk syncs to one final sync while retaining checkpoint sync on cancellation or failure.
 - Add a GPL-3.0-only license and contributor/security documentation.
 - Fix the HomeFragment saved-state compile blocker and remove a duplicate downloader test class that prevented test compilation.
+- Virtualize the home feed and inline search results in one RecyclerView, and move home search/feed copy into Android string resources.
+- Route Room task registration, pause, delete, history, resource, retry and lookup operations through DownloadsViewModel; remove runBlocking from MainActivity.
 
 > This section is not a release record. A version is considered released only after a reviewed, signed artifact and a corresponding Git tag are published.
