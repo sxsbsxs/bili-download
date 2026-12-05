@@ -876,7 +876,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         content.findViewById<TextView>(
             com.sxsbsxs.bilivdl.ui.R.id.download_status
-        ).text = "保存位置：Download/BiliDl"
+        ).visibility = View.GONE
 
         detailCommentInput = content.findViewById(
             com.sxsbsxs.bilivdl.ui.R.id.comment_input
