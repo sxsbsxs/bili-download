@@ -207,6 +207,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchInput.clearFocus()
         b.homeSearchPanel.visibility = View.GONE
         b.homeSearchInputLayout.error = null
+        searchRequestToken++
+        searching = false
+        b.homeSearchButton.isEnabled = true
         searchMode = false
         b.homeRecommendations.layoutManager = feedLayoutManager()
         b.homeRecommendations.adapter = adapter
@@ -378,13 +381,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             refresh()
             return
         }
+        searchRequestToken++
+        searching = false
         searchResults.clear()
         knownSearchIds.clear()
         searchPage = 0
         searchHasMore = false
         searchAdapter.submitList(emptyList())
         b.homeRecommendations.scrollToPosition(0)
-        loadSearchPage(1, ++searchRequestToken)
+        loadSearchPage(1, searchRequestToken)
     }
 
     private fun feedLayoutManager(): GridLayoutManager = GridLayoutManager(
