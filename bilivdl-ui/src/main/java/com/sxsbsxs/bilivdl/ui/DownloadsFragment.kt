@@ -675,19 +675,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         // MediaStore/SAF publication copies the verified temporary file after
         // muxing. The worker keeps the overall task at 98%, while its detail
         // carries the real copy percentage; surface that instead of an endless spinner.
-        val copyPercent = Regex("""保存[^·]*·\s*(\d{1,3})%""")
-            .find(detailText)
-            ?.groupValues
-            ?.getOrNull(1)
-            ?.toIntOrNull()
-            ?.coerceIn(0, 100)
-        val sidecarProgress = Regex("""(?:获取弹幕|获取字幕)\s*(\d+)/(\d+)""")
-            .find(detailText)
-            ?.let { match ->
-                val completed = match.groupValues[1].toIntOrNull() ?: return@let null
-                val total = match.groupValues[2].toIntOrNull() ?: return@let null
-                if (total <= 0) null else (completed * 100 / total).coerceIn(0, 100)
-            }
+        val copyPercent = DownloadTaskProgressPolicy.copyPercent(detailText)
+        val sidecarProgress = DownloadTaskProgressPolicy.sidecarPercent(detailText)
         val processingLabel = when {
             detailText.contains("封装") -> "正在封装"
             detailText.contains("合并") -> "正在合并"
