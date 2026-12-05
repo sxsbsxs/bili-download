@@ -27,9 +27,9 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         BiliDownloadTaskRepository.getInstance(getApplication())
     }
 
-    fun registerTask(task: DownloadTaskEntity) {
+    fun registerTask(task: DownloadTaskEntity, preferIncomingSpec: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
-            runCatching { repository.registerTask(task, preferIncomingSpec = true) }
+            runCatching { repository.registerTask(task, preferIncomingSpec = preferIncomingSpec) }
                 .onFailure { Log.e(TAG, "Unable to save task ${task.taskId}", it) }
         }
     }
