@@ -78,7 +78,16 @@ jobs:
       - name: Run unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest :bilivdl-ui:testDebugUnitTest
       - name: Run Android lint
-        run: ./gradlew --no-daemon :app:lintDebug :bilivdl-ui:lintDebug
+        run: ./gradlew --continue --no-daemon :app:lintDebug :bilivdl-ui:lintDebug
+      - name: Upload Android lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-lint-reports
+          path: |
+            app/build/reports/lint-results-debug.*
+            bilivdl-ui/build/reports/lint-results-debug.*
+          if-no-files-found: warn
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
