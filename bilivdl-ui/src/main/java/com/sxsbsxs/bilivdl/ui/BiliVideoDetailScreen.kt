@@ -44,8 +44,8 @@ private val PlayerPink = BiliVdlPalette.Brand
 private val PlayerInk = BiliVdlPalette.Ink
 private val PlayerMuted = BiliVdlPalette.Muted
 private val PlayerLine = BiliVdlPalette.Line
-private val PlayerCanvas = Color.White
-private val PlayerCard = RoundedCornerShape(13.dp)
+private val PlayerCanvas = Color(0xFFF7F7F8)
+private val PlayerCard = RoundedCornerShape(16.dp)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -382,7 +382,7 @@ private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
         Column(
             Modifier.fillMaxWidth()
                 .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
-                .padding(13.dp),
+                .padding(horizontal = 15.dp, vertical = 14.dp),
             content = content
         )
     }
