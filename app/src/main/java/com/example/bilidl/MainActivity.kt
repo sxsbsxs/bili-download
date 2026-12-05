@@ -284,7 +284,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         if (searchResults.isEmpty()) {
             resultGrid.addView(TextView(this).apply {
                 text = if (searchLoading) "正在加载视频…" else if (searchKeyword.isBlank()) "正在准备热门视频…" else "没有找到视频，换个关键词试试"
-                textSize = 13f
+                textSize = 14f
                 setTextColor(sub)
                 gravity = Gravity.CENTER
                 setPadding(dp(12), dp(32), dp(12), dp(32))
@@ -334,7 +334,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         imageFrame.addView(cover, FrameLayout.LayoutParams(match, dp(100)))
         val duration = TextView(this).apply {
             text = item.duration.ifBlank { "--:--" }
-            textSize = 10f
+            textSize = 12f
             setTextColor(Color.WHITE)
             setPadding(dp(5), dp(2), dp(5), dp(2))
             background = shape(Color.parseColor("#B8000000"), 5)
@@ -351,7 +351,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         body.addView(TextView(this).apply {
             text = item.title
-            textSize = 13f
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
             maxLines = 2
@@ -384,7 +384,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         authorRow.addView(authorAvatar, LinearLayout.LayoutParams(dp(22), dp(22)))
         authorRow.addView(TextView(this).apply {
             text = item.author
-            textSize = 11f
+            textSize = 12f
             setTextColor(sub)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -395,7 +395,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         body.addView(authorRow, LinearLayout.LayoutParams(match, wrap))
         body.addView(TextView(this).apply {
             text = "播放 " + formatCount(item.viewCount) + "  ·  弹幕 " + formatCount(item.danmakuCount)
-            textSize = 10f
+            textSize = 12f
             setTextColor(sub)
             maxLines = 1
             setPadding(0, dp(3), 0, 0)
@@ -685,7 +685,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }, LinearLayout.LayoutParams(wrap, wrap))
             pageCard.addView(TextView(this).apply {
                 text = pageInfo.part.ifBlank { formatDuration(pageInfo.durationSeconds) }
-                textSize = 11f
+                textSize = 12f
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(sub)
@@ -707,7 +707,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         video.tags.take(12).forEach { tag ->
             tagsContainer.addView(TextView(this).apply {
                 text = tag
-                textSize = 11f
+                textSize = 12f
                 setTextColor(ink)
                 background = rippleShape(field, 14)
                 setPadding(dp(10), dp(5), dp(10), dp(5))
@@ -1035,7 +1035,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             hint = if (loggedIn) "说点什么…" else "登录后参与评论"
             setHintTextColor(sub)
             setTextColor(ink)
-            textSize = 13f
+            textSize = 14f
             minLines = 1
             maxLines = 3
             minHeight = dp(48)
@@ -1045,7 +1045,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailCommentSend = chip("发送", true)
         detailCommentSend.setOnClickListener { sendDetailComment(video) }
         val emoteButton = chip("表情", false).apply {
-            textSize = 11f
+            textSize = 12f
             setPadding(dp(8), dp(8), dp(8), dp(8))
             contentDescription = "打开评论表情面板"
             setOnClickListener {
@@ -1263,7 +1263,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         panel.addView(TextView(this).apply {
             text = "账号表情 · 点选插入"
-            textSize = 11f
+            textSize = 12f
             setTextColor(sub)
             setPadding(dp(6), dp(4), dp(6), dp(6))
         })
@@ -1296,7 +1296,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             tile.addView(image, LinearLayout.LayoutParams(dp(34), dp(34)))
             tile.addView(TextView(this).apply {
                 text = emote.text
-                textSize = 9f
+                textSize = 12f
                 setTextColor(ink)
                 gravity = Gravity.CENTER
                 maxLines = 1
@@ -1335,7 +1335,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         panel.addView(scroll, LinearLayout.LayoutParams(match, dp(174)))
         panel.addView(chip("加载更多表情", false).apply {
-            textSize = 11f
+            textSize = 12f
             visibility = if (shownCount < emotes.size) View.VISIBLE else View.GONE
             setOnClickListener {
                 val nextCount = minOf(shownCount + pageSize, emotes.size)
@@ -1477,7 +1477,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             hint = "发送一条弹幕（最多 50 个字）"
             setTextColor(ink)
             setHintTextColor(sub)
-            textSize = 15f
+            textSize = 16f
             minLines = 2
             maxLines = 3
             minHeight = dp(88)
@@ -1877,7 +1877,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val checks = folders.map { folder ->
                         com.google.android.material.checkbox.MaterialCheckBox(this).apply {
                             text = folder.title + "  ·  " + folder.mediaCount + " 个视频"
-                            textSize = 13f
+                            textSize = 14f
                             setTextColor(ink)
                             isChecked = folder.favState
                             setPadding(dp(4), dp(5), dp(4), dp(5))
@@ -2133,20 +2133,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         })
         identity.addView(TextView(this).apply {
             text = meta
-            textSize = 10f
+            textSize = 12f
             setTextColor(sub)
         }, LinearLayout.LayoutParams(wrap, wrap).apply { topMargin = dp(2) })
         row.addView(identity, LinearLayout.LayoutParams(0, wrap, 1f))
         if (onReport != null) {
             row.addView(chip("举报", false).apply {
-                textSize = 11f
+                textSize = 12f
                 setPadding(dp(10), dp(6), dp(10), dp(6))
                 setOnClickListener { onReport() }
             })
         }
         if (onDelete != null) {
             row.addView(chip("删除", false).apply {
-                textSize = 11f
+                textSize = 12f
                 setPadding(dp(10), dp(6), dp(10), dp(6))
                 setOnClickListener { onDelete() }
             })
@@ -2212,7 +2212,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         val editor = EditText(this).apply {
             hint = "回复这条评论…"
-            textSize = 13f
+            textSize = 14f
             setTextColor(ink)
             setHintTextColor(sub)
             minLines = 1
@@ -2235,7 +2235,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setPadding(0, dp(4), 0, dp(4))
         }
         replyComposerTools.addView(chip("表情", false).apply {
-            textSize = 11f
+            textSize = 12f
             setOnClickListener { toggleReplyEmotePanel(video, editor, replyEmotePanel) }
         }, LinearLayout.LayoutParams(wrap, dp(48)))
         body.addView(replyComposerTools, LinearLayout.LayoutParams(match, wrap))
@@ -2301,7 +2301,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     )
                     row.addView(TextView(this).apply {
                         text = reply.message
-                        textSize = 13f
+                        textSize = 14f
                         setTextColor(ink)
                         setPadding(0, dp(4), 0, dp(4))
                     })
@@ -2991,7 +2991,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         val selectAll = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "全选当前已加载的视频"
-            textSize = 13f
+            textSize = 14f
             setTextColor(ink)
             minHeight = dp(48)
         }
@@ -2999,7 +2999,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         val includeAllPages = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = "每个稿件同时下载全部分 P"
-            textSize = 13f
+            textSize = 14f
             setTextColor(ink)
             minHeight = dp(48)
             isChecked = false
@@ -3056,7 +3056,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 }
                 val check = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
                     text = item.title
-                    textSize = 13f
+                    textSize = 14f
                     setTextColor(ink)
                     minHeight = dp(48)
                     isChecked = item.bvid in selectedIds
@@ -3068,7 +3068,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 row.addView(check, LinearLayout.LayoutParams(match, wrap))
                 row.addView(TextView(this).apply {
                     text = item.author + "  ·  " + item.duration + "  ·  " + formatCount(item.viewCount) + " 播放"
-                    textSize = 11f
+                    textSize = 12f
                     setTextColor(sub)
                     setPadding(dp(34), 0, 0, dp(2))
                 }, LinearLayout.LayoutParams(match, wrap))
@@ -3310,7 +3310,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         summaryText.addView(TextView(this).apply {
             text = video.title
-            textSize = 13f
+            textSize = 14f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             typeface = Typeface.DEFAULT_BOLD
@@ -3318,7 +3318,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }, LinearLayout.LayoutParams(match, wrap))
         summaryText.addView(TextView(this).apply {
             text = "视频流 ${options.videoChoices.size} 项  ·  音频流 ${options.audioChoices.size} 项"
-            textSize = 11f
+            textSize = 12f
             setTextColor(sub)
             setPadding(0, dp(4), 0, 0)
         }, LinearLayout.LayoutParams(match, wrap))
@@ -3329,7 +3329,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         content.addView(TextView(this).apply {
             text = "分别选择视频流与音频流"
-            textSize = 13f
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
         }, LinearLayout.LayoutParams(match, wrap))
@@ -3337,7 +3337,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         fun addSection(title: String): TextView {
             return TextView(this).apply {
                 text = title
-                textSize = 13f
+                textSize = 14f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(ink)
                 setPadding(0, dp(16), 0, dp(7))
@@ -3515,7 +3515,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 else ->
                     "当前源容器：${outputFormat.sourceDescription}。仅保存为 B站实际返回的格式，不会仅靠改后缀转换。"
             }
-            textSize = 11f
+            textSize = 12f
             setTextColor(sub)
             setPadding(dp(2), dp(4), dp(2), dp(2))
         }, LinearLayout.LayoutParams(match, wrap))
@@ -3559,7 +3559,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     )
                 )
                 chipMinHeight = dp(40).toFloat()
-                textSize = 13f
+                textSize = 14f
                 chipBackgroundColor = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                     intArrayOf(
@@ -3615,7 +3615,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     )
                 )
                 chipMinHeight = dp(40).toFloat()
-                textSize = 13f
+                textSize = 14f
                 chipBackgroundColor = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                     intArrayOf(
@@ -3641,13 +3641,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         content.addView(retryGroup, LinearLayout.LayoutParams(match, wrap))
         content.addView(TextView(this).apply {
             text = "此项仅影响当前任务；重试次数沿用设置页默认值作为初始选择。"
-            textSize = 11f
+            textSize = 12f
             setTextColor(sub)
             setPadding(dp(2), dp(3), dp(2), dp(2))
         }, LinearLayout.LayoutParams(match, wrap))
         content.addView(TextView(this).apply {
             text = "连接数越高不代表固定 MB/s；线路和 CDN 会影响实际速度，过多连接也可能触发限流。"
-            textSize = 11f
+            textSize = 12f
             setTextColor(sub)
             setPadding(dp(2), dp(4), dp(2), dp(2))
         }, LinearLayout.LayoutParams(match, wrap))
@@ -3708,7 +3708,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             } else {
                 "封装格式：视频与音频合并为 MP4；仅音频保存为 M4A。其他后缀需要真实转封装/转码，目前不会伪造。"
             }
-            textSize = 11f
+            textSize = 12f
             setTextColor(sub)
             setPadding(dp(2), dp(5), dp(2), 0)
         }, LinearLayout.LayoutParams(match, wrap))
@@ -3718,7 +3718,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             } else {
                 "规格以当前视频接口实际返回为准；选定流会保存在任务中，重试不会自动换成其他码率。"
             }
-            textSize = 11f
+            textSize = 12f
             setTextColor(sub)
             setPadding(dp(2), dp(8), dp(2), 0)
         }, LinearLayout.LayoutParams(match, wrap))
@@ -4532,7 +4532,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val pageChecks = pages.mapIndexed { index, _ ->
             com.google.android.material.checkbox.MaterialCheckBox(this).apply {
                 text = labels[index]
-                textSize = 13f
+                textSize = 14f
                 setTextColor(ink)
                 buttonTintList = android.content.res.ColorStateList.valueOf(pink)
                 setPadding(dp(2), dp(3), dp(4), dp(3))
@@ -4718,7 +4718,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
             body.addView(TextView(this).apply {
                 text = "可只选视频、只选音频，或同时选择两条轨道。未选择的轨道不会加入该分P任务。"
-                textSize = 11f
+                textSize = 12f
                 setTextColor(sub)
                 setPadding(0, dp(10), 0, dp(2))
             }, LinearLayout.LayoutParams(match, wrap))
@@ -4978,7 +4978,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         metaTv.setOnClickListener { if (hasMultiplePages) showAvailablePages() }
         if (cover != null) coverIv.setImageBitmap(cover) else coverIv.setImageDrawable(null)
         resultCard.visibility = View.VISIBLE
-        parsedVideo?.let { homeQualityTv.text = qualityLabelForSelection(it) + "  ›" }
+        parsedVideo?.let {
+            homeQualityTv.text = qualityLabelForSelection(it)
+            setTrailingChevron(homeQualityTv)
+        }
         say("", sub)
     }
 
@@ -5093,7 +5096,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     fun setDownloadPathText(text: String) = runOnUiThread {
-        if (::pathTv.isInitialized) pathTv.text = "$text  ›"
+        if (::pathTv.isInitialized) {
+            pathTv.text = text
+            setTrailingChevron(pathTv)
+        }
     }
     // ================================================================
 
@@ -5369,7 +5375,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun chip(label: String, filled: Boolean) = TextView(this).apply {
         text = label
-        textSize = 13f
+        textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
         setPadding(dp(14), dp(8), dp(14), dp(8))
@@ -6677,11 +6683,26 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     // ================= 首页 =================
     private fun qualityText() =
-        qualityOptions[prefs.getInt("quality", 0).coerceIn(0, qualityOptions.lastIndex)] + "  ›"
+        qualityOptions[prefs.getInt("quality", 0).coerceIn(0, qualityOptions.lastIndex)]
+
+    private fun setTrailingChevron(view: TextView) {
+        view.compoundDrawablePadding = dp(4)
+        view.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            null,
+            null,
+            getDrawable(com.sxsbsxs.bilivdl.ui.R.drawable.ic_chevron_right)?.mutate()?.apply {
+                setTint(sub)
+            },
+            null
+        )
+    }
 
     private fun refreshQuality() {
         val label = qualityText()
-        if (::homeQualityTv.isInitialized) homeQualityTv.text = label
+        if (::homeQualityTv.isInitialized) {
+            homeQualityTv.text = label
+            setTrailingChevron(homeQualityTv)
+        }
         if (::setQualityTv.isInitialized) setQualityTv.text = label
     }
 
@@ -6817,7 +6838,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         (loginTip as LinearLayout).addView(TextView(this).apply {
             text = "登录后可按账号权限获取更多画质"
-            textSize = 11f
+            textSize = 12f
             setTextColor(sub)
         }, LinearLayout.LayoutParams(0, wrap, 1f))
         (loginTip as LinearLayout).addView(chip("账号登录", true).apply {
@@ -6827,7 +6848,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         feedSectionTitle = TextView(this).apply {
             text = "热门推荐"
-            textSize = 17f
+            textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
             setPadding(dp(2), dp(16), dp(2), dp(8))
@@ -6921,7 +6942,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         hdr.addView(header("下载管理", "任务进度会实时显示在这里", 52), FrameLayout.LayoutParams(match, wrap))
         clearTv = TextView(this).apply {
             text = "清空已完成"
-            textSize = 13f
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             setPadding(dp(12), dp(6), dp(12), dp(6))
@@ -6934,7 +6955,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         })
         batchTv = TextView(this).apply {
             text = "批量选择"
-            textSize = 13f
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             setPadding(dp(12), dp(6), dp(12), dp(6))
@@ -7049,7 +7070,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val title = TextView(this).apply {
-            textSize = 15f
+            textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
             maxLines = 2
@@ -7355,7 +7376,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setPadding(dp(18), dp(14), dp(18), dp(14))
         }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(TextView(this).apply { text = title; textSize = 15f; setTextColor(ink) })
+        col.addView(TextView(this).apply { text = title; textSize = 16f; setTextColor(ink) })
         if (desc != null) {
             col.addView(TextView(this).apply {
                 text = desc; textSize = 12f; setTextColor(sub); setPadding(0, dp(2), 0, 0)
@@ -7413,7 +7434,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val wrapper = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         wrapper.addView(TextView(this).apply {
             text = title
-            textSize = 13f
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(sub)
             setPadding(dp(8), 0, 0, dp(8))
@@ -7456,7 +7477,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val avatar = FrameLayout(this)
         avatar.addView(avatarIv, FrameLayout.LayoutParams(match, match))
         avatar.addView(avatarTv, FrameLayout.LayoutParams(match, match))
-        nameTv = TextView(this).apply { textSize = 17f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink) }
+        nameTv = TextView(this).apply { textSize = 16f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink) }
         subTv = TextView(this).apply { textSize = 12f; setTextColor(sub) }
         accountBtn = chip("登录", true)
         val acct = card().apply {
@@ -7578,7 +7599,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         if (subtitle.isNotBlank()) {
             panel.addView(TextView(this).apply {
                 text = subtitle
-                textSize = 13f
+                textSize = 14f
                 setTextColor(Color.argb(220, 255, 255, 255))
                 setPadding(0, dp(6), 0, 0)
             })
