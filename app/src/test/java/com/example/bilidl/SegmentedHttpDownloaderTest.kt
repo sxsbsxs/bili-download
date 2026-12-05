@@ -67,7 +67,7 @@ class SegmentedHttpDownloaderTest {
         // Four full 16 MiB ranges crossed the old batch-sync threshold.
         val bytes = payload(CHUNK_SIZE * 4)
         val writerFactory = CountingFileWriterFactory()
-        LocalRangeServer(payload = bytes, etag = "\\"sync-once\\"").use { server ->
+        LocalRangeServer(payload = bytes, etag = "\"sync-once\"").use { server ->
             val target = File(temporaryFolder.root, "sync-once.bin")
             SegmentedHttpDownloader.download(
                 urls = listOf(server.url),
