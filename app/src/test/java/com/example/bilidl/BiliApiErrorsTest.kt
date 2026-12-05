@@ -22,4 +22,24 @@ class BiliApiErrorsTest {
     fun identifiesLegacyLoginErrors() {
         assertTrue(BiliApiErrors.requiresLogin("接口返回：账号未登录"))
     }
+
+    @Test
+    fun csrfFailureIsNotReportedAsMissingAccountPermission() {
+        val message = BiliApiErrors.messageFor(-111, "csrf 校验失败")
+        assertTrue(message.contains("CSRF"))
+        assertFalse(BiliApiErrors.requiresLogin(message))
+    }
+
+    @Test
+    fun riskControlIsKeptSeparateFromAuthenticationFailure() {
+        val message = BiliApiErrors.messageFor(-352, "风控校验失败")
+        assertTrue(message.contains("风控"))
+        assertFalse(BiliApiErrors.requiresLogin(message))
+    }
+
+    @Test
+    fun forbiddenAndRateLimitedResponsesHaveActionableMessages() {
+        assertTrue(BiliApiErrors.messageFor(-403, "forbidden").contains("权限"))
+        assertTrue(BiliApiErrors.messageFor(-509, "too many requests").contains("过于频繁"))
+    }
 }
