@@ -78,15 +78,12 @@ fun BiliVideoDetailScreen(
         onSurface = PlayerInk, onBackground = PlayerInk, outline = PlayerLine
     )) {
         Column(Modifier.fillMaxSize().background(PlayerCanvas)) {
-            Row(
-                Modifier.fillMaxWidth().height(48.dp).background(Color.White).padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "返回", tint = PlayerInk) }
-                Text("视频播放", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = PlayerInk)
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = onMore) { Icon(Icons.Default.MoreVert, "更多操作", tint = PlayerInk) }
-            }
+            BvdTransplantedTopBar(
+                title = "视频播放",
+                onBack = onBack,
+                onMore = onMore,
+                modifier = Modifier.height(48.dp).background(Color.White)
+            )
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
                 AndroidView(factory = { playerSurface }, modifier = Modifier.fillMaxSize())
             }
