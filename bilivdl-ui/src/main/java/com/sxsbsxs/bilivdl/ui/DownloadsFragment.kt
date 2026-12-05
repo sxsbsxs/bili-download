@@ -508,7 +508,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private fun createGroupHeading(title: String, count: Int): TextView {
         return TextView(requireContext()).apply {
             text = "$title  ·  $count"
-            textSize = 13f
+            textSize = 14f
             typeface = android.graphics.Typeface.create(
                 "sans-serif-medium",
                 android.graphics.Typeface.BOLD
@@ -579,7 +579,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             gravity = Gravity.CENTER_VERTICAL
         }
         val title = TextView(context).apply {
-            textSize = 15f
+            textSize = 16f
             setLineSpacing(dp(2).toFloat(), 1f)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
@@ -601,7 +601,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         heading.addView(quality)
         textColumn.addView(heading)
         val meta = TextView(context).apply {
-            textSize = 11.5f
+            textSize = 12f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             setTextColor(context.getColor(R.color.text_secondary))
@@ -617,7 +617,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             setPadding(0, dp(12), 0, dp(9))
         }
         val status = TextView(context).apply {
-            textSize = 11.5f
+            textSize = 12f
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setPadding(dp(9), dp(5), dp(9), dp(5))
             layoutParams = LinearLayout.LayoutParams(
@@ -654,7 +654,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         content.addView(progress)
 
         val detail = TextView(context).apply {
-            textSize = 13f
+            textSize = 14f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             setTextColor(context.getColor(R.color.text_secondary))
@@ -886,7 +886,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         return MaterialButton(context).apply {
             text = label
             isAllCaps = false
-            textSize = 13f
+            textSize = 14f
             minHeight = dp(48)
             insetTop = 0
             insetBottom = 0
