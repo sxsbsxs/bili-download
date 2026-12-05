@@ -2,7 +2,7 @@ name: Source checks
 
 on:
   push:
-    branches: [main, integration/port-bilivdl-ui, 'work/**']
+    branches: [main, integration/port-bilivdl-ui]
   pull_request:
     branches: [main, integration/port-bilivdl-ui]
 
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: source-checks-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: source-checks-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
