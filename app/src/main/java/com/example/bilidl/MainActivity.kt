@@ -6078,6 +6078,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val settings = BiliVdlSettings(
             qualityIndex = prefs.getInt("quality", 0).coerceIn(0, qualityOptions.lastIndex),
             wifiOnly = prefs.getBoolean("wifi_only", true),
+            concurrencyIndex = prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX)
+                .coerceIn(0, concurrentOptions.lastIndex),
             downloadPath = prefs.getString("download_tree_label", "Download/BiliDl")
                 ?.takeIf { it.isNotBlank() } ?: "Download/BiliDl",
             batchQualityMismatchIndex = prefs.getInt("batch_quality_mismatch", 0)
@@ -6141,6 +6143,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 val index = (value as? Int) ?: return
                 prefs.edit().putInt(key, index.coerceIn(0, qualityOptions.lastIndex)).apply()
                 refreshQuality()
+            }
+            "concurrent" -> {
+                val index = (value as? Int) ?: return
+                prefs.edit()
+                    .putInt("concurrent", index.coerceIn(0, concurrentOptions.lastIndex))
+                    .apply()
             }
             "batch_quality_mismatch" -> {
                 val index = (value as? Int) ?: return
