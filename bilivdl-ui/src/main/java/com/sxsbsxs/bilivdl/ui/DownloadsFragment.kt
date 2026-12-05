@@ -23,6 +23,9 @@ import androidx.core.content.ContextCompat
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
@@ -47,9 +50,15 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     private val selectedTaskIds = linkedSetOf<String>()
     private var renderedOrder: List<String> = emptyList()
     private val taskCards = linkedMapOf<String, TaskCard>()
+    private var taskListAdapter: TaskListAdapter? = null
     private var lastStats = ""
     private var refreshInFlight = false
     private var refreshGeneration = 0L
+
+    private sealed class DownloadListRow {
+        data class Section(val title: String, val count: Int) : DownloadListRow()
+        data class Task(val value: BiliVdlDownloadTask) : DownloadListRow()
+    }
 
     private data class TaskCard(
         val root: MaterialCardView,
@@ -90,6 +99,10 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         super.onViewCreated(view, savedInstanceState)
         val b = FragmentDownloadBinding.bind(view)
         binding = b
+        taskListAdapter = TaskListAdapter()
+        b.downloadTaskControls.layoutManager = LinearLayoutManager(requireContext())
+        b.downloadTaskControls.adapter = taskListAdapter
+        b.downloadTaskControls.setHasFixedSize(false)
         b.downloadLocalResources.setOnClickListener { host.openLocalResourceCenter() }
         b.clearCompleted.setOnClickListener { host.clearCompletedDownloads() }
         b.retryFailed.setOnClickListener { host.retryFailedDownloads() }
@@ -358,22 +371,18 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         val nextOrder = groups.flatMap { (heading, tasks) ->
             listOf("section:$heading") + tasks.map { "task:${it.id}" }
         }
-        if (renderedOrder != nextOrder) {
-            val scrollY = b.root.scrollY
-            b.downloadTaskControls.removeAllViews()
+        renderedOrder = nextOrder
+        val rows = buildList {
             groups.forEach { (heading, tasks) ->
-                b.downloadTaskControls.addView(createGroupHeading(heading, tasks.size))
-                tasks.forEach { task ->
-                    val card = taskCards.getOrPut(task.id) { createTaskCard(task.id) }
-                    b.downloadTaskControls.addView(card.root)
-                }
+                add(DownloadListRow.Section(heading, tasks.size))
+                tasks.forEach { task -> add(DownloadListRow.Task(task)) }
             }
-            renderedOrder = nextOrder
-            b.root.post { b.root.scrollTo(0, scrollY) }
         }
+        taskListAdapter?.submitRows(rows)
 
         if (ordered.isEmpty()) {
             b.downloadTasks.visibility = View.VISIBLE
+            b.downloadTaskControls.visibility = View.GONE
             b.downloadTasks.text = when {
                 allTasks.isEmpty() -> "还没有下载任务\\n\\n打开首页视频，在播放页选择画质后点击下载"
                 query.isNotBlank() -> "没有找到匹配的下载任务"
@@ -384,10 +393,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             }
         } else {
             b.downloadTasks.visibility = View.GONE
-        }
-
-        ordered.forEach { task ->
-            taskCards[task.id]?.let { bindTaskCard(it, task) }
+            b.downloadTaskControls.visibility = View.VISIBLE
         }
         updateBatchControls()
     }
@@ -425,6 +431,80 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         b.downloadBatchCancel.text = if (!hasCancellable && hasCompleted) "删除" else "取消"
     }
 
+    private inner class TaskListAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        private val rows = mutableListOf<DownloadListRow>()
+
+        fun submitRows(nextRows: List<DownloadListRow>) {
+            val next = nextRows.toList()
+            val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+                override fun getOldListSize() = rows.size
+                override fun getNewListSize() = next.size
+
+                override fun areItemsTheSame(oldPosition: Int, newPosition: Int): Boolean {
+                    return when (val old = rows[oldPosition]) {
+                        is DownloadListRow.Section -> {
+                            val fresh = next[newPosition]
+                            fresh is DownloadListRow.Section && old.title == fresh.title
+                        }
+                        is DownloadListRow.Task -> {
+                            val fresh = next[newPosition]
+                            fresh is DownloadListRow.Task && old.value.id == fresh.value.id
+                        }
+                    }
+                }
+
+                override fun areContentsTheSame(oldPosition: Int, newPosition: Int): Boolean =
+                    rows[oldPosition] == next[newPosition]
+            })
+            rows.clear()
+            rows.addAll(next)
+            diff.dispatchUpdatesTo(this)
+        }
+
+        override fun getItemCount(): Int = rows.size
+
+        override fun getItemViewType(position: Int): Int = when (rows[position]) {
+            is DownloadListRow.Section -> VIEW_TYPE_SECTION
+            is DownloadListRow.Task -> VIEW_TYPE_TASK
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            return if (viewType == VIEW_TYPE_SECTION) {
+                val heading = createGroupHeading("", 0)
+                heading.layoutParams = RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                SectionHolder(heading)
+            } else {
+                TaskHolder(createTaskCard())
+            }
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            when (val row = rows[position]) {
+                is DownloadListRow.Section -> (holder as SectionHolder).heading.text =
+                    "${row.title}  ·  ${row.count}"
+                is DownloadListRow.Task -> bindTaskCard((holder as TaskHolder).card, row.value)
+            }
+        }
+
+        override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+            if (holder is TaskHolder) {
+                val card = holder.card
+                val id = card.root.tag as? String
+                if (id != null && taskCards[id] === card) taskCards.remove(id)
+                Glide.with(card.cover).clear(card.cover)
+                card.boundCoverUrl = null
+                card.root.tag = null
+            }
+            super.onViewRecycled(holder)
+        }
+    }
+
+    private class SectionHolder(val heading: TextView) : RecyclerView.ViewHolder(heading)
+    private class TaskHolder(val card: TaskCard) : RecyclerView.ViewHolder(card.root)
+
     private fun createGroupHeading(title: String, count: Int): TextView {
         return TextView(requireContext()).apply {
             text = "$title  ·  $count"
@@ -439,7 +519,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
     }
 
-    private fun createTaskCard(taskId: String): TaskCard {
+    private fun createTaskCard(): TaskCard {
         val context = requireContext()
         val root = MaterialCardView(context).apply {
             radius = dp(16).toFloat()
@@ -447,7 +527,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             setCardBackgroundColor(context.getColor(R.color.surface))
             strokeWidth = dp(1)
             setStrokeColor(context.getColor(R.color.outline_subtle))
-            layoutParams = LinearLayout.LayoutParams(
+            layoutParams = RecyclerView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(12) }
@@ -468,6 +548,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             visibility = if (selectionMode) View.VISIBLE else View.GONE
             contentDescription = "选择此下载任务"
             setOnCheckedChangeListener { _, checked ->
+                val taskId = root.tag as? String ?: return@setOnCheckedChangeListener
                 if (checked) selectedTaskIds.add(taskId) else selectedTaskIds.remove(taskId)
                 taskCards[taskId]?.root?.let { selectedCard ->
                     selectedCard.strokeWidth = if (checked) dp(2) else dp(1)
@@ -602,12 +683,14 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         content.addView(actions)
         root.addView(content)
         root.setOnClickListener {
+            if (root.tag !is String) return@setOnClickListener
             if (selectionMode) selection.isChecked = !selection.isChecked
         }
         root.isClickable = true
         root.isFocusable = true
 
         primary.setOnClickListener {
+            val taskId = root.tag as? String ?: return@setOnClickListener
             val current = allTasks.firstOrNull { it.id == taskId } ?: return@setOnClickListener
             when (current.status) {
                 "downloading", "queued" -> host.pauseDownload(taskId)
@@ -615,14 +698,22 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
                 "completed" -> host.openDownloadedTask(taskId)
             }
         }
-        share.setOnClickListener { host.shareDownloadedTask(taskId) }
-        more.setOnClickListener { anchor -> showTaskOverflowMenu(anchor, taskId) }
+        share.setOnClickListener {
+            val taskId = root.tag as? String ?: return@setOnClickListener
+            host.shareDownloadedTask(taskId)
+        }
+        more.setOnClickListener { anchor ->
+            val taskId = root.tag as? String ?: return@setOnClickListener
+            showTaskOverflowMenu(anchor, taskId)
+        }
         return TaskCard(root, selection, cover, null, title, quality, meta, status, percent, progress, detail,
             primary, share, more)
     }
 
     private fun bindTaskCard(card: TaskCard, task: BiliVdlDownloadTask) {
         val context = requireContext()
+        card.root.tag = task.id
+        taskCards[task.id] = card
         card.title.text = task.title
         card.selection.visibility = if (selectionMode) View.VISIBLE else View.GONE
         card.root.isClickable = selectionMode
@@ -897,6 +988,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         stopPolling()
         refreshGeneration += 1L
         refreshInFlight = false
+        binding?.downloadTaskControls?.adapter = null
+        taskListAdapter = null
         binding = null
         selectedTaskIds.clear()
         selectionMode = false
@@ -909,6 +1002,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     }
 
     private companion object {
+        const val VIEW_TYPE_SECTION = 0
+        const val VIEW_TYPE_TASK = 1
         const val FILTER_ALL = 0
         const val FILTER_ACTIVE = 1
         const val FILTER_ATTENTION = 2
