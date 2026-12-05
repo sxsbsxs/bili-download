@@ -992,6 +992,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 commentsSortLabel = if (commentsSort == 2) "按热度" else "按时间",
                 onBack = { closeVideoDetail() },
                 onUploader = { if (currentVideo.ownerMid > 0L) openUserSpacePage(currentVideo.ownerMid) },
+                onFollow = {
+                    if (currentVideo.ownerMid > 0L) {
+                        modifyUserRelation(currentVideo.ownerMid, true) { result ->
+                            result.onSuccess { toast("已关注UP主") }
+                                .onFailure { error -> toast(error.message ?: "关注失败") }
+                        }
+                    }
+                },
                 onLike = { performVideoLike(parsedVideo ?: video) },
                 onCoin = { showCoinDialog(parsedVideo ?: video) },
                 onFavorite = { showFavoriteFolderPicker(parsedVideo ?: video) },
