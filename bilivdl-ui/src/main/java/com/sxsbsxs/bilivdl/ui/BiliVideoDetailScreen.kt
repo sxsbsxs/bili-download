@@ -74,11 +74,7 @@ fun BiliVideoDetailScreen(
 ) {
     var commentsTab by remember { mutableStateOf(false) }
     var descriptionExpanded by remember { mutableStateOf(false) }
-    MaterialTheme(colorScheme = lightColorScheme(
-        primary = PlayerPink, onPrimary = Color.White,
-        background = PlayerCanvas, surface = Color.White, surfaceTint = Color.White,
-        onSurface = PlayerInk, onBackground = PlayerInk, outline = PlayerLine
-    )) {
+    BiliVdlTheme {
         Column(Modifier.fillMaxSize().background(PlayerCanvas)) {
             BvdTransplantedTopBar(
                 title = "视频播放",
