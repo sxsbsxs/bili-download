@@ -341,12 +341,19 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
         host.loadDownloadTasks { value -> main.post { tasks = value; loading = false } }
     }
     LaunchedEffect(version) { refresh() }
-    Column(Modifier.fillMaxSize().background(Color(0xFFF7F7F8))) {
-        Row(Modifier.fillMaxWidth().background(Color.White).padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("下载", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+    Column(Modifier.fillMaxSize().background(Color(0xFFF6F7F9))) {
+        Row(
+            Modifier.fillMaxWidth().height(56.dp).background(Color.White)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("下载", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { refresh() }) { BiliVdlIcon(R.drawable.bt_ic_refresh_24, "刷新下载", tint = Ink) }
+            IconButton(onClick = { refresh() }) {
+                BiliVdlIcon(R.drawable.bt_ic_refresh_24, "刷新下载", tint = Muted, modifier = Modifier.size(22.dp))
+            }
         }
+        HorizontalDivider(color = Line)
         when {
             loading && tasks.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Pink) }
             tasks.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -425,16 +432,16 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
         host.loadAccount { main.post { account = it } }
         host.loadSettings { main.post { settings = it } }
     }
-    Column(Modifier.fillMaxSize().background(Color(0xFFF7F7F8)).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFF6F7F9)).verticalScroll(rememberScrollState())) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
+            Modifier.fillMaxWidth().height(56.dp).background(Color.White)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("我的", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
-                Text("账号与偏好设置", fontSize = 12.sp, color = Muted)
-            }
+            Text("我的", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Ink)
         }
+        HorizontalDivider(color = Line)
+        Spacer(Modifier.height(14.dp))
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             shape = RoundedCornerShape(20.dp),
