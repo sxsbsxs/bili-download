@@ -82,10 +82,10 @@
     <string name="download_empty">还没有下载任务</string>
     <string name="profile_account_section">账号</string>
     <string name="profile_account_avatar_description">B站账号头像</string>
-    <string name="profile_guest_title">未登录 · 游客模式</string>
+    <string name="profile_guest_title">未登录</string>
     <string name="profile_login_summary">登录 B 站账号，解锁个人内容同步</string>
     <string name="profile_guest_capability">基础解析与下载无需登录 · 登录后同步个人内容</string>
-    <string name="profile_login_button">扫码授权 B 站账号</string>
+    <string name="profile_login_button">登录 B 站</string>
     <string name="profile_refresh_status">刷新状态</string>
     <string name="profile_logout">退出登录</string>
     <string name="profile_login_benefits">登录后可查看收藏夹、稍后再看、观看历史和个人投稿。未登录时仍可使用基础解析与下载。</string>
