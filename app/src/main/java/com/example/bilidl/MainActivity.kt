@@ -1763,7 +1763,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val latest = parsedVideo ?: video
                     val nextCount = (latest.likeCount + if (targetLiked) 1L else -1L).coerceAtLeast(0L)
                     parsedVideo = latest.copy(userLiked = targetLiked, likeCount = nextCount)
-                    detailLikeButton.text = if (targetLiked) "已点赞" else "点赞"
+                    detailLikeButton.text = ""
+                    detailLikeButton.contentDescription = if (targetLiked) "取消点赞" else "点赞"
                     applyDetailToggleStyle(detailLikeButton, targetLiked)
                     toast(if (targetLiked) "点赞成功" else "已取消点赞")
                 }.onFailure { error -> handleInteractionFailure(error, "点赞失败") }
@@ -1869,7 +1870,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (parsedVideo?.aid == video.aid) {
                         val latest = parsedVideo ?: video
                         parsedVideo = latest.copy(userFavorited = isAlreadyFavorited)
-                        detailFavoriteButton.text = if (isAlreadyFavorited) "已收藏" else "收藏"
+                        detailFavoriteButton.text = ""
+                        detailFavoriteButton.contentDescription = if (isAlreadyFavorited) "取消收藏" else "收藏"
                         applyDetailToggleStyle(detailFavoriteButton, isAlreadyFavorited)
                     }
                     val content = LinearLayout(this).apply {
@@ -1940,7 +1942,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                         val isFavorited = selectedIds.isNotEmpty()
                                         val latest = parsedVideo ?: video
                                         parsedVideo = latest.copy(userFavorited = isFavorited)
-                                        detailFavoriteButton.text = if (isFavorited) "已收藏" else "收藏"
+                                        detailFavoriteButton.text = ""
+                                        detailFavoriteButton.contentDescription = if (isFavorited) "取消收藏" else "收藏"
                                         applyDetailToggleStyle(detailFavoriteButton, isFavorited)
                                         toast("收藏夹更新成功")
                                         dialog.dismiss()
