@@ -24,8 +24,6 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.13"
       - name: Test native MP4 inspector
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/mp4_inspector.cpp app/src/test/cpp/mp4_inspector_test.cpp -o /tmp/mp4_inspector_test
@@ -46,9 +44,9 @@ jobs:
           done
           test "$installed" -eq 1
       - name: Assemble debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        run: ./gradlew --no-daemon :app:assembleDebug
       - name: Assemble optimized release APK
-        run: gradle --no-daemon :app:assembleRelease
+        run: ./gradlew --no-daemon :app:assembleRelease
       - name: Report debug and release APK sizes
         run: |
           stat -c '%n %s bytes' app/build/outputs/apk/debug/app-debug.apk
@@ -78,9 +76,9 @@ jobs:
           restore-keys: |
             robolectric-${{ runner.os }}-
       - name: Run unit tests
-        run: gradle --no-daemon :app:testDebugUnitTest :bilivdl-ui:testDebugUnitTest
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :bilivdl-ui:testDebugUnitTest
       - name: Run Room SQLite integration tests
-        run: gradle --no-daemon :app:testDebugUnitTest --tests "com.example.bilidl.data.local.BiliDownloadDatabaseTest"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.example.bilidl.data.local.BiliDownloadDatabaseTest"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
