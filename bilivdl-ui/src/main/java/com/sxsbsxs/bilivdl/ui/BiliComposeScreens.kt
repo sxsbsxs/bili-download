@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -148,7 +149,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                     leadingIcon = { BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(19.dp)) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Pink, unfocusedBorderColor = Line,
-                        focusedContainerColor = Color(0xFFFAFAFB), unfocusedContainerColor = Color(0xFFFAFAFB),
+                        focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
                         cursorColor = Pink
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -178,7 +179,10 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                             .biliPressFeedback(cardInteraction, cardShape)
                             .clickable(interactionSource = cardInteraction, indication = null) { haptics.tap(); host.openVideo(video) }
                     ) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                                .clip(RoundedCornerShape(topStart = 15.dp, topEnd = 15.dp))
+                        ) {
                             AsyncImage(
                                 model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
                                 contentDescription = video.title, modifier = Modifier.fillMaxSize(),
@@ -186,19 +190,42 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                                 placeholder = painterResource(R.drawable.ic_video_placeholder),
                                 error = painterResource(R.drawable.ic_video_placeholder)
                             )
-                            if (video.duration.isNotBlank()) {
-                                Surface(
-                                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
-                                    color = Color.Black.copy(alpha = 0.72f),
-                                    shape = RoundedCornerShape(4.dp)
-                                ) {
-                                    Text(video.duration, Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                                        color = Color.White, fontSize = 10.sp)
+                            Row(
+                                Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.68f))))
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (video.play.isNotBlank()) {
+                                    BiliVdlIcon(
+                                        R.drawable.bt_ic_play_arrow_24,
+                                        null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Text(
+                                        video.play,
+                                        Modifier.padding(start = 3.dp).weight(1f),
+                                        color = Color.White,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                } else {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                                if (video.duration.isNotBlank()) {
+                                    Text(
+                                        video.duration,
+                                        color = Color.White,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
                                 }
                             }
                         }
-                        Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
-                            Text(video.title, color = Ink, fontSize = 13.sp, lineHeight = 18.sp,
+                        Column(Modifier.padding(horizontal = 11.dp, vertical = 11.dp)) {
+                            Text(video.title, color = Ink, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium,
                                 maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
                             Spacer(Modifier.height(9.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
