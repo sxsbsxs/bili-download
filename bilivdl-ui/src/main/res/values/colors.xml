@@ -11,7 +11,7 @@
     <color name="content_secondary">#596371</color>
     <color name="icon_primary">#252A33</color>
     <color name="icon_secondary">#68717E</color>
-    <color name="action_primary_bg">#C74470</color>
+    <color name="action_primary_bg">#FB7299</color>
     <color name="action_primary_text">#FFFFFF</color>
     <color name="action_secondary_bg">#FFFFFF</color>
     <color name="action_secondary_text">#252A33</color>
@@ -23,8 +23,8 @@
     <color name="status_success">#176B4D</color>
     <color name="status_warning">#80500C</color>
     <color name="status_error">#A52F45</color>
-    <color name="status_error_tint">#FCECEF</color>
-    <color name="status_error_outline">#E7C3CA</color>
+    <color name="status_error_tint">#F4F5F7</color>
+    <color name="status_error_outline">#D5D9E0</color>
     <color name="background_dark">@color/app_background</color>
     <color name="surface_dark">@color/surface</color>
     <color name="surface_elevated">@color/surface_raised</color>
