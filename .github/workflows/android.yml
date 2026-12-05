@@ -62,9 +62,8 @@ jobs:
           done
 
           if [[ "$configured" -eq 0 ]]; then
-            echo "Release signing secrets are not configured; this run will upload an unsigned APK."
-            echo "RELEASE_SIGNING_ENABLED=false" >> "$GITHUB_ENV"
-            exit 0
+            echo "Release signing secrets are not configured. Refusing to build or upload an unsigned release APK." >&2
+            exit 1
           fi
 
           if [[ "$configured" -ne 4 ]]; then
@@ -80,36 +79,39 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
       - name: Assemble optimized release APK
+        if: github.event_name != 'pull_request'
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon :app:assembleRelease
       - name: Locate optimized release APK
+        if: github.event_name != 'pull_request'
         id: release-apk
         run: |
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name 'app-release*.apk' -print -quit)"
           test -n "$APK" && test -s "$APK"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           echo "Release APK: $APK"
-      - name: Verify release signature when signing is enabled
+      - name: Verify release signature
+        if: github.event_name != 'pull_request'
         env:
           APK: ${{ steps.release-apk.outputs.path }}
         run: |
-          if [[ "${RELEASE_SIGNING_ENABLED:-false}" == "true" ]]; then
-            APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -1)"
-            test -n "$APKSIGNER"
-            "$APKSIGNER" verify --verbose "$APK"
-          else
-            echo "No signing key was provided. The APK is unsigned; configure the four repository Actions secrets to enable automatic signing."
-          fi
+          test "${RELEASE_SIGNING_ENABLED:-false}" = "true"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
       - name: Report debug and release APK sizes
         env:
           RELEASE_APK: ${{ steps.release-apk.outputs.path }}
         run: |
           stat -c '%n %s bytes' app/build/outputs/apk/debug/app-debug.apk
-          stat -c '%n %s bytes' "$RELEASE_APK"
+          if [[ -n "${RELEASE_APK:-}" ]]; then
+            stat -c '%n %s bytes' "$RELEASE_APK"
+          fi
       - name: Upload optimized release APK
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: bili-download-release
