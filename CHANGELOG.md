@@ -11,6 +11,7 @@ All notable user-facing changes will be recorded here. Entries are grouped by de
 - Add a GPL-3.0-only license and contributor/security documentation.
 - Fix the HomeFragment saved-state compile blocker and remove a duplicate downloader test class that prevented test compilation.
 - Virtualize the home feed and inline search results in one RecyclerView, and move home search/feed copy into Android string resources.
+- Keep feed empty/error state and feed pagination isolated while inline search is active; clear stale refresh indicators when search is collapsed or resubmitted.
 - Route Room task registration, pause, delete, history, resource, retry and lookup operations through DownloadsViewModel; remove runBlocking from MainActivity.
 - Replace the WorkManager progress callback's blocking Room write with an ordered coroutine-backed queue that flushes before task completion or pause handling.
 
