@@ -115,6 +115,7 @@ fun BiliVideoDetailScreen(
                             tint = Color.Unspecified,
                             modifier = Modifier.size(28.dp)
                         )
+                        Text("bilibili", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 5.dp))
                         Spacer(Modifier.weight(1f))
                         Surface(
                             onClick = onQuality,
@@ -126,9 +127,6 @@ fun BiliVideoDetailScreen(
                         }
                         IconButton(onClick = onDownload) {
                             Icon(Icons.Default.Download, "下载视频", tint = Color.White)
-                        }
-                        IconButton(onClick = onMore) {
-                            Icon(Icons.Default.MoreVert, "更多操作", tint = Color.White)
                         }
                     }
                 }
