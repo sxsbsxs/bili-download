@@ -45,6 +45,10 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         repository.getAllTasks()
     }
 
+    suspend fun loadTask(taskId: String): DownloadTaskEntity? = withContext(Dispatchers.IO) {
+        repository.getTask(taskId)
+    }
+
     suspend fun loadRecentEvents(taskId: String, limit: Int = 50): List<DownloadTaskEventEntity> =
         withContext(Dispatchers.IO) {
             repository.getRecentEvents(taskId, limit)
