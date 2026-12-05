@@ -28,6 +28,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material.pullrefresh.PullRefreshIndicator
+import androidx.compose.material.pullrefresh.pullRefresh
+import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collect
@@ -161,11 +164,11 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                 IconButton(onClick = { search() }) { BiliVdlIcon(R.drawable.bt_ic_search_24, "开始搜索", tint = Pink) }
             }
         }
-        PullToRefreshBox(
-            isRefreshing = loading,
-            onRefresh = { if (searchMode) search() else popular() },
-            modifier = Modifier.fillMaxSize()
-        ) {
+        val pullRefreshState = rememberPullRefreshState(
+            refreshing = loading,
+            onRefresh = { if (searchMode) search() else popular() }
+        )
+        Box(Modifier.fillMaxSize().pullRefresh(pullRefreshState)) {
             if (loading && videos.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -309,6 +312,13 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                     }
                 }
             }
+            PullRefreshIndicator(
+                refreshing = loading,
+                state = pullRefreshState,
+                modifier = Modifier.align(Alignment.TopCenter),
+                backgroundColor = Color.White,
+                contentColor = Pink
+            )
         }
     }
 }
