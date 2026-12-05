@@ -1,9 +1,8 @@
 package com.happycola233.bilitools.ui.theme
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.Dp
@@ -30,7 +29,6 @@ internal object SegmentedListShapes {
  * 按压时四角变为 [pressedCorner]、松手后回到 [topCorner] / [bottomCorner] 的分段形状，
  * 过渡使用快速空间弹簧。较高的卡片应传入更小的 [pressedCorner]，否则会从圆角矩形变成一团。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun animateSegmentShape(
     topCorner: Dp,
@@ -38,7 +36,7 @@ internal fun animateSegmentShape(
     pressed: Boolean,
     pressedCorner: Dp = SegmentedListShapes.PressedCorner,
 ): RoundedCornerShape {
-    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    val spec = spring<Dp>(dampingRatio = 0.85f, stiffness = 650f)
     val top by animateDpAsState(
         targetValue = if (pressed) pressedCorner else topCorner,
         animationSpec = spec,
