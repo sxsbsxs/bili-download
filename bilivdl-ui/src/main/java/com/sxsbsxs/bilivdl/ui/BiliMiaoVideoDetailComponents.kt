@@ -1,0 +1,180 @@
+package com.sxsbsxs.bilivdl.ui
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.ElevatedAssistChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import coil.compose.AsyncImage
+
+/**
+ * Native Android port of bilimiao2's VideoStatBox / VideoStatButton.
+ * Upstream: 10miaomiao/bilimiao2
+ * File: VideoStatBox.kt
+ * Revision: d60a9477e7b3a3d1bfe7570e43ab9370803a8a6b
+ * GPL-3.0; see third_party/ui-transplants/bilimiao2/LICENSE.
+ *
+ * The source's horizontally scrollable row and elevated assist-chip action
+ * hierarchy are retained; BiliVdl callbacks and model values are adapted here.
+ */
+@Composable
+internal fun BiliMiaoVideoStatRow(
+    video: BiliVdlVideo,
+    onLike: () -> Unit,
+    onCoin: () -> Unit,
+    onFavorite: () -> Unit,
+    onTriple: () -> Unit,
+    onShare: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BiliMiaoVideoStatButton(
+            icon = Icons.Default.ThumbUp,
+            count = video.likeCountText.ifBlank { "点赞" },
+            label = "点赞",
+            selected = video.userLiked,
+            onClick = onLike
+        )
+        BiliMiaoVideoStatButton(
+            icon = Icons.Default.MonetizationOn,
+            count = video.coinCountText.ifBlank { "投币" },
+            label = "投币",
+            selected = video.userCoin > 0,
+            onClick = onCoin
+        )
+        BiliMiaoVideoStatButton(
+            icon = Icons.Default.BookmarkBorder,
+            count = video.favoriteCountText.ifBlank { "收藏" },
+            label = "收藏",
+            selected = video.userFavorited,
+            onClick = onFavorite
+        )
+        BiliMiaoVideoStatButton(
+            icon = Icons.Default.Favorite,
+            count = "三连",
+            label = "一键三连",
+            selected = video.userLiked && video.userCoin >= 2 && video.userFavorited,
+            onClick = onTriple
+        )
+        BiliMiaoVideoStatButton(
+            icon = Icons.Default.Share,
+            count = "分享",
+            label = "分享",
+            selected = false,
+            onClick = onShare
+        )
+    }
+}
+
+@Composable
+private fun BiliMiaoVideoStatButton(
+    icon: ImageVector,
+    count: String,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    ElevatedAssistChip(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp),
+        leadingIcon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(20.dp),
+                tint = if (selected) Color(0xFFFB7299) else MaterialTheme.colorScheme.outline
+            )
+        },
+        label = {
+            Text(
+                text = count,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 2.dp),
+                maxLines = 1
+            )
+        }
+    )
+}
+
+/**
+ * Native Android port of bilimiao2's VideoUpperBox author row.
+ * Upstream: 10miaomiao/bilimiao2
+ * File: VideoUpperBox.kt
+ * Revision: d60a9477e7b3a3d1bfe7570e43ab9370803a8a6b
+ * GPL-3.0; see third_party/ui-transplants/bilimiao2/LICENSE.
+ */
+@Composable
+internal fun BiliMiaoUploaderRow(
+    name: String,
+    avatarUrl: String?,
+    onOpenSpace: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AsyncImage(
+            model = biliImageRequest(LocalContext.current, avatarUrl),
+            contentDescription = "UP主头像",
+            modifier = Modifier.size(44.dp).clip(CircleShape),
+            placeholder = painterResource(R.drawable.bili_miao_guest_avatar),
+            error = painterResource(R.drawable.bili_miao_guest_avatar)
+        )
+        Column(
+            modifier = Modifier.weight(1f).padding(start = 10.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "UP主",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+        TextButton(onClick = onOpenSpace, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("进入空间", color = Color(0xFFFB7299), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
