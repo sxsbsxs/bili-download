@@ -1,5 +1,6 @@
 package com.sxsbsxs.bilivdl.ui
 
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -88,6 +89,10 @@ class CommentAdapter(
             binding.commentMeta.visibility = if (comment.timeText.isBlank()) View.GONE else View.VISIBLE
             binding.commentUpper.visibility = if (comment.isUploader) View.VISIBLE else View.GONE
             binding.commentText.text = comment.text
+            binding.root.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                onReplies(comment)
+            }
             Glide.with(binding.root).clear(binding.commentAvatar)
             val avatarUrl = comment.avatarUrl?.trim().orEmpty()
             if (avatarUrl.isBlank()) {
@@ -120,10 +125,16 @@ class CommentAdapter(
             } else {
                 "评论者头像"
             }
-            binding.commentAvatar.setOnClickListener { openProfile() }
+            binding.commentAvatar.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                openProfile()
+            }
             binding.commentAvatar.isClickable = canOpenProfile
             binding.commentAvatar.isFocusable = canOpenProfile
-            binding.commentUser.setOnClickListener { openProfile() }
+            binding.commentUser.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                openProfile()
+            }
             binding.commentUser.isClickable = canOpenProfile
             binding.commentUser.isFocusable = canOpenProfile
             binding.commentReport.visibility = if (comment.ownedByMe) View.GONE else View.VISIBLE
@@ -131,13 +142,21 @@ class CommentAdapter(
                 tintedIcon(R.drawable.ic_flag, R.color.content_secondary), null, null, null
             )
             binding.commentReport.compoundDrawablePadding = dp(4)
-            binding.commentReport.setOnClickListener { onReport(comment) }
+            binding.commentReport.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                onReport(comment)
+            }
             binding.commentDelete.visibility = if (comment.ownedByMe) View.VISIBLE else View.GONE
             binding.commentDelete.setCompoundDrawablesWithIntrinsicBounds(
                 tintedIcon(R.drawable.ic_trash, R.color.status_error), null, null, null
             )
             binding.commentDelete.compoundDrawablePadding = dp(4)
-            binding.commentDelete.setOnClickListener { if (comment.ownedByMe) onDelete(comment) }
+            binding.commentDelete.setOnClickListener {
+                if (comment.ownedByMe) {
+                    binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                    onDelete(comment)
+                }
+            }
             binding.commentLikes.text = (if (comment.liked) "已赞 " else "") + comment.likes
             binding.commentLikes.setCompoundDrawablesWithIntrinsicBounds(
                 tintedIcon(
@@ -166,8 +185,14 @@ class CommentAdapter(
                 tintedIcon(R.drawable.ic_action_danmaku, R.color.content_secondary), null, null, null
             )
             binding.commentReplies.compoundDrawablePadding = dp(5)
-            binding.commentReplies.setOnClickListener { onReplies(comment) }
-            binding.commentLikes.setOnClickListener { onLike(comment) }
+            binding.commentReplies.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                onReplies(comment)
+            }
+            binding.commentLikes.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                onLike(comment)
+            }
         }
 
         private fun tintedIcon(resource: Int, color: Int) =
