@@ -205,6 +205,17 @@
                 style="@style/BiliVdlSectionTitle" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_select_mode"
+                style="@style/BiliVdlButtonOutlined"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginEnd="6dp"
+                android:minWidth="0dp"
+                android:text="选择"
+                android:textAllCaps="false"
+                android:contentDescription="选择下载任务进行批量操作" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/download_task_sort"
                 style="@style/BiliVdlButtonCompact"
                 android:layout_width="wrap_content"
@@ -247,6 +258,62 @@
                 android:textColor="@color/content_primary"
                 android:textColorHint="@color/content_secondary" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:id="@+id/download_batch_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_3"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_batch_select_all"
+                style="@style/BiliVdlButtonOutlined"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:text="全选"
+                android:textAllCaps="false" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_batch_pause"
+                style="@style/BiliVdlButtonOutlined"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:text="暂停"
+                android:textAllCaps="false" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_batch_resume"
+                style="@style/BiliVdlButtonOutlined"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:text="继续"
+                android:textAllCaps="false" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_batch_cancel"
+                style="@style/BiliVdlButtonDangerOutlined"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/control_min_height"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:text="取消"
+                android:textAllCaps="false" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/download_tasks"
