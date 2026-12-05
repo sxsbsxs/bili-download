@@ -104,10 +104,11 @@
     </style>
     <style name="ThemeOverlay.BiliVdl.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="shapeAppearance">@style/ShapeAppearance.BiliVdl.Dialog</item>
-        <item name="colorPrimary">@color/brand</item><item name="colorOnPrimary">@color/action_primary_text</item>
+        <item name="colorPrimary">@color/content_primary</item><item name="colorOnPrimary">@color/surface</item>
+        <item name="colorSecondary">@color/content_primary</item><item name="colorOnSecondary">@color/surface</item>
         <item name="colorSurface">@color/surface</item><item name="colorOnSurface">@color/content_primary</item>
         <item name="colorSurfaceVariant">@color/surface_raised</item><item name="colorOnSurfaceVariant">@color/content_secondary</item>
-        <item name="android:colorAccent">@color/brand</item>
+        <item name="android:colorAccent">@color/content_primary</item>
     </style>
     <style name="ShapeAppearance.BiliVdl.Dialog" parent="ShapeAppearance.Material3.Corner.Large">
         <item name="cornerFamily">rounded</item><item name="cornerSize">@dimen/dialog_corner_radius</item>
