@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +72,10 @@ fun BiliVideoDetailScreen(
     onCommentsInput: (String) -> Unit,
     onSendComment: () -> Unit,
     onCommentsSort: () -> Unit,
+    onCommentLike: (BiliVdlComment) -> Unit,
+    onCommentReply: (BiliVdlComment) -> Unit,
+    onCommentUser: (BiliVdlComment) -> Unit,
+    onCommentMore: (BiliVdlComment) -> Unit,
     onLoadMoreComments: () -> Unit
 ) {
     var commentsTab by remember { mutableStateOf(false) }
@@ -222,7 +228,30 @@ fun BiliVideoDetailScreen(
                         }
                     }
                     HorizontalDivider(color = PlayerLine)
-                    AndroidView(factory = { commentsList.apply { isNestedScrollingEnabled = false } }, modifier = Modifier.fillMaxWidth().weight(1f).background(Color.White))
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f).background(Color.White),
+                        contentPadding = PaddingValues(vertical = 4.dp)
+                    ) {
+                        items(comments, key = { it.id }) { comment ->
+                            BiliMiaoReplyItem(
+                                comment = comment,
+                                onAvatarClick = { onCommentUser(comment) },
+                                onLikeClick = { if (loggedIn) onCommentLike(comment) },
+                                onReplyClick = { onCommentReply(comment) },
+                                onMoreClick = { onCommentMore(comment) }
+                            )
+                        }
+                        if (comments.isEmpty() && !commentsLoading) {
+                            item {
+                                Text(
+                                    if (commentsStatus.contains("失败")) commentsStatus else "暂无评论",
+                                    color = PlayerMuted,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp),
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                )
+                            }
+                        }
+                    }
                     if (commentsHasMore) {
                         TextButton(onClick = onLoadMoreComments, enabled = !commentsLoading, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text(if (commentsLoading) "正在加载更多…" else "查看更多评论", color = PlayerPink)
