@@ -115,7 +115,7 @@ internal fun DownloadsGroupCard(
     )
     val groupHeadlineColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        animationSpec = motionScheme.fastEffectsSpec(),
+        animationSpec = tween(durationMillis = 140),
         label = "downloadsGroupHeadlineColor",
     )
     val groupSupportingColor by animateColorAsState(
@@ -124,7 +124,7 @@ internal fun DownloadsGroupCard(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = motionScheme.fastEffectsSpec(),
+        animationSpec = tween(durationMillis = 140),
         label = "downloadsGroupSupportingColor",
     )
     val longClickLabel = stringResource(R.string.downloads_multi_manage)
@@ -221,7 +221,7 @@ internal fun DownloadsGroupCard(
             AnimatedVisibility(
                 visible = tasksVisible,
                 enter = fadeIn(tween(durationMillis = 190)) + expandVertically(spring(stiffness = 420f)),
-                exit = fadeOut(motionScheme.fastEffectsSpec()) + shrinkVertically(motionScheme.defaultSpatialSpec()),
+                exit = fadeOut(tween(durationMillis = 140)) + shrinkVertically(spring(stiffness = 420f)),
             ) {
                 Column(
                     modifier = Modifier.padding(top = SegmentedListShapes.Gap),
@@ -269,7 +269,6 @@ private class TaskRowCoordinatesHolder {
  * 组内的一个任务段。点按弹出锚定在本段旁的操作菜单（打开、分享、删除）；
  * 行尾只保留与任务状态相关的暂停、继续或重试。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DownloadTaskSegment(
     item: DownloadItem,
