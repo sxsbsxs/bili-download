@@ -594,6 +594,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         val context = requireContext()
         card.title.text = task.title
         card.selection.visibility = if (selectionMode) View.VISIBLE else View.GONE
+        card.root.isClickable = selectionMode
+        card.root.isFocusable = selectionMode
         card.selection.isChecked = task.id in selectedTaskIds
         val selected = task.id in selectedTaskIds
         card.root.strokeWidth = if (selected) dp(2) else dp(1)
