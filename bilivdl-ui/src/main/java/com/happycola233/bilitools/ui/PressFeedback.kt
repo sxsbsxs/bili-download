@@ -1,9 +1,9 @@
 package com.happycola233.bilitools.ui
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** 圆角仅用于绘制按压色层，不裁切文字，也不改变内容的尺寸、间距或对齐。 */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun Modifier.pressFeedback(
     interactionSource: InteractionSource,
@@ -27,7 +26,7 @@ internal fun Modifier.pressFeedback(
     val pressed by interactionSource.collectIsPressedAsState()
     val opacity = animateFloatAsState(
         targetValue = if (pressed) 0.1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        animationSpec = tween(durationMillis = 110),
         label = "PressFeedbackOpacity",
     )
     val color = MaterialTheme.colorScheme.onSurface
