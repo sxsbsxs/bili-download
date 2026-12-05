@@ -228,8 +228,9 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                                 }
                         ) {
                             Box(
-                                Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                                Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 10.dp)
+                                    .aspectRatio(16f / 9f)
+                                    .clip(RoundedCornerShape(8.dp))
                             ) {
                                 AsyncImage(
                                     model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
