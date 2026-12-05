@@ -4,6 +4,7 @@ import android.content.Context
 import com.happycola233.bilitools.data.model.DownloadItem
 import com.happycola233.bilitools.data.model.DownloadMediaParams
 import com.happycola233.bilitools.data.model.DownloadMessage
+import com.happycola233.bilitools.data.model.DownloadMessageCode
 
 /** Narrow compatibility layer for BiliTools' transplanted download presentation. */
 internal fun DownloadMessage.resolve(context: Context): String {
@@ -21,8 +22,12 @@ internal fun DownloadItem.localizedStatusDetail(context: Context): String? =
 internal fun DownloadItem.localizedErrorMessage(context: Context): String? =
     failureMessage?.resolve(context) ?: errorMessage
 
-internal fun DownloadItem.localizedEmbedWarning(context: Context): String? =
-    embeddingMessages.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.resolve(context) }
+internal fun DownloadItem.localizedEmbedWarning(
+    context: Context,
+    excludedCodes: Set<DownloadMessageCode> = emptySet()
+): String? =
+    embeddingMessages.filterNot { it.code in excludedCodes }
+        .takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.resolve(context) }
         ?.takeIf(String::isNotBlank) ?: embedWarning
 
 internal fun DownloadMediaParams.localized(context: Context): DownloadMediaParams = this
