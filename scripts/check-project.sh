@@ -25,6 +25,8 @@ required_files=(
   "app/src/androidTest/java/com/example/bilidl/BiliLivePipelineSmokeTest.kt"
   "bilivdl-ui/src/main/res/values/strings.xml"
   "bilivdl-ui/src/main/res/values-night/colors.xml"
+  "bilivdl-ui/src/main/res/values/bools.xml"
+  "bilivdl-ui/src/main/res/values-night/bools.xml"
   "docs/ARCHITECTURE.md"
   "docs/FEATURE_MATRIX.md"
 )
@@ -81,6 +83,8 @@ require_text "bilivdl-ui/src/main/res/layout/fragment_home.xml" '@+id/home_recom
 require_text "bilivdl-ui/src/main/res/layout/fragment_home.xml" '@+id/home_search_panel'
 require_text "bilivdl-ui/src/main/res/layout/fragment_download.xml" '@string/download_task_list'
 require_text "bilivdl-ui/src/main/res/layout/fragment_profile.xml" '@string/profile_default_behavior'
+require_text "bilivdl-ui/src/main/res/values/themes.xml" '@bool/window_light_status_bar'
+require_text "bilivdl-ui/src/main/res/values-night/bools.xml" '<bool name="window_light_status_bar">false</bool>'
 require_text ".github/workflows/android.yml" 'github.event.pull_request.head.ref || github.ref_name'
 require_text ".github/workflows/formatting.yml" 'github.event.pull_request.head.ref || github.ref_name'
 
