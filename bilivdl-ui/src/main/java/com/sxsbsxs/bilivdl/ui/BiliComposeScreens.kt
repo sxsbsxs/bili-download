@@ -385,8 +385,6 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     if (templateDialog != null) {
         BiliVdlAlertDialog(
             onDismissRequest = { templateDialog = null },
-            containerColor = Color.White,
-            tonalElevation = 0.dp,
             title = { Text("编辑文件名模板", color = Ink) },
             text = {
                 Column {
@@ -415,8 +413,6 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     if (customHostDialog) {
         BiliVdlAlertDialog(
             onDismissRequest = { customHostDialog = false },
-            containerColor = Color.White,
-            tonalElevation = 0.dp,
             title = { Text("自定义 CDN Host", color = Ink) },
             text = {
                 OutlinedTextField(
