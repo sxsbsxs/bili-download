@@ -2707,9 +2707,12 @@ class BiliRepository(
                 cookieHeader(cookieOverride)?.let { put("Cookie", it) }
             }
         )
-        val responseText = response.bodyText()
         if (response.statusCode !in 200..299) {
-            throw BiliHttpException(response.statusCode, "B站字幕请求", responseText.take(160))
+            throw BiliHttpException(
+                response.statusCode,
+                "B站字幕请求",
+                response.bodyText().take(160)
+            )
         }
         val decoded = if (response.contentEncoding.equals("gzip", ignoreCase = true)) {
             java.util.zip.GZIPInputStream(response.body.inputStream()).use { it.readBytes() }
