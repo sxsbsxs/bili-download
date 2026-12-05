@@ -228,21 +228,6 @@
                 style="@style/BiliVdlSecondary" />
 
     
-            <HorizontalScrollView
-                android:id="@+id/video_pages_scroll"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:clipToPadding="false"
-                android:scrollbars="none"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:id="@+id/video_pages_container"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
             <TextView
                 android:id="@+id/video_description"
                 android:layout_width="match_parent"
