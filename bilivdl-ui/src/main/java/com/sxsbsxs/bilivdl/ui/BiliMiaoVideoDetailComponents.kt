@@ -68,10 +68,8 @@ internal fun BiliMiaoVideoStatRow(
     onShare: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BiliMiaoVideoStatButton(
@@ -79,6 +77,7 @@ internal fun BiliMiaoVideoStatRow(
             count = video.likeCountText.ifBlank { "点赞" },
             label = "点赞",
             selected = video.userLiked,
+            modifier = Modifier.weight(1f),
             onClick = onLike
         )
         BiliMiaoVideoStatButton(
@@ -86,6 +85,7 @@ internal fun BiliMiaoVideoStatRow(
             count = video.coinCountText.ifBlank { "投币" },
             label = "投币",
             selected = video.userCoin > 0,
+            modifier = Modifier.weight(1f),
             onClick = onCoin
         )
         BiliMiaoVideoStatButton(
@@ -93,13 +93,15 @@ internal fun BiliMiaoVideoStatRow(
             count = video.favoriteCountText.ifBlank { "收藏" },
             label = "收藏",
             selected = video.userFavorited,
+            modifier = Modifier.weight(1f),
             onClick = onFavorite
         )
         BiliMiaoVideoStatButton(
             icon = Icons.Default.Favorite,
-            count = "三连",
-            label = "一键三连",
+            count = "一键三连",
+            label = "三连",
             selected = video.userLiked && video.userCoin >= 2 && video.userFavorited,
+            modifier = Modifier.weight(1f),
             onClick = onTriple
         )
         BiliMiaoVideoStatButton(
@@ -107,6 +109,7 @@ internal fun BiliMiaoVideoStatRow(
             count = "分享",
             label = "分享",
             selected = false,
+            modifier = Modifier.weight(1f),
             onClick = onShare
         )
     }
@@ -118,91 +121,89 @@ private fun BiliMiaoVideoStatButton(
     count: String,
     label: String,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val haptics = rememberAppHaptics()
-    Surface(
-        onClick = { haptics.tap(); onClick() },
-        modifier = Modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = Color.White,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (selected) Color(0xFFFB7299).copy(alpha = 0.62f) else Color(0xFFE7E7EB)
-        ),
-        tonalElevation = 0.dp
+    Column(
+        modifier = modifier
+            .heightIn(min = 54.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .clickable { haptics.tap(); onClick() }
+            .padding(horizontal = 2.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                modifier = Modifier.size(18.dp),
-                tint = if (selected) Color(0xFFFB7299) else Color(0xFF777780)
-            )
-            Text(
-                text = count,
-                color = if (selected) Color(0xFFFB7299) else Color(0xFF303036),
-                fontSize = 12.sp,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                maxLines = 1
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(21.dp),
+            tint = if (selected) Color(0xFFFB7299) else Color(0xFF555B65)
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = count,
+            color = if (selected) Color(0xFFFB7299) else Color(0xFF737984),
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
 /**
  * Native Android port of bilimiao2's VideoUpperBox author row.
- * Upstream: 10miaomiao/bilimiao2
- * File: VideoUpperBox.kt
- * Revision: d60a9477e7b3a3d1bfe7570e43ab9370803a8a6b
- * GPL-3.0; see third_party/ui-transplants/bilimiao2/LICENSE.
+ * Upstream: 10miaomiao/bilimiao2, VideoUpperBox.kt
+ * Revision: d60a9477e7b3a3d1bfe7570e43ab9370803a8a6b, GPL-3.0.
  */
 @Composable
 internal fun BiliMiaoUploaderRow(
     name: String,
     avatarUrl: String?,
     onOpenSpace: () -> Unit,
+    onFollow: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White)
-            .border(1.dp, Color(0xFFE7E7EB), RoundedCornerShape(14.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .heightIn(min = 56.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(
             model = biliImageRequest(LocalContext.current, avatarUrl),
             contentDescription = "UP主头像",
-            modifier = Modifier.size(44.dp).clip(CircleShape),
+            modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onOpenSpace),
             placeholder = painterResource(R.drawable.bili_miao_guest_avatar),
             error = painterResource(R.drawable.bili_miao_guest_avatar)
         )
         Column(
-            modifier = Modifier.weight(1f).padding(start = 10.dp),
+            modifier = Modifier.weight(1f).padding(start = 10.dp).clickable(onClick = onOpenSpace),
             verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleSmall,
+                color = Color(0xFFFB7299),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "UP主",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.outline
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF858B95)
             )
         }
-        TextButton(onClick = onOpenSpace, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("进入空间", color = Color(0xFFFB7299), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Surface(
+            onClick = onFollow,
+            shape = CircleShape,
+            color = Color(0xFFFB7299),
+            contentColor = Color.White
+        ) {
+            Text(
+                "+ 关注",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
