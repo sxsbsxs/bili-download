@@ -1,7 +1,10 @@
 package com.sxsbsxs.bilivdl.ui
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +23,7 @@ import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.ElevatedAssistChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -198,13 +202,13 @@ internal fun BiliMiaoVideoCoverPreview(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 150.dp)
+            .aspectRatio(16f / 9f)
             .clip(RoundedCornerShape(10.dp))
     ) {
         AsyncImage(
             model = biliImageRequest(LocalContext.current, coverUrl),
             contentDescription = title,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
             placeholder = painterResource(R.drawable.ic_video_placeholder),
             error = painterResource(R.drawable.ic_video_placeholder)
@@ -232,6 +236,72 @@ internal fun BiliMiaoVideoCoverPreview(
                     fontSize = 12.sp,
                     modifier = Modifier.padding(start = 8.dp)
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Native Android port of bilimiao2's horizontally scrolling VideoPagesBox.
+ * Upstream: 10miaomiao/bilimiao2, VideoPagesBox.kt
+ * Revision: d60a9477e7b3a3d1bfe7570e43ab9370803a8a6b, GPL-3.0.
+ */
+@Composable
+internal fun BiliMiaoPartStrip(
+    pages: List<BiliVdlPage>,
+    currentPage: Int,
+    onSelectPage: (Int) -> Unit,
+    onMoreClick: () -> Unit,
+) {
+    if (pages.isEmpty()) return
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "分P视频",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onMoreClick, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("全部 \${pages.size} P", color = Color(0xFFFB7299))
+            }
+        }
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items(pages, key = { it.pageNumber }) { page ->
+                val selected = page.pageNumber == currentPage
+                Surface(
+                    modifier = Modifier.heightIn(min = 56.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (selected) Color(0xFFFFF1F5) else MaterialTheme.colorScheme.surfaceVariant,
+                    border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFB7299)) else null,
+                    onClick = { onSelectPage(page.pageNumber) }
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            "P\${page.pageNumber}",
+                            color = if (selected) Color(0xFFFB7299) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                        Text(
+                            page.part.ifBlank { "第\${page.pageNumber}P" },
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }
