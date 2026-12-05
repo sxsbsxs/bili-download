@@ -75,6 +75,8 @@ class DanmakuOverlayView @JvmOverloads constructor(
     private var showBottom = true
     private var showAdvanced = true
     private val laneHeight get() = dp(38f) * fontScale
+    // Keep danmaku clear of the Media3 seek bar and bottom control row.
+    private val danmakuSafeHeight get() = (height - dp(76f)).coerceAtLeast(height * 0.55f)
     private val scrollDurationMs get() = (8_500L / speed).toLong().coerceAtLeast(1L)
     private val fixedDurationMs get() = (4_200L / speed).toLong().coerceAtLeast(1L)
 
@@ -245,9 +247,9 @@ class DanmakuOverlayView @JvmOverloads constructor(
         val top = item.lane * laneHeight + size
 
         val y = when (item.mode) {
-            5 -> top.coerceAtMost(height - dp(4f))
-            4 -> (height - dp(8f) - item.lane * laneHeight).coerceAtLeast(size)
-            else -> top.coerceAtMost(height * 0.62f)
+            5 -> top.coerceAtMost(danmakuSafeHeight - dp(4f))
+            4 -> (danmakuSafeHeight - dp(8f) - item.lane * laneHeight).coerceAtLeast(size)
+            else -> top.coerceAtMost(danmakuSafeHeight * 0.62f)
         }
         val progress = (elapsed.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
         val x = when (item.mode) {
@@ -280,7 +282,7 @@ class DanmakuOverlayView @JvmOverloads constructor(
         )
         val point = SpecialDanmakuMotionParser.positionAt(motion, progress)
         val x = resolveCoordinate(point.x, width.toFloat())
-        val y = resolveCoordinate(point.y, height.toFloat())
+        val y = resolveCoordinate(point.y, danmakuSafeHeight)
 
         val alphaProgress = (elapsed.toFloat() / advancedDuration.toFloat()).coerceIn(0f, 1f)
         val alpha = (motion.alphaFrom + (motion.alphaTo - motion.alphaFrom) * alphaProgress)
@@ -298,7 +300,7 @@ class DanmakuOverlayView @JvmOverloads constructor(
         paint.color = 0xFF000000.toInt() or (item.color and 0x00FFFFFF)
         val textWidth = paint.measureText(motion.text)
         val drawX = x.coerceIn(-textWidth, this.width.toFloat())
-        val drawY = y.coerceIn(size, this.height.toFloat())
+        val drawY = y.coerceIn(size, danmakuSafeHeight)
 
         canvas.save()
         if (motion.rotationY != 0f) {
@@ -329,7 +331,7 @@ class DanmakuOverlayView @JvmOverloads constructor(
     private fun assignLanes() {
         if (items.isEmpty() || width <= 0 || height <= 0) return
         val lineHeight = laneHeight
-        val rowCount = (height / lineHeight).toInt().coerceAtLeast(4)
+        val rowCount = (danmakuSafeHeight / lineHeight).toInt().coerceAtLeast(4)
         val rollingRows = max(1, rowCount - 4)
         val rollingNextFree = LongArray(rollingRows) { Long.MIN_VALUE }
         val topNextFree = LongArray(2) { Long.MIN_VALUE }
