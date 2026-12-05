@@ -120,7 +120,7 @@
                 app:iconTint="@color/icon_primary"
                 android:textAllCaps="false"
                 android:gravity="center"
-                android:contentDescription="刷新账号状态" android:contentDescription="刷新账号状态"
+                android:contentDescription="刷新账号状态"
                 />
 
             <com.google.android.material.button.MaterialButton
@@ -139,7 +139,7 @@
                 app:iconTint="@color/status_error"
                 android:textAllCaps="false"
                 android:gravity="center"
-                android:contentDescription="退出登录" android:contentDescription="退出登录"
+                android:contentDescription="退出登录"
                 />
         </LinearLayout>
 
