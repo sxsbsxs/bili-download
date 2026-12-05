@@ -17,18 +17,16 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="56dp"
         android:background="@color/surface"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
         android:elevation="3dp"
-        app:itemIconSize="23dp"
+        app:itemIconSize="21dp"
         app:itemTextAppearanceActive="@style/BiliVdlNavigationLabelActive"
         app:itemTextAppearanceInactive="@style/BiliVdlNavigationLabel"
         app:itemIconTint="@color/nav_item_tint"
         app:itemTextColor="@color/nav_item_tint"
         app:itemRippleColor="@color/ripple_neutral"
         app:itemHorizontalTranslationEnabled="false"
-        app:labelVisibilityMode="labeled"
+        app:labelVisibilityMode="selected"
         app:menu="@menu/bottom_navigation" />
 </LinearLayout>

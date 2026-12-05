@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -151,14 +152,14 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
             ) {
                 items(videos, key = { if (it.aid > 0) it.aid else it.bvid }) { video ->
                     Column(Modifier.fillMaxWidth().clickable { host.openVideo(video) }) {
-                        AsyncImage(video.cover, null, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)),
+                        AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover), contentDescription = video.title, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)),
                             contentScale = ContentScale.Crop, placeholder = painterResource(R.drawable.ic_video_placeholder),
                             error = painterResource(R.drawable.ic_video_placeholder))
                         Spacer(Modifier.height(7.dp))
                         Text(video.title, color = Ink, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(video.authorAvatarUrl, null, Modifier.size(20.dp).clip(CircleShape),
+                            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl), contentDescription = "UP主头像", modifier = Modifier.size(20.dp).clip(CircleShape),
                                 placeholder = painterResource(GuestAvatar), error = painterResource(GuestAvatar))
                             Spacer(Modifier.width(6.dp))
                             Text(video.author, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -201,7 +202,7 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 items(tasks, key = { it.id }) { task ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(task.coverUrl, null, Modifier.size(104.dp, 60.dp).clip(RoundedCornerShape(8.dp)),
+                            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, task.coverUrl), contentDescription = task.title, modifier = Modifier.size(104.dp, 60.dp).clip(RoundedCornerShape(8.dp)),
                                 contentScale = ContentScale.Crop, placeholder = painterResource(R.drawable.ic_video_placeholder),
                                 error = painterResource(R.drawable.ic_video_placeholder))
                             Spacer(Modifier.width(12.dp))
@@ -252,7 +253,7 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState())) {
         Text("我的", Modifier.padding(start = 20.dp, top = 18.dp, bottom = 14.dp), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(account.avatarUrl, null, Modifier.size(54.dp).clip(CircleShape),
+            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl), contentDescription = "账号头像", modifier = Modifier.size(54.dp).clip(CircleShape),
                 placeholder = painterResource(GuestAvatar), error = painterResource(GuestAvatar))
             Spacer(Modifier.width(12.dp))
             Text(account.name.ifBlank { "未登录" }, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -364,6 +365,8 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     if (templateDialog != null) {
         AlertDialog(
             onDismissRequest = { templateDialog = null },
+            containerColor = Color.White,
+            tonalElevation = 0.dp,
             title = { Text("编辑文件名模板", color = Ink) },
             text = {
                 Column {
@@ -392,6 +395,8 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     if (customHostDialog) {
         AlertDialog(
             onDismissRequest = { customHostDialog = false },
+            containerColor = Color.White,
+            tonalElevation = 0.dp,
             title = { Text("自定义 CDN Host", color = Ink) },
             text = {
                 OutlinedTextField(
@@ -423,7 +428,7 @@ private fun BiliChoiceRow(label: String, selected: String, options: List<String>
         Text(label, Modifier.weight(1f), color = Ink, fontSize = 14.sp)
         Text(selected, color = Muted, fontSize = 13.sp)
         Icon(Icons.Default.ChevronRight, null, tint = Muted, modifier = Modifier.padding(start = 6.dp).size(18.dp))
-        DropdownMenu(expanded, { expanded = false }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.background(Color.White), containerColor = Color.White, tonalElevation = 0.dp) {
             options.forEachIndexed { index, option ->
                 DropdownMenuItem(text = { Text(option) }, onClick = { expanded = false; onSelected(index) })
             }
