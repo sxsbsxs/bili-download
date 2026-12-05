@@ -58,4 +58,6 @@
     <string name="home_feed_empty">暂时没有推荐视频 · 点击刷新</string>
     <string name="home_feed_load_failed">加载失败：%1$s\n点击重试</string>
     <string name="home_feed_refresh_failed">刷新失败，仍显示上次内容 · 点击重试</string>
+    <string name="network_connection_error">网络连接异常</string>
+    <string name="network_error">网络异常</string>
 </resources>
