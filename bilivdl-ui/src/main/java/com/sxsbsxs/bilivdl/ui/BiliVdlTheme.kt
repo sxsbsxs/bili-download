@@ -2,6 +2,8 @@ package com.sxsbsxs.bilivdl.ui
 
 import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -22,6 +24,7 @@ internal object BiliVdlPalette {
     val ErrorSurface = Color(0xFFF4F5F7)
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun BiliVdlTheme(content: @Composable () -> Unit) {
     val colors = lightColorScheme(
@@ -61,7 +64,7 @@ internal fun BiliVdlTheme(content: @Composable () -> Unit) {
         inversePrimary = Color(0xFFFFB4C8),
         surfaceTint = Color.White
     )
-    MaterialTheme(colorScheme = colors) {
+    MaterialTheme(colorScheme = colors, motionScheme = MotionScheme.expressive()) {
         Surface(color = Color.White, content = content)
     }
 }
