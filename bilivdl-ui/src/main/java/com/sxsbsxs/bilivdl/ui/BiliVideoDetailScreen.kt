@@ -99,30 +99,21 @@ fun BiliVideoDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     PlayerSection {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            PlayerAction(Icons.Default.ThumbUpAlt, video.likeCountText.ifBlank { "点赞" }, video.userLiked, onLike, Modifier.weight(1f))
-                            PlayerAction(Icons.Default.MonetizationOn, video.coinCountText.ifBlank { "投币" }, false, onCoin, Modifier.weight(1f))
-                            PlayerAction(Icons.Default.BookmarkBorder, video.favoriteCountText.ifBlank { "收藏" }, video.userFavorited, onFavorite, Modifier.weight(1f))
-                            PlayerAction(Icons.Default.Favorite, "三连", video.userLiked && video.userCoin >= 2, onTriple, Modifier.weight(1f))
-                            PlayerAction(Icons.Default.Share, "分享", false, onShare, Modifier.weight(1f))
-                        }
+                        BiliMiaoVideoStatRow(
+                            video = video,
+                            onLike = onLike,
+                            onCoin = onCoin,
+                            onFavorite = onFavorite,
+                            onTriple = onTriple,
+                            onShare = onShare
+                        )
                     }
                     PlayerSection {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(
-                                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
-                                contentDescription = "UP主头像",
-                                modifier = Modifier.size(42.dp).clip(CircleShape),
-                                placeholder = painterResource(R.drawable.bili_miao_guest_avatar),
-                                error = painterResource(R.drawable.bili_miao_guest_avatar)
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(video.author, color = PlayerInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("UP主", color = PlayerMuted, fontSize = 11.sp)
-                            }
-                            TextButton(onClick = onUploader) { Text("进入空间", color = PlayerPink) }
-                        }
+                        BiliMiaoUploaderRow(
+                            name = video.author,
+                            avatarUrl = video.authorAvatarUrl,
+                            onOpenSpace = onUploader
+                        )
                         Spacer(Modifier.height(10.dp))
                         Text(video.title, color = PlayerInk, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
                         Spacer(Modifier.height(6.dp))
