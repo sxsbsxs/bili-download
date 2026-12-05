@@ -539,7 +539,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
                 android.graphics.Typeface.BOLD
             )
             setTextColor(requireContext().getColor(R.color.text_primary))
-            setPadding(dp(2), dp(12), dp(2), dp(9))
+            setPadding(dp(2), dp(12), dp(2), dp(8))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
     }
@@ -620,7 +620,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(7) }
+            ).apply { marginStart = dp(8) }
         }
         heading.addView(title)
         heading.addView(quality)
@@ -639,12 +639,12 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         val statusRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(12), 0, dp(9))
+            setPadding(0, dp(12), 0, dp(8))
         }
         val status = TextView(context).apply {
             textSize = 12f
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            setPadding(dp(9), dp(5), dp(9), dp(5))
+            setPadding(dp(8), dp(5), dp(8), dp(5))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -674,7 +674,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(4)
-            ).apply { bottomMargin = dp(10) }
+            ).apply { bottomMargin = dp(12) }
         }
         content.addView(progress)
 
@@ -823,7 +823,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         }
         card.status.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(18).toFloat()
+            cornerRadius = dp(16).toFloat()
             setColor(context.getColor(statusContainer))
         }
         card.percent.text = when (task.status) {
@@ -926,8 +926,8 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             icon = ContextCompat.getDrawable(context, R.drawable.ic_pause)
             iconTint = ColorStateList.valueOf(context.getColor(R.color.icon_primary))
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            iconPadding = dp(7)
-            iconSize = dp(17)
+            iconPadding = dp(8)
+            iconSize = dp(16)
         }
     }
 
