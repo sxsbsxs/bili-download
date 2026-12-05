@@ -484,6 +484,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
                     .into(b.accountAvatar)
             }
             b.accountLogin.visibility = if (account.loggedIn) View.GONE else View.VISIBLE
+            b.accountRefresh.visibility = if (account.loggedIn) View.VISIBLE else View.GONE
             b.accountLogout.visibility = if (account.loggedIn) View.VISIBLE else View.GONE
         }
     }
