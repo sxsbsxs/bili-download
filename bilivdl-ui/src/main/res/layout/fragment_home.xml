@@ -398,11 +398,11 @@
             android:id="@+id/home_recommendations"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:layout_marginTop="@dimen/space_3"
             android:clipToPadding="false"
             android:overScrollMode="never"
             android:paddingStart="@dimen/feed_horizontal_padding"
             android:paddingEnd="@dimen/feed_horizontal_padding"
             android:paddingBottom="@dimen/space_2" />
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 </LinearLayout>
