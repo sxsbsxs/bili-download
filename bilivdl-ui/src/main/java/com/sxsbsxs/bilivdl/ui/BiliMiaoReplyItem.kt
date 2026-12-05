@@ -1,5 +1,6 @@
 package com.sxsbsxs.bilivdl.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +60,7 @@ internal fun BiliMiaoReplyItem(
     onReplyClick: () -> Unit,
     onMoreClick: () -> Unit
 ) {
-    val line = Color(0xFFE5E7EB)
+    val line = BiliVdlPalette.Line
     Row(
         Modifier
             .fillMaxWidth()
@@ -92,7 +93,8 @@ internal fun BiliMiaoReplyItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    color = BiliVdlPalette.Ink,
                     modifier = Modifier.clickable(enabled = comment.userMid > 0L, onClick = onAvatarClick)
                 )
                 if (comment.isUploader) {
@@ -101,7 +103,8 @@ internal fun BiliMiaoReplyItem(
                         maxLines = 1,
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
-                            .padding(vertical = 2.dp, horizontal = 4.dp),
+                            .background(BiliVdlPalette.NeutralSurface)
+                            .padding(vertical = 3.dp, horizontal = 6.dp),
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 10.sp,
                         lineHeight = 10.sp,
@@ -129,7 +132,7 @@ internal fun BiliMiaoReplyItem(
                 Text(
                     text = comment.timeText,
                     maxLines = 1,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = BiliVdlPalette.Muted,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -137,9 +140,9 @@ internal fun BiliMiaoReplyItem(
             SelectionContainer {
                 Text(
                     text = comment.text,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = BiliVdlPalette.Ink,
                     style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = 21.sp,
+                    lineHeight = 22.sp,
                     modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                 )
             }
@@ -162,13 +165,13 @@ internal fun BiliMiaoReplyItem(
                     Icon(
                         if (comment.liked) Icons.Default.ThumbUp else Icons.Default.ThumbUpOffAlt,
                         contentDescription = if (comment.liked) "取消点赞" else "点赞评论",
-                        tint = if (comment.liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        tint = if (comment.liked) BiliVdlPalette.Brand else BiliVdlPalette.Muted,
                         modifier = Modifier.padding(end = 5.dp).size(15.dp)
                     )
                     Text(
                         text = comment.likes.coerceAtLeast(0).toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = BiliVdlPalette.Muted
                     )
                 }
                 Row(
