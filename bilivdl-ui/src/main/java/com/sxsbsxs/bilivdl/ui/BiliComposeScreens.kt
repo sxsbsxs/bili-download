@@ -218,7 +218,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                         val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
                         val haptics = rememberAppHaptics()
                         Column(
-                            Modifier.fillMaxWidth().aspectRatio(0.88f).animateContentSize()
+                            Modifier.fillMaxWidth().height(214.dp).animateContentSize()
                                 .clip(cardShape).background(Color.White)
                                 .border(1.dp, Color(0xFFEEF0F3), cardShape)
                                 .biliPressFeedback(cardInteraction, cardShape)
@@ -228,9 +228,9 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                                 }
                         ) {
                             Box(
-                                Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 10.dp)
+                                Modifier.fillMaxWidth()
                                     .aspectRatio(16f / 9f)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
                             ) {
                                 AsyncImage(
                                     model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
@@ -258,7 +258,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                             }
                             Column(
                                 Modifier.fillMaxWidth().weight(1f)
-                                    .padding(horizontal = 10.dp, vertical = 9.dp)
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
                             ) {
                                 Text(
                                     video.title,
