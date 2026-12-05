@@ -97,7 +97,7 @@ fun BiliVideoDetailScreen(
                 title = "视频播放",
                 onBack = onBack,
                 onMore = onMore,
-                modifier = Modifier.height(48.dp).background(Color.White)
+                modifier = Modifier.height(56.dp).background(Color.White)
             )
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
                 AndroidView(factory = { playerSurface }, modifier = Modifier.fillMaxSize())
