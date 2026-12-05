@@ -283,6 +283,58 @@
                 android:layout_height="1dp"
                 android:background="@color/outline_subtle" />
             <LinearLayout
+                android:id="@+id/setting_concurrency_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="68dp"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_settings"
+                    android:tint="@color/icon_primary"
+                    android:importantForAccessibility="no" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="单文件并发连接数"
+                        style="@style/BiliVdlCardTitle" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="默认 8 个连接；网络不稳定时可调低"
+                        style="@style/BiliVdlCaption" />
+                </LinearLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/setting_concurrency_value"
+                    style="@style/BiliVdlButtonOutlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/control_min_height"
+                    android:minWidth="104dp"
+                    android:text="8 连接（推荐）"
+                    android:textAllCaps="false"
+                    app:icon="@drawable/ic_expand_more"
+                    app:iconGravity="textEnd"
+                    app:iconTint="@color/icon_secondary"
+                    app:iconSize="18dp"
+                    app:iconPadding="4dp" />
+            </LinearLayout>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/outline_subtle" />
+            <LinearLayout
                 android:id="@+id/setting_video_codec_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
