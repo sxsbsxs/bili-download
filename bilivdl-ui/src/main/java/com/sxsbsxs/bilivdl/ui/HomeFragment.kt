@@ -27,6 +27,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var searchRequestToken = 0
     private var searching = false
     private var searchMode = false
+    private var feedStatusShouldShow = false
     private var selectedSearchOrder = "totalrank"
     private var selectedSearchDuration = 0
     private var updatingSearchFilters = false
@@ -207,6 +208,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeSearchInput.clearFocus()
         b.homeSearchPanel.visibility = View.GONE
         b.homeSearchInputLayout.error = null
+        b.homeSwipe.isRefreshing = false
         searchRequestToken++
         searching = false
         b.homeSearchButton.isEnabled = true
@@ -215,6 +217,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeRecommendations.adapter = adapter
         b.homeFeedTitle.text = getString(R.string.home_feed_title)
         b.homeFeedRefresh.visibility = View.VISIBLE
+        showFeedStatus(feedStatusShouldShow)
     }
 
     private fun scheduleSearchAssist(rawQuery: String) {
@@ -301,13 +304,14 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         searchResults.clear()
         knownSearchIds.clear()
         searchAdapter.submitList(emptyList())
+        b.homeSwipe.isRefreshing = false
         searchMode = true
         b.homeRecommendations.layoutManager = LinearLayoutManager(requireContext())
         b.homeRecommendations.adapter = searchAdapter
         b.homeRecommendations.scrollToPosition(0)
         b.homeFeedTitle.text = getString(R.string.home_search_results_title)
         b.homeFeedRefresh.visibility = View.GONE
-        b.homeFeedStatus.visibility = View.GONE
+        showFeedStatus(feedStatusShouldShow)
         val token = ++searchRequestToken
         loadSearchPage(1, token)
     }
@@ -406,11 +410,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         // Keep the current feed visible during pull-to-refresh. Only the cold
         // start uses skeleton cards, so refreshing never makes the screen flash empty.
         if (videos.isEmpty()) adapter.showSkeletons(4)
-        b.homeFeedStatus.visibility = View.GONE
-        b.homeFeedStatus.isClickable = false
-        b.homeFeedStatus.isFocusable = false
-        b.homeFeedStatus.setOnClickListener(null)
+        showFeedStatus(false)
         loadPage(1)
+    }
+
+    private fun showFeedStatus(visible: Boolean) {
+        feedStatusShouldShow = visible
+        val status = binding?.homeFeedStatus ?: return
+        status.visibility = if (searchMode || !visible) View.GONE else View.VISIBLE
+        status.isClickable = visible
+        status.isFocusable = visible
+        status.setOnClickListener(
+            if (visible) View.OnClickListener { refresh() } else null
+        )
     }
 
     private fun loadPage(target: Int) {
@@ -434,17 +446,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     adapter.submitList(videos.toList())
                     if (videos.isEmpty()) {
                         b.homeFeedStatus.text = getString(R.string.home_feed_empty)
-                        b.homeFeedStatus.visibility = View.VISIBLE
-                        b.homeFeedStatus.isClickable = true
-                        b.homeFeedStatus.isFocusable = true
-                        b.homeFeedStatus.setOnClickListener { refresh() }
-                    } else {
-                        b.homeFeedStatus.visibility = View.GONE
-                        b.homeFeedStatus.isClickable = false
-                        b.homeFeedStatus.isFocusable = false
-                        b.homeFeedStatus.setOnClickListener(null)
                     }
+                    showFeedStatus(videos.isEmpty())
                     b.homeRecommendations.post {
+                        if (searchMode) return@post
                         val live = binding ?: return@post
                         val needsMore = fresh.isEmpty() || !live.homeRecommendations.canScrollVertically(1)
                         if (!loading && hasMore && needsMore) loadPage(page + 1)
@@ -457,10 +462,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     } else {
                         getString(R.string.home_feed_refresh_failed)
                     }
-                    b.homeFeedStatus.visibility = View.VISIBLE
-                    b.homeFeedStatus.isClickable = true
-                    b.homeFeedStatus.isFocusable = true
-                    b.homeFeedStatus.setOnClickListener { refresh() }
+                    showFeedStatus(true)
                 }
             )
             b.homeSwipe.isRefreshing = false
