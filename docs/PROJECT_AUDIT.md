@@ -8,8 +8,8 @@ This tracker reconciles the supplied repository audit with the current integrati
 | Status | Count | Meaning |
 |---|---:|---|
 | Done | 13 | Implemented in the current working branch; source/CI evidence exists |
-| Partial | 19 | A meaningful first phase exists, but scope or verification remains |
-| Open / blocked | 12 | Not implemented, requires external configuration, or cannot be verified here |
+| Partial | 22 | A meaningful first phase exists, but scope or verification remains |
+| Open / blocked | 9 | Not implemented, requires external configuration, or cannot be verified here |
 
 The original review repeats several UI/architecture observations, so duplicate statements are grouped rather than counted twice.
 
@@ -30,9 +30,9 @@ The original review repeats several UI/architecture observations, so duplicate s
 | MainActivity God class | Partial | Fragments and ViewModels now exist; download-task operations use `DownloadsViewModel`; MainActivity remains about 7,671 lines and still owns substantial UI orchestration |
 | BiliRepository God class | Open | Still about 3,243 lines; split API transport, parsing, WBI, media metadata and account operations |
 | `runBlocking` in MainActivity / Worker | Done | Removed from both; Worker progress writes use an ordered coroutine queue and flush before terminal handling |
-| Raw `HttpURLConnection` network layer | Open | Still used; no complete OkHttp transport migration or unified interceptor/configuration layer |
+| Raw `HttpURLConnection` network layer | Partial | Common Bilibili JSON, form, subtitle and danmaku requests now use a shared pooled OkHttp transport with response caps and MockWebServer tests; player-page/redirect/cover paths and the specialized segmented Range engine still use `HttpURLConnection` |
 | No dependency injection | Open | Construction remains largely manual/singleton based |
-| Hardcoded UI strings | Partial | Home/search strings moved into resources; other screens and legacy Activity text remain |
+| Hardcoded UI strings | Partial | Home/search, Downloads and Settings/Profile layout copy now use `strings.xml`; player/detail/comment/legacy Activity surfaces still contain hardcoded text |
 | Room + SharedPreferences mirrored state | Partial | Download operations moved behind ViewModel/repository paths; legacy settings/preferences and compatibility mirrors still need a single-source-of-truth pass |
 
 ## Tests and CI
@@ -40,9 +40,9 @@ The original review repeats several UI/architecture observations, so duplicate s
 | Finding | Status | Evidence / remaining work |
 |---|---|---|
 | No segmented downloader tests | Done | Regression tests cover completion sync and pause checkpoint durability |
-| No parser / BiliRepository direct tests | Open | Add deterministic fixtures and injectable transport; live Bilibili requests must not be required by unit tests |
+| No parser / BiliRepository direct tests | Partial | DURL parsing, WBI key derivation, link normalization, quality selection and HTTP transport have deterministic tests; end-to-end `BiliRepository` parsing still needs an injectable transport and API fixtures |
 | No BiliDownloadEngine mux/commit tests | Open | Test stream merge, finalization, cancellation and partial-file cleanup |
-| No automated UI/instrumented tests | Open | No automated `androidTest` UI journey; manual live-device smoke test remains |
+| No automated UI/instrumented tests | Partial | An instrumented live-pipeline smoke test exists; there is still no automated UI navigation journey, and the emulator-backed `androidTest` suite is not part of current CI |
 | Weak project checks | Partial | `check-project.sh` now checks structural invariants and regressions; static checks still do not replace behavior tests |
 | Android Lint missing | Done | Both app and UI modules run `lintDebug` in CI; current run passed |
 | ktlint / detekt / Spotless missing | Open | Formatting workflow currently checks repository invariants and whitespace, not Kotlin style/static analysis |
@@ -71,7 +71,7 @@ The original review repeats several UI/architecture observations, so duplicate s
 | Small fixed cover imagery | Partial | Home uses a RecyclerView feed and shared cover dimensions; other lists still need responsive aspect-ratio review |
 | Negative-margin layout hacks | Open | Needs a repository-wide layout scan and replacement with parent constraints/insets |
 | Loading/empty/error feedback | Partial | Skeleton row and feed states exist; transitions and dialog states are not consistently implemented |
-| Dark mode | Partial | DayNight theme existed but had no night palette; a dedicated night color palette has been added in this branch; CI validation is pending; hardcoded colors in legacy Activity still need migration |
+| Dark mode | Partial | Dedicated night color resources now back the existing DayNight theme; CI build validation is pending and hardcoded colors in legacy Activity still need migration |
 | TalkBack content descriptions | Partial | Home controls and key actions have descriptions; not all screens/actions have been audited |
 | WindowInsets | Partial | Main app has inset handling; edge-to-edge behavior still needs device/API verification across screens |
 | RecyclerView performance | Partial | Home feed/search now share one RecyclerView; remaining screens need verification rather than assuming every list is migrated |
@@ -89,8 +89,20 @@ The original review repeats several UI/architecture observations, so duplicate s
 
 ## Verification limits
 
-- Latest PR CI run at head `22ce774` passed: Debug APK, optimized unsigned Release APK, JVM unit tests, native MP4 tests, source checks and Android Lint.
+- Previous verified PR head `22ce774` passed Debug APK, optimized unsigned Release APK, JVM unit tests, native MP4 tests, source checks and Android Lint.
+- Current branch adds a pooled OkHttp transport, MockWebServer regression coverage, API error classification, URL validation, and Downloads/Settings string-resource migration. The latest Android CI run is pending; these additions are not marked as build-verified yet.
 - CI reported 230 warnings in `app` and 204 in `bilivdl-ui`; warnings are not zero and need staged cleanup.
 - CI measured Debug APK at 27,432,446 bytes and optimized unsigned Release APK at 6,155,839 bytes.
 - CI artifacts are available from run [47475868264](https://github.com/sxsbsxs/bili-download/actions/runs/47475868264).
 - No physical-device screenshot/render audit, live-account validation, real Bilibili download smoke test, or signed-release verification is claimed.
+
+## This session's additional implementation set
+
+- Migrated common repository GET/POST JSON, form, subtitle and danmaku requests to a shared OkHttp client with connection pooling, redirects and bounded response bodies.
+- Added MockWebServer tests for headers, exact signed form-body preservation, redirects, HTTP error responses and response-size limits.
+- Corrected -111 CSRF classification and added explicit -352 risk-control, -403 forbidden and -509 rate-limit messages.
+- Restricted metadata User-Agent selection to exact endpoint paths instead of lookalike prefixes.
+- Validated DURL candidates as actual HTTP(S) URLs with a host and without embedded credentials.
+- Added edge-case tests for retry status traversal, checkpoint map mismatch, WBI query/fragment suffixes, audio-only resume stages and truncated container headers.
+- Moved all literal text from Downloads and Settings/Profile layouts into string resources (the decorative BILIBILI wordmark remains intentional).
+- Unified push/PR workflow concurrency groups by branch to avoid duplicate Android and source-check runs.
