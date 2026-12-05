@@ -99,6 +99,12 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         super.onViewCreated(view, savedInstanceState)
         val b = FragmentDownloadBinding.bind(view)
         binding = b
+        selectedFilter = savedInstanceState?.getInt(STATE_FILTER, FILTER_ALL) ?: FILTER_ALL
+        searchQuery = savedInstanceState?.getString(STATE_QUERY).orEmpty()
+        sortMode = savedInstanceState?.getInt(STATE_SORT, SORT_NEWEST) ?: SORT_NEWEST
+        selectionMode = savedInstanceState?.getBoolean(STATE_SELECTION_MODE, false) ?: false
+        selectedTaskIds.clear()
+        selectedTaskIds.addAll(savedInstanceState?.getStringArrayList(STATE_SELECTED_IDS).orEmpty())
         taskListAdapter = TaskListAdapter()
         b.downloadTaskControls.layoutManager = LinearLayoutManager(requireContext())
         b.downloadTaskControls.adapter = taskListAdapter
@@ -195,8 +201,18 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
                 .show()
         }
 
-        selectedFilter = FILTER_ALL
-        b.downloadFilterAll.isChecked = true
+        when (selectedFilter) {
+            FILTER_ACTIVE -> b.downloadFilterActive.isChecked = true
+            FILTER_ATTENTION -> b.downloadFilterAttention.isChecked = true
+            FILTER_COMPLETED -> b.downloadFilterCompleted.isChecked = true
+            else -> b.downloadFilterAll.isChecked = true
+        }
+        b.downloadTaskSearchInput.setText(searchQuery)
+        b.downloadTaskSort.text = when (sortMode) {
+            SORT_OLDEST -> "最早优先"
+            SORT_TITLE -> "标题排序"
+            else -> "最新优先"
+        }
         b.downloadTaskSearchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -228,6 +244,15 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
             renderVisibleTasks()
         }
         startPolling(refreshImmediately = true)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(STATE_FILTER, selectedFilter)
+        outState.putString(STATE_QUERY, searchQuery)
+        outState.putInt(STATE_SORT, sortMode)
+        outState.putBoolean(STATE_SELECTION_MODE, selectionMode)
+        outState.putStringArrayList(STATE_SELECTED_IDS, ArrayList(selectedTaskIds))
+        super.onSaveInstanceState(outState)
     }
 
     private fun startPolling(refreshImmediately: Boolean) {
@@ -1002,6 +1027,11 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
     }
 
     private companion object {
+        const val STATE_FILTER = "downloads.filter"
+        const val STATE_QUERY = "downloads.query"
+        const val STATE_SORT = "downloads.sort"
+        const val STATE_SELECTION_MODE = "downloads.selection_mode"
+        const val STATE_SELECTED_IDS = "downloads.selected_ids"
         const val VIEW_TYPE_SECTION = 0
         const val VIEW_TYPE_TASK = 1
         const val FILTER_ALL = 0
