@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 data class AppSettingsState(
     val quality: Int = 0,
-    val concurrentDownloads: Int = 1,
+    val concurrentDownloads: Int = 4,
     val wifiOnly: Boolean = true,
     val downloadDanmaku: Boolean = false,
     val downloadSubtitles: Boolean = false,
@@ -68,7 +68,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private fun readSettings(): AppSettingsState = AppSettingsState(
         quality = preferences.getInt(KEY_QUALITY, 0),
-        concurrentDownloads = preferences.getInt(KEY_CONCURRENT, 1),
+        concurrentDownloads = preferences.getInt(KEY_CONCURRENT, 4),
         wifiOnly = preferences.getBoolean(KEY_WIFI_ONLY, true),
         downloadDanmaku = preferences.getBoolean(KEY_DANMAKU, false),
         downloadSubtitles = preferences.getBoolean(KEY_SUBTITLES, false),
