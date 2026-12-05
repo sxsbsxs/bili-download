@@ -67,6 +67,7 @@ fun BiliVideoDetailScreen(
     commentsSortLabel: String,
     onBack: () -> Unit,
     onUploader: () -> Unit,
+    onFollow: () -> Unit,
     onLike: () -> Unit,
     onCoin: () -> Unit,
     onFavorite: () -> Unit,
@@ -93,171 +94,129 @@ fun BiliVideoDetailScreen(
     var commentsTab by remember { mutableStateOf(false) }
     var descriptionExpanded by remember { mutableStateOf(false) }
     BiliVdlTheme {
-        Column(Modifier.fillMaxSize().background(PlayerCanvas)) {
-            BvdTransplantedTopBar(
-                title = "视频播放",
-                onBack = onBack,
-                onMore = onMore,
-                modifier = Modifier.height(56.dp).background(Color.White)
-            )
+        Column(Modifier.fillMaxSize().background(Color.White)) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
                 AndroidView(factory = { playerSurface }, modifier = Modifier.fillMaxSize())
+                Box(
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth().height(52.dp)
+                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.78f), Color.Black.copy(alpha = 0f))))
+                ) {
+                    Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Default.ArrowBack, "返回", tint = Color.White)
+                        }
+                        IconButton(onClick = onBack) {
+                            BiliVdlIcon(R.drawable.bt_ic_home_24, "主页", tint = Color.White)
+                        }
+                        Icon(
+                            painter = painterResource(R.drawable.ic_bilidl_brand),
+                            contentDescription = "BiliDl",
+                            tint = Color.Unspecified,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Surface(
+                            onClick = onQuality,
+                            color = Color.Black.copy(alpha = 0.54f),
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+                        ) {
+                            Text(qualityLabel.ifBlank { "画质" }, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                        }
+                        IconButton(onClick = onDownload) {
+                            Icon(Icons.Default.Download, "下载视频", tint = Color.White)
+                        }
+                        IconButton(onClick = onMore) {
+                            Icon(Icons.Default.MoreVert, "更多操作", tint = Color.White)
+                        }
+                    }
+                }
+                Surface(
+                    onClick = onDanmaku,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 78.dp),
+                    color = Color.Black.copy(alpha = 0.58f),
+                    contentColor = Color.White,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f))
+                ) {
+                    Row(Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        BiliVdlIcon(R.drawable.bt_ic_danmaku_24, null, modifier = Modifier.size(17.dp), tint = if (danmakuVisible) PlayerPink else Color.White)
+                        Text("弹幕", color = Color.White, fontSize = 11.sp)
+                    }
+                }
             }
-            Row(Modifier.fillMaxWidth().height(48.dp).background(Color.White), verticalAlignment = Alignment.CenterVertically) {
-                PlayerTab("简介", !commentsTab, Modifier.weight(1f)) { commentsTab = false }
-                PlayerTab("评论${commentsCount.coerceAtLeast(0L)}", commentsTab, Modifier.weight(1f)) { commentsTab = true }
+            Row(
+                Modifier.fillMaxWidth().height(50.dp).background(Color.White).padding(start = 14.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 70.dp)) { commentsTab = false }
+                Spacer(Modifier.width(14.dp))
+                PlayerTab("评论 \${commentsCount.coerceAtLeast(0L)}", commentsTab, Modifier.widthIn(min = 92.dp)) { commentsTab = true }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onMore) {
+                    Icon(Icons.Default.MoreVert, "更多操作", tint = PlayerMuted)
+                }
             }
             HorizontalDivider(color = PlayerLine)
             if (!commentsTab) {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
-                    PlayerSection {
-                        BiliMiaoUploaderRow(
-                            name = video.author,
-                            avatarUrl = video.authorAvatarUrl,
-                            onOpenSpace = onUploader
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            video.title,
-                            color = PlayerInk,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            lineHeight = 25.sp
-                        )
-                        Spacer(Modifier.height(7.dp))
-                        Text(
-                            listOf(video.viewCountText, video.danmakuCountText, video.publishTimeText)
-                                .filter { it.isNotBlank() }
-                                .joinToString("  ·  "),
-                            color = PlayerMuted,
-                            fontSize = 12.sp
-                        )
-                        Spacer(Modifier.height(13.dp))
-                        HorizontalDivider(color = PlayerLine)
-                        Spacer(Modifier.height(11.dp))
-                        Text(
-                            video.description.ifBlank { "暂无简介" },
-                            color = PlayerInk.copy(alpha = 0.78f),
-                            fontSize = 13.sp,
-                            lineHeight = 21.sp,
-                            maxLines = if (descriptionExpanded) Int.MAX_VALUE else 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        TextButton(
-                            onClick = { descriptionExpanded = !descriptionExpanded },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                if (descriptionExpanded) "收起简介" else "展开简介",
-                                color = PlayerPink,
-                                fontSize = 12.sp
-                            )
+                    BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(video.title, modifier = Modifier.weight(1f), color = PlayerInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        IconButton(onClick = { descriptionExpanded = !descriptionExpanded }, modifier = Modifier.size(36.dp)) {
+                            Icon(if (descriptionExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (descriptionExpanded) "收起简介" else "展开简介", tint = PlayerMuted)
                         }
+                    }
+                    if (descriptionExpanded) {
+                        Text(video.description.ifBlank { "暂无简介" }, color = PlayerMuted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.fillMaxWidth())
                         if (video.tags.isNotEmpty()) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                modifier = Modifier.padding(top = 5.dp)
-                            ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 2.dp)) {
                                 video.tags.take(4).forEach { tag ->
-                                    Surface(
-                                        color = BiliVdlPalette.NeutralSurface,
-                                        shape = RoundedCornerShape(7.dp)
-                                    ) {
-                                        Text(
-                                            tag,
-                                            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                            color = PlayerMuted,
-                                            fontSize = 11.sp
-                                        )
+                                    Surface(color = BiliVdlPalette.NeutralSurface, shape = RoundedCornerShape(7.dp)) {
+                                        Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = PlayerMuted, fontSize = 11.sp)
                                     }
                                 }
                             }
                         }
                     }
-                    PlayerSection {
-                        BiliMiaoVideoStatRow(
-                            video = video,
-                            onLike = onLike,
-                            onCoin = onCoin,
-                            onFavorite = onFavorite,
-                            onTriple = onTriple,
-                            onShare = onShare
-                        )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (video.viewCountText.isNotBlank()) PlayerMetaStat(Icons.Default.PlayArrow, video.viewCountText, Modifier.weight(1f))
+                        if (video.danmakuCountText.isNotBlank()) PlayerMetaStat(Icons.Default.ChatBubbleOutline, video.danmakuCountText, Modifier.weight(1f))
+                        if (video.publishTimeText.isNotBlank()) PlayerMetaStat(Icons.Default.CalendarToday, video.publishTimeText, Modifier.weight(1f))
                     }
-                    PlayerSection {
-                        Text("播放设置", color = PlayerInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            PlayerControlButton(
-                                label = qualityLabel,
-                                iconRes = R.drawable.bt_ic_high_quality_24,
-                                modifier = Modifier.weight(1f),
-                                onClick = onQuality
-                            )
-                            PlayerControlButton(
-                                label = speedLabel,
-                                iconRes = R.drawable.bt_ic_graphic_eq_24,
-                                modifier = Modifier.weight(1f),
-                                onClick = onSpeed
-                            )
-                            PlayerControlButton(
-                                label = "下载",
-                                iconRes = R.drawable.bt_ic_download_for_offline_24,
-                                modifier = Modifier.weight(1f),
-                                primary = true,
-                                onClick = onDownload
-                            )
+                    HorizontalDivider(color = PlayerLine)
+                    BiliMiaoVideoStatRow(video = video, onLike = onLike, onCoin = onCoin, onFavorite = onFavorite, onTriple = onTriple, onShare = onShare)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onSpeed, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
+                            BiliVdlIcon(R.drawable.bt_ic_graphic_eq_24, null, modifier = Modifier.size(17.dp), tint = PlayerMuted)
+                            Spacer(Modifier.width(5.dp))
+                            Text(speedLabel, color = PlayerMuted, fontSize = 12.sp, maxLines = 1)
                         }
-                        if (video.pages.size > 1) {
-                            BiliMiaoPartStrip(
-                                pages = video.pages,
-                                currentPage = video.currentPage,
-                                onSelectPage = onSelectPage,
-                                onMoreClick = onParts
-                            )
-                        } else if (video.pageCount > 1) {
-                            TextButton(onClick = onParts, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Text("选择分P · 共 ${video.pageCount} P", color = PlayerPink)
-                            }
+                        TextButton(onClick = onDanmakuSettings, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
+                            BiliVdlIcon(R.drawable.bt_ic_tune_24, null, modifier = Modifier.size(17.dp), tint = PlayerMuted)
+                            Spacer(Modifier.width(5.dp))
+                            Text("弹幕设置", color = PlayerMuted, fontSize = 12.sp, maxLines = 1)
                         }
-                        HorizontalDivider(color = PlayerLine, modifier = Modifier.padding(vertical = 6.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            PlayerControlButton(
-                                label = if (danmakuVisible) "弹幕开启" else "弹幕关闭",
-                                iconRes = R.drawable.bt_ic_subtitles_24,
-                                modifier = Modifier.weight(1f),
-                                selected = danmakuVisible,
-                                onClick = onDanmaku
-                            )
-                            PlayerControlButton(
-                                label = "弹幕设置",
-                                iconRes = R.drawable.bt_ic_tune_24,
-                                modifier = Modifier.weight(1f),
-                                onClick = onDanmakuSettings
-                            )
-                            TextButton(
-                                onClick = onSendDanmaku,
-                                modifier = Modifier.heightIn(min = 44.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp)
-                            ) { Text("发送", color = PlayerPink, fontWeight = FontWeight.Medium) }
+                        TextButton(onClick = onSendDanmaku, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
+                            BiliVdlIcon(R.drawable.bt_ic_share_24, null, modifier = Modifier.size(17.dp), tint = PlayerMuted)
+                            Spacer(Modifier.width(5.dp))
+                            Text("发送弹幕", color = PlayerMuted, fontSize = 12.sp, maxLines = 1)
                         }
-                        AndroidView(factory = { playbackStatus }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                     }
-                    PlayerSection {
-                        Text("相关推荐", color = PlayerInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(9.dp))
-                        AndroidView(factory = { relatedSection }, modifier = Modifier.fillMaxWidth())
+                    if (video.pages.size > 1) {
+                        BiliMiaoPartStrip(pages = video.pages, currentPage = video.currentPage, onSelectPage = onSelectPage, onMoreClick = onParts)
+                    } else if (video.pageCount > 1) {
+                        TextButton(onClick = onParts, modifier = Modifier.heightIn(min = 44.dp)) {
+                            Text("选择分P · 共 \${video.pageCount} P", color = PlayerPink)
+                        }
                     }
-                    Spacer(Modifier.height(12.dp))
+                    HorizontalDivider(color = PlayerLine)
+                    Text("相关推荐", color = PlayerInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    AndroidView(factory = { relatedSection }, modifier = Modifier.fillMaxWidth().wrapContentHeight())
+                    Spacer(Modifier.height(18.dp))
                 }
             } else {
                 Column(Modifier.fillMaxSize().background(Color.White)) {
@@ -270,10 +229,7 @@ fun BiliVideoDetailScreen(
                         }
                     }
                     HorizontalDivider(color = PlayerLine)
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().weight(1f).background(PlayerCanvas),
-                        contentPadding = PaddingValues(vertical = 7.dp)
-                    ) {
+                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f).background(Color.White), contentPadding = PaddingValues(vertical = 7.dp)) {
                         items(comments, key = { it.id }) { comment ->
                             BiliMiaoReplyItem(
                                 comment = comment,
@@ -285,24 +241,11 @@ fun BiliVideoDetailScreen(
                         }
                         if (comments.isEmpty()) {
                             item {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 42.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 42.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     if (commentsLoading) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp),
-                                            color = PlayerPink,
-                                            strokeWidth = 2.dp
-                                        )
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = PlayerPink, strokeWidth = 2.dp)
                                     } else {
-                                        Icon(
-                                            Icons.Default.Forum,
-                                            contentDescription = null,
-                                            tint = PlayerMuted,
-                                            modifier = Modifier.size(28.dp)
-                                        )
+                                        Icon(Icons.Default.Forum, null, tint = PlayerMuted, modifier = Modifier.size(28.dp))
                                     }
                                     Text(
                                         when {
@@ -324,16 +267,8 @@ fun BiliVideoDetailScreen(
                         }
                     }
                     HorizontalDivider(color = PlayerLine)
-                    Row(
-                        Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(24.dp),
-                            color = BiliVdlPalette.NeutralSurface,
-                            border = BorderStroke(1.dp, PlayerLine)
-                        ) {
+                    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), color = BiliVdlPalette.NeutralSurface, border = BorderStroke(1.dp, PlayerLine)) {
                             BasicTextField(
                                 value = commentsInput,
                                 onValueChange = onCommentsInput,
@@ -343,18 +278,10 @@ fun BiliVideoDetailScreen(
                                 textStyle = TextStyle(color = PlayerInk, fontSize = 14.sp),
                                 cursorBrush = SolidColor(PlayerPink),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                                keyboardActions = KeyboardActions(
-                                    onSend = { if (loggedIn && commentsInput.isNotBlank()) onSendComment() }
-                                ),
+                                keyboardActions = KeyboardActions(onSend = { if (loggedIn && commentsInput.isNotBlank()) onSendComment() }),
                                 decorationBox = { innerTextField ->
                                     Box(contentAlignment = Alignment.CenterStart) {
-                                        if (commentsInput.isBlank()) {
-                                            Text(
-                                                if (loggedIn) "发一条友善的评论…" else "登录后参与评论",
-                                                color = PlayerMuted,
-                                                fontSize = 13.sp
-                                            )
-                                        }
+                                        if (commentsInput.isBlank()) Text(if (loggedIn) "发一条友善的评论…" else "登录后参与评论", color = PlayerMuted, fontSize = 13.sp)
                                         innerTextField()
                                     }
                                 }
@@ -365,12 +292,7 @@ fun BiliVideoDetailScreen(
                             onClick = onSendComment,
                             enabled = loggedIn && commentsInput.isNotBlank(),
                             modifier = Modifier.size(44.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = PlayerPink,
-                                contentColor = Color.White,
-                                disabledContainerColor = Color(0xFFEDEEF1),
-                                disabledContentColor = PlayerMuted
-                            )
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = PlayerPink, contentColor = Color.White, disabledContainerColor = Color(0xFFEDEEF1), disabledContentColor = PlayerMuted)
                         ) {
                             Icon(Icons.Default.Send, "发送评论")
                         }
@@ -378,6 +300,18 @@ fun BiliVideoDetailScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlayerMetaStat(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier.heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(icon, null, tint = PlayerMuted, modifier = Modifier.size(14.dp))
+        Text(value, color = PlayerMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -452,7 +386,7 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
         verticalArrangement = Arrangement.Bottom
     ) {
         val labelColor by animateColorAsState(
-            targetValue = if (selected) PlayerInk else PlayerMuted,
+            targetValue = if (selected) PlayerPink else PlayerMuted,
             animationSpec = tween(durationMillis = 180),
             label = "PlayerTabLabel"
         )
