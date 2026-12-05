@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@id/exo_controller"
+    android:id="@+id/exo_controller"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_gravity="bottom"
@@ -50,25 +50,14 @@
                 android:tint="#FFFFFFFF" />
 
             <ImageButton
-                android:id="@id/exo_play"
+                android:id="@id/exo_play_pause"
                 android:layout_width="42dp"
                 android:layout_height="42dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="播放"
+                android:contentDescription="播放或暂停"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_player_play"
-                android:tint="#FFFFFFFF" />
-
-            <ImageButton
-                android:id="@id/exo_pause"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="暂停"
-                android:padding="8dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_player_pause"
                 android:tint="#FFFFFFFF" />
 
             <ImageButton
