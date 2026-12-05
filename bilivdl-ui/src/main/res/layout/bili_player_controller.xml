@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@id/exo_controller"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:background="@drawable/bg_player_controller_scrim"
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="18dp"
+    android:paddingBottom="5dp">
+
+    <LinearLayout
+        android:id="@+id/exo_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <androidx.media3.ui.DefaultTimeBar
+            android:id="@id/exo_progress"
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
+            app:bar_height="3dp"
+            app:touch_target_height="28dp"
+            app:played_color="@color/brand"
+            app:buffered_color="#99FFFFFF"
+            app:unplayed_color="#55FFFFFF"
+            app:scrubber_color="@color/brand" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@id/exo_rew"
+                android:layout_width="38dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="快退"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_player_rewind"
+                android:tint="#FFFFFFFF" />
+
+            <ImageButton
+                android:id="@id/exo_play"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="播放"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_player_play"
+                android:tint="#FFFFFFFF" />
+
+            <ImageButton
+                android:id="@id/exo_pause"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="暂停"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_player_pause"
+                android:tint="#FFFFFFFF" />
+
+            <ImageButton
+                android:id="@id/exo_ffwd"
+                android:layout_width="38dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="快进"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_player_forward"
+                android:tint="#FFFFFFFF" />
+
+            <TextView
+                android:id="@id/exo_position"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="00:00"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:text="/"
+                android:textColor="#BFFFFFFF"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@id/exo_duration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="00:00"
+                android:textColor="#BFFFFFFF"
+                android:textSize="12sp"
+                android:includeFontPadding="false" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@id/exo_settings"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="播放器设置"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_player_settings"
+                android:tint="#FFFFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
