@@ -2,6 +2,8 @@ package com.happycola233.bilitools.ui.downloads
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -82,7 +83,6 @@ private val TaskPressedCorner = 16.dp
  * 一个下载组在列表中的整体：头部段始终可见；展开后任务段与操作段以分段列表的间隙接在下方，
  * 头部底边随之收成组内小圆角，整组读作一张分段卡片。多选时收起任务，只保留头部段参与选择。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DownloadsGroupCard(
     group: DownloadGroup,
@@ -106,12 +106,11 @@ internal fun DownloadsGroupCard(
     selectionMotion: DownloadsSelectionMotion = rememberDownloadsSelectionMotion(selectionMode),
 ) {
     val haptics = rememberAppHaptics()
-    val motionScheme = MaterialTheme.motionScheme
     val interactionSource = remember(group.id) { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val groupContainerColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else AppSurfaces.cardContainerColor,
-        animationSpec = motionScheme.fastEffectsSpec(),
+        animationSpec = tween(durationMillis = 150),
         label = "downloadsGroupContainerColor",
     )
     val groupHeadlineColor by animateColorAsState(
@@ -221,7 +220,7 @@ internal fun DownloadsGroupCard(
 
             AnimatedVisibility(
                 visible = tasksVisible,
-                enter = fadeIn(motionScheme.defaultEffectsSpec()) + expandVertically(motionScheme.defaultSpatialSpec()),
+                enter = fadeIn(tween(durationMillis = 190)) + expandVertically(spring(stiffness = 420f)),
                 exit = fadeOut(motionScheme.fastEffectsSpec()) + shrinkVertically(motionScheme.defaultSpatialSpec()),
             ) {
                 Column(
@@ -322,7 +321,7 @@ private fun DownloadTaskSegment(
                     haptics.tap()
                     onClick(bounds)
                 }
-                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+                .animateContentSize(spring(stiffness = 420f))
                 .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
