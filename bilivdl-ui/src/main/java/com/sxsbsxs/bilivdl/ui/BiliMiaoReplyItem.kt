@@ -1,6 +1,7 @@
 package com.sxsbsxs.bilivdl.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -68,12 +69,17 @@ internal fun BiliMiaoReplyItem(
     val line = BiliVdlPalette.Line
     val rowInteraction = remember { MutableInteractionSource() }
     val haptics = rememberAppHaptics()
+    val cardShape = RoundedCornerShape(14.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .biliPressFeedback(rowInteraction, RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(cardShape)
+            .background(Color.White)
+            .border(1.dp, line, cardShape)
+            .biliPressFeedback(rowInteraction, cardShape)
             .clickable(interactionSource = rowInteraction, indication = null) { haptics.tap(); onReplyClick() }
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 12.dp, vertical = 11.dp)
     ) {
         AsyncImage(
             model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, comment.avatarUrl),
@@ -237,5 +243,4 @@ internal fun BiliMiaoReplyItem(
             }
         }
     }
-    HorizontalDivider(Modifier.padding(start = 60.dp), color = line)
 }
