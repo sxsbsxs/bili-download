@@ -314,21 +314,29 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
         host.loadAccount { main.post { account = it } }
         host.loadSettings { main.post { settings = it } }
     }
-    Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState())) {
-        Text("我的", Modifier.padding(start = 20.dp, top = 18.dp, bottom = 14.dp), fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+    Column(Modifier.fillMaxSize().background(Color(0xFFF7F7F8)).verticalScroll(rememberScrollState())) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("我的", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text("账号与偏好设置", fontSize = 12.sp, color = Muted)
+            }
+        }
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = Color(0xFFFAFAFB),
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White,
             border = androidx.compose.foundation.BorderStroke(1.dp, Line)
         ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl), contentDescription = "账号头像", modifier = Modifier.size(58.dp).clip(CircleShape),
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl), contentDescription = "账号头像", modifier = Modifier.size(60.dp).clip(CircleShape).border(1.dp, Line, CircleShape),
                 placeholder = painterResource(GuestAvatar), error = painterResource(GuestAvatar))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(account.name.ifBlank { "未登录" }, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (account.loggedIn) "Bilibili 账号已登录" else "登录以使用账号相关服务", color = Muted, fontSize = 11.sp)
+                Text(if (account.loggedIn) "Bilibili 账号已登录" else "未登录", color = Muted, fontSize = 12.sp)
             }
             IconButton(onClick = { if (account.loggedIn) host.openAccountCenter() else host.requestLogin() }) { BiliVdlIcon(R.drawable.bt_ic_account_circle_24, "登录或账号中心", tint = Ink) }
             IconButton(onClick = { host.loadAccount { main.post { account = it } } }) { BiliVdlIcon(R.drawable.bt_ic_refresh_24, "刷新账号", tint = Ink) }
@@ -337,12 +345,22 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             }
         }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(18.dp))
         val current = settings
         if (current == null) {
-            Text("正在读取设置…", Modifier.padding(horizontal = 20.dp, vertical = 14.dp), color = Muted, fontSize = 13.sp)
+            Surface(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                border = androidx.compose.foundation.BorderStroke(1.dp, Line)
+            ) {
+                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), color = Pink, strokeWidth = 2.dp)
+                    Text("正在读取设置…", Modifier.padding(start = 12.dp), color = Muted, fontSize = 13.sp)
+                }
+            }
         } else {
-            Text("下载设置", Modifier.padding(start = 20.dp, top = 6.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
+            BiliSettingsSection("下载设置") {
             BiliChoiceRow("优先画质", qualities.getOrElse(current.qualityIndex) { qualities[0] }, qualities) {
                 host.updateSetting("quality", it); settings = current.copy(qualityIndex = it)
             }
@@ -354,8 +372,8 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             }
             BiliActionRow("下载位置", current.downloadPath, R.drawable.bt_ic_folder_24) { host.chooseDownloadDirectory() }
 
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Line)
-            Text("下载行为", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
+            }
+            BiliSettingsSection("下载行为") {
             BiliChoiceRow("批量画质不一致时", listOf("按最高可用画质", "按所选画质", "跳过不符合的视频").getOrElse(current.batchQualityMismatchIndex) { "按最高可用画质" },
                 listOf("按最高可用画质", "按所选画质", "跳过不符合的视频")) {
                 host.updateSetting("batch_quality_mismatch", it); settings = current.copy(batchQualityMismatchIndex = it)
@@ -393,8 +411,8 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                 host.updateSetting("duplicate_file_policy", it); settings = current.copy(duplicateFilePolicyIndex = it)
             }
 
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Line)
-            Text("下载内容", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
+            }
+            BiliSettingsSection("下载内容") {
             BiliSwitchRow("默认下载封面", "将视频封面保存为独立文件", current.defaultDownloadCover) {
                 host.updateSetting("default_download_cover", it); settings = current.copy(defaultDownloadCover = it)
             }
@@ -413,8 +431,8 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                 host.updateSetting("flv_output_extension", ext); settings = current.copy(flvOutputExtension = ext)
             }
 
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Line)
-            Text("文件命名", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
+            }
+            BiliSettingsSection("文件命名") {
             BiliActionRow("视频文件名", current.videoNameTemplate, R.drawable.bt_ic_style_24) {
                 templateValue = current.videoNameTemplate; templateDialog = "file_name_template_video"
             }
@@ -425,15 +443,16 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                 templateValue = current.mixedNameTemplate; templateDialog = "file_name_template_mixed"
             }
             Text("可用变量：{VideoName}、{PartName}、{BVID}、{UPName}、{Page}",
-                Modifier.padding(horizontal = 20.dp, vertical = 6.dp), color = Muted, fontSize = 11.sp)
+                Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Muted, fontSize = 11.sp)
+            }
         }
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = Line)
-        Text("应用", Modifier.padding(start = 20.dp, bottom = 8.dp), color = Muted, fontSize = 12.sp)
-        BiliActionRow("弹幕显示设置", "调整弹幕显示效果", R.drawable.bt_ic_subtitles_24) { host.openDanmakuSettings() }
-        BiliActionRow("清理临时缓存", "删除可重新生成的缓存文件", R.drawable.bt_ic_delete_sweep_24) { host.clearTemporaryCache() }
-        BiliActionRow("检查更新", "获取 GitHub 最新 APK", R.drawable.bt_ic_update_24) { host.checkForUpdates() }
-        BiliActionRow("GitHub 仓库", "查看源代码与版本记录", R.drawable.bt_ic_code_24) { host.openRepository() }
-        Text("BiliDl · B 站视频下载工具", Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 24.dp),
+        BiliSettingsSection("应用") {
+            BiliActionRow("弹幕显示设置", "调整弹幕显示效果", R.drawable.bt_ic_subtitles_24) { host.openDanmakuSettings() }
+            BiliActionRow("清理临时缓存", "删除可重新生成的缓存文件", R.drawable.bt_ic_delete_sweep_24) { host.clearTemporaryCache() }
+            BiliActionRow("检查更新", "获取 GitHub 最新 APK", R.drawable.bt_ic_update_24) { host.checkForUpdates() }
+            BiliActionRow("GitHub 仓库", "查看源代码与版本记录", R.drawable.bt_ic_code_24) { host.openRepository() }
+        }
+        Text("BiliDl · B 站视频下载工具", Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 28.dp),
             color = Muted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
     if (templateDialog != null) {
@@ -501,6 +520,33 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             },
             dismissButton = { TextButton(onClick = { customHostDialog = false }) { Text("取消", color = Ink) } }
         )
+    }
+}
+
+@Composable
+private fun BiliSettingsSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            title,
+            Modifier.padding(start = 4.dp),
+            color = Ink,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = Color.White,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Line)
+        ) {
+            Column(content = content)
+        }
     }
 }
 
