@@ -81,6 +81,10 @@ internal object BiliGuestCookiePolicy {
         return values.values.takeIf { it.isNotEmpty() }?.joinToString("; ")
     }
 
+    fun buvidHeader(cookieHeader: String?): String? =
+        SecureCookieStore.cookieValue(cookieHeader.orEmpty(), "buvid3")
+            .takeIf { it.isNotBlank() }
+
     /** Current app cookies win on duplicate names; guest identifiers fill gaps. */
     fun merge(guestCookie: String?, currentCookie: String?): String? {
         val values = linkedMapOf<String, String>()

@@ -2751,99 +2751,94 @@ class BiliRepository(
             storedCookie.orEmpty(), "SESSDATA"
         ).isNotBlank()
         val playbackCookie = resolvePlaybackCookie(storedCookie)
-        val playbackReferer = BiliPlayUrlPolicy.PLAYBACK_REFERER
+        val playbackBuvid = BiliGuestCookiePolicy.buvidHeader(playbackCookie)
+        val targetQuality = BiliPlayUrlRequestPolicy.effectiveRequestedQuality(
+            quality, hasSessionCookie
+        )
 
-        // Match BVD's actual /x/player/playurl request: BVID + CID, qn omitted
-        // while enumerating, fnval=4048, browser UA, mobile Origin/Referer and
-        // visitor cookies. In particular, do not add try_look or Android app
-        // headers to this public DASH request.
         val publicParameters = BiliPlayUrlPolicy.publicPlayUrlParameters(
             aid = aid,
             cid = cid,
-            quality = quality,
+            quality = targetQuality,
             bvid = bvid,
             hasSessionCookie = hasSessionCookie
         )
         val publicQuery = publicParameters.entries.joinToString("&") {
             encode(it.key) + "=" + encode(it.value)
         }
-        fun requestPublicPlayInfo(): Result<JSONObject> = runCatching {
+        val publicAttempt = runCatching {
             requestJson(
                 "https://api.bilibili.com/x/player/playurl?$publicQuery",
                 cookieOverride = playbackCookie,
-                referer = playbackReferer,
+                referer = BiliPlayUrlPolicy.PLAYBACK_REFERER,
                 requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT,
+                requestBuvidHeader = playbackBuvid,
                 requestOrigin = BiliPlayUrlPolicy.PLAYBACK_ORIGIN,
                 includeBiliAppHeaders = false
             )
         }
-
-        val publicAttempt = requestPublicPlayInfo()
         val publicResponse = publicAttempt.getOrNull()
         val publicQuality = publicResponse
             ?.takeIf(::hasPlayablePlayInfo)
             ?.let(::highestPlayableQuality) ?: 0
-        val targetQuality = quality?.takeIf { it > 0 }
-            ?.let {
-                if (hasSessionCookie) it
-                else it.coerceAtMost(BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID)
-            }
-            ?: if (hasSessionCookie) 0 else BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID
 
         if (publicResponse != null &&
             hasPlayablePlayInfo(publicResponse) &&
-            (targetQuality <= 0 || publicQuality >= targetQuality)
+            (targetQuality == null || publicQuality >= targetQuality)
         ) {
             return publicResponse
         }
 
-        // Keep WBI strictly as a fallback for cases where the BVD-compatible
-        // public playurl route cannot return the requested playable rendition.
-        val parameters = BiliPlayUrlRequestPolicy.createParameters(
-            bvid = bvid,
-            aid = aid,
-            cid = cid,
-            quality = quality ?: 0,
-            hasSessionCookie = hasSessionCookie
-        ).apply {
-            put("fourk", "1")
-            put("web_location", "1315873")
-        }
-        val signedAttempt = runCatching {
-            val signedQuery = signWbi(parameters)
-            requestJson(
-                "https://api.bilibili.com/x/player/wbi/playurl?$signedQuery",
-                cookieOverride = playbackCookie,
-                referer = playbackReferer,
-                requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT,
-                requestOrigin = BiliPlayUrlPolicy.PLAYBACK_ORIGIN,
-                includeBiliAppHeaders = false
-            )
-        }
-        val signedResponse = signedAttempt.getOrNull()
-        if (signedResponse != null && hasPlayablePlayInfo(signedResponse)) {
-            val signedQuality = highestPlayableQuality(signedResponse)
-            if (publicResponse == null ||
-                !hasPlayablePlayInfo(publicResponse) ||
-                signedQuality >= publicQuality
-            ) {
-                return signedResponse
-            }
-            return publicResponse
-        }
-
-        val signedFailure = signedAttempt.exceptionOrNull()?.message
-            ?: signedResponse?.let(::describePlayUrlFailure)
-            ?: "WBI 播放接口没有返回响应"
-        if (publicResponse != null && hasPlayablePlayInfo(publicResponse)) {
-            return publicResponse
-        }
-        val publicFailure = publicAttempt.exceptionOrNull()?.message
+        var bestResponse = publicResponse?.takeIf(::hasPlayablePlayInfo)
+        var bestQuality = publicQuality
+        var signedFailure = publicAttempt.exceptionOrNull()?.message
             ?: publicResponse?.let(::describePlayUrlFailure)
             ?: "公开播放接口没有返回响应"
+
+        val fallbackQualities = targetQuality?.let(BiliPlayUrlRequestPolicy::qualityFallbacks)
+            ?: listOf(0)
+        for (fallbackQuality in fallbackQualities) {
+            val parameters = BiliPlayUrlRequestPolicy.createParameters(
+                bvid = bvid,
+                aid = aid,
+                cid = cid,
+                quality = fallbackQuality,
+                hasSessionCookie = hasSessionCookie
+            )
+            val signedAttempt = runCatching {
+                val signedQuery = signWbi(parameters)
+                requestJson(
+                    "https://api.bilibili.com/x/player/wbi/playurl?$signedQuery",
+                    cookieOverride = playbackCookie,
+                    referer = BiliPlayUrlPolicy.PLAYBACK_REFERER,
+                    requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT,
+                    requestBuvidHeader = playbackBuvid,
+                    requestOrigin = BiliPlayUrlPolicy.PLAYBACK_ORIGIN,
+                    includeBiliAppHeaders = false
+                )
+            }
+            val signedResponse = signedAttempt.getOrNull()
+            if (signedResponse != null && hasPlayablePlayInfo(signedResponse)) {
+                val signedQuality = highestPlayableQuality(signedResponse)
+                if (signedQuality > bestQuality) {
+                    bestResponse = signedResponse
+                    bestQuality = signedQuality
+                }
+                if (targetQuality == null || signedQuality >= targetQuality) {
+                    return signedResponse
+                }
+                if (fallbackQuality <= bestQuality) break
+            } else {
+                signedFailure = signedAttempt.exceptionOrNull()?.message
+                    ?: signedResponse?.let(::describePlayUrlFailure)
+                    ?: "WBI 备用接口没有返回响应"
+            }
+        }
+
+        bestResponse?.let { return it }
         throw IOException(
-            "B站播放地址获取失败。BVD 公开接口：" + publicFailure +
-                "；WBI 备用接口：" + signedFailure
+            "B站播放地址获取失败。公开接口：" + signedFailure +
+                "；WBI 备用接口没有返回可播放的视频流"
         )
     }
 

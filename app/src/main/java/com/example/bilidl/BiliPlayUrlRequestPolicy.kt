@@ -61,6 +61,15 @@ internal object BiliPlayUrlRequestPolicy {
      * standard lower tiers instead of failing immediately at the requested tier.
      * Returned order is highest-to-lowest and never invents a quality label.
      */
+    fun effectiveRequestedQuality(quality: Int?, hasSessionCookie: Boolean): Int? {
+        val requested = quality?.takeIf { it > 0 }
+            ?: if (hasSessionCookie) null else BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID
+        return requested?.let {
+            if (hasSessionCookie) it
+            else it.coerceAtMost(BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID)
+        }
+    }
+
     fun qualityFallbacks(requestedQuality: Int): List<Int> {
         val requested = requestedQuality.takeIf { it > 0 }
             ?: BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID
