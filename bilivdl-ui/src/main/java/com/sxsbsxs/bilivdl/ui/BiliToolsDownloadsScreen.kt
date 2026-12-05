@@ -103,7 +103,7 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
             DownloadGroup(
                 id = groupId,
                 title = task.title,
-                subtitle = listOf(task.quality, task.uploader).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null },
+                subtitle = listOf(task.quality, task.uploader).filter { it.isNotBlank() }.joinToString(" · ").takeIf { it.isNotBlank() },
                 coverUrl = task.coverUrl,
                 createdAt = 0L,
                 tasks = listOf(taskItem)
@@ -115,7 +115,7 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
     LaunchedEffect(groups) {
         expandedGroupIds = groups.mapTo(linkedSetOf()) { it.id }
         selectedGroupIds = selectedGroupIds.intersect(groups.mapTo(hashSetOf()) { it.id })
-        if (swipedGroupId !in groups.map { it.id }) swipedGroupId = null
+        if (swipedGroupId != null && groups.none { it.id == swipedGroupId }) swipedGroupId = null
     }
 
     val runningCount = tasks.count { it.status.lowercase() in setOf("downloading", "running", "queued", "waiting", "paused") }
