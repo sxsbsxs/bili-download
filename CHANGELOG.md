@@ -1,0 +1,14 @@
+# Changelog
+
+All notable user-facing changes will be recorded here. Entries are grouped by development state until tagged releases are published.
+
+## Unreleased
+
+- Integrate the BiliVdl presentation layer with BiliDl's existing Bilibili repository, Room task store, WorkManager scheduler, and native segmented downloader.
+- Retain the Bilibili home feed, search, detail/player, account authorization, local media, DURL/FLV handling, danmaku/subtitle options, and download task flows from the integrated feature line.
+- Use 16 MiB range chunks, default to 8 concurrent requests, and expose the 16-request preset.
+- Reduce successful segmented-download disk syncs to one final sync while retaining checkpoint sync on cancellation or failure.
+- Add a GPL-3.0-only license and contributor/security documentation.
+- Fix the HomeFragment saved-state compile blocker and remove a duplicate downloader test class that prevented test compilation.
+
+> This section is not a release record. A version is considered released only after a reviewed, signed artifact and a corresponding Git tag are published.
