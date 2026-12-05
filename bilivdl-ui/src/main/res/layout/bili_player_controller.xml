@@ -25,6 +25,8 @@
             android:layout_marginStart="2dp"
             android:layout_marginEnd="2dp"
             app:bar_height="3dp"
+            app:scrubber_enabled_size="12dp"
+            app:scrubber_dragged_size="14dp"
             app:touch_target_height="28dp"
             app:played_color="@color/brand"
             app:buffered_color="#99FFFFFF"
@@ -70,6 +72,11 @@
                 android:src="@drawable/ic_player_forward"
                 app:tint="#FFFFFFFF" />
 
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
             <TextView
                 android:id="@id/exo_position"
                 android:layout_width="wrap_content"
@@ -99,11 +106,6 @@
                 android:textColor="#BFFFFFFF"
                 android:textSize="12sp"
                 android:includeFontPadding="false" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
 
             <ImageButton
                 android:id="@id/exo_settings"
