@@ -94,12 +94,12 @@ jobs:
           echo "Release APK: $APK"
       - name: Verify release signature when signing is enabled
         env:
-          RELEASE_SIGNING_ENABLED: ${{ env.RELEASE_SIGNING_ENABLED || 'false' }}
+          APK: ${{ steps.release-apk.outputs.path }}
         run: |
-          if [[ "$RELEASE_SIGNING_ENABLED" == "true" ]]; then
+          if [[ "${RELEASE_SIGNING_ENABLED:-false}" == "true" ]]; then
             APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -1)"
             test -n "$APKSIGNER"
-            "$APKSIGNER" verify --verbose "${{ steps.release-apk.outputs.path }}"
+            "$APKSIGNER" verify --verbose "$APK"
           else
             echo "No signing key was provided. The APK is unsigned; configure the four repository Actions secrets to enable automatic signing."
           fi
