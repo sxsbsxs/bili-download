@@ -3,7 +3,7 @@
     <!-- Bilibili identity: vivid pink is reserved for active and brand moments. -->
     <color name="brand">#FB7299</color>
     <color name="brand_dark">#C74470</color>
-    <color name="brand_tint">#FFF0F4</color>
+    <color name="brand_tint">#FFFFFF</color>
     <color name="app_background">#FFFFFF</color>
     <color name="surface">#FFFFFF</color>
     <color name="surface_raised">#F7F8FA</color>
