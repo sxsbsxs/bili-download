@@ -1,6 +1,8 @@
 package com.example.bilidl
 
 import androidx.fragment.app.FragmentActivity
+import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import com.sxsbsxs.bilivdl.ui.BiliVdlAccount
@@ -89,7 +91,8 @@ import com.example.bilidl.data.repository.BiliDownloadTaskRepository
 import com.example.bilidl.data.repository.DownloadTaskRecoveryAction
 import com.example.bilidl.data.repository.DownloadTaskRecoveryPolicy
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /*
  * ===== 给后端开发者（GPT）的说明 =====
@@ -110,6 +113,8 @@ import kotlinx.coroutines.runBlocking
  */
 @OptIn(UnstableApi::class)
 class MainActivity : FragmentActivity(), BiliVdlUiHost {
+
+    private val downloadsViewModel: DownloadsViewModel by viewModels()
 
     companion object {
         private const val DOWNLOAD_TAG = "bilidl-download"
@@ -3898,23 +3903,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             audioStreamChoice = spec.audioStreamChoice?.toStorage(),
             includeAudio = spec.includeAudio
         )
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).registerTask(entity)
-                }
-            }
-        }
+        downloadsViewModel.registerTask(entity)
     }
 
     private fun persistTaskPause(id: String, reason: String) {
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).markPaused(id, reason)
-                }
-            }
-        }
+        downloadsViewModel.markPaused(id, reason)
     }
 
     private fun handleWorkInfo(id: String, info: WorkInfo) {
@@ -3993,11 +3986,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun restoreRoomTasks() {
-        backgroundExecutor.execute {
-            val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
-            val records = runCatching {
-                runBlocking(Dispatchers.IO) { repository.getAllTasks() }
-            }.getOrElse { emptyList() }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val records = runCatching { downloadsViewModel.loadTasks() }
+                .getOrElse { emptyList() }
 
             // Reconcile durable task metadata with WorkManager before touching the UI.
             // A missing WorkInfo means the process/task scheduler lost the execution
@@ -4017,7 +4008,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 task to DownloadTaskRecoveryPolicy.decide(task.status, workInfos?.size)
             }
 
-            runOnUiThread {
+            withContext(Dispatchers.Main) {
                 recoveryPlan.forEach { (task, shouldRequeue) ->
                     val video = BiliVideo(
                         bvid = task.bvid,
@@ -4112,42 +4103,26 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             ?.filter { it.name.startsWith("task_" + safeId) }
             ?.forEach { it.delete() }
         val savedUri = savedFileUris.remove(id)
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
-                    val resourceUris = repository.getResources(id).map { it.contentUri } +
-                        listOfNotNull(savedUri?.toString())
-                    if (deleteFile) {
-                        resourceUris.distinct().forEach { value ->
-                            runCatching { contentResolver.delete(Uri.parse(value), null, null) }
-                        }
-                    }
-                    repository.deleteTask(id)
-                }
-            }
-        }
+        downloadsViewModel.deleteTask(id, deleteFile, savedUri)
     }
 
     private fun showTaskHistory(id: String) {
-        backgroundExecutor.execute {
+        lifecycleScope.launch(Dispatchers.IO) {
             val events = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getRecentEvents(id, 50)
-                }
+                downloadsViewModel.loadRecentEvents(id, 50)
             }.getOrElse { emptyList() }
-            runOnUiThread {
-                if (isFinishing) return@runOnUiThread
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
                 if (events.isEmpty()) {
                     toast("暂时没有任务状态记录")
-                    return@runOnUiThread
+                    return@withContext
                 }
                 val lines = events.map { event ->
                     val time = java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.getDefault())
                         .format(java.util.Date(event.createdAt))
-                    time + "  ·  " + event.stage + "\n" + event.message
+                    time + "  ·  " + event.stage + "\\n" + event.message
                 }.toTypedArray()
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this@MainActivity)
                     .setTitle("任务执行记录")
                     .setItems(lines, null)
                     .setPositiveButton("关闭", null)
@@ -4157,23 +4132,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun showTaskResources(id: String) {
-        backgroundExecutor.execute {
+        lifecycleScope.launch(Dispatchers.IO) {
             val resources = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getResources(id)
-                }
+                downloadsViewModel.loadResources(id)
             }.getOrElse { emptyList() }
-            runOnUiThread {
-                if (isFinishing) return@runOnUiThread
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
                 if (resources.isEmpty()) {
                     toast("没有找到已保存的资源记录")
-                    return@runOnUiThread
+                    return@withContext
                 }
                 val labels = resources.map { resource ->
                     val size = BiliDownloadEngine.formatSize(resource.sizeBytes)
                     resource.displayName + "  ·  " + size
                 }.toTypedArray()
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this@MainActivity)
                     .setTitle("已保存的资源")
                     .setItems(labels) { _, index ->
                         val resource = resources[index]
@@ -4220,13 +4193,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         downloadSpecs.keys.toList().filter { it !in activeIds }.forEach(downloadSpecs::remove)
         savedFileUris.keys.toList().filter { it !in activeIds }.forEach(savedFileUris::remove)
         workManager.pruneWork()
-        backgroundExecutor.execute {
-            runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).deleteCompletedTasks()
-                }
-            }
-        }
+        downloadsViewModel.deleteCompletedTasks()
     }
 
     @Volatile private var qrLoginGeneration = 0
@@ -5831,12 +5798,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             item.id to LiveTaskSnapshot(item.title, state, item.progress, item.info, item.sizeText)
         }
         val specs = downloadSpecs.toMap()
-        backgroundExecutor.execute {
-            val records = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getAllTasks()
-                }
-            }.getOrDefault(emptyList())
+        lifecycleScope.launch(Dispatchers.IO) {
+            val records = runCatching { downloadsViewModel.loadTasks() }
+                .getOrDefault(emptyList())
             val tasksFromRoom = records.map { record ->
                 val current = live[record.taskId]
                 val spec = specs[record.taskId]
@@ -5895,7 +5859,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     sizeText = current.sizeText
                 )
             }
-            runOnUiThread {
+            withContext(Dispatchers.Main) {
                 if (!isFinishing && !isDestroyed) callback(tasksFromRoom + legacyOnly)
             }
         }
@@ -5920,17 +5884,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun openDownloadedTask(taskId: String) {
-        backgroundExecutor.execute {
-            val task = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getTask(taskId)
-                }
-            }.getOrNull()
-            runOnUiThread {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val task = runCatching { downloadsViewModel.loadTask(taskId) }.getOrNull()
+            withContext(Dispatchers.Main) {
                 val uriText = task?.outputUri
                 if (uriText.isNullOrBlank()) {
                     toast("这个任务还没有可播放的本地文件")
-                    return@runOnUiThread
+                    return@withContext
                 }
                 val uri = Uri.parse(uriText)
                 runCatching {
@@ -5939,7 +5899,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             uri,
                             task.outputName ?: task.title,
                             task.outputMimeType ?: "video/mp4"
-                        ).setClass(this, LocalPlaybackActivity::class.java)
+                        ).setClass(this@MainActivity, LocalPlaybackActivity::class.java)
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     )
                 }.onFailure { toast("无法打开本地视频：" + (it.message ?: "未知错误")) }
@@ -5948,17 +5908,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun shareDownloadedTask(taskId: String) {
-        backgroundExecutor.execute {
-            val task = runCatching {
-                runBlocking(Dispatchers.IO) {
-                    BiliDownloadTaskRepository.getInstance(applicationContext).getTask(taskId)
-                }
-            }.getOrNull()
-            runOnUiThread {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val task = runCatching { downloadsViewModel.loadTask(taskId) }.getOrNull()
+            withContext(Dispatchers.Main) {
                 val uriText = task?.outputUri
                 if (uriText.isNullOrBlank()) {
                     toast("这个任务还没有可分享的本地文件")
-                    return@runOnUiThread
+                    return@withContext
                 }
                 val uri = Uri.parse(uriText)
                 val mime = task.outputMimeType?.takeIf { it.isNotBlank() } ?: "video/mp4"
@@ -7242,31 +7198,19 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("所选任务中没有可重试的项目")
             return
         }
-        backgroundExecutor.execute {
-            val repository = BiliDownloadTaskRepository.getInstance(applicationContext)
+        lifecycleScope.launch(Dispatchers.IO) {
             var submitted = 0
             targets.forEach { (id, spec) ->
-                val eligible = runCatching {
-                    runBlocking(Dispatchers.IO) {
-                        val task = repository.getTask(id) ?: return@runBlocking false
-                        if (task.status == DownloadTaskStatus.FAILED ||
-                            task.status == DownloadTaskStatus.PAUSED
-                        ) {
-                            repository.retry(id)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                }.getOrDefault(false)
+                val eligible = runCatching { downloadsViewModel.retryTask(id) }
+                    .getOrDefault(false)
                 if (eligible) {
                     submitted++
-                    runOnUiThread {
-                        if (!isFinishing) enqueueDownload(id, spec)
+                    withContext(Dispatchers.Main) {
+                        if (!isFinishing && !isDestroyed) enqueueDownload(id, spec)
                     }
                 }
             }
-            runOnUiThread {
+            withContext(Dispatchers.Main) {
                 toast("已提交 " + submitted + " 个重试任务")
             }
         }
