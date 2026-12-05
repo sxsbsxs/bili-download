@@ -152,8 +152,8 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                 items(videos, key = { if (it.aid > 0) it.aid else it.bvid }) { video ->
                     Column(Modifier.fillMaxWidth().clickable { host.openVideo(video) }) {
                         AsyncImage(video.cover, null, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)),
-                            contentScale = ContentScale.Crop, placeholder = painterResource(R.drawable.bg_video_cover),
-                            error = painterResource(R.drawable.bg_video_cover))
+                            contentScale = ContentScale.Crop, placeholder = painterResource(R.drawable.ic_video_placeholder),
+                            error = painterResource(R.drawable.ic_video_placeholder))
                         Spacer(Modifier.height(7.dp))
                         Text(video.title, color = Ink, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(6.dp))
@@ -202,8 +202,8 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AsyncImage(task.coverUrl, null, Modifier.size(104.dp, 60.dp).clip(RoundedCornerShape(8.dp)),
-                                contentScale = ContentScale.Crop, placeholder = painterResource(R.drawable.bg_video_cover),
-                                error = painterResource(R.drawable.bg_video_cover))
+                                contentScale = ContentScale.Crop, placeholder = painterResource(R.drawable.ic_video_placeholder),
+                                error = painterResource(R.drawable.ic_video_placeholder))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(task.title, color = Ink, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
