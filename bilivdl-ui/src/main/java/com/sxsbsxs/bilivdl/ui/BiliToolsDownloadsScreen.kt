@@ -134,7 +134,7 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("下载", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF18181B), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Text("任务管理", style = MaterialTheme.typography.labelMedium, color = Color(0xFF777780))
+                Text("管理下载内容与进度", style = MaterialTheme.typography.labelMedium, color = Color(0xFF777780))
             }
             if (selectionMode) {
                 TextButtonCompat(
@@ -164,13 +164,15 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
             border = BorderStroke(1.dp, Color(0xFFE5E7EB))
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 15.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                DownloadStatusMetric("进行中", runningCount)
-                DownloadStatusMetric("已完成", completedCount)
-                DownloadStatusMetric("失败", failedCount)
+                DownloadStatusMetric("进行中", runningCount, Color(0xFFFB7299))
+                Box(Modifier.width(1.dp).height(30.dp).background(Color(0xFFEDEDF0)))
+                DownloadStatusMetric("已完成", completedCount, Color(0xFF26966D))
+                Box(Modifier.width(1.dp).height(30.dp).background(Color(0xFFEDEDF0)))
+                DownloadStatusMetric("失败", failedCount, Color(0xFFE05252))
             }
         }
         if (loading && tasks.isEmpty()) {
@@ -186,9 +188,9 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(40.dp))
-                    Text("暂无下载任务", color = MaterialTheme.colorScheme.onSurface)
-                    Text("解析 B 站视频后，任务会显示在这里", color = MaterialTheme.colorScheme.outline, style = MaterialTheme.typography.bodySmall)
+                    Icon(Icons.Default.DownloadForOffline, null, tint = Color(0xFF9A9AA2), modifier = Modifier.size(44.dp))
+                    Text("暂无下载任务", color = Color(0xFF18181B), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Text("解析视频后，下载任务会显示在这里", color = Color(0xFF777780), style = MaterialTheme.typography.bodySmall)
                 }
             }
         } else {
@@ -249,15 +251,19 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
 }
 
 @Composable
-private fun DownloadStatusMetric(label: String, value: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+private fun DownloadStatusMetric(label: String, value: Int, accent: Color) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+        modifier = Modifier.widthIn(min = 72.dp)
+    ) {
         Text(
             value.toString(),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = Color(0xFF18181B),
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
         )
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFF777780))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
     }
 }
 
