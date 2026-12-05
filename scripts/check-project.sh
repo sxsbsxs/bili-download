@@ -81,6 +81,7 @@ reject_text "bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/HomeFragment.kt" 'N
 reject_text "bilivdl-ui/src/main/java/com/sxsbsxs/bilivdl/ui/HomeFragment.kt" 'homeSearchResults'
 reject_text "app/src/main/java/com/example/bilidl/SegmentedHttpDownloader.kt" 'disconnect()'
 reject_text "app/src/main/java/com/example/bilidl/MainActivity.kt" 'runBlocking'
+reject_text "app/src/main/java/com/example/bilidl/BiliDownloadWorker.kt" 'runBlocking'
 
 if [[ -e "app/src/test/java/com/example/bilivdl/SegmentedHttpDownloaderTest.kt" ]]; then
   echo "Duplicate segmented downloader test source still exists." >&2
