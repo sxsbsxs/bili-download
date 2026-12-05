@@ -973,7 +973,6 @@ internal object SegmentedHttpDownloader {
             } else {
                 -1
             }
-            var nextSyncAt = ((copied / CHUNK_SIZE) + 1L) * CHUNK_SIZE
             try {
                 while (true) {
                     if (isCancelled()) throw CancellationException("下载已暂停")
@@ -989,12 +988,6 @@ internal object SegmentedHttpDownloader {
                             lastPercent = percent
                             onProgress(percent)
                         }
-                    }
-                    // Keep the checkpoint durable without syncing every small read.
-                    if (copied >= nextSyncAt) {
-                        output.flush()
-                        fileOutput.fd.sync()
-                        nextSyncAt = copied + CHUNK_SIZE
                     }
                 }
             } finally {
