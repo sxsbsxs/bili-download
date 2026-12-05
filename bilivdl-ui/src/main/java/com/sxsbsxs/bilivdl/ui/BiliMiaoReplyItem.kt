@@ -43,7 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.sxsbsxs.bilivdl.ui.rememberAppHaptics
+import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 
 /**
  * Direct layout transplant from bilimiao2 ReplyItemBox.kt.
