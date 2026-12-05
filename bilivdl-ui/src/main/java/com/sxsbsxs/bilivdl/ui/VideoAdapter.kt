@@ -105,9 +105,10 @@ class VideoAdapter(
         super.onViewRecycled(holder)
     }
 
-    class SkeletonHolder(binding: ItemVideoSkeletonBinding) :
+    class SkeletonHolder(private val binding: ItemVideoSkeletonBinding) :
         RecyclerView.ViewHolder(binding.root) {
         fun startPulse() {
+            BiliVdlUiKit.updatePosterFrameHeight(itemView, binding.skeletonCoverFrame)
             if (itemView.animation != null) return
             itemView.startAnimation(
                 AlphaAnimation(0.76f, 1f).apply {
@@ -126,6 +127,7 @@ class VideoAdapter(
 
     inner class Holder(val binding: ItemVideoBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(video: BiliVdlVideo) {
+            BiliVdlUiKit.updatePosterFrameHeight(itemView, binding.videoCoverFrame)
             binding.videoTitle.text = video.title
             binding.videoAuthor.text = video.author
             binding.videoAuthor.contentDescription = "查看 " + video.author + " 的主页"
