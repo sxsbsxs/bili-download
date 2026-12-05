@@ -564,7 +564,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             val parentHeight = (gestureSurface.parent as? View)?.height ?: 0
             if (parentHeight > 0) {
                 gestureSurface.layoutParams = (gestureSurface.layoutParams as FrameLayout.LayoutParams).apply {
-                    height = (parentHeight * 0.72f).toInt()
+                    height = (parentHeight * 0.58f).toInt()
                     gravity = Gravity.TOP
                 }
             }
