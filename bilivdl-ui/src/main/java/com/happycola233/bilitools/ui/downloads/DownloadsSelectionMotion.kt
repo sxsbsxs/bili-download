@@ -3,10 +3,9 @@ package com.happycola233.bilitools.ui.downloads
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -56,11 +55,9 @@ internal fun <T> downloadsSelectionControlsSpec() = spring<T>(
     stiffness = 300f,
 )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun rememberDownloadsSelectionMotion(selectionMode: Boolean): DownloadsSelectionMotion {
     val transition = updateTransition(selectionMode, label = "downloadsSelection")
-    val motionScheme = MaterialTheme.motionScheme
     // 所有占位、尺寸和边距共用同一进度；分别启动弹簧会因位移和停止阈值不同而错位。
     val layoutProgress = transition.animateFloat(
         transitionSpec = { downloadsSelectionLayoutSpec() },
@@ -71,7 +68,7 @@ internal fun rememberDownloadsSelectionMotion(selectionMode: Boolean): Downloads
         label = "controlsProgress",
     ) { if (it) 1f else 0f }
     val alpha = transition.animateFloat(
-        transitionSpec = { motionScheme.fastEffectsSpec() }, label = "selectionAlpha",
+        transitionSpec = { tween(durationMillis = 140) }, label = "selectionAlpha",
     ) { if (it) 1f else 0f }
     return remember(transition) { DownloadsSelectionMotion(transition, layoutProgress, controlsProgress, alpha) }
 }
