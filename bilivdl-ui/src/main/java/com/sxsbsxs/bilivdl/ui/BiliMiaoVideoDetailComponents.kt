@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -266,7 +267,7 @@ internal fun BiliMiaoPartStrip(
             )
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onMoreClick, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("全部 \${pages.size} P", color = Color(0xFFFB7299))
+                Text("全部 ${pages.size} P", color = Color(0xFFFB7299))
             }
         }
         LazyRow(
@@ -288,7 +289,7 @@ internal fun BiliMiaoPartStrip(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            "P\${page.pageNumber}",
+                            "P${page.pageNumber}",
                             color = if (selected) Color(0xFFFB7299) else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
