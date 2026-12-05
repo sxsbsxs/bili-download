@@ -103,14 +103,14 @@ android {
         }
     }
 
-    namespace = "com.example.bilidl"
+    namespace = "com.sxsbsxs.bilidl"
     compileSdk = 36
     ndkVersion = "27.2.12479018"
 
     sourceSets.getByName("main").res.srcDir(generatedLauncherRes)
 
     defaultConfig {
-        applicationId = "com.example.bilidl"
+        applicationId = "com.sxsbsxs.bilidl"
         minSdk = 29
         targetSdk = 35
         versionCode = configuredVersionCode
