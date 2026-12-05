@@ -1,15 +1,15 @@
 # Bili-download project audit tracker
 
-Baseline: `work/merged-ui-download-performance-20261205`, PR #33, head `22ce774`.
+Baseline: `work/merged-ui-download-performance-20261205`, PR #33. The 44 grouped findings below are counted once each; repeated statements in the supplied review are consolidated.
 This tracker reconciles the supplied repository audit with the current integration branch. “Done” means implemented and checked in source/CI; it does not imply live Bilibili or physical-device validation.
 
 ## Current result
 
 | Status | Count | Meaning |
 |---|---:|---|
-| Done | 14 | Implemented in the current working branch; source/CI evidence exists |
-| Partial | 11 | A meaningful first phase exists, but scope or verification remains |
-| Open / blocked | 13 | Not implemented, requires external configuration, or cannot be verified here |
+| Done | 13 | Implemented in the current working branch; source/CI evidence exists |
+| Partial | 19 | A meaningful first phase exists, but scope or verification remains |
+| Open / blocked | 12 | Not implemented, requires external configuration, or cannot be verified here |
 
 The original review repeats several UI/architecture observations, so duplicate statements are grouped rather than counted twice.
 
@@ -71,7 +71,7 @@ The original review repeats several UI/architecture observations, so duplicate s
 | Small fixed cover imagery | Partial | Home uses a RecyclerView feed and shared cover dimensions; other lists still need responsive aspect-ratio review |
 | Negative-margin layout hacks | Open | Needs a repository-wide layout scan and replacement with parent constraints/insets |
 | Loading/empty/error feedback | Partial | Skeleton row and feed states exist; transitions and dialog states are not consistently implemented |
-| Dark mode | Partial | DayNight theme existed but had no night palette; a dedicated night color palette is now being added; hardcoded colors in legacy Activity still need migration |
+| Dark mode | Partial | DayNight theme existed but had no night palette; a dedicated night color palette has been added in this branch; CI validation is pending; hardcoded colors in legacy Activity still need migration |
 | TalkBack content descriptions | Partial | Home controls and key actions have descriptions; not all screens/actions have been audited |
 | WindowInsets | Partial | Main app has inset handling; edge-to-edge behavior still needs device/API verification across screens |
 | RecyclerView performance | Partial | Home feed/search now share one RecyclerView; remaining screens need verification rather than assuming every list is migrated |
