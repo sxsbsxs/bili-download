@@ -650,12 +650,41 @@ object BiliDownloadEngine {
         onPublished: (Uri) -> Unit,
         progress: (Int, String) -> Unit
     ): SidecarSummary {
-        if (!downloadDanmaku && !downloadSubtitles && !downloadCover) {
-            return SidecarSummary(emptyList(), emptyList())
-        }
-
+        // Kodi-compatible NFO metadata is always exported alongside the media.
+        // It is local metadata only: no account cookie or network request is needed.
         val files = ArrayList<SavedResource>()
         val warnings = ArrayList<String>()
+
+        try {
+            if (isCancelled()) throw CancellationException("下载已取消")
+            progress(96, "正在生成 NFO 元数据")
+            val temp = File(workDir, "${prefix}_metadata.nfo")
+            try {
+                temp.writeText(BiliNfoExporter.toKodiMovie(video), Charsets.UTF_8)
+                val published = publishFile(
+                    context,
+                    temp,
+                    video.title,
+                    "nfo",
+                    "application/xml",
+                    isCancelled = isCancelled
+                )
+                onPublished(published.uri)
+                files += SavedResource(
+                    uri = published.uri,
+                    displayName = published.displayName,
+                    sizeBytes = published.sizeBytes,
+                    mimeType = published.mimeType,
+                    resourceType = com.example.bilidl.data.local.entity.DownloadResourceType.NFO
+                )
+            } finally {
+                temp.delete()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            warnings += "NFO 元数据导出失败：" + (error.message ?: "未知错误")
+        }
 
         if (downloadCover) {
             try {
