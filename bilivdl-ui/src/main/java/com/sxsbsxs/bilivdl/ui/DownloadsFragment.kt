@@ -737,6 +737,10 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
 
     private fun bindTaskCard(card: TaskCard, task: BiliVdlDownloadTask) {
         val context = requireContext()
+        val previousId = card.root.tag as? String
+        if (previousId != null && previousId != task.id && taskCards[previousId] === card) {
+            taskCards.remove(previousId)
+        }
         card.root.tag = task.id
         taskCards[task.id] = card
         card.title.text = task.title
