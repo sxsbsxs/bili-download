@@ -675,7 +675,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_download) {
         // MediaStore/SAF publication copies the verified temporary file after
         // muxing. The worker keeps the overall task at 98%, while its detail
         // carries the real copy percentage; surface that instead of an endless spinner.
-        val copyPercent = Regex("""保存[^·]*·\\s*(\\d{1,3})%""")
+        val copyPercent = Regex("""保存[^·]*·\s*(\d{1,3})%""")
             .find(detailText)
             ?.groupValues
             ?.getOrNull(1)
