@@ -17,7 +17,7 @@ class DownloadsFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { BiliDownloadsScreen(host, refreshVersion.value) }
+            setContent { BiliVdlTheme { BiliDownloadsScreen(host, refreshVersion.value) } }
         }
 
     override fun onResume() {
