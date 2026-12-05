@@ -191,11 +191,11 @@ fun BiliVideoDetailScreen(
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(onClick = onQuality, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                                Icon(Icons.Default.HighQuality, null, modifier = Modifier.size(17.dp))
+                                BiliVdlIcon(R.drawable.bt_ic_high_quality_24, null, modifier = Modifier.size(17.dp), tint = PlayerInk)
                                 Spacer(Modifier.width(4.dp)); Text(qualityLabel, maxLines = 1)
                             }
                             OutlinedButton(onClick = onSpeed, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                                Icon(Icons.Default.Speed, null, modifier = Modifier.size(17.dp))
+                                BiliVdlIcon(R.drawable.bt_ic_graphic_eq_24, null, modifier = Modifier.size(17.dp), tint = PlayerInk)
                                 Spacer(Modifier.width(4.dp)); Text(speedLabel, maxLines = 1)
                             }
                             Button(
@@ -203,7 +203,7 @@ fun BiliVideoDetailScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = PlayerPink),
                                 contentPadding = PaddingValues(horizontal = 8.dp)
                             ) {
-                                Icon(Icons.Default.Download, null, modifier = Modifier.size(17.dp))
+                                BiliVdlIcon(R.drawable.bt_ic_download_for_offline_24, null, modifier = Modifier.size(17.dp), tint = Color.White)
                                 Spacer(Modifier.width(4.dp)); Text("下载")
                             }
                         }
@@ -222,11 +222,11 @@ fun BiliVideoDetailScreen(
                         HorizontalDivider(color = PlayerLine, modifier = Modifier.padding(vertical = 6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             OutlinedButton(onClick = onDanmaku, colors = ButtonDefaults.outlinedButtonColors(contentColor = if (danmakuVisible) PlayerPink else PlayerInk)) {
-                                Icon(Icons.Default.Subtitles, null, modifier = Modifier.size(17.dp))
+                                BiliVdlIcon(R.drawable.bt_ic_subtitles_24, null, modifier = Modifier.size(17.dp), tint = if (danmakuVisible) PlayerPink else PlayerInk)
                                 Spacer(Modifier.width(4.dp)); Text(if (danmakuVisible) "弹幕已开启" else "弹幕已关闭")
                             }
                             OutlinedButton(onClick = onDanmakuSettings) {
-                                Icon(Icons.Default.Tune, null, modifier = Modifier.size(17.dp))
+                                BiliVdlIcon(R.drawable.bt_ic_tune_24, null, modifier = Modifier.size(17.dp), tint = PlayerInk)
                                 Spacer(Modifier.width(4.dp)); Text("弹幕设置")
                             }
                             TextButton(onClick = onSendDanmaku) { Text("发送弹幕", color = PlayerPink) }
@@ -248,7 +248,7 @@ fun BiliVideoDetailScreen(
                             if (commentsStatus.isNotBlank()) Text(commentsStatus, color = PlayerMuted, fontSize = 11.sp)
                         }
                         TextButton(onClick = onCommentsSort) {
-                            Icon(Icons.Default.Sort, null, tint = PlayerMuted, modifier = Modifier.size(17.dp))
+                            BiliVdlIcon(R.drawable.bt_ic_filter_list_24, null, tint = PlayerMuted, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(commentsSortLabel, color = PlayerInk, fontSize = 12.sp)
                         }
