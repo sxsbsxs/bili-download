@@ -88,7 +88,7 @@ internal object SegmentedHttpDownloader {
     )
 
     private const val SOURCE_SAMPLE_BYTES = 64 * 1024
-    private const val COMPLETE_MARKER_VERSION = "bili-transfer-v1"
+    private const val COMPLETE_MARKER_VERSION = "bili-transfer-v2"
     private const val SOURCE_PROBE_TIMEOUT_MS = 3_000
     private const val MAX_SOURCE_PROBES = 6
 
@@ -191,13 +191,19 @@ internal object SegmentedHttpDownloader {
             emptyList()
         }
         val completeMarker = File(target.absolutePath + ".complete")
-        if (isReusableCompleteTransfer(target, completeMarker, (customUrls + originalUrls).distinct())) {
+        if (isReusableCompleteTransfer(
+                target,
+                completeMarker,
+                (customUrls + originalUrls).distinct(),
+                cookie
+            )
+        ) {
             onProgress(100)
             return@withContext
         }
-        // A marker from a different URL representation must never bless new bytes.
+        // A marker from another source or remote representation must never bless
+        // the current bytes. The marker is only a post-processing retry shortcut.
         completeMarker.delete()
-
         val orderedUrls = when (sourceMode) {
             BiliDownloadSourceMode.DEFAULT -> originalUrls
             BiliDownloadSourceMode.AUTO_PROBE -> rankCandidatesBySpeed(originalUrls, cookie)
@@ -212,10 +218,20 @@ internal object SegmentedHttpDownloader {
         var lastError: Exception? = null
         for (url in orderedUrls) {
             try {
-                downloadOne(url, target, cookie, concurrency, isCancelled, onProgress, onTransferStats, writerFactory)
-                // Persist completion only after the transport validated the entire response.
-                // A following mux/publish retry can reuse this raw media without another GET.
-                runCatching { writeCompleteTransferMarker(target, completeMarker, listOf(url)) }
+                val validatedProbe = downloadOne(
+                    url, target, cookie, concurrency, isCancelled,
+                    onProgress, onTransferStats, writerFactory
+                )
+                // Only validator-backed range transfers can be safely reused after
+                // a mux/publish retry. A plain GET without a stable validator is not
+                // cached as complete because the same CDN path may serve new bytes.
+                if (validatedProbe != null) {
+                    runCatching {
+                        writeCompleteTransferMarker(
+                            target, completeMarker, listOf(url), validatedProbe
+                        )
+                    }
+                }
                 return@withContext
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -232,28 +248,57 @@ internal object SegmentedHttpDownloader {
         url.protocol.lowercase() + "://" + url.host.lowercase() + port + url.path
     }.getOrNull()
 
-    private fun isReusableCompleteTransfer(
+    private suspend fun isReusableCompleteTransfer(
         target: File,
         marker: File,
-        urls: List<String>
+        urls: List<String>,
+        cookie: String?
     ): Boolean {
         if (!target.isFile || target.length() <= 0L || !marker.isFile) return false
         val lines = runCatching { marker.readLines() }.getOrNull() ?: return false
-        if (lines.size < 3 || lines[0] != COMPLETE_MARKER_VERSION) return false
+        if (lines.size < 5 || lines[0] != COMPLETE_MARKER_VERSION) return false
         val recordedSize = lines[1].toLongOrNull() ?: return false
         if (recordedSize != target.length()) return false
-        val recordedSources = lines.drop(2).filter(String::isNotBlank).toSet()
-        val currentSources = urls.mapNotNull(::sourceIdentity).toSet()
-        return recordedSources.intersect(currentSources).isNotEmpty()
+        val recordedEtag = lines[2]
+        val recordedLastModified = lines[3]
+        if (!DownloadTransportPolicy.supportsVerifiedRanges(recordedEtag, recordedLastModified)) {
+            return false
+        }
+        val recordedSources = lines.drop(4).filter(String::isNotBlank).toSet()
+        val matchingUrl = urls.firstOrNull { sourceIdentity(it) in recordedSources } ?: return false
+        // Revalidate the remote representation before trusting a local completion
+        // marker. URL paths and file sizes alone do not identify immutable media.
+        val currentProbe = try {
+            probeWithRetry(matchingUrl, cookie)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        } ?: return false
+        return currentProbe.totalBytes == recordedSize &&
+            currentProbe.etag == recordedEtag &&
+            currentProbe.lastModified == recordedLastModified
     }
 
-    private fun writeCompleteTransferMarker(target: File, marker: File, urls: List<String>) {
+    private fun writeCompleteTransferMarker(
+        target: File,
+        marker: File,
+        urls: List<String>,
+        probe: Probe
+    ) {
         val identities = urls.mapNotNull(::sourceIdentity).distinct().sorted()
         if (identities.isEmpty() || !target.isFile || target.length() <= 0L) return
+        if (probe.totalBytes != target.length() ||
+            !DownloadTransportPolicy.supportsVerifiedRanges(probe.etag, probe.lastModified)
+        ) return
         val temporary = File(marker.absolutePath + ".tmp")
         temporary.writeText(
-            (listOf(COMPLETE_MARKER_VERSION, target.length().toString()) + identities)
-                .joinToString("\n")
+            (listOf(
+                COMPLETE_MARKER_VERSION,
+                target.length().toString(),
+                probe.etag,
+                probe.lastModified
+            ) + identities).joinToString("\n")
         )
         try {
             java.nio.file.Files.move(
@@ -282,7 +327,7 @@ internal object SegmentedHttpDownloader {
         onProgress: (Int) -> Unit,
         onTransferStats: (Long, Long) -> Unit,
         writerFactory: PositionalFileWriterFactory
-    ) {
+    ): Probe? {
         val probe = probeWithRetry(url, cookie)
         if (
             probe == null ||
@@ -291,13 +336,14 @@ internal object SegmentedHttpDownloader {
             // Without a stable validator, parallel ranges could mix bytes from
             // different CDN representations. Use a clean sequential response.
             downloadSequentialWithRetry(url, target, cookie, isCancelled, onProgress, onTransferStats)
-            return
+            return null
         }
         try {
             downloadRanges(
                 url, target, cookie, probe, concurrency, isCancelled,
                 onProgress, onTransferStats, writerFactory
             )
+            return probe
         } catch (error: BiliHttpException) {
             if (!BiliDownloadRetryPolicy.shouldFallbackToSequential(error.statusCode)) {
                 throw error
@@ -308,6 +354,7 @@ internal object SegmentedHttpDownloader {
             downloadSequentialWithRetry(
                 url, target, cookie, isCancelled, onProgress, onTransferStats
             )
+            return null
         }
     }
 
