@@ -171,7 +171,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             clip.getItemAt(0).coerceToText(requireContext()).toString().trim()
         } else ""
         if (pasted.isBlank()) {
-            android.widget.Toast.makeText(requireContext(), "剪贴板没有可粘贴的内容", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(requireContext(), getString(R.string.clipboard_empty), android.widget.Toast.LENGTH_SHORT).show()
             expandSearch()
             return
         }
@@ -213,7 +213,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         searchMode = false
         b.homeRecommendations.layoutManager = feedLayoutManager()
         b.homeRecommendations.adapter = adapter
-        b.homeFeedTitle.text = "推荐视频"
+        b.homeFeedTitle.text = getString(R.string.home_feed_title)
         b.homeFeedRefresh.visibility = View.VISIBLE
     }
 
@@ -225,19 +225,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             host.loadSearchHistory { history ->
                 val current = binding?.homeSearchInput?.text?.toString()?.trim().orEmpty()
                 if (!isAdded || binding == null || current.isNotBlank()) return@loadSearchHistory
-                renderSearchAssist("最近搜索", history, showClearHistory = history.isNotEmpty())
+                renderSearchAssist(getString(R.string.home_search_recent), history, showClearHistory = history.isNotEmpty())
             }
             return
         }
         if (query.length > 100) {
-            renderSearchAssist("搜索建议", emptyList(), false)
+            renderSearchAssist(getString(R.string.home_search_suggestions), emptyList(), false)
             return
         }
         val request = Runnable {
             host.loadSearchSuggestions(query) { suggestions ->
                 val current = binding?.homeSearchInput?.text?.toString()?.trim().orEmpty()
                 if (!isAdded || current != query || searching) return@loadSearchSuggestions
-                renderSearchAssist("搜索建议", suggestions, showClearHistory = false)
+                renderSearchAssist(getString(R.string.home_search_suggestions), suggestions, showClearHistory = false)
             }
         }
         searchAssistRunnable = request
@@ -283,7 +283,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val b = binding ?: return
         val query = b.homeSearchInput.text?.toString()?.trim().orEmpty()
         if (query.isBlank()) {
-            b.homeSearchInputLayout.error = "请输入关键词或视频链接"
+            b.homeSearchInputLayout.error = getString(R.string.home_search_empty_query)
             b.homeSearchInput.requestFocus()
             return
         }
@@ -292,7 +292,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         if (recordHistory) host.saveSearchHistory(query)
         searchAssistRunnable?.let(searchAssistHandler::removeCallbacks)
         searchAssistRunnable = null
-        renderSearchAssist("搜索建议", emptyList(), showClearHistory = false)
+        renderSearchAssist(getString(R.string.home_search_suggestions), emptyList(), showClearHistory = false)
         val manager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         manager?.hideSoftInputFromWindow(b.homeSearchInput.windowToken, 0)
         currentSearchQuery = query
@@ -305,7 +305,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         b.homeRecommendations.layoutManager = LinearLayoutManager(requireContext())
         b.homeRecommendations.adapter = searchAdapter
         b.homeRecommendations.scrollToPosition(0)
-        b.homeFeedTitle.text = "搜索结果"
+        b.homeFeedTitle.text = getString(R.string.home_search_results_title)
         b.homeFeedRefresh.visibility = View.GONE
         b.homeFeedStatus.visibility = View.GONE
         val token = ++searchRequestToken
@@ -316,7 +316,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val b = binding ?: return
         if (searching || token != searchRequestToken || targetPage < 1) return
         searching = true
-        b.homeSearchStatus.text = if (targetPage == 1) "正在搜索…" else "正在加载更多结果…"
+        b.homeSearchStatus.text = if (targetPage == 1) getString(R.string.home_search_loading) else getString(R.string.home_search_loading_more)
         if (targetPage == 1) {
             searchAdapter.submitList(emptyList())
             b.homeRecommendations.scrollToPosition(0)
@@ -348,10 +348,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     searchAdapter.submitList(searchResults.toList())
                     live.homeSearchStatus.text = when {
                         searchResults.isEmpty() && currentSearchQuery.contains("bilibili", ignoreCase = true) ->
-                            "未找到可展示的结果，请检查链接或网络"
-                        searchResults.isEmpty() -> "没有找到相关结果，试试更换关键词"
-                        searchHasMore -> "已加载 ${searchResults.size} 条 · 继续滚动查看更多"
-                        else -> "共找到 ${searchResults.size} 条结果"
+                            getString(R.string.home_search_invalid_video_link)
+                        searchResults.isEmpty() -> getString(R.string.home_search_no_results)
+                        searchHasMore -> getString(R.string.home_search_results_loaded, searchResults.size)
+                        else -> getString(R.string.home_search_results_total, searchResults.size)
                     }
                 },
                 onFailure = { error ->
@@ -359,9 +359,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                         searchAdapter.submitList(emptyList())
                     }
                     live.homeSearchStatus.text = if (searchResults.isEmpty()) {
-                        "搜索失败：${error.message ?: "网络连接异常"}"
+                        getString(R.string.home_search_failed, error.message ?: getString(R.string.network_connection_error))
                     } else {
-                        "已找到 ${searchResults.size} 条 · 加载更多失败，点击重试"
+                        getString(R.string.home_search_more_failed, searchResults.size)
                     }
                     live.homeSearchStatus.setOnClickListener {
                         loadSearchPage(targetPage, token)
@@ -433,7 +433,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     hasMore = result.size >= 20 && duplicatePages < 3
                     adapter.submitList(videos.toList())
                     if (videos.isEmpty()) {
-                        b.homeFeedStatus.text = "暂时没有推荐视频 · 点击刷新"
+                        b.homeFeedStatus.text = getString(R.string.home_feed_empty)
                         b.homeFeedStatus.visibility = View.VISIBLE
                         b.homeFeedStatus.isClickable = true
                         b.homeFeedStatus.isFocusable = true
@@ -453,9 +453,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 onFailure = { error ->
                     if (videos.isEmpty()) adapter.submitList(emptyList())
                     b.homeFeedStatus.text = if (videos.isEmpty()) {
-                        "加载失败：" + (error.message ?: "网络异常") + "\n点击重试"
+                        getString(R.string.home_feed_load_failed, error.message ?: getString(R.string.network_error))
                     } else {
-                        "刷新失败，仍显示上次内容 · 点击重试"
+                        getString(R.string.home_feed_refresh_failed)
                     }
                     b.homeFeedStatus.visibility = View.VISIBLE
                     b.homeFeedStatus.isClickable = true
