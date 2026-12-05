@@ -2810,7 +2810,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (playbackCandidates.isEmpty()) {
                         throw IOException("B 站没有返回可播放的视频流")
                     }
-                    val player = ExoPlayer.Builder(this).build()
+                    val player = ExoPlayer.Builder(this)
+                        .setSeekBackIncrementMs(10_000L)
+                        .setSeekForwardIncrementMs(10_000L)
+                        .build()
                     var activeCandidateIndex = 0
                     currentPlayer = player
                     playerView.player = player
