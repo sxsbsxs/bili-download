@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -23,7 +21,7 @@ import com.sxsbsxs.bilivdl.ui.R
 import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 
 /** 组级操作使用 Expressive 的超小号按钮，作为任务列表的页脚而不是第二个视觉焦点。 */
-private val GroupActionButtonHeight = ButtonDefaults.ExtraSmallContainerHeight
+private val GroupActionButtonHeight = 40.dp
 
 /**
  * 展开后排在任务段末尾的组级操作。两者都是低频操作，按卡片操作区的惯例靠末端排列；
@@ -55,7 +53,6 @@ internal fun DownloadsGroupActions(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun GroupActionButton(
     @DrawableRes iconRes: Int,
@@ -70,12 +67,11 @@ private fun GroupActionButton(
             onClick()
         },
         enabled = enabled,
-        shapes = ButtonDefaults.shapesFor(GroupActionButtonHeight),
-        contentPadding = ButtonDefaults.contentPaddingFor(GroupActionButtonHeight, hasStartIcon = true),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         modifier = Modifier.heightIn(min = GroupActionButtonHeight),
     ) {
-        Icon(painterResource(iconRes), null, Modifier.size(ButtonDefaults.iconSizeFor(GroupActionButtonHeight)))
-        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(GroupActionButtonHeight)))
-        Text(text, style = ButtonDefaults.textStyleFor(GroupActionButtonHeight))
+        Icon(painterResource(iconRes), null, Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text)
     }
 }
