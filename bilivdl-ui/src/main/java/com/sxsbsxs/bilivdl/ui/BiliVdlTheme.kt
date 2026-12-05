@@ -19,7 +19,7 @@ internal object BiliVdlPalette {
     val Line = Color(0xFFE5E7EB)
     val NeutralSurface = Color(0xFFF4F5F7)
     val Error = Color(0xFFB3261E)
-    val ErrorSurface = Color(0xFFFCE8E6)
+    val ErrorSurface = Color(0xFFF4F5F7)
 }
 
 @Composable
