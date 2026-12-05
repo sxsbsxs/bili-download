@@ -24,8 +24,8 @@
         <item name="android:statusBarColor">@color/app_background</item>
         <item name="android:navigationBarColor">@color/surface</item>
         <item name="android:navigationBarDividerColor">@color/outline_subtle</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_status_bar</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_navigation_bar</item>
         <item name="android:windowBackground">@color/app_background</item>
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:fontFamily">sans</item>
