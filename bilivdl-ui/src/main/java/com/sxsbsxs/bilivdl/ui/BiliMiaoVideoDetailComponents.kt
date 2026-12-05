@@ -281,7 +281,7 @@ internal fun BiliMiaoPartStrip(
                 Surface(
                     modifier = Modifier.heightIn(min = 56.dp),
                     shape = RoundedCornerShape(9.dp),
-                    color = if (selected) Color(0xFFFFF1F5) else MaterialTheme.colorScheme.surfaceVariant,
+                    color = if (selected) Color.White else MaterialTheme.colorScheme.surfaceVariant,
                     border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFB7299)) else null,
                     onClick = { onSelectPage(page.pageNumber) }
                 ) {
