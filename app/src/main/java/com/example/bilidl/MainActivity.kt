@@ -4139,8 +4139,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         persistDownloadSpec(id, spec)
                         addDownload(id, video.title, video.cover)
                         enqueueDownload(id, spec)
+                        android.util.Log.i("BiliDlDownload", "Task $id enqueued; closing detail before switching tab")
                         closeVideoDetail()
-                        selectTab(1)
+                        // Let the detail/player view finish detaching before committing
+                        // the DownloadsFragment transaction. Doing both synchronously from
+                        // the dialog callback can overlap Compose disposal and LazyColumn
+                        // key reconciliation on the destination screen.
+                        mainContainer.post {
+                            if (!isFinishing && !isDestroyed) {
+                                runCatching { selectTab(1) }
+                                    .onFailure { error ->
+                                        android.util.Log.e("BiliDlDownload", "Unable to open downloads tab for $id", error)
+                                        toast("任务已加入，但打开下载页失败：${formatTaskSubmissionFailure(error)}")
+                                    }
+                            }
+                        }
                         toast("已加入下载任务")
                     } catch (error: Exception) {
                         val reason = formatTaskSubmissionFailure(error)
