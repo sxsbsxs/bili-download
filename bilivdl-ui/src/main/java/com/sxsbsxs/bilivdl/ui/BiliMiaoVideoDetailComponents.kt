@@ -71,8 +71,8 @@ internal fun BiliMiaoVideoStatRow(
     onShare: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BiliMiaoVideoStatButton(
@@ -80,7 +80,7 @@ internal fun BiliMiaoVideoStatRow(
             count = video.likeCountText.ifBlank { "点赞" },
             label = "点赞",
             selected = video.userLiked,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.width(60.dp),
             onClick = onLike
         )
         BiliMiaoVideoStatButton(
