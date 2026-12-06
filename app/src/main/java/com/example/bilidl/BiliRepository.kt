@@ -2428,7 +2428,8 @@ class BiliRepository(
                     parameters = parameters
                 )
             )
-        } catch (sessionError: BiliSessionExpiredException) {
+        } catch (sessionError: Exception) {
+            if (!isPublicReadAuthorizationRejection(sessionError)) throw sessionError
             try {
                 checkedData(
                     requestSignedBiliJson(
@@ -2437,7 +2438,8 @@ class BiliRepository(
                         cookieOverride = null
                     )
                 )
-            } catch (anonymousWbiError: BiliSessionExpiredException) {
+            } catch (anonymousWbiError: Exception) {
+                if (!isPublicReadAuthorizationRejection(anonymousWbiError)) throw anonymousWbiError
                 try {
                     checkedData(
                         requestJson(
@@ -2448,7 +2450,8 @@ class BiliRepository(
                             includeBiliAppHeaders = false
                         )
                     )
-                } catch (anonymousLegacyError: BiliSessionExpiredException) {
+                } catch (anonymousLegacyError: Exception) {
+                    if (!isPublicReadAuthorizationRejection(anonymousLegacyError)) throw anonymousLegacyError
                     throw publicCommentReadDenied("评论", anonymousLegacyError)
                 }
             }
@@ -2557,7 +2560,8 @@ class BiliRepository(
                     parameters = parameters
                 )
             )
-        } catch (sessionError: BiliSessionExpiredException) {
+        } catch (sessionError: Exception) {
+            if (!isPublicReadAuthorizationRejection(sessionError)) throw sessionError
             try {
                 checkedData(
                     requestJson(
@@ -2568,7 +2572,8 @@ class BiliRepository(
                         includeBiliAppHeaders = false
                     )
                 )
-            } catch (anonymousSessionError: BiliSessionExpiredException) {
+            } catch (anonymousSessionError: Exception) {
+                if (!isPublicReadAuthorizationRejection(anonymousSessionError)) throw anonymousSessionError
                 throw publicCommentReadDenied("评论回复", anonymousSessionError)
             }
         }
@@ -2604,11 +2609,28 @@ class BiliRepository(
         )
     }
 
-    private fun publicCommentReadDenied(kind: String, error: BiliSessionExpiredException): IOException =
-        IOException(
-            "B站当前拒绝免登录读取$kind（-101）。这不代表本机保存的登录会话已失效；应用未清除登录凭据。原始信息：${error.message.orEmpty()}",
+    private fun isPublicReadAuthorizationRejection(error: Throwable): Boolean {
+        val visited = HashSet<Throwable>()
+        var current: Throwable? = error
+        while (current != null && visited.add(current)) {
+            if (current is BiliSessionExpiredException) return true
+            if (current is BiliHttpException && current.statusCode in setOf(401, 403)) return true
+            current = current.cause
+        }
+        return false
+    }
+
+    private fun publicCommentReadDenied(kind: String, error: Throwable): IOException {
+        val status = generateSequence(error) { it.cause }
+            .filterIsInstance<BiliHttpException>()
+            .firstOrNull()
+            ?.statusCode
+        val reason = status?.let { "HTTP $it" } ?: "-101"
+        return IOException(
+            "B站当前拒绝免登录读取$kind（$reason）。这不代表本机保存的登录会话已失效；应用未清除登录凭据。原始信息：${error.message.orEmpty()}",
             error
         )
+    }
 
     fun likeVideoComment(aid: Long, rpid: Long, liked: Boolean) {
         val csrf = requireCsrf()
@@ -2918,7 +2940,7 @@ class BiliRepository(
         var bestQuality = publicQuality
         var sawExpiredSession =
             publicResponse?.optInt("code") == -101 ||
-                publicAttempt.exceptionOrNull()?.let(::isConfirmedBiliSessionExpired) == true
+                publicAttempt.exceptionOrNull()?.let(::isPublicReadAuthorizationRejection) == true
         var signedFailure = publicAttempt.exceptionOrNull()?.message
             ?: publicResponse?.let(::describePlayUrlFailure)
             ?: "公开播放接口没有返回响应"
@@ -2947,7 +2969,7 @@ class BiliRepository(
             }
             val signedResponse = signedAttempt.getOrNull()
             if (signedResponse?.optInt("code") == -101 ||
-                signedAttempt.exceptionOrNull()?.let(::isConfirmedBiliSessionExpired) == true
+                signedAttempt.exceptionOrNull()?.let(::isPublicReadAuthorizationRejection) == true
             ) {
                 sawExpiredSession = true
             }
