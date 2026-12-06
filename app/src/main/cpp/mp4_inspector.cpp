@@ -1,4 +1,5 @@
 #include "mp4_inspector.h"
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <cstdint>
