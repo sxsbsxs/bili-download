@@ -4252,10 +4252,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             // APPEND_OR_REPLACE keeps earlier WorkInfo rows in the unique-work chain.
             // Selecting the first failed row can report a stale, detail-less failure
             // immediately after a new download has actually been enqueued.
-            val info = infos.maxWithOrNull(
-                compareBy<WorkInfo> { it.enqueueTimeMillis }
-                    .thenBy { it.runAttemptCount }
-            )
+            // Each task uses its own unique-work name. If the same task is
+            // re-enqueued, WorkManager returns its current chain in enqueue order.
+            val info = infos.lastOrNull()
             if (info != null) handleWorkInfo(id, info)
         }
     }
