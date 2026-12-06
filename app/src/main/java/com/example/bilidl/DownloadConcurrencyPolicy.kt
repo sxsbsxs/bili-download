@@ -3,11 +3,11 @@ package com.example.bilidl
 /**
  * HTTP range connections used by one media stream.
  *
- * Eight is the default. Higher presets are opt-in; the downloader ramps up gradually
+ * Sixty-four is the default. Higher presets are opt-in; the downloader ramps up gradually
  * and backs off when the CDN starts throttling.
  */
 internal object DownloadConcurrencyPolicy {
-    const val DEFAULT_INDEX = 4
+    const val DEFAULT_INDEX = 7
 
     private val connections = intArrayOf(1, 2, 3, 5, 8, 16, 32, 64, 128, 256)
 
