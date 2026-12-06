@@ -9,8 +9,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.io.File
@@ -18,6 +16,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -75,8 +74,9 @@ private object NativePositionalFileWriterFactory : PositionalFileWriterFactory {
 }
 
 internal object SegmentedHttpDownloader {
-    private const val CHUNK_SIZE = 16L * 1024L * 1024L
-    private const val BUFFER_SIZE = 512 * 1024
+    private const val CHUNK_SIZE = 4L * 1024L * 1024L
+    private const val BUFFER_SIZE = 64 * 1024
+    private const val MAX_RANGE_CONNECTIONS = 256
     private const val MAX_RANGE_ATTEMPTS = 3
     private const val MAX_SEQUENTIAL_ATTEMPTS = 3
 
@@ -374,6 +374,8 @@ internal object SegmentedHttpDownloader {
                     return null
                 }
                 lastError = error
+                val status = BiliDownloadRetryPolicy.httpStatus(error)
+                if (status == 429 || status == 503 || status == 509) onRateLimited()
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_RANGE_ATTEMPTS)) {
                     throw error
                 }
@@ -504,51 +506,74 @@ internal object SegmentedHttpDownloader {
         onTransferStats(completedBytes.get(), total)
 
         writerFactory.open(target).use { writer ->
-            val effectiveConcurrency = concurrency.coerceIn(1, 16)
-            val semaphore = Semaphore(effectiveConcurrency)
+            val effectiveConcurrency = concurrency.coerceIn(1, MAX_RANGE_CONNECTIONS)
             val pendingIndices = completed.indices.filterNot { completed[it] }
+            val nextPendingIndex = AtomicInteger(0)
+            // Gopeed-style slow start: expand the worker window only after successful ranges.
+            val activeWorkers = AtomicInteger(1)
             var completedSinceSync = 0
             var transferFailure: Throwable? = null
 
             suspend fun transferRange(index: Int) {
-                semaphore.withPermit {
-                    if (isCancelled()) throw CancellationException("下载已暂停")
-                    val start = index.toLong() * CHUNK_SIZE
-                    val end = minOf(total - 1L, start + CHUNK_SIZE - 1L)
-                    downloadRangeWithRetry(
-                        url = url,
-                        cookie = cookie,
-                        probe = probe,
-                        writer = writer,
-                        start = start,
-                        end = end,
-                        isCancelled = isCancelled,
-                        completedBytes = completedBytes,
-                        inFlightBytes = inFlightBytes,
-                        totalBytes = total,
-                        onProgress = onProgress,
-                        onTransferStats = onTransferStats
-                    )
-                    synchronized(lock) {
-                        completed[index] = true
-                        completedSinceSync++
-                        // Keep completed ranges in memory while the transfer is
-                        // active. Sync once after all ranges finish; on pause or
-                        // failure the finally block commits only settled ranges.
+                if (isCancelled()) throw CancellationException("下载已暂停")
+                val start = index.toLong() * CHUNK_SIZE
+                val end = minOf(total - 1L, start + CHUNK_SIZE - 1L)
+                downloadRangeWithRetry(
+                    url = url,
+                    cookie = cookie,
+                    probe = probe,
+                    writer = writer,
+                    start = start,
+                    end = end,
+                    isCancelled = isCancelled,
+                    completedBytes = completedBytes,
+                    inFlightBytes = inFlightBytes,
+                    totalBytes = total,
+                    onProgress = onProgress,
+                    onTransferStats = onTransferStats,
+                    onRateLimited = {
+                        activeWorkers.updateAndGet { current -> maxOf(1, current / 2) }
                     }
+                )
+                synchronized(lock) {
+                    completed[index] = true
+                    completedSinceSync++
+                }
+                activeWorkers.updateAndGet { current ->
+                    if (current >= effectiveConcurrency) current
+                    else if (current < 8) minOf(effectiveConcurrency, current * 2)
+                    else minOf(effectiveConcurrency, current + 8)
                 }
             }
 
             try {
                 if (effectiveConcurrency == 1) {
-                    // Keep deterministic checkpoint order for the single-connection mode.
                     for (index in pendingIndices) {
                         currentCoroutineContext().ensureActive()
                         transferRange(index)
                     }
                 } else {
-                    pendingIndices.map { index ->
-                        async(Dispatchers.IO) { transferRange(index) }
+                    (0 until minOf(effectiveConcurrency, pendingIndices.size)).map { workerId ->
+                        async(Dispatchers.IO) {
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                if (workerId >= activeWorkers.get()) {
+                                    delay(50)
+                                    continue
+                                }
+                                val pendingPosition = nextPendingIndex.getAndIncrement()
+                                if (pendingPosition >= pendingIndices.size) break
+                                try {
+                                    transferRange(pendingIndices[pendingPosition])
+                                } catch (error: Throwable) {
+                                    val status = BiliDownloadRetryPolicy.httpStatus(error)
+                                    if (status == 429 || status == 503 || status == 509) {
+                                        activeWorkers.updateAndGet { current -> maxOf(1, current / 2) }
+                                    }
+                                    throw error
+                                }
+                            }
+                        }
                     }.awaitAll()
                 }
 
@@ -604,7 +629,8 @@ internal object SegmentedHttpDownloader {
         inFlightBytes: AtomicLong,
         totalBytes: Long,
         onProgress: (Int) -> Unit,
-        onTransferStats: (Long, Long) -> Unit
+        onTransferStats: (Long, Long) -> Unit,
+        onRateLimited: () -> Unit
     ): Long {
         val expected = end - start + 1L
         var lastError: Exception? = null
