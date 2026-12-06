@@ -6811,8 +6811,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     // ---------------- 生命周期 ----------------
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        selectedTabIndex = (savedInstanceState?.getInt(STATE_SELECTED_TAB, 0) ?: 0).coerceIn(0, 2)
         prefs = getSharedPreferences("ui", Context.MODE_PRIVATE)
+        val savedTab = prefs.getInt(STATE_SELECTED_TAB, 0)
+        selectedTabIndex = (savedInstanceState?.getInt(STATE_SELECTED_TAB, savedTab) ?: savedTab)
+            .coerceIn(0, 2)
         // The UI shell and its resources are imported from the user's BiliVdl project.
         rootFrame = FrameLayout(this).apply {
             setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.app_background))
@@ -6951,6 +6953,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val selectedTab = i.coerceIn(0, 2)
         val previousTab = selectedTabIndex
         selectedTabIndex = selectedTab
+        // Preserve the selected tab if Android recreates the activity while editing settings.
+        if (prefs.getInt(STATE_SELECTED_TAB, -1) != selectedTab) {
+            prefs.edit().putInt(STATE_SELECTED_TAB, selectedTab).apply()
+        }
         val targetId = when (selectedTab) {
             0 -> com.sxsbsxs.bilivdl.ui.R.id.nav_home
             1 -> com.sxsbsxs.bilivdl.ui.R.id.nav_downloads
