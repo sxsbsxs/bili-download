@@ -251,6 +251,9 @@ bool validateTrack(int fd, const Box& trak, const std::vector<MdatRange>& mdats,
     std::array<unsigned char, 64 * 1024> sampleSizeBuffer{};
     uint64_t sampleSizeBlockStart = std::numeric_limits<uint64_t>::max();
     size_t sampleSizeBlockCount = 0;
+    std::array<unsigned char, 64 * 1024> chunkOffsetBuffer{};
+    uint64_t chunkOffsetBlockStart = std::numeric_limits<uint64_t>::max();
+    size_t chunkOffsetBlockCount = 0;
 
     uint64_t sampleIndex = 0;
     size_t mappingIndex = 0;
@@ -262,12 +265,29 @@ bool validateTrack(int fd, const Box& trak, const std::vector<MdatRange>& mdats,
         if (sampleIndex + samplesInChunk > sampleCount) {
             *error = "stsc describes more samples than stsz"; return false;
         }
-        unsigned char offsetBytes[8] = {};
-        if (!readExact(fd, chunkEntries + static_cast<uint64_t>(chunk - 1) * offsetWidth,
-                       offsetBytes, offsetWidth)) {
-            *error = "cannot read chunk offset"; return false;
+        const uint64_t chunkIndex = static_cast<uint64_t>(chunk - 1);
+        if (chunkIndex < chunkOffsetBlockStart ||
+            chunkIndex >= chunkOffsetBlockStart + chunkOffsetBlockCount) {
+            chunkOffsetBlockStart = chunkIndex;
+            const uint64_t remainingChunks = static_cast<uint64_t>(chunkCount) - chunkIndex;
+            const size_t bytesToRead = static_cast<size_t>(
+                std::min<uint64_t>(
+                    chunkOffsetBuffer.size(),
+                    remainingChunks * static_cast<uint64_t>(offsetWidth)));
+            if (!readExact(
+                    fd,
+                    chunkEntries + chunkOffsetBlockStart * offsetWidth,
+                    chunkOffsetBuffer.data(),
+                    bytesToRead)) {
+                *error = "cannot read chunk offset table"; return false;
+            }
+            chunkOffsetBlockCount = bytesToRead / offsetWidth;
         }
-        const uint64_t chunkOffset = offsetWidth == 4 ? readU32(offsetBytes) : readU64(offsetBytes);
+        const size_t offsetEntry = static_cast<size_t>(
+            chunkIndex - chunkOffsetBlockStart) * offsetWidth;
+        const uint64_t chunkOffset = offsetWidth == 4
+            ? readU32(chunkOffsetBuffer.data() + offsetEntry)
+            : readU64(chunkOffsetBuffer.data() + offsetEntry);
         uint64_t chunkBytes = 0;
         for (uint32_t n = 0; n < samplesInChunk; ++n) {
             uint32_t size = constantSize;
