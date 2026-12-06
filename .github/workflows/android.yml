@@ -44,6 +44,7 @@ jobs:
           done
           test "$installed" -eq 1
       - name: Prepare release signing key
+        id: signing
         if: github.event_name != 'pull_request'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -61,21 +62,30 @@ jobs:
             fi
           done
 
-          if [[ "$configured" -eq 0 ]]; then
-            echo "Release signing secrets are not configured. Refusing to build or upload an unsigned release APK." >&2
-            exit 1
-          fi
-
           if [[ "$configured" -ne 4 ]]; then
-            echo "Release signing is only partially configured. Missing: ${missing[*]}" >&2
-            exit 1
+            echo "::warning::Release signing is unavailable. Missing secrets: ${missing[*]:-all signing secrets}. Debug APK and tests will still run."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
           KEYSTORE_PATH="$RUNNER_TEMP/bilidl-release.jks"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-          test -s "$KEYSTORE_PATH"
+          if ! python3 -c 'import base64,os,sys; s="".join(os.environ["ANDROID_KEYSTORE_BASE64"].split()); s += "=" * ((-len(s)) % 4); open(sys.argv[1],"wb").write(base64.b64decode(s, altchars=b"-_", validate=True))' "$KEYSTORE_PATH" 2>/dev/null; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not valid Base64. Skipping only the signed release build; debug APK and tests will still run."
+            rm -f "$KEYSTORE_PATH"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ ! -s "$KEYSTORE_PATH" ]] || ! keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::warning::The decoded keystore is empty, unreadable, or does not match the configured password/alias. Skipping only the signed release build."
+            rm -f "$KEYSTORE_PATH"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo "RELEASE_SIGNING_ENABLED=true" >> "$GITHUB_ENV"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
       - name: Assemble debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
       - name: Assemble optimized release APK
