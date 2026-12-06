@@ -38,7 +38,21 @@ class BiliDownloadFileNamePolicyTest {
             "Sample",
             "P2"
         )
-        assertEquals("Audio-Sample-P2", name)
+        assertEquals("音频-Sample-P2", name)
+    }
+
+    @Test
+    fun acceptsPlainChineseFilenameTokens() {
+        val name = BiliDownloadFileNamePolicy.render(
+            "{视频标题}-{分P标题}-{UP主名称}-{视频编号}-{分P序号}",
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            "视频标题",
+            "第二集",
+            bvid = "BV1xx411c7mD",
+            upName = "UP 主",
+            page = "2"
+        )
+        assertEquals("视频标题-第二集-UP 主-BV1xx411c7mD-2", name)
     }
 
     @Test
