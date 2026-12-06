@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -150,7 +151,7 @@ fun BiliVideoDetailScreen(
             ) {
                 PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 70.dp)) { commentsTab = false }
                 Spacer(Modifier.width(14.dp))
-                PlayerTab("评论 \${commentsCount.coerceAtLeast(0L)}", commentsTab, Modifier.widthIn(min = 92.dp)) { commentsTab = true }
+                PlayerTab("评论\${commentsCount.coerceAtLeast(0L)}", commentsTab, Modifier.widthIn(min = 76.dp)) { commentsTab = true }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onMore) {
                     Icon(Icons.Default.MoreVert, "更多操作", tint = PlayerMuted)
@@ -164,7 +165,7 @@ fun BiliVideoDetailScreen(
                 ) {
                     BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(video.title, modifier = Modifier.weight(1f), color = PlayerInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(video.title, modifier = Modifier.weight(1f), color = PlayerInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         IconButton(onClick = { descriptionExpanded = !descriptionExpanded }, modifier = Modifier.size(36.dp)) {
                             Icon(if (descriptionExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (descriptionExpanded) "收起简介" else "展开简介", tint = PlayerMuted)
                         }
@@ -380,7 +381,7 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
         modifier.fillMaxHeight()
             .heightIn(min = 48.dp)
             .biliPressFeedback(interactionSource, RoundedCornerShape(6.dp))
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .clickable(interactionSource = interactionSource, indication = rememberRipple(bounded = true, color = PlayerPink), onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom
     ) {
@@ -432,7 +433,7 @@ private fun PlayerAction(
     Column(
         modifier.heightIn(min = 52.dp)
             .biliPressFeedback(interactionSource, RoundedCornerShape(10.dp))
-            .clickable(interactionSource = interactionSource, indication = null) { haptics.tap(); onClick() }
+            .clickable(interactionSource = interactionSource, indication = rememberRipple(bounded = true, color = PlayerPink)) { haptics.tap(); onClick() }
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
