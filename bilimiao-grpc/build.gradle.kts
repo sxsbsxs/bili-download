@@ -7,7 +7,7 @@ kotlin {
     sourceSets {
         main {
             kotlin.srcDir("src/commonMain/kotlin")
-            kotlin.srcDir(layout.buildDirectory.dir("generated/source/proto/main/pbandk"))
+            kotlin.srcDir(project(":bilimiao-grpc:proto").layout.buildDirectory.dir("generated/source/proto/main/pbandk"))
         }
     }
 }
