@@ -173,7 +173,7 @@ fun BiliVideoDetailScreen(
             ) {
                 PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 70.dp)) { commentsTab = false }
                 Spacer(Modifier.width(14.dp))
-                PlayerTab("评论" + commentsCount.coerceAtLeast(0L).toString(), commentsTab, Modifier.widthIn(min = 76.dp)) { commentsTab = true }
+                PlayerTab(if (commentsCount >= 0L) "评论" + commentsCount.toString() else "评论", commentsTab, Modifier.widthIn(min = 76.dp)) { commentsTab = true }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onMore) {
                     Icon(Icons.Default.MoreVert, "更多操作", tint = PlayerMuted)

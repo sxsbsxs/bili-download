@@ -483,7 +483,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         commentsLoading = false
         commentsPage = 1
         commentsHasMore = false
-        commentsTotalCount = 0L
+        commentsTotalCount = -1L
         detailComments.clear()
         danmakuRequestToken++
         currentPlayer?.release()
@@ -902,7 +902,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
                     confirmDeleteComment(video, comment) {
                         detailComments.removeAll { it.id == comment.id }
-                        commentsTotalCount = (commentsTotalCount - 1L).coerceAtLeast(0L)
+                        commentsTotalCount = commentsTotalCount.takeIf { it >= 0L }?.minus(1L)?.coerceAtLeast(0L) ?: -1L
                         renderDetailComments()
                     }
                 }

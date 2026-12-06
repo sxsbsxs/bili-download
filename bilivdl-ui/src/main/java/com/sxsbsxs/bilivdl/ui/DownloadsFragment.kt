@@ -31,4 +31,11 @@ class DownloadsFragment : Fragment() {
         super.onResume()
         refreshVersion.value++
     }
+
+    // Tabs are retained with FragmentTransaction.hide/show, so onResume is not
+    // called when the user returns to this page. Refresh on every reveal.
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && isAdded) refreshVersion.value++
+    }
 }

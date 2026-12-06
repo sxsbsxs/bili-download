@@ -2424,9 +2424,15 @@ class BiliRepository(
                 userMid = member?.optLong("mid") ?: 0L
             )
         }
-        // page.count is the server-side total; never substitute the loaded batch size.
-        val total = data.optJSONObject("page")?.optLong("count", 0L)?.coerceAtLeast(0L) ?: 0L
-        val hasMore = if (total > 0L) currentPage.toLong() * size < total else replies.length() >= size
+        // -1 means the API omitted the total. Never display a made-up zero or
+        // substitute the number of loaded comments for the server-side total.
+        val pageInfo = data.optJSONObject("page")
+        val total = if (pageInfo?.has("count") == true) {
+            pageInfo.optLong("count", -1L).coerceAtLeast(0L)
+        } else {
+            -1L
+        }
+        val hasMore = if (total >= 0L) currentPage.toLong() * size < total else replies.length() >= size
         return BiliCommentPage(
             comments = comments,
             totalCount = total,

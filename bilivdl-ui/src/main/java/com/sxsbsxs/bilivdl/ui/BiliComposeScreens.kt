@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ripple
@@ -133,76 +134,44 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
             }
     }
     Column(Modifier.fillMaxSize().background(Color(0xFFF6F7F9))) {
+        // Keep search in the home toolbar. Typing never replaces the feed or
+        // creates a second search row/screen.
         Row(
             Modifier.fillMaxWidth().height(58.dp).background(Color.White)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("首页", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text("首页", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
             Row(
-                Modifier.weight(1f).height(36.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFFF3F4F6))
-                    .clickable(indication = ripple(bounded = true, color = Pink), interactionSource = remember { MutableInteractionSource() }) { expanded.value = true }
-                    .padding(horizontal = 12.dp),
+                Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp))
+                    .background(Color(0xFFF3F4F6)).padding(start = 11.dp, end = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BiliVdlIcon(
-                    R.drawable.bt_ic_search_24,
-                    "搜索",
-                    tint = Muted,
-                    modifier = Modifier.size(18.dp)
+                BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(18.dp))
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    singleLine = true,
+                    textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 13.sp),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { search() }),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (query.isBlank()) {
+                                Text("搜索视频、UP主或粘贴链接", color = Muted, fontSize = 12.sp, maxLines = 1)
+                            }
+                            innerTextField()
+                        }
+                    }
                 )
-                Spacer(Modifier.width(7.dp))
-                Text(
-                    "搜索视频、UP主或粘贴链接",
-                    color = Muted,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                IconButton(onClick = { search() }, modifier = Modifier.size(34.dp)) {
+                    BiliVdlIcon(R.drawable.bt_ic_search_24, "开始搜索", tint = Pink, modifier = Modifier.size(19.dp))
+                }
             }
         }
         HorizontalDivider(color = Line)
-        AnimatedVisibility(visible = expanded.value, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    placeholder = { Text("搜索视频或粘贴 B 站链接", fontSize = 13.sp) },
-                    leadingIcon = {
-                        BiliVdlIcon(
-                            R.drawable.bt_ic_search_24,
-                            null,
-                            tint = Muted,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Pink,
-                        unfocusedBorderColor = Line,
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        cursorColor = Pink
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { search() })
-                )
-                IconButton(onClick = { search() }) {
-                    BiliVdlIcon(R.drawable.bt_ic_search_24, "开始搜索", tint = Pink)
-                }
-                IconButton(onClick = { expanded.value = false }) {
-                    Icon(Icons.Default.Close, contentDescription = "收起搜索", tint = Muted)
-                }
-            }
-        }
         val pullRefreshState = rememberPullRefreshState(
             refreshing = loading,
             onRefresh = { if (searchMode) search() else popular() }
