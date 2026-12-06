@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.happycola233.bilitools.data.model.DownloadGroup
 import com.happycola233.bilitools.data.model.DownloadItem
 import com.happycola233.bilitools.data.model.DownloadMediaParams
@@ -63,19 +64,32 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
     var expandedGroupIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var collapsedSections by remember { mutableStateOf<Set<DownloadSectionType>>(emptySet()) }
     var swipedGroupId by remember { mutableStateOf<Long?>(null) }
+    var refreshInFlight by remember { mutableStateOf(false) }
     val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
 
-    fun refresh() {
-        loading = true
+    fun refresh(showLoading: Boolean = true) {
+        if (refreshInFlight) return
+        refreshInFlight = true
+        if (showLoading && tasks.isEmpty()) loading = true
         host.loadDownloadTasks { value ->
             main.post {
                 tasks = value
                 loading = false
+                refreshInFlight = false
             }
         }
     }
 
-    LaunchedEffect(version) { refresh() }
+    // The host exposes a snapshot callback rather than a Room Flow. Poll while
+    // this retained tab is composed so terminal WorkManager/Room transitions
+    // reach the list without requiring the user to refresh or reopen the page.
+    LaunchedEffect(version) {
+        refresh()
+        while (true) {
+            delay(1_000)
+            refresh(showLoading = false)
+        }
+    }
 
     val groups = remember(tasks) {
         tasks.mapIndexed { index, task ->
