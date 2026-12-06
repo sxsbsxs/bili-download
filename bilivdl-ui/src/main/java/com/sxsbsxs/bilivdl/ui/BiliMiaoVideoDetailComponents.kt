@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +64,7 @@ import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 internal fun BiliMiaoVideoStatRow(
     video: BiliVdlVideo,
     onLike: () -> Unit,
+    onDislike: () -> Unit,
     onCoin: () -> Unit,
     onFavorite: () -> Unit,
     onTriple: () -> Unit,
@@ -80,6 +82,14 @@ internal fun BiliMiaoVideoStatRow(
             selected = video.userLiked,
             modifier = Modifier.weight(1f),
             onClick = onLike
+        )
+        BiliMiaoVideoStatButton(
+            icon = Icons.Default.ThumbDown,
+            count = "不喜欢",
+            label = "不喜欢",
+            selected = false,
+            modifier = Modifier.weight(1f),
+            onClick = onDislike
         )
         BiliMiaoVideoStatButton(
             icon = Icons.Default.MonetizationOn,
