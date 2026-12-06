@@ -148,9 +148,10 @@ class SegmentedHttpDownloaderTest {
                     concurrency = 1,
                     isCancelled = { paused.get() },
                     onProgress = { _ -> },
-                    onTransferStats = { _, _ ->
-                        // Transfer stats include in-flight bytes; pause only after a full range.
-                        if (server.completedDataResponses.get() >= 1) paused.set(true)
+                    onTransferStats = { transferred, _ ->
+                        // Let the first range reach EOF and be checkpointed. Pause on
+                        // the first byte of the second range, not during range one.
+                        if (transferred > CHUNK_SIZE) paused.set(true)
                     },
                     writerFactory = writerFactory
                 )
