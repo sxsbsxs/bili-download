@@ -777,7 +777,7 @@ internal object SegmentedHttpDownloader {
                 throw BiliHttpException(status, "CDN 分段请求", readHttpErrorDetail(connection))
             }
             val range = connection.getHeaderField("Content-Range").orEmpty()
-            val match = Regex("""bytes\\s+(\\d+)-(\\d+)/(\\d+)""", RegexOption.IGNORE_CASE)
+            val match = Regex("""bytes\s+(\d+)-(\d+)/(\d+)""", RegexOption.IGNORE_CASE)
                 .find(range) ?: throw IOException("CDN 未提供有效的分段范围")
             val actualStart = match.groupValues[1].toLong()
             val actualEnd = match.groupValues[2].toLong()
