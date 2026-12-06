@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION")
-
 package com.sxsbsxs.bilivdl.ui
 
 import android.os.Handler
@@ -29,7 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.ripple.rememberRipple
+import androidx.compose.material3.ripple
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -146,7 +144,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                 Modifier.weight(1f).height(36.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(Color(0xFFF3F4F6))
-                    .clickable(indication = rememberRipple(bounded = true, color = Pink), interactionSource = remember { MutableInteractionSource() }) { expanded.value = true }
+                    .clickable(indication = ripple(bounded = true, color = Pink), interactionSource = remember { MutableInteractionSource() }) { expanded.value = true }
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -270,7 +268,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                             .biliPressFeedback(cardInteraction, cardShape)
                             .clickable(
                                 interactionSource = cardInteraction,
-                                indication = rememberRipple(bounded = true, color = Pink)
+                                indication = ripple(bounded = true, color = Pink)
                             ) {
                                 haptics.tap()
                                 host.openVideo(video)
