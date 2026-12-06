@@ -2549,7 +2549,8 @@ class BiliRepository(
         aid: Long,
         rootId: Long,
         page: Int = 1,
-        pageSize: Int = 20
+        pageSize: Int = 20,
+        cursor: String? = null
     ): BiliCommentPage {
         require(aid > 0L) { "视频 aid 无效" }
         require(rootId > 0L) { "根评论 ID 无效" }
@@ -2558,7 +2559,8 @@ class BiliRepository(
             BiliMiaoCommentGrpc.replies(
                 aid = aid,
                 rootId = rootId,
-                cursor = if (currentPage <= 1) null else (currentPage - 1).toString(),
+                page = currentPage,
+                cursor = cursor,
                 rawCookie = cookieProvider(),
                 buvid = visitorIdProvider()
             )
