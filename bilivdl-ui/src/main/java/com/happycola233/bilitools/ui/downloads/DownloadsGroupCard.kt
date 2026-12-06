@@ -98,6 +98,7 @@ internal fun DownloadsGroupCard(
     onPauseGroup: () -> Unit,
     onResumeGroup: () -> Unit,
     onReparse: () -> Unit,
+    onShare: () -> Unit,
     onShowDetails: () -> Unit,
     onTaskPauseResume: (DownloadItem) -> Unit,
     onTaskRetry: (DownloadItem) -> Unit,
@@ -246,7 +247,9 @@ internal fun DownloadsGroupCard(
                     ) {
                         DownloadsGroupActions(
                             reparseEnabled = group.sourceUrl() != null,
+                            shareEnabled = group.tasks.any { it.status == DownloadStatus.Success && !it.outputMissing },
                             onReparse = onReparse,
+                            onShare = onShare,
                             onShowDetails = onShowDetails,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         )
