@@ -6910,6 +6910,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     // ---------------- 底部导航 ----------------
     private fun selectTab(i: Int): Boolean {
         val selectedTab = i.coerceIn(0, 2)
+        val previousTab = selectedTabIndex
         selectedTabIndex = selectedTab
         val targetId = when (selectedTab) {
             0 -> com.sxsbsxs.bilivdl.ui.R.id.nav_home
@@ -6979,7 +6980,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         // Keep each top-level tab attached and only change visibility. This
         // preserves its view tree, adapter data, scroll position and input state.
+        val movingForward = selectedTab > previousTab
         val transaction = fragmentManager.beginTransaction()
+            .setCustomAnimations(
+                if (movingForward) com.sxsbsxs.bilivdl.ui.R.anim.nav_enter_from_right
+                else com.sxsbsxs.bilivdl.ui.R.anim.nav_enter_from_left,
+                if (movingForward) com.sxsbsxs.bilivdl.ui.R.anim.nav_exit_to_left
+                else com.sxsbsxs.bilivdl.ui.R.anim.nav_exit_to_right
+            )
             .setReorderingAllowed(true)
         fragmentManager.fragments
             .filter { it.isAdded && it.id == containerId && it !== target && !it.isHidden }

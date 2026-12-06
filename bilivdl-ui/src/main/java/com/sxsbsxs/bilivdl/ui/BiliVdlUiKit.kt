@@ -33,7 +33,7 @@ fun Modifier.biliTabSwipe(onSwipe: (Int) -> Unit): Modifier = pointerInput(onSwi
             change.consume()
         },
         onDragEnd = {
-            val threshold = 72.dp.toPx()
+            val threshold = 56.dp.toPx()
             if (abs(horizontalDistance) >= threshold) onSwipe(if (horizontalDistance < 0f) 1 else -1)
             horizontalDistance = 0f
         },
