@@ -374,8 +374,6 @@ internal object SegmentedHttpDownloader {
                     return null
                 }
                 lastError = error
-                val status = BiliDownloadRetryPolicy.httpStatus(error)
-                if (status == 429 || status == 503 || status == 509) onRateLimited()
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_RANGE_ATTEMPTS)) {
                     throw error
                 }
