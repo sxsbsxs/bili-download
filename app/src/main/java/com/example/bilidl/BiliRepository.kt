@@ -432,6 +432,7 @@ class BiliRepository(
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     private var mixinKeyCache: String? = null
     private var mixinKeyExpiresAt = 0L
+    private val guestPlaybackFallbackMarker = "_bilidl_guest_playback_fallback"
     @Volatile private var cookieUpdater: ((String) -> Unit)? = null
 
     fun setCookieUpdater(updater: ((String) -> Unit)?) {
@@ -1219,10 +1220,10 @@ class BiliRepository(
         val coverUrl = data.optString("pic").takeIf { it.startsWith("http") }
         val stat = data.optJSONObject("stat")
         val play = getPlayInfo(actualBvid, aid, cid, null)
-        val hasSessionCookie = SecureCookieStore.cookieValue(
-            cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
-        ).isNotBlank()
-        val qualities = parseQualities(play, hasSessionCookie = hasSessionCookie)
+        val qualities = parseQualities(
+            play,
+            hasSessionCookie = hasActivePlaybackSession(play)
+        )
         val reqUser = data.optJSONObject("req_user")
         val relationState = if (!cookieProvider().isNullOrBlank()) {
             runCatching { getVideoRelationState(aid) }.getOrNull()
@@ -1281,9 +1282,7 @@ class BiliRepository(
             selected.optInt("duration"), coverUrl, null,
             parseQualities(
                 play,
-                hasSessionCookie = SecureCookieStore.cookieValue(
-                    cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
-                ).isNotBlank()
+                hasSessionCookie = hasActivePlaybackSession(play)
             )
         )
     }
@@ -1297,7 +1296,8 @@ class BiliRepository(
         video: BiliVideo,
         requestedQuality: Int
     ): BiliDownloadStreamOptions {
-        val data = checkedData(getPlayInfo(video.bvid, video.aid, video.cid, requestedQuality))
+        val playInfo = getPlayInfo(video.bvid, video.aid, video.cid, requestedQuality)
+        val data = checkedData(playInfo)
         val dash = data.optJSONObject("dash")
         if (dash == null) {
             val direct = data.optJSONArray("durl")
@@ -1327,9 +1327,7 @@ class BiliRepository(
         }
         val videos = dash.optJSONArray("video") ?: JSONArray()
         val audios = dash.optJSONArray("audio") ?: JSONArray()
-        val hasSessionCookie = SecureCookieStore.cookieValue(
-            cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
-        ).isNotBlank()
+        val hasSessionCookie = hasActivePlaybackSession(playInfo)
         val maxQualityId = BiliAvailableQualityPolicy.maxQualityId(hasSessionCookie)
         val videoChoices = (0 until videos.length()).mapNotNull { index ->
             val item = videos.optJSONObject(index) ?: return@mapNotNull null
@@ -1970,9 +1968,7 @@ class BiliRepository(
         if (dash != null) {
             val videos = dash.optJSONArray("video") ?: JSONArray()
             val audios = dash.optJSONArray("audio") ?: JSONArray()
-            val hasSessionCookie = SecureCookieStore.cookieValue(
-                cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
-            ).isNotBlank()
+            val hasSessionCookie = hasActivePlaybackSession(root)
             val maxQualityId = BiliAvailableQualityPolicy.maxQualityId(hasSessionCookie)
             val videoCandidates = (0 until videos.length()).mapNotNull { index ->
                 val item = videos.optJSONObject(index) ?: return@mapNotNull null
@@ -2006,7 +2002,11 @@ class BiliRepository(
                             bandwidth = it.optLong("bandwidth"),
                             codecId = it.optLong("codecid")
                         ).sameCodecAs(videoChoice)
-                } ?: throw IOException("所选视频流已变化，请重新打开下载选项并选择规格")
+                } ?: if (root.optBoolean(guestPlaybackFallbackMarker)) {
+                    videoCandidates.getOrNull(selectedIndex)
+                } else {
+                    throw IOException("所选视频流已变化，请重新打开下载选项并选择规格")
+                }
             }
             val audioCandidates = (0 until audios.length()).mapNotNull { index ->
                 val item = audios.optJSONObject(index) ?: return@mapNotNull null
@@ -2029,7 +2029,11 @@ class BiliRepository(
                             bandwidth = it.optLong("bandwidth"),
                             codecId = it.optLong("codecid")
                         ).sameCodecAs(audioChoice)
-                } ?: throw IOException("所选音频流已变化，请重新打开下载选项并选择规格")
+                } ?: if (root.optBoolean(guestPlaybackFallbackMarker)) {
+                    compatibleAudio.maxByOrNull { it.optLong("bandwidth") }
+                } else {
+                    throw IOException("所选音频流已变化，请重新打开下载选项并选择规格")
+                }
             }
             if (includeAudio && audioCandidates.isNotEmpty() && compatibleAudio.isEmpty()) {
                 val codecs = audioCandidates.map { it.optString("codecs").ifBlank { "未知编码" } }
@@ -2912,6 +2916,9 @@ class BiliRepository(
 
         var bestResponse = publicResponse?.takeIf(::hasPlayablePlayInfo)
         var bestQuality = publicQuality
+        var sawExpiredSession =
+            publicResponse?.optInt("code") == -101 ||
+                publicAttempt.exceptionOrNull()?.let(::isConfirmedBiliSessionExpired) == true
         var signedFailure = publicAttempt.exceptionOrNull()?.message
             ?: publicResponse?.let(::describePlayUrlFailure)
             ?: "公开播放接口没有返回响应"
@@ -2939,6 +2946,11 @@ class BiliRepository(
                 )
             }
             val signedResponse = signedAttempt.getOrNull()
+            if (signedResponse?.optInt("code") == -101 ||
+                signedAttempt.exceptionOrNull()?.let(::isConfirmedBiliSessionExpired) == true
+            ) {
+                sawExpiredSession = true
+            }
             if (signedResponse != null && hasPlayablePlayInfo(signedResponse)) {
                 val signedQuality = highestPlayableQuality(signedResponse)
                 if (signedQuality > bestQuality) {
@@ -2957,12 +2969,127 @@ class BiliRepository(
         }
 
         bestResponse?.let { return it }
+        if (hasSessionCookie && sawExpiredSession) {
+            return getGuestPlayInfo(
+                bvid = bvid,
+                aid = aid,
+                cid = cid,
+                quality = quality,
+                previousFailure = signedFailure
+            )
+        }
         throw IOException(
             "B站播放地址获取失败。公开接口：" + signedFailure +
                 "；WBI 备用接口没有返回可播放的视频流"
         )
     }
 
+    /**
+     * A stale SESSDATA must not block public playback. Retry the read-only player
+     * endpoints with visitor cookies only, preserve the saved account cookie, and
+     * mark the response so quality filtering reflects guest entitlement.
+     */
+    private fun getGuestPlayInfo(
+        bvid: String?,
+        aid: Long,
+        cid: Long,
+        quality: Int?,
+        previousFailure: String
+    ): JSONObject {
+        val guestCookie = resolvePlaybackCookie(null)
+        val guestBuvid = BiliGuestCookiePolicy.buvidHeader(guestCookie)
+        val targetQuality = BiliPlayUrlRequestPolicy.effectiveRequestedQuality(
+            quality, hasSessionCookie = false
+        )
+        val publicParameters = BiliPlayUrlPolicy.publicPlayUrlParameters(
+            aid = aid,
+            cid = cid,
+            quality = targetQuality,
+            bvid = bvid,
+            hasSessionCookie = false
+        )
+        val publicQuery = publicParameters.entries.joinToString("&") {
+            encode(it.key) + "=" + encode(it.value)
+        }
+        val publicAttempt = runCatching {
+            requestJson(
+                "https://api.bilibili.com/x/player/playurl?$publicQuery",
+                cookieOverride = guestCookie,
+                referer = BiliPlayUrlPolicy.PLAYBACK_REFERER,
+                requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT,
+                requestBuvidHeader = guestBuvid,
+                requestOrigin = BiliPlayUrlPolicy.PLAYBACK_ORIGIN,
+                includeBiliAppHeaders = false
+            )
+        }
+        val publicResponse = publicAttempt.getOrNull()
+        val publicQuality = publicResponse
+            ?.takeIf(::hasPlayablePlayInfo)
+            ?.let(::highestPlayableQuality) ?: 0
+        if (publicResponse != null &&
+            hasPlayablePlayInfo(publicResponse) &&
+            (targetQuality == null || publicQuality >= targetQuality)
+        ) {
+            return publicResponse.put(guestPlaybackFallbackMarker, true)
+        }
+
+        var bestResponse = publicResponse?.takeIf(::hasPlayablePlayInfo)
+        var bestQuality = publicQuality
+        var guestFailure = publicAttempt.exceptionOrNull()?.message
+            ?: publicResponse?.let(::describePlayUrlFailure)
+            ?: "游客态公开播放接口没有返回响应"
+        val fallbackQualities = targetQuality?.let(BiliPlayUrlRequestPolicy::qualityFallbacks)
+            ?: listOf(0)
+        for (fallbackQuality in fallbackQualities) {
+            val parameters = BiliPlayUrlRequestPolicy.createParameters(
+                bvid = bvid,
+                aid = aid,
+                cid = cid,
+                quality = fallbackQuality,
+                hasSessionCookie = false
+            )
+            val signedAttempt = runCatching {
+                val signedQuery = signWbi(parameters)
+                requestJson(
+                    "https://api.bilibili.com/x/player/wbi/playurl?$signedQuery",
+                    cookieOverride = guestCookie,
+                    referer = BiliPlayUrlPolicy.PLAYBACK_REFERER,
+                    requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT,
+                    requestBuvidHeader = guestBuvid,
+                    requestOrigin = BiliPlayUrlPolicy.PLAYBACK_ORIGIN,
+                    includeBiliAppHeaders = false
+                )
+            }
+            val signedResponse = signedAttempt.getOrNull()
+            if (signedResponse != null && hasPlayablePlayInfo(signedResponse)) {
+                val signedQuality = highestPlayableQuality(signedResponse)
+                if (signedQuality > bestQuality) {
+                    bestResponse = signedResponse
+                    bestQuality = signedQuality
+                }
+                if (targetQuality == null || signedQuality >= targetQuality) {
+                    return signedResponse.put(guestPlaybackFallbackMarker, true)
+                }
+                if (fallbackQuality <= bestQuality) break
+            } else {
+                guestFailure = signedAttempt.exceptionOrNull()?.message
+                    ?: signedResponse?.let(::describePlayUrlFailure)
+                    ?: "游客态 WBI 备用接口没有返回响应"
+            }
+        }
+
+        bestResponse?.let { return it.put(guestPlaybackFallbackMarker, true) }
+        throw IOException(
+            "B站拒绝了已保存的登录 Cookie（-101）。应用保留了本机登录凭据，并已切换免登录播放地址请求；" +
+                "但游客态仍未返回可播放流。原账号态接口详情：$previousFailure；游客态接口详情：$guestFailure"
+        )
+    }
+
+    private fun hasActivePlaybackSession(playInfo: JSONObject): Boolean =
+        !playInfo.optBoolean(guestPlaybackFallbackMarker) &&
+            SecureCookieStore.cookieValue(
+                cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
+            ).isNotBlank()
     private fun resolvePlaybackCookie(storedCookie: String?): String? {
         if (BiliGuestCookiePolicy.buvidHeader(storedCookie).isNullOrBlank()) {
             val guestCookie = BiliGuestCookieCache.getOrLoad(::fetchDefaultVisitorCookie)
