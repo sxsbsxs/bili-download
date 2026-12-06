@@ -548,7 +548,12 @@ private fun buildTaskDetailText(
             )
         }
 
-        DownloadStatus.Pending -> listOfNotNull(context.getString(R.string.download_status_pending), sizeText)
+        DownloadStatus.Pending -> listOfNotNull(
+            item.localizedStatusDetail(context)?.trim()?.takeIf {
+                it.startsWith("本次下载失败：") || it.startsWith("CDN 地址失效：")
+            } ?: context.getString(R.string.download_status_pending),
+            sizeText,
+        )
         DownloadStatus.Paused -> listOfNotNull(context.getString(R.string.downloads_group_paused), sizeText)
         DownloadStatus.Merging -> listOf(
             item.localizedStatusDetail(context)?.takeIf { it.isNotBlank() }
