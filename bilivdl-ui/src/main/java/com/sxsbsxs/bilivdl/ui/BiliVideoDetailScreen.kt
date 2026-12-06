@@ -5,6 +5,12 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -180,7 +186,21 @@ fun BiliVideoDetailScreen(
                 }
             }
             HorizontalDivider(color = PlayerLine)
-            if (!commentsTab) {
+            AnimatedContent(
+                targetState = commentsTab,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    if (targetState) {
+                        (slideInHorizontally(tween(220)) { it } + fadeIn(tween(140))) togetherWith
+                            (slideOutHorizontally(tween(220)) { -it } + fadeOut(tween(140)))
+                    } else {
+                        (slideInHorizontally(tween(220)) { -it } + fadeIn(tween(140))) togetherWith
+                            (slideOutHorizontally(tween(220)) { it } + fadeOut(tween(140)))
+                    }
+                },
+                label = "video-detail-tabs"
+            ) { showComments ->
+            if (!showComments) {
                 Column(
                     Modifier.fillMaxSize().background(Color.White).then(swipeContentModifier).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(13.dp)
@@ -333,6 +353,7 @@ fun BiliVideoDetailScreen(
                         }
                     }
                 }
+            }
             }
         }
     }

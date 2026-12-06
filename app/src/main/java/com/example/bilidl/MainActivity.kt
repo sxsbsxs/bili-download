@@ -1046,7 +1046,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         if (currentUserMid > 0L && comment.userMid == currentUserMid) {
                             confirmDeleteComment(current, comment) {
                                 detailComments.removeAll { it.id == comment.id }
-                                commentsTotalCount = (commentsTotalCount - 1L).coerceAtLeast(0L)
+                                commentsTotalCount = commentsTotalCount.takeIf { it >= 0L }?.minus(1L)?.coerceAtLeast(0L) ?: -1L
                                 renderDetailComments()
                             }
                         } else {
@@ -2387,7 +2387,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         confirmDeleteComment(video, rootComment) {
                             dialog.dismiss()
                             detailComments.removeAll { it.id == rootComment.id }
-                            commentsTotalCount = (commentsTotalCount - 1L).coerceAtLeast(0L)
+                            commentsTotalCount = commentsTotalCount.takeIf { it >= 0L }?.minus(1L)?.coerceAtLeast(0L) ?: -1L
                             renderDetailComments()
                         }
                     }
@@ -5425,7 +5425,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private var commentsLoading = false
     private var commentsPage = 1
     private var commentsHasMore = false
-    private var commentsTotalCount = 0L
+    private var commentsTotalCount = -1L
     private val detailComments = ArrayList<BiliComment>()
     private lateinit var detailCommentsContainer: LinearLayout
     private lateinit var detailCommentsTitle: TextView
