@@ -6387,6 +6387,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             BiliDownloadSourcePolicy.KEY_CUSTOM_HOST,
             defaultHost
         )?.let(BiliDownloadSourcePolicy::normalizeHost) ?: defaultHost
+        fun readNameTemplate(key: String, defaultValue: String, legacyDefault: String): String {
+            val saved = prefs.getString(key, null)?.takeIf { it.isNotBlank() }
+                ?: return defaultValue
+            // Replace only the app's former built-in example; never overwrite a custom template.
+            return if (saved == legacyDefault) defaultValue else saved
+        }
         val settings = BiliVdlSettings(
             qualityIndex = prefs.getInt("quality", 0).coerceIn(0, qualityOptions.lastIndex),
             wifiOnly = prefs.getBoolean("wifi_only", true),
@@ -6412,18 +6418,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 BiliDownloadRetryPolicy.PREF_RETRY_COUNT,
                 3
             ).coerceIn(0, 4),
-            videoNameTemplate = prefs.getString(
+            videoNameTemplate = readNameTemplate(
                 BiliDownloadFileNamePolicy.KEY_VIDEO_TEMPLATE,
-                BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE
-            )?.takeIf { it.isNotBlank() } ?: BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE,
-            audioNameTemplate = prefs.getString(
+                BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE,
+                "Video-{VideoName}-{PartName}"
+            ),
+            audioNameTemplate = readNameTemplate(
                 BiliDownloadFileNamePolicy.KEY_AUDIO_TEMPLATE,
-                BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE
-            )?.takeIf { it.isNotBlank() } ?: BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE,
-            mixedNameTemplate = prefs.getString(
+                BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE,
+                "Audio-{VideoName}-{PartName}"
+            ),
+            mixedNameTemplate = readNameTemplate(
                 BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE,
-                BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE
-            )?.takeIf { it.isNotBlank() } ?: BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+                BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+                "{VideoName}-{PartName}"
+            ),
             duplicateFilePolicyIndex = prefs.getInt(
                 BiliDownloadFileNamePolicy.KEY_DUPLICATE_FILE_POLICY,
                 BiliDownloadFileNamePolicy.DUPLICATE_APPEND_SUFFIX
