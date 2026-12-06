@@ -2698,7 +2698,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             }
         }
         loadReplies(true)
-        loadReplies(true)
     }
 
     private fun confirmDeleteComment(
