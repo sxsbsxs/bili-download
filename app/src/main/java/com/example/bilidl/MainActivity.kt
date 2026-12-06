@@ -4062,6 +4062,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .setView(scroll)
             .setNegativeButton("取消", null)
             .setPositiveButton("开始下载") { _, _ ->
+                try {
                 val audioOnly = selectedMediaMode == 2
                 val videoOnly = selectedMediaMode == 1
                 val includeAudio = !videoOnly
@@ -4170,6 +4171,24 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .setMessage(reason)
                             .setPositiveButton("知道了", null)
                             .show()
+                    }
+                }
+                } catch (error: Throwable) {
+                    // Filename rendering, option validation, task persistence and WorkManager
+                    // submission all run from this dialog callback. Previously only the final
+                    // enqueue call was guarded, so an exception earlier in the callback could
+                    // escape Android's click listener and close the Activity without feedback.
+                    val reason = formatTaskSubmissionFailure(error)
+                    android.util.Log.e("BiliDlDownload", "Unhandled download-dialog submission failure", error)
+                    runCatching {
+                        biliVdlAlertDialogBuilder()
+                            .setTitle("下载任务未能创建")
+                            .setMessage("下载设置未能提交，当前页面已保留。\n\n失败原因：$reason")
+                            .setPositiveButton("知道了", null)
+                            .show()
+                    }.onFailure {
+                        android.util.Log.e("BiliDlDownload", "Unable to show submission error dialog", it)
+                        toast("下载任务未能创建：$reason")
                     }
                 }
             }
