@@ -2653,6 +2653,22 @@ class BiliRepository(
         parameters: List<Pair<String, String>>,
         cookieOverride: String? = cookieProvider()
     ): JSONObject {
+        // The top-level endpoint explicitly requires WBI (w_rid) signing.
+        // Android-HD app signing is only used by the legacy nested-reply endpoint;
+        // mixing the two signatures makes /reply/wbi/main return HTTP 403.
+        if (path == "x/v2/reply/wbi/main") {
+            val query = signWbi(parameters.toMap())
+            val aid = parameters.firstOrNull { it.first == "oid" }?.second
+            val referer = aid?.let { "https://www.bilibili.com/video/av$it" }
+                ?: "https://www.bilibili.com/"
+            return requestJson(
+                url = "https://api.bilibili.com/$path?$query",
+                cookieOverride = cookieOverride,
+                referer = referer,
+                includeBiliAppHeaders = false
+            )
+        }
+
         val query = BiliSpaceAppSigner.signedQuery(
             parameters,
             System.currentTimeMillis() / 1000L
