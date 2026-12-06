@@ -1,0 +1,41 @@
+package com.example.bilidl
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AdaptiveRangeConcurrencyTest {
+    @Test
+    fun startsAtOneAndUsesSlowStartGrowth() {
+        val controller = AdaptiveRangeConcurrency(64)
+        assertEquals(1, controller.currentLimit())
+        controller.onSuccess()
+        assertEquals(2, controller.currentLimit())
+        controller.onSuccess()
+        assertEquals(4, controller.currentLimit())
+        controller.onSuccess()
+        assertEquals(8, controller.currentLimit())
+        controller.onSuccess()
+        assertEquals(16, controller.currentLimit())
+    }
+
+    @Test
+    fun throttlingHalvesWorkersAndWaitsForEightCleanRangesBeforeGrowing() {
+        val controller = AdaptiveRangeConcurrency(64)
+        repeat(5) { controller.onSuccess() }
+        assertEquals(64, controller.currentLimit())
+
+        controller.onThrottle()
+        assertEquals(32, controller.currentLimit())
+        repeat(7) { controller.onSuccess() }
+        assertEquals(32, controller.currentLimit())
+        controller.onSuccess()
+        assertEquals(40, controller.currentLimit())
+    }
+
+    @Test
+    fun maximumIsClampedToSupportedLimit() {
+        val controller = AdaptiveRangeConcurrency(1000)
+        repeat(20) { controller.onSuccess() }
+        assertEquals(256, controller.currentLimit())
+    }
+}
