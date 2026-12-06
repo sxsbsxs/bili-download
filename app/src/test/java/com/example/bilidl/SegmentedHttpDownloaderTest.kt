@@ -148,8 +148,9 @@ class SegmentedHttpDownloaderTest {
                     concurrency = 1,
                     isCancelled = { paused.get() },
                     onProgress = { _ -> },
-                    onTransferStats = { completed, _ ->
-                        if (completed >= CHUNK_SIZE) paused.set(true)
+                    onTransferStats = { _, _ ->
+                        // Transfer stats include in-flight bytes; pause only after a full range.
+                        if (server.completedDataResponses.get() >= 1) paused.set(true)
                     },
                     writerFactory = writerFactory
                 )
@@ -676,6 +677,7 @@ private class LocalRangeServer(
     val ranges = CopyOnWriteArrayList<String>()
     val requests = CopyOnWriteArrayList<String>()
     val referers = CopyOnWriteArrayList<String>()
+    val completedDataResponses = AtomicInteger(0)
     private val truncated = AtomicBoolean(false)
 
     fun replacePayload(value: ByteArray) {
@@ -788,6 +790,7 @@ private class LocalRangeServer(
             } else {
                 output.write(body)
                 output.flush()
+                if (body.size > 1) completedDataResponses.incrementAndGet()
             }
         }
     }
