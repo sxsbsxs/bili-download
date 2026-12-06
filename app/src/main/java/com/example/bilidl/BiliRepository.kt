@@ -2405,6 +2405,16 @@ class BiliRepository(
     ): BiliCommentPage {
         require(aid > 0L) { "视频 aid 无效" }
         val currentPage = page.coerceAtLeast(1)
+        runCatching {
+            BiliMiaoCommentGrpc.main(
+                aid = aid,
+                sort = sort,
+                cursor = cursor,
+                rawCookie = cookieProvider(),
+                buvid = visitorIdProvider()
+            )
+        }.getOrNull()?.let { return it }
+
         val size = pageSize.coerceIn(1, 20)
         val mode = BiliCommentEndpoints.modeForSort(sort)
         val parameters = mutableListOf(
@@ -2544,6 +2554,15 @@ class BiliRepository(
         require(aid > 0L) { "视频 aid 无效" }
         require(rootId > 0L) { "根评论 ID 无效" }
         val currentPage = page.coerceAtLeast(1)
+        runCatching {
+            BiliMiaoCommentGrpc.replies(
+                aid = aid,
+                rootId = rootId,
+                cursor = if (currentPage <= 1) null else (currentPage - 1).toString(),
+                rawCookie = cookieProvider(),
+                buvid = visitorIdProvider()
+            )
+        }.getOrNull()?.let { return it }
         val size = pageSize.coerceIn(1, 20)
         val parameters = listOf(
             "oid" to aid.toString(),
