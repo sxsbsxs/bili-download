@@ -4005,7 +4005,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 14f
             setTextColor(ink)
             setHintTextColor(sub)
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -8125,25 +8125,3 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         loginPage.visibility = View.VISIBLE
         loginPage.bringToFront()
         refreshQr()
-    }
-
-    private fun hideLogin() {
-        stopQrLogin()
-        loginPage.visibility = View.GONE
-    }
-
-    private fun refreshQr() {
-        currentQrLoginUrl = null
-        currentQrLoginKey = null
-        // Keep the link tappable while loading so it can explain that the new
-        // session is not ready yet instead of silently ignoring the tap.
-        qrLoginLinkTv.isEnabled = true
-        qrLoginLinkTv.alpha = 0.72f
-        qrIv.setImageDrawable(null)
-        qrOverlay.text = "加载中…"
-        qrOverlay.visibility = View.VISIBLE
-        setQrStatus("正在获取二维码…")
-        onRequestQrCode()
-    }
-
-}
