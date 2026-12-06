@@ -2419,19 +2419,26 @@ class BiliRepository(
         // Public comments must remain readable when a previously saved SESSDATA
         // has expired. Try the saved session first (some regions/requests benefit
         // from it), then retry this read-only endpoint without account cookies.
-        val root = try {
-            requestSignedBiliJson(
-                path = "x/v2/reply/wbi/main",
-                parameters = parameters
+        // Validate the API envelope inside the try block. requestSignedBiliJson
+        // only performs transport/JSON decoding; -101 is raised by checkedData.
+        // Keeping checkedData outside this block meant the anonymous fallback
+        // was never reached when Bilibili returned an expired-session response.
+        val data = try {
+            checkedData(
+                requestSignedBiliJson(
+                    path = "x/v2/reply/wbi/main",
+                    parameters = parameters
+                )
             )
         } catch (error: BiliSessionExpiredException) {
-            requestSignedBiliJson(
-                path = "x/v2/reply/wbi/main",
-                parameters = parameters,
-                cookieOverride = null
+            checkedData(
+                requestSignedBiliJson(
+                    path = "x/v2/reply/wbi/main",
+                    parameters = parameters,
+                    cookieOverride = null
+                )
             )
         }
-        val data = checkedData(root)
         val replies = data.optJSONArray("replies") ?: JSONArray()
         val comments = (0 until replies.length()).mapNotNull { index ->
             val item = replies.optJSONObject(index) ?: return@mapNotNull null
@@ -2521,18 +2528,32 @@ class BiliRepository(
         require(rootId > 0L) { "根评论 ID 无效" }
         val currentPage = page.coerceAtLeast(1)
         val size = pageSize.coerceIn(1, 20)
-        val root = requestSignedBiliJson(
-            path = "x/v2/reply/reply",
-            parameters = listOf(
-                "oid" to aid.toString(),
-                "plat" to "2",
-                "root" to rootId.toString(),
-                "type" to "1",
-                "pn" to currentPage.toString(),
-                "ps" to size.toString()
-            )
+        val parameters = listOf(
+            "oid" to aid.toString(),
+            "plat" to "2",
+            "root" to rootId.toString(),
+            "type" to "1",
+            "pn" to currentPage.toString(),
+            "ps" to size.toString()
         )
-        val data = checkedData(root)
+        // Nested replies are also public read data. Retry anonymously if a
+        // stale saved session is rejected, without modifying the stored cookie.
+        val data = try {
+            checkedData(
+                requestSignedBiliJson(
+                    path = "x/v2/reply/reply",
+                    parameters = parameters
+                )
+            )
+        } catch (error: BiliSessionExpiredException) {
+            checkedData(
+                requestSignedBiliJson(
+                    path = "x/v2/reply/reply",
+                    parameters = parameters,
+                    cookieOverride = null
+                )
+            )
+        }
         val replies = data.optJSONArray("replies") ?: JSONArray()
         val comments = (0 until replies.length()).mapNotNull { index ->
             val item = replies.optJSONObject(index) ?: return@mapNotNull null
