@@ -165,21 +165,41 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
         }
         HorizontalDivider(color = Line)
         AnimatedVisibility(visible = expanded.value, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 OutlinedTextField(
-                    value = query, onValueChange = { query = it }, modifier = Modifier.weight(1f),
-                    singleLine = true, shape = RoundedCornerShape(14.dp),
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     placeholder = { Text("搜索视频或粘贴 B 站链接", fontSize = 13.sp) },
-                    leadingIcon = { BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(19.dp)) },
+                    leadingIcon = {
+                        BiliVdlIcon(
+                            R.drawable.bt_ic_search_24,
+                            null,
+                            tint = Muted,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Pink, unfocusedBorderColor = Line,
-                        focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                        focusedBorderColor = Pink,
+                        unfocusedBorderColor = Line,
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
                         cursorColor = Pink
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { search() })
                 )
-                IconButton(onClick = { search() }) { BiliVdlIcon(R.drawable.bt_ic_search_24, "开始搜索", tint = Pink) }
+                IconButton(onClick = { search() }) {
+                    BiliVdlIcon(R.drawable.bt_ic_search_24, "开始搜索", tint = Pink)
+                }
+                IconButton(onClick = { expanded.value = false }) {
+                    Icon(Icons.Default.Close, contentDescription = "收起搜索", tint = Muted)
+                }
             }
         }
         val pullRefreshState = rememberPullRefreshState(
@@ -227,9 +247,9 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                     state = gridState,
                     columns = GridCells.Adaptive(150.dp),
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 18.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     itemsIndexed(
                         videos,
