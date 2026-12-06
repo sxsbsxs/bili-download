@@ -6973,6 +6973,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             fragment.isAdded && fragment.id == containerId && !fragment.isHidden
         }
         if (visibleTab?.tag == tag) {
+            // A detail overlay can hide the shell without hiding the selected
+            // fragment. Explicitly refresh downloads when returning to the same tab.
+            if (selectedTab == 1) (visibleTab as? DownloadsFragment)?.refreshTasks()
             navigation.visibility = View.VISIBLE
             navigation.bringToFront()
             return true
