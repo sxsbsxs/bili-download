@@ -518,62 +518,119 @@ internal object SegmentedHttpDownloader {
         writerFactory.open(target).use { writer ->
             val effectiveConcurrency = concurrency.coerceIn(1, MAX_RANGE_CONNECTIONS)
             val pendingIndices = completed.indices.filterNot { completed[it] }
-            val nextPendingIndex = AtomicInteger(0)
-            // Gopeed-style slow start: expand the worker window only after successful ranges.
+            val pendingRanges = ConcurrentLinkedQueue<RangeLease>()
+            val outstandingParts = AtomicIntegerArray(chunkCount)
+            pendingIndices.forEach { index ->
+                outstandingParts.set(index, 1)
+                val rangeStart = index.toLong() * CHUNK_SIZE
+                val rangeEnd = minOf(total - 1L, rangeStart + CHUNK_SIZE - 1L)
+                pendingRanges.add(RangeLease(index, rangeStart, rangeEnd))
+            }
+            val activeRanges = mutableListOf<RangeLease>()
+            val activeRangesLock = Any()
             val concurrencyController = AdaptiveRangeConcurrency(effectiveConcurrency)
             var completedSinceSync = 0
             var transferFailure: Throwable? = null
 
-            suspend fun transferRange(index: Int) {
+            // Gopeed-style tail stealing: when a worker becomes free, split half
+            // of a slow connection's remaining range and enqueue that suffix.
+            fun stealSlowRange(): Boolean = synchronized(activeRangesLock) {
+                var victim: RangeLease? = null
+                var longestRemainingSeconds = 3.0
+                for (candidate in activeRanges) {
+                    val remaining = candidate.end - candidate.currentOffset + 1L
+                    if (remaining < 1024L * 1024L) continue
+                    val elapsedNanos = (System.nanoTime() - candidate.attemptStartedAtNanos)
+                        .coerceAtLeast(1L)
+                    val transferred = candidate.transferredBytes.get()
+                    val bytesPerSecond = transferred.toDouble() * 1_000_000_000.0 /
+                        elapsedNanos.toDouble()
+                    val remainingSeconds = if (bytesPerSecond > 0.0) {
+                        remaining.toDouble() / bytesPerSecond
+                    } else {
+                        4.0
+                    }
+                    if (remainingSeconds > longestRemainingSeconds) {
+                        longestRemainingSeconds = remainingSeconds
+                        victim = candidate
+                    }
+                }
+                val slowRange = victim ?: return@synchronized false
+                val remaining = slowRange.end - slowRange.currentOffset + 1L
+                val tailBytes = remaining / 2L
+                if (tailBytes < 512L * 1024L ||
+                    remaining - tailBytes < 512L * 1024L
+                ) return@synchronized false
+
+                val stolenStart = slowRange.currentOffset + remaining - tailBytes
+                val stolenEnd = slowRange.end
+                if (stolenStart <= slowRange.currentOffset || stolenStart > stolenEnd) {
+                    return@synchronized false
+                }
+                slowRange.end = stolenStart - 1L
+                outstandingParts.incrementAndGet(slowRange.chunkIndex)
+                pendingRanges.add(RangeLease(slowRange.chunkIndex, stolenStart, stolenEnd))
+                true
+            }
+
+            suspend fun transferRange(lease: RangeLease) {
                 if (isCancelled()) throw CancellationException("下载已暂停")
-                val start = index.toLong() * CHUNK_SIZE
-                val end = minOf(total - 1L, start + CHUNK_SIZE - 1L)
                 downloadRangeWithRetry(
                     url = url,
                     cookie = cookie,
                     probe = probe,
                     writer = writer,
-                    start = start,
-                    end = end,
+                    lease = lease,
+                    activeRangesLock = activeRangesLock,
                     isCancelled = isCancelled,
                     completedBytes = completedBytes,
                     inFlightBytes = inFlightBytes,
                     totalBytes = total,
                     onProgress = onProgress,
                     onTransferStats = onTransferStats,
-                    onRateLimited = {
-                        concurrencyController.onThrottle()
-                    }
+                    onRateLimited = { concurrencyController.onThrottle() }
                 )
-                synchronized(lock) {
-                    completed[index] = true
-                    completedSinceSync++
+                if (outstandingParts.decrementAndGet(lease.chunkIndex) == 0) {
+                    synchronized(lock) {
+                        completed[lease.chunkIndex] = true
+                        completedSinceSync++
+                    }
                 }
                 concurrencyController.onSuccess()
             }
 
             try {
-                if (effectiveConcurrency == 1) {
-                    for (index in pendingIndices) {
-                        currentCoroutineContext().ensureActive()
-                        transferRange(index)
-                    }
-                } else {
-                    (0 until minOf(effectiveConcurrency, pendingIndices.size)).map { workerId ->
-                        async(Dispatchers.IO) {
-                            while (true) {
-                                currentCoroutineContext().ensureActive()
-                                if (workerId >= concurrencyController.currentLimit()) {
-                                    delay(50)
-                                    continue
-                                }
-                                val pendingPosition = nextPendingIndex.getAndIncrement()
-                                if (pendingPosition >= pendingIndices.size) break
-                                transferRange(pendingIndices[pendingPosition])
+                val workerCount = minOf(effectiveConcurrency, maxOf(2, pendingIndices.size))
+                (0 until workerCount).map { workerId ->
+                    async(Dispatchers.IO) {
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            if (workerId >= concurrencyController.currentLimit()) {
+                                delay(50)
+                                continue
                             }
+                            val lease = synchronized(activeRangesLock) {
+                                pendingRanges.poll()?.also(activeRanges::add)
+                            }
+                            if (lease == null) {
+                                val noWorkLeft = synchronized(activeRangesLock) {
+                                    activeRanges.isEmpty() && pendingRanges.isEmpty()
+                                }
+                                if (noWorkLeft) break
+                                if (!stealSlowRange()) delay(25)
+                                continue
+                            }
+                            try {
+                                transferRange(lease)
+                            } finally {
+                                synchronized(activeRangesLock) {
+                                    activeRanges.remove(lease)
+                                }
+                            }
+                            stealSlowRange()
                         }
-                    }.awaitAll()
-                }
+                    }
+                }.awaitAll()
 
                 // Commit all remaining completed ranges before reporting 100%.
                 synchronized(lock) {
