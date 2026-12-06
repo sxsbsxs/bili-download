@@ -1395,7 +1395,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         textSize = 12f
                         setTextColor(sub)
                     })
-                    handleInteractionFailure(error, "表情加载失败")
+                    android.util.Log.w(
+                        "BiliDlComments",
+                        "Account reply emotes could not be loaded; comment reading remains available",
+                        error
+                    )
                 }
             )
         }
@@ -6234,6 +6238,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     // Prefer the persisted failure reason whenever one exists; the live row
                     // may still hold a generic status string from an earlier WorkManager update.
                     detail = record.errorMessage?.takeIf { it.isNotBlank() }
+                        ?: record.detail.takeIf {
+                            it.startsWith("本次下载失败：") || it.startsWith("CDN 地址失效：")
+                        }
                         ?: current?.detail?.takeIf { it.isNotBlank() }
                         ?: record.detail.takeIf { it.isNotBlank() }
                         ?: record.stage.takeIf { it.isNotBlank() && status != "completed" }.orEmpty(),
@@ -6380,7 +6387,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 val progress = item?.progress ?: record?.progress ?: 0
                 val spec = downloadSpecs[taskId]
                 val errorMessage = record?.errorMessage?.takeIf { it.isNotBlank() }
+                val retryDetail = record?.detail?.takeIf {
+                    it.startsWith("本次下载失败：") || it.startsWith("CDN 地址失效：")
+                }
                 val detailMessage = errorMessage
+                    ?: retryDetail
                     ?: item?.info?.takeIf { it.isNotBlank() }
                     ?: record?.detail?.takeIf { it.isNotBlank() }
                     ?: record?.stage?.takeIf { it.isNotBlank() }
@@ -6392,6 +6403,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     }
                     if (errorMessage != null) {
                         append("\n失败原因：").append(errorMessage)
+                    } else if (retryDetail != null) {
+                        append("\n最近一次失败：").append(retryDetail)
                     } else if (!detailMessage.isNullOrBlank()) {
                         append("\n任务信息：").append(detailMessage)
                     }
