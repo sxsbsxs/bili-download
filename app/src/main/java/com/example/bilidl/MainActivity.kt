@@ -1278,35 +1278,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun handleInteractionFailure(error: Throwable, fallback: String) {
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
-            if (!isConfirmedBiliSessionExpired(error)) {
-                toast(error.message ?: fallback)
+            if (isConfirmedBiliSessionExpired(error)) {
+                // A single endpoint returning -101 is not sufficient evidence that
+                // the whole saved cookie jar is invalid. Do not erase credentials
+                // or reset the account state from an interaction error callback.
+                // Let the user explicitly re-authorize from the account page.
+                toast("B站拒绝了这次需要登录的操作（-101）。已保留本机登录凭据；请检查账号授权状态后重试。")
                 return@runOnUiThread
             }
-
-            val hadSavedSession = loggedIn ||
-                !runCatching { SecureCookieStore.loadCookieHeader(this) }.getOrNull().isNullOrBlank() ||
-                !runCatching { SecureCookieStore.load(this) }.getOrNull().isNullOrBlank()
-            runCatching { SecureCookieStore.clear(this) }
-            accountSessionGeneration++
-            loggedIn = false
-            currentUserMid = 0L
-            userName = ""
-            userAvatar = null
-            userVip = false
-            invalidateReplyEmoteCache()
-            if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
-            refreshAccountUi()
-            renderDetailComments()
-            (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
-            (supportFragmentManager.findFragmentById(com.sxsbsxs.bilivdl.ui.R.id.fragment_container) as? UserSpaceFragment)?.refreshProfile()
-            toast("B站登录会话已失效，请重新扫码授权")
-            if (::loginPage.isInitialized) {
-                if (loginPage.visibility != View.VISIBLE && hadSavedSession) {
-                    showLogin()
-                } else if (::qrStatusTv.isInitialized) {
-                    setQrStatus("登录状态已失效，请刷新二维码", true)
-                }
-            }
+            toast(error.message ?: fallback)
         }
     }
 
