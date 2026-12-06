@@ -76,7 +76,7 @@ private object NativePositionalFileWriterFactory : PositionalFileWriterFactory {
 
 internal object SegmentedHttpDownloader {
     private const val CHUNK_SIZE = 16L * 1024L * 1024L
-    private const val BUFFER_SIZE = 256 * 1024
+    private const val BUFFER_SIZE = 512 * 1024
     private const val MAX_RANGE_ATTEMPTS = 3
     private const val MAX_SEQUENTIAL_ATTEMPTS = 3
 
@@ -87,14 +87,14 @@ internal object SegmentedHttpDownloader {
         val resourceKey: String
     )
 
-    private const val SOURCE_SAMPLE_BYTES = 64 * 1024
+    private const val SOURCE_SAMPLE_BYTES = 32 * 1024
     private const val COMPLETE_MARKER_VERSION = "bili-transfer-v2"
-    private const val SOURCE_PROBE_TIMEOUT_MS = 3_000
-    private const val MAX_SOURCE_PROBES = 6
+    private const val SOURCE_PROBE_TIMEOUT_MS = 1_500
+    private const val MAX_SOURCE_PROBES = 3
 
     /**
-     * BVD-style bounded CDN sampling: probe every candidate in parallel with at
-     * most 64 KiB per URL, then try the fastest verified sample first. Every
+     * Low-overhead CDN sampling: probe up to three candidates in parallel with at
+     * most 32 KiB per URL and a short timeout, then try the fastest verified sample first. Every
      * original URL remains in the fallback list if a sample is blocked/unsupported.
      */
     private suspend fun rankCandidatesBySpeed(
