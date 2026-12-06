@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -171,11 +171,12 @@ internal fun DownloadsListContent(
                 )
             }
             if (useVisibilitySectionAnimation) {
-                items(
+                itemsIndexed(
                     items = section.groups,
-                    key = { group -> group.id },
-                    contentType = { "download_group" },
-                ) { group ->
+                    // Keep keys unique even if imported or legacy history contains duplicate IDs.
+                    key = { index, group -> "download-group-${section.type}-${group.id}-$index" },
+                    contentType = { _, _ -> "download_group" },
+                ) { _, group ->
                     AnimatedVisibility(
                         visible = !section.collapsed,
                         modifier = Modifier.animateItem(
@@ -190,11 +191,12 @@ internal fun DownloadsListContent(
                     }
                 }
             } else if (!section.collapsed) {
-                items(
+                itemsIndexed(
                     items = section.groups,
-                    key = { group -> group.id },
-                    contentType = { "download_group" },
-                ) { group ->
+                    // Keep keys unique even if imported or legacy history contains duplicate IDs.
+                    key = { index, group -> "download-group-${section.type}-${group.id}-$index" },
+                    contentType = { _, _ -> "download_group" },
+                ) { _, group ->
                     GroupCard(
                         group = group,
                         modifier = Modifier.animateItem(
