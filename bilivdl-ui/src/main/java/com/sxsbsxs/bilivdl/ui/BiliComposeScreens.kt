@@ -144,7 +144,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                 Modifier.weight(1f).height(36.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(Color(0xFFF3F4F6))
-                    .clickable { expanded.value = true }
+                    .clickable(indication = rememberRipple(bounded = true, color = Pink), interactionSource = remember { MutableInteractionSource() }) { expanded.value = true }
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -495,8 +495,8 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
             }
             else -> LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(tasks, key = { it.id }) { task ->
                     val statusLabel = when (task.status.lowercase()) {
@@ -525,13 +525,13 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = Color.White,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(14.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Line)
                     ) {
-                    Column(Modifier.fillMaxWidth().animateContentSize().padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().animateContentSize().padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
-                                Modifier.size(112.dp, 64.dp).clip(RoundedCornerShape(10.dp))
+                                Modifier.width(116.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(9.dp))
                             ) {
                                 AsyncImage(
                                     model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, task.coverUrl),
@@ -593,7 +593,7 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                                 }
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         LinearProgressIndicator(
                             progress = { task.progress.coerceIn(0, 100) / 100f },
                             modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
@@ -859,7 +859,7 @@ private fun BiliSettingsSection(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
