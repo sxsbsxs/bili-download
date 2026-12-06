@@ -2354,7 +2354,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun showCommentReplySheet(video: BiliVideo, rootComment: BiliComment) {
-        lateinit var dialog: com.google.android.material.bottomsheet.BottomSheetDialog
+        var replyPageVisible = true
+        var replyRequestToken = 0
+        val replyPage = FrameLayout(this).apply {
+            setBackgroundColor(android.graphics.Color.WHITE)
+            isClickable = true
+            isFocusable = true
+            elevation = dp(8).toFloat()
+        }
+        fun closeReplyPage() {
+            if (!replyPageVisible) return
+            replyPageVisible = false
+            replyRequestToken++
+            (replyPage.parent as? ViewGroup)?.removeView(replyPage)
+            activeReplyPageClose = null
+        }
+        activeReplyPageClose = { closeReplyPage() }
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(android.graphics.Color.WHITE)
@@ -2366,7 +2381,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setPadding(0, dp(4), 0, dp(12))
         }
         replyHeader.addView(TextView(this).apply {
-            text = "评论回复"
+            text = "全部回复"
             textSize = 17f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(ink)
@@ -2377,7 +2392,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             gravity = Gravity.CENTER
             contentDescription = "关闭回复面板"
             setTextColor(sub)
-            setOnClickListener { dialog.dismiss() }
+            setOnClickListener { closeReplyPage() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         body.addView(replyHeader, LinearLayout.LayoutParams(match, wrap))
         body.addView(
@@ -2390,13 +2405,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     { showCommentReportDialog(video, rootComment) }
                 } else null,
                 onUserClick = {
-                    dialog.dismiss()
+                    closeReplyPage()
                     openUserSpacePage(rootComment.userMid)
                 },
                 onDelete = if (currentUserMid > 0L && rootComment.userMid == currentUserMid) {
                     {
                         confirmDeleteComment(video, rootComment) {
-                            dialog.dismiss()
+                            closeReplyPage()
                             detailComments.removeAll { it.id == rootComment.id }
                             commentsTotalCount = commentsTotalCount.takeIf { it >= 0L }?.minus(1L)?.coerceAtLeast(0L) ?: -1L
                             renderDetailComments()
@@ -2419,7 +2434,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             isVerticalScrollBarEnabled = true
             addView(repliesContainer, FrameLayout.LayoutParams(match, wrap))
         }
-        body.addView(scroll, LinearLayout.LayoutParams(match, dp(280)))
+        body.addView(scroll, LinearLayout.LayoutParams(match, 0, 1f))
 
         val more = TextView(this).apply {
             text = "加载回复"
@@ -2465,7 +2480,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         var currentPage = 1
         var hasMore = true
         var loading = false
-        var replyRequestToken = 0
         val replyItems = ArrayList<BiliComment>()
 
         fun render() {
@@ -2498,7 +2512,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 { showCommentReportDialog(video, reply) }
                             } else null,
                             onUserClick = {
-                                dialog.dismiss()
+                                closeReplyPage()
                                 openUserSpacePage(reply.userMid)
                             },
                             onDelete = if (currentUserMid > 0L && reply.userMid == currentUserMid) {
@@ -2545,7 +2559,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             commentLikeRequests.finish(reply.id)
                             runOnUiThread {
                                 setBusy(likeButton, false)
-                                if (isFinishing || isDestroyed || !dialog.isShowing || parsedVideo?.aid != video.aid) {
+                                if (isFinishing || isDestroyed || !replyPageVisible || parsedVideo?.aid != video.aid) {
                                     return@runOnUiThread
                                 }
                                 result.onSuccess {
@@ -2609,7 +2623,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         )
                         runOnUiThread {
                             if (requestToken != replyRequestToken ||
-                                !dialog.isShowing || parsedVideo?.aid != video.aid
+                                !replyPageVisible || parsedVideo?.aid != video.aid
                             ) return@runOnUiThread
                             loading = false
                             val known = replyItems.mapTo(HashSet()) { it.id }
@@ -2621,7 +2635,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     } catch (error: Exception) {
                         runOnUiThread {
                             if (requestToken != replyRequestToken ||
-                                !dialog.isShowing || parsedVideo?.aid != video.aid
+                                !replyPageVisible || parsedVideo?.aid != video.aid
                             ) return@runOnUiThread
                             loading = false
                             hasMore = true
@@ -2639,10 +2653,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         body.addView(send, LinearLayout.LayoutParams(match, dp(48)).apply {
             topMargin = dp(8)
         })
-        dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        dialog.setContentView(body)
+        replyPage.addView(body, FrameLayout.LayoutParams(match, match))
+        rootFrame.addView(replyPage, FrameLayout.LayoutParams(match, match))
+        replyPage.bringToFront()
+        rootFrame.requestLayout()
         send.setOnClickListener {
-            if (!requireInteractionLogin()) return@setOnClickListener
+            if (!replyPageVisible || !requireInteractionLogin()) return@setOnClickListener
             val message = editor.text?.toString()?.trim().orEmpty()
             if (message.isBlank()) {
                 editor.error = "请输入回复内容"
@@ -2663,6 +2679,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         parentId = targetParentId
                     )
                     runOnUiThread {
+                        if (!replyPageVisible) return@runOnUiThread
                         setBusy(send, false)
                         editor.setText("")
                         targetParentId = rootComment.id
@@ -2673,27 +2690,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     }
                 } catch (error: Exception) {
                     runOnUiThread {
+                        if (!replyPageVisible) return@runOnUiThread
                         setBusy(send, false)
                         handleInteractionFailure(error, "回复发送失败")
                     }
                 }
             }
         }
-        dialog.setOnShowListener {
-            val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            sheet?.let { sheetView ->
-                sheetView.layoutParams.height = (resources.displayMetrics.heightPixels * 0.84f).toInt()
-                com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheetView).apply {
-                    state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
-                    skipCollapsed = true
-                }
-            }
-            dialog.window?.setLayout(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                (resources.displayMetrics.heightPixels * 0.84f).toInt()
-            )
-        }
-        dialog.show()
+        loadReplies(true)
         loadReplies(true)
     }
 
@@ -3112,6 +3116,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         )
 
     private fun closeVideoDetail() {
+        activeReplyPageClose?.invoke()
         detailLoadToken++
         playerRequestToken++
         currentPlayer?.release()
@@ -5431,6 +5436,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private lateinit var rootFrame: FrameLayout
     private lateinit var mainContainer: LinearLayout
     private var detailPage: View? = null
+    private var activeReplyPageClose: (() -> Unit)? = null
     private var refreshDetailCompose: (() -> Unit)? = null
     private var detailPlayerView: PlayerView? = null
     private var detailDanmakuOverlay: com.sxsbsxs.bilivdl.ui.DanmakuOverlayView? = null
@@ -6907,6 +6913,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
         when {
+            activeReplyPageClose != null -> activeReplyPageClose?.invoke()
             loginPage.visibility == View.VISIBLE -> hideLogin()
             detailPage != null -> closeVideoDetail()
             (supportFragmentManager.findFragmentByTag("bilivdl-home") as? HomeFragment)
@@ -6917,6 +6924,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun onDestroy() {
+        activeReplyPageClose?.invoke()
         stopQrLogin()
         playerRequestToken++
         currentPlayer?.release()
