@@ -4220,7 +4220,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .distinct()
             .filterNot { message -> details.any { it.endsWith(message) } }
             .forEach { details += "调用上下文：$it" }
-        return details.joinToString("\\n").take(1800)
+        return details.joinToString("\n").take(1800)
     }
 
     private fun enqueueDownload(id: String, spec: DownloadSpec) {
