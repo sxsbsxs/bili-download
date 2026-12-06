@@ -88,7 +88,7 @@ internal fun BiliMiaoVideoStatRow(
             count = "不喜欢",
             label = "不喜欢",
             selected = false,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.width(60.dp),
             onClick = onDislike
         )
         BiliMiaoVideoStatButton(
@@ -96,7 +96,7 @@ internal fun BiliMiaoVideoStatRow(
             count = video.coinCountText.ifBlank { "投币" },
             label = "投币",
             selected = video.userCoin > 0,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.width(60.dp),
             onClick = onCoin
         )
         BiliMiaoVideoStatButton(
@@ -104,7 +104,7 @@ internal fun BiliMiaoVideoStatRow(
             count = video.favoriteCountText.ifBlank { "收藏" },
             label = "收藏",
             selected = video.userFavorited,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.width(60.dp),
             onClick = onFavorite
         )
         BiliMiaoVideoStatButton(
@@ -112,7 +112,7 @@ internal fun BiliMiaoVideoStatRow(
             count = "一键三连",
             label = "三连",
             selected = video.userLiked && video.userCoin >= 2 && video.userFavorited,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.width(60.dp),
             onClick = onTriple
         )
         BiliMiaoVideoStatButton(
@@ -120,7 +120,7 @@ internal fun BiliMiaoVideoStatRow(
             count = "分享",
             label = "分享",
             selected = false,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.width(60.dp),
             onClick = onShare
         )
     }
@@ -255,7 +255,7 @@ internal fun BiliMiaoVideoCoverPreview(
         ) {
             Text(
                 text = title,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.width(60.dp),
                 color = Color.White,
                 fontSize = 13.sp,
                 maxLines = 2,
