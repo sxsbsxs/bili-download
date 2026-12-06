@@ -3125,6 +3125,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailSearchItem = null
         if (::mainContainer.isInitialized) {
             mainContainer.visibility = View.VISIBLE
+            mainContainer.bringToFront()
+            mainContainer.findViewById<BottomNavigationView>(
+                com.sxsbsxs.bilivdl.ui.R.id.bottom_navigation
+            )?.apply {
+                visibility = View.VISIBLE
+                alpha = 1f
+                isEnabled = true
+                isClickable = true
+                bringToFront()
+                requestLayout()
+            }
         }
     }
 

@@ -113,7 +113,6 @@
         <item name="colorSurfaceContainer">@color/surface</item>
         <item name="colorSurfaceContainerHigh">@color/surface</item>
         <item name="colorSurfaceContainerHighest">@color/surface</item>
-        <item name="colorSurfaceTint">@color/surface</item>
         <item name="backgroundTint">@color/surface</item>
         <item name="android:colorBackground">@color/surface</item>
         <item name="android:colorAccent">@color/content_primary</item>
