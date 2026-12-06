@@ -4196,12 +4196,31 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun formatTaskSubmissionFailure(error: Throwable): String {
-        val chain = generateSequence(error) { it.cause }.take(5).toList()
-        val type = chain.firstOrNull()?.javaClass?.simpleName?.takeIf { it.isNotBlank() }
-            ?: "Exception"
-        val messages = chain.mapNotNull { it.message?.trim()?.takeIf(String::isNotBlank) }.distinct()
-        return (type + if (messages.isEmpty()) "：没有提供异常文本" else "：${messages.joinToString(" ← ")}")
-            .take(1200)
+        val chain = generateSequence(error) { it.cause }.take(8).toList()
+        val types = chain.map { it.javaClass.simpleName.ifBlank { it.javaClass.name } }
+            .distinct()
+            .joinToString(" → ")
+        val details = mutableListOf("异常链：$types")
+        val patternError = chain.filterIsInstance<java.util.regex.PatternSyntaxException>().firstOrNull()
+        if (patternError != null) {
+            details += "根本原因：PatternSyntaxException"
+            details += "正则错误：${patternError.description}"
+            details += "错误正则：${patternError.pattern}"
+            details += "错误位置：${patternError.index}"
+        } else {
+            val root = chain.lastOrNull()
+            val message = root?.message?.trim()?.takeIf(String::isNotBlank)
+                ?: chain.firstNotNullOfOrNull { it.message?.trim()?.takeIf(String::isNotBlank) }
+                ?: "异常未提供详细文本"
+            details += "根本原因：${root?.javaClass?.simpleName ?: "Exception"}"
+            details += "详细信息：$message"
+        }
+        // Preserve class-initialization context such as "Could not initialize class d5.L".
+        chain.mapNotNull { it.message?.trim()?.takeIf(String::isNotBlank) }
+            .distinct()
+            .filterNot { message -> details.any { it.endsWith(message) } }
+            .forEach { details += "调用上下文：$it" }
+        return details.joinToString("\\n").take(1800)
     }
 
     private fun enqueueDownload(id: String, spec: DownloadSpec) {
