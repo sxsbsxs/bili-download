@@ -29,6 +29,8 @@ class AdaptiveRangeConcurrencyTest {
         repeat(7) { controller.onSuccess() }
         assertEquals(32, controller.currentLimit())
         controller.onSuccess()
+        assertEquals(32, controller.currentLimit())
+        controller.onSuccess()
         assertEquals(40, controller.currentLimit())
     }
 
