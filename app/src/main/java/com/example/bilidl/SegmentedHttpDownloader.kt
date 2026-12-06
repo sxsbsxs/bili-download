@@ -677,8 +677,8 @@ internal object SegmentedHttpDownloader {
         cookie: String?,
         probe: Probe,
         writer: PositionalFileWriter,
-        start: Long,
-        end: Long,
+        lease: RangeLease,
+        activeRangesLock: Any,
         isCancelled: () -> Boolean,
         completedBytes: AtomicLong,
         inFlightBytes: AtomicLong,
@@ -687,14 +687,28 @@ internal object SegmentedHttpDownloader {
         onTransferStats: (Long, Long) -> Unit,
         onRateLimited: () -> Unit
     ): Long {
-        val expected = end - start + 1L
         var lastError: Exception? = null
 
         for (attempt in 0 until MAX_RANGE_ATTEMPTS) {
             val attemptBytes = AtomicLong(0L)
             try {
+                // A failed request restarts this lease from its first byte. A stolen
+                // suffix is a separate lease and never overlaps this retry.
+                val requestEnd = synchronized(activeRangesLock) {
+                    lease.currentOffset = lease.start
+                    lease.transferredBytes.set(0L)
+                    lease.attemptStartedAtNanos = System.nanoTime()
+                    lease.end
+                }
                 val received = downloadRange(
-                    url, cookie, probe, writer, start, end, isCancelled
+                    url = url,
+                    cookie = cookie,
+                    probe = probe,
+                    writer = writer,
+                    lease = lease,
+                    requestEnd = requestEnd,
+                    activeRangesLock = activeRangesLock,
+                    isCancelled = isCancelled
                 ) { bytes ->
                     attemptBytes.addAndGet(bytes)
                     inFlightBytes.addAndGet(bytes)
@@ -702,8 +716,13 @@ internal object SegmentedHttpDownloader {
                     onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
                     onTransferStats(current, totalBytes)
                 }
-                if (received != expected) {
-                    throw RetryableDownloadException("分段长度不匹配：$received / $expected")
+                val expectedAfterStealing = synchronized(activeRangesLock) {
+                    lease.end - lease.start + 1L
+                }
+                if (received != expectedAfterStealing) {
+                    throw RetryableDownloadException(
+                        "分段长度不匹配：$received / $expectedAfterStealing"
+                    )
                 }
 
                 inFlightBytes.addAndGet(-attemptBytes.get())
@@ -737,13 +756,15 @@ internal object SegmentedHttpDownloader {
         cookie: String?,
         probe: Probe,
         writer: PositionalFileWriter,
-        start: Long,
-        end: Long,
+        lease: RangeLease,
+        requestEnd: Long,
+        activeRangesLock: Any,
         isCancelled: () -> Boolean,
         onBytes: (Long) -> Unit
     ): Long = withContext(Dispatchers.IO) {
+        val start = lease.start
         val connection = openConnection(url, cookie).apply {
-            setRequestProperty("Range", "bytes=$start-$end")
+            setRequestProperty("Range", "bytes=$start-$requestEnd")
             val validator = DownloadTransportPolicy.ifRangeValidator(
                 probe.etag,
                 probe.lastModified
@@ -756,12 +777,12 @@ internal object SegmentedHttpDownloader {
                 throw BiliHttpException(status, "CDN 分段请求", readHttpErrorDetail(connection))
             }
             val range = connection.getHeaderField("Content-Range").orEmpty()
-            val match = Regex("""bytes\s+(\d+)-(\d+)/(\d+)""", RegexOption.IGNORE_CASE)
+            val match = Regex("""bytes\\s+(\\d+)-(\\d+)/(\\d+)""", RegexOption.IGNORE_CASE)
                 .find(range) ?: throw IOException("CDN 未提供有效的分段范围")
             val actualStart = match.groupValues[1].toLong()
             val actualEnd = match.groupValues[2].toLong()
             val actualTotal = match.groupValues[3].toLong()
-            if (actualStart != start || actualEnd != end || actualTotal != probe.totalBytes) {
+            if (actualStart != start || actualEnd != requestEnd || actualTotal != probe.totalBytes) {
                 throw IOException("CDN 返回了不匹配的分段范围")
             }
             if (!DownloadTransportPolicy.responseMatchesValidator(
@@ -775,13 +796,19 @@ internal object SegmentedHttpDownloader {
             }
 
             var offset = start
-            var remaining = end - start + 1L
             var received = 0L
             val buffer = ByteArray(BUFFER_SIZE)
             connection.inputStream.use { input ->
-                while (remaining > 0L) {
+                while (true) {
                     if (isCancelled()) throw CancellationException("下载已取消")
-                    val count = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                    val currentEnd = synchronized(activeRangesLock) { lease.end }
+                    val remaining = currentEnd - offset + 1L
+                    if (remaining <= 0L) break
+                    val count = input.read(
+                        buffer,
+                        0,
+                        minOf(buffer.size.toLong(), remaining).toInt()
+                    )
                     if (count < 0) throw RetryableDownloadException("分段连接提前结束")
                     if (count == 0) continue
                     val block = if (count == buffer.size) buffer else buffer.copyOf(count)
@@ -790,8 +817,11 @@ internal object SegmentedHttpDownloader {
                         throw IOException("本地分段写入失败（$written）")
                     }
                     offset += count
-                    remaining -= count
                     received += count
+                    synchronized(activeRangesLock) {
+                        lease.currentOffset = offset
+                    }
+                    lease.transferredBytes.addAndGet(count.toLong())
                     onBytes(count.toLong())
                 }
             }
