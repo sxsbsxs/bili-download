@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -131,18 +133,33 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
     }
     Column(Modifier.fillMaxSize().background(Color(0xFFF6F7F9))) {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).background(Color.White)
+            Modifier.fillMaxWidth().height(58.dp).background(Color.White)
                 .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("首页", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { expanded.value = !expanded.value }) {
+            Text("首页", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Row(
+                Modifier.weight(1f).height(36.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFFF3F4F6))
+                    .clickable { expanded.value = true }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 BiliVdlIcon(
                     R.drawable.bt_ic_search_24,
                     "搜索",
-                    tint = if (expanded.value) Pink else Ink,
-                    modifier = Modifier.size(24.dp)
+                    tint = Muted,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    "搜索视频、UP主或粘贴链接",
+                    color = Muted,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -214,7 +231,13 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(videos, key = { if (it.aid > 0) it.aid else it.bvid }) { video ->
+                    itemsIndexed(
+                        videos,
+                        key = { _, video -> if (video.aid > 0) video.aid else video.bvid },
+                        span = { index, _ ->
+                            if (index == 0) GridItemSpan(maxLineSpan) else GridItemSpan(1)
+                        }
+                    ) { _, video ->
                         val cardShape = RoundedCornerShape(12.dp)
                         val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
                         val haptics = rememberAppHaptics()
