@@ -2411,18 +2411,12 @@ class BiliRepository(
             "ps" to size.toString(),
             "type" to "1"
         )
-        // The WBI main-comment endpoint expects pagination_str even on the
-        // first page; its initial cursor is an empty offset, not an omitted field.
         parameters.add(
             "pagination_str" to JSONObject().put("offset", cursor.orEmpty()).toString()
         )
-        // Public comments must remain readable when a previously saved SESSDATA
-        // has expired. Try the saved session first (some regions/requests benefit
-        // from it), then retry this read-only endpoint without account cookies.
-        // Validate the API envelope inside the try block. requestSignedBiliJson
-        // only performs transport/JSON decoding; -101 is raised by checkedData.
-        // Keeping checkedData outside this block meant the anonymous fallback
-        // was never reached when Bilibili returned an expired-session response.
+
+        // Comment reads are public data. A stale cookie must never invalidate or
+        // erase the user's saved account session just because this endpoint refuses it.
         val data = try {
             checkedData(
                 requestSignedBiliJson(
@@ -2430,14 +2424,30 @@ class BiliRepository(
                     parameters = parameters
                 )
             )
-        } catch (error: BiliSessionExpiredException) {
-            checkedData(
-                requestSignedBiliJson(
-                    path = "x/v2/reply/wbi/main",
-                    parameters = parameters,
-                    cookieOverride = null
+        } catch (sessionError: BiliSessionExpiredException) {
+            try {
+                checkedData(
+                    requestSignedBiliJson(
+                        path = "x/v2/reply/wbi/main",
+                        parameters = parameters,
+                        cookieOverride = null
+                    )
                 )
-            )
+            } catch (anonymousWbiError: BiliSessionExpiredException) {
+                try {
+                    checkedData(
+                        requestJson(
+                            url = BiliCommentEndpoints.main(aid, currentPage, size, sort),
+                            cookieOverride = null,
+                            referer = "https://www.bilibili.com/video/av$aid",
+                            requestOrigin = "https://www.bilibili.com",
+                            includeBiliAppHeaders = false
+                        )
+                    )
+                } catch (anonymousLegacyError: BiliSessionExpiredException) {
+                    throw publicCommentReadDenied("评论", anonymousLegacyError)
+                }
+            }
         }
         val replies = data.optJSONArray("replies") ?: JSONArray()
         val comments = (0 until replies.length()).mapNotNull { index ->
@@ -2481,7 +2491,7 @@ class BiliRepository(
                 !nextCursor.isNullOrBlank() &&
                 comments.isNotEmpty()
         } else if (total >= 0L) {
-            currentPage.toLong() * size < total
+            currentPage.toLong() * size < total && comments.isNotEmpty()
         } else {
             replies.length() >= size
         }
@@ -2536,8 +2546,6 @@ class BiliRepository(
             "pn" to currentPage.toString(),
             "ps" to size.toString()
         )
-        // Nested replies are also public read data. Retry anonymously if a
-        // stale saved session is rejected, without modifying the stored cookie.
         val data = try {
             checkedData(
                 requestSignedBiliJson(
@@ -2545,14 +2553,20 @@ class BiliRepository(
                     parameters = parameters
                 )
             )
-        } catch (error: BiliSessionExpiredException) {
-            checkedData(
-                requestSignedBiliJson(
-                    path = "x/v2/reply/reply",
-                    parameters = parameters,
-                    cookieOverride = null
+        } catch (sessionError: BiliSessionExpiredException) {
+            try {
+                checkedData(
+                    requestJson(
+                        url = BiliCommentEndpoints.replies(aid, rootId, currentPage, size),
+                        cookieOverride = null,
+                        referer = "https://www.bilibili.com/video/av$aid",
+                        requestOrigin = "https://www.bilibili.com",
+                        includeBiliAppHeaders = false
+                    )
                 )
-            )
+            } catch (anonymousSessionError: BiliSessionExpiredException) {
+                throw publicCommentReadDenied("评论回复", anonymousSessionError)
+            }
         }
         val replies = data.optJSONArray("replies") ?: JSONArray()
         val comments = (0 until replies.length()).mapNotNull { index ->
@@ -2585,6 +2599,12 @@ class BiliRepository(
             hasMore = currentPage * size < total && comments.isNotEmpty()
         )
     }
+
+    private fun publicCommentReadDenied(kind: String, error: BiliSessionExpiredException): IOException =
+        IOException(
+            "B站当前拒绝免登录读取$kind（-101）。这不代表本机保存的登录会话已失效；应用未清除登录凭据。原始信息：${error.message.orEmpty()}",
+            error
+        )
 
     fun likeVideoComment(aid: Long, rpid: Long, liked: Boolean) {
         val csrf = requireCsrf()
