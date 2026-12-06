@@ -6142,17 +6142,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     quality = quality,
                     status = status,
                     progress = current?.progress ?: record.progress,
-                    detail = if (status == "failed") {
-                        // The in-memory row can still contain a generic "download failed";
-                        // the durable Room error is the authoritative diagnostic.
-                        record.errorMessage?.takeIf { it.isNotBlank() }
-                            ?: current?.detail?.takeIf { it.isNotBlank() }
-                            ?: record.detail
-                    } else {
-                        current?.detail?.takeIf { it.isNotBlank() }
-                            ?: record.detail.takeIf { it.isNotBlank() }
-                            ?: record.stage.takeIf { it.isNotBlank() && status != "completed" }
-                    },
+                    // Prefer the persisted failure reason whenever one exists; the live row
+                    // may still hold a generic status string from an earlier WorkManager update.
+                    detail = record.errorMessage?.takeIf { it.isNotBlank() }
+                        ?: current?.detail?.takeIf { it.isNotBlank() }
+                        ?: record.detail.takeIf { it.isNotBlank() }
+                        ?: record.stage.takeIf { it.isNotBlank() && status != "completed" },
                     coverUrl = spec?.video?.coverUrl ?: record.coverUrl,
                     uploader = record.uploader.ifBlank { spec?.video?.uploader.orEmpty() },
                     durationSeconds = record.durationSeconds,
