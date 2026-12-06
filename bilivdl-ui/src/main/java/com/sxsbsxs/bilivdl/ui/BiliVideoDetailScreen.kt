@@ -10,8 +10,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,7 +26,10 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -96,6 +101,33 @@ fun BiliVideoDetailScreen(
 ) {
     var commentsTab by remember { mutableStateOf(false) }
     var descriptionExpanded by remember { mutableStateOf(false) }
+    val commentsListState = rememberLazyListState()
+    val swipeContentModifier = Modifier.pointerInput(commentsTab) {
+        var horizontalDistance = 0f
+        detectHorizontalDragGestures(
+            onHorizontalDrag = { change, dragAmount ->
+                horizontalDistance += dragAmount
+                change.consume()
+            },
+            onDragEnd = {
+                val threshold = 72.dp.toPx()
+                if (horizontalDistance <= -threshold) commentsTab = true
+                else if (horizontalDistance >= threshold) commentsTab = false
+                horizontalDistance = 0f
+            },
+            onDragCancel = { horizontalDistance = 0f }
+        )
+    }
+    LaunchedEffect(commentsTab, comments.size, commentsHasMore, commentsLoading) {
+        if (commentsTab) {
+            snapshotFlow { commentsListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+                .collect { lastVisibleIndex ->
+                    if (commentsHasMore && !commentsLoading && comments.isNotEmpty() && lastVisibleIndex >= comments.size - 8) {
+                        onLoadMoreComments()
+                    }
+                }
+        }
+    }
     BiliVdlTheme {
         Column(Modifier.fillMaxSize().background(Color.White)) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
@@ -142,7 +174,7 @@ fun BiliVideoDetailScreen(
             ) {
                 PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 70.dp)) { commentsTab = false }
                 Spacer(Modifier.width(14.dp))
-                PlayerTab("评论${commentsCount.coerceAtLeast(0L)}", commentsTab, Modifier.widthIn(min = 76.dp)) { commentsTab = true }
+                PlayerTab("评论" + commentsCount.coerceAtLeast(0L).toString(), commentsTab, Modifier.widthIn(min = 76.dp)) { commentsTab = true }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onMore) {
                     Icon(Icons.Default.MoreVert, "更多操作", tint = PlayerMuted)
@@ -151,7 +183,7 @@ fun BiliVideoDetailScreen(
             HorizontalDivider(color = PlayerLine)
             if (!commentsTab) {
                 Column(
-                    Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+                    Modifier.fillMaxSize().background(Color.White).then(swipeContentModifier).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
                     BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
@@ -221,7 +253,7 @@ fun BiliVideoDetailScreen(
                     Spacer(Modifier.height(18.dp))
                 }
             } else {
-                Column(Modifier.fillMaxSize().background(Color.White)) {
+                Column(Modifier.fillMaxSize().background(Color.White).then(swipeContentModifier)) {
                     Row(Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = onCommentsSort) {
@@ -231,7 +263,7 @@ fun BiliVideoDetailScreen(
                         }
                     }
                     HorizontalDivider(color = PlayerLine)
-                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f).background(Color.White), contentPadding = PaddingValues(vertical = 7.dp)) {
+                    LazyColumn(state = commentsListState, modifier = Modifier.fillMaxWidth().weight(1f).background(Color.White), contentPadding = PaddingValues(vertical = 7.dp)) {
                         items(comments, key = { it.id }) { comment ->
                             BiliMiaoReplyItem(
                                 comment = comment,
@@ -262,10 +294,12 @@ fun BiliVideoDetailScreen(
                                 }
                             }
                         }
-                    }
-                    if (commentsHasMore) {
-                        TextButton(onClick = onLoadMoreComments, enabled = !commentsLoading, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                            Text(if (commentsLoading) "正在加载更多…" else "查看更多评论", color = PlayerPink)
+                        if (commentsLoading && comments.isNotEmpty()) {
+                            item {
+                                Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = PlayerPink, strokeWidth = 2.dp)
+                                }
+                            }
                         }
                     }
                     HorizontalDivider(color = PlayerLine)

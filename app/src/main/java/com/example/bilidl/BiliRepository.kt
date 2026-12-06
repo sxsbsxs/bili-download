@@ -2389,7 +2389,7 @@ class BiliRepository(
         return result.distinctBy { it.text }.take(360)
     }
 
-    fun getVideoComments(aid: Long, page: Int = 1, pageSize: Int = 20, sort: Int = 2): BiliCommentPage {
+    fun getVideoComments(aid: Long, page: Int = 1, pageSize: Int = 50, sort: Int = 2): BiliCommentPage {
         val currentPage = page.coerceAtLeast(1)
         val size = pageSize.coerceIn(1, 50)
         val root = requestSignedBiliJson(
@@ -2424,12 +2424,14 @@ class BiliRepository(
                 userMid = member?.optLong("mid") ?: 0L
             )
         }
-        val total = data.optJSONObject("page")?.optLong("count") ?: comments.size.toLong()
+        // page.count is the server-side total; never substitute the loaded batch size.
+        val total = data.optJSONObject("page")?.optLong("count", 0L)?.coerceAtLeast(0L) ?: 0L
+        val hasMore = if (total > 0L) currentPage.toLong() * size < total else replies.length() >= size
         return BiliCommentPage(
             comments = comments,
             totalCount = total,
             nextPage = currentPage + 1,
-            hasMore = currentPage * size < total && comments.isNotEmpty()
+            hasMore = hasMore
         )
     }
 

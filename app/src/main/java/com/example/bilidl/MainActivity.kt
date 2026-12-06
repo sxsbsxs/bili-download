@@ -916,7 +916,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 super.onScrolled(recyclerView, dx, dy)
                 val manager = recyclerView.layoutManager as? LinearLayoutManager ?: return
                 if (!commentsLoading && commentsHasMore &&
-                    manager.findLastVisibleItemPosition() >= manager.itemCount - 3
+                    manager.findLastVisibleItemPosition() >= manager.itemCount - 8
                 ) {
                     loadVideoComments(video, false)
                 }
@@ -2193,6 +2193,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 val result = repositoryWithSavedCookie().getVideoComments(
                     aid = video.aid,
                     page = requestedPage,
+                    pageSize = 50,
                     sort = commentsSort
                 )
                 runOnUiThread {
