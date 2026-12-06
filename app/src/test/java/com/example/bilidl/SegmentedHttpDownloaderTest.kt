@@ -1,6 +1,7 @@
 package com.example.bilidl
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,6 +59,26 @@ class SegmentedHttpDownloaderTest {
             // Revalidate ETag/size with one tiny probe; do not fetch media ranges again.
             assertEquals(requestCountAfterDownload + 1, server.requests.size)
             assertEquals("bytes=0-0", server.ranges.last())
+            assertArrayEquals(bytes, target.readBytes())
+        }
+    }
+
+    @Test
+    fun exitsIdleWorkersWhenLargeConnectionPresetHasOnlyOneSmallRange() = runBlocking {
+        val bytes = payload(256 * 1024)
+        LocalRangeServer(payload = bytes, etag = "\"small-high-concurrency\"").use { server ->
+            val target = File(temporaryFolder.root, "small-high-concurrency.bin")
+            withTimeout(10_000) {
+                SegmentedHttpDownloader.download(
+                    urls = listOf(server.url),
+                    target = target,
+                    cookie = null,
+                    concurrency = 256,
+                    isCancelled = { false },
+                    onProgress = { _ -> },
+                    writerFactory = TestFileWriterFactory
+                )
+            }
             assertArrayEquals(bytes, target.readBytes())
         }
     }
