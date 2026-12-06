@@ -35,7 +35,7 @@ class AdaptiveRangeConcurrencyTest {
     @Test
     fun maximumIsClampedToSupportedLimit() {
         val controller = AdaptiveRangeConcurrency(1000)
-        repeat(20) { controller.onSuccess() }
+        repeat(40) { controller.onSuccess() }
         assertEquals(256, controller.currentLimit())
     }
 }
