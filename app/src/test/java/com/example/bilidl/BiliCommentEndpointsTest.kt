@@ -37,6 +37,20 @@ class BiliCommentEndpointsTest {
     }
 
     @Test
+    fun firstPageCommentPaginationUsesEmptyOffsetCursor() {
+        val parameters = listOf(
+            "oid" to "123456",
+            "plat" to "1",
+            "web_location" to "1315875",
+            "mode" to "3",
+            "ps" to "20",
+            "type" to "1",
+            "pagination_str" to """{"offset":""}"""
+        )
+        assertEquals("""{"offset":""}""", parameters.last().second)
+    }
+
+    @Test
     fun nestedRepliesUseDedicatedEndpoint() {
         assertEquals(
             "https://api.bilibili.com/x/v2/reply/reply?type=1&oid=123456&root=987654&pn=3&ps=20",
