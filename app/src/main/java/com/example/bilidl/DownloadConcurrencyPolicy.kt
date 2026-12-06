@@ -3,8 +3,8 @@ package com.example.bilidl
 /**
  * HTTP range connections used by one media stream.
  *
- * Sixteen is an opt-in upper preset. Eight is the default; users can lower it
- * on constrained networks or raise it when the CDN and device can sustain it.
+ * Eight is the default. Higher presets are opt-in; the downloader ramps up gradually
+ * and backs off when the CDN starts throttling.
  */
 internal object DownloadConcurrencyPolicy {
     const val DEFAULT_INDEX = 4
