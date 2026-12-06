@@ -2269,11 +2269,24 @@ class BiliRepository(
             "https://api.bilibili.com/x/web-interface/archive/like",
             mapOf(
                 "aid" to aid.toString(),
-                "like" to if (liked) "1" else "2",
+                "like" to if (liked) "1" else "0",
                 "csrf" to csrf
             )
         )
         ensureMutationSuccess(root, if (liked) "点赞失败" else "取消点赞失败")
+    }
+
+    fun setVideoDislike(aid: Long) {
+        val csrf = requireCsrf()
+        val root = requestFormJson(
+            "https://api.bilibili.com/x/web-interface/archive/like",
+            mapOf(
+                "aid" to aid.toString(),
+                "like" to "2",
+                "csrf" to csrf
+            )
+        )
+        ensureMutationSuccess(root, "不喜欢反馈失败")
     }
 
     fun tripleLike(aid: Long) {
