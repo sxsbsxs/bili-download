@@ -58,7 +58,7 @@ internal object BiliCdnRequestPolicy {
             }?.let { return it }
 
             val connection = runCatching {
-                (URL(MOBILE_REFERER).openConnection() as HttpURLConnection).apply {
+                (URL(BILIBILI_REFERER).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = VISITOR_COOKIE_TIMEOUT_MS
                     readTimeout = VISITOR_COOKIE_TIMEOUT_MS
@@ -66,7 +66,7 @@ internal object BiliCdnRequestPolicy {
                     setRequestProperty("User-Agent", USER_AGENT)
                     setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                     setRequestProperty("Accept-Language", "zh-CN,zh-Hans;q=0.9")
-                    setRequestProperty("Referer", MOBILE_REFERER)
+                    setRequestProperty("Referer", BILIBILI_REFERER)
                 }
             }.getOrNull() ?: return null
 
