@@ -2405,14 +2405,17 @@ class BiliRepository(
         val mode = BiliCommentEndpoints.modeForSort(sort)
         val parameters = mutableListOf(
             "oid" to aid.toString(),
-            "plat" to "2",
+            "plat" to "1",
+            "web_location" to "1315875",
             "mode" to mode.toString(),
             "ps" to size.toString(),
             "type" to "1"
         )
         if (!cursor.isNullOrBlank()) {
-            // next_offset is already the complete pagination_str JSON string; pass it unchanged.
-            parameters.add("pagination_str" to cursor)
+            // The API expects pagination_str={"offset":"<next_offset>"}.
+            parameters.add(
+                "pagination_str" to JSONObject().put("offset", cursor).toString()
+            )
         }
         val root = requestSignedBiliJson(
             path = "x/v2/reply/wbi/main",
