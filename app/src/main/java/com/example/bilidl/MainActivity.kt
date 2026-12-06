@@ -6303,24 +6303,24 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     ?: record?.stage?.takeIf { it.isNotBlank() }
                 val details = buildString {
                     append("状态：").append(status)
-                    append("\\n进度：").append(progress.coerceIn(0, 100)).append("%")
+                    append("\n进度：").append(progress.coerceIn(0, 100)).append("%")
                     record?.outputSizeBytes?.takeIf { it > 0L }?.let {
-                        append("\\n文件大小：").append(BiliDownloadEngine.formatSize(it))
+                        append("\n文件大小：").append(BiliDownloadEngine.formatSize(it))
                     }
                     if (errorMessage != null) {
-                        append("\\n失败原因：").append(errorMessage)
+                        append("\n失败原因：").append(errorMessage)
                     } else if (!detailMessage.isNullOrBlank()) {
-                        append("\\n任务信息：").append(detailMessage)
+                        append("\n任务信息：").append(detailMessage)
                     }
                     if ((record?.attemptCount ?: 0) > 0) {
-                        append("\\n尝试次数：").append(record?.attemptCount)
+                        append("\n尝试次数：").append(record?.attemptCount)
                     }
                     record?.outputName?.takeIf { it.isNotBlank() }?.let {
-                        append("\\n保存文件：").append(it)
+                        append("\n保存文件：").append(it)
                     }
                     spec?.let {
                         val quality = qualityLabelForSelection(it.video)
-                        if (quality.isNotBlank()) append("\\n画质：").append(quality)
+                        if (quality.isNotBlank()) append("\n画质：").append(quality)
                     }
                 }
                 biliVdlAlertDialogBuilder()
