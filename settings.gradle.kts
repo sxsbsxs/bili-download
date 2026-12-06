@@ -20,4 +20,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "bili-download"
-include(":app", ":bilivdl-ui")
+include(":app", ":bilivdl-ui", ":bilimiao-grpc", ":bilimiao-grpc:proto", ":bilimiao-grpc:generator")
