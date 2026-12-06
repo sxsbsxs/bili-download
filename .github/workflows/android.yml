@@ -89,14 +89,14 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
       - name: Assemble optimized release APK
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.signing.outputs.ready == 'true'
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon :app:assembleRelease
       - name: Locate optimized release APK
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.signing.outputs.ready == 'true'
         id: release-apk
         run: |
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name 'app-release*.apk' -print -quit)"
@@ -104,7 +104,7 @@ jobs:
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           echo "Release APK: $APK"
       - name: Verify release signature
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.signing.outputs.ready == 'true'
         env:
           APK: ${{ steps.release-apk.outputs.path }}
         run: |
@@ -121,7 +121,7 @@ jobs:
             stat -c '%n %s bytes' "$RELEASE_APK"
           fi
       - name: Upload optimized release APK
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: bili-download-release
