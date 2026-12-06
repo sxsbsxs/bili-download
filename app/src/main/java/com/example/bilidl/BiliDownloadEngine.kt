@@ -1369,7 +1369,7 @@ object BiliDownloadEngine {
         var lastPercent = -1
         source.inputStream().buffered().use { input ->
             output.buffered().use { destination ->
-                val buffer = ByteArray(256 * 1024)
+                val buffer = ByteArray(1024 * 1024)
                 while (true) {
                     if (isCancelled()) throw CancellationException("下载已暂停")
                     val count = input.read(buffer)
