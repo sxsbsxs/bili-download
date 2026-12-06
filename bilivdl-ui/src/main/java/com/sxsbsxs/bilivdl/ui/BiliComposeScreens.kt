@@ -224,7 +224,14 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                 ) {
                     itemsIndexed(
                         videos,
-                        key = { _, video -> if (video.aid > 0) video.aid else video.bvid },
+                        key = { index, video ->
+                            val identity = when {
+                                video.aid > 0L -> "aid:${video.aid}"
+                                video.bvid.isNotBlank() -> "bvid:${video.bvid}"
+                                else -> "video"
+                            }
+                            "$identity#$index"
+                        },
                         span = { _, _ -> GridItemSpan(1) }
                     ) { _, video ->
                         val cardShape = RoundedCornerShape(12.dp)
