@@ -508,7 +508,7 @@ internal object SegmentedHttpDownloader {
             val pendingIndices = completed.indices.filterNot { completed[it] }
             val nextPendingIndex = AtomicInteger(0)
             // Gopeed-style slow start: expand the worker window only after successful ranges.
-            val activeWorkers = AtomicInteger(1)
+            val concurrencyController = AdaptiveRangeConcurrency(effectiveConcurrency)
             var completedSinceSync = 0
             var transferFailure: Throwable? = null
 
@@ -530,18 +530,14 @@ internal object SegmentedHttpDownloader {
                     onProgress = onProgress,
                     onTransferStats = onTransferStats,
                     onRateLimited = {
-                        activeWorkers.updateAndGet { current -> maxOf(1, current / 2) }
+                        concurrencyController.onThrottle()
                     }
                 )
                 synchronized(lock) {
                     completed[index] = true
                     completedSinceSync++
                 }
-                activeWorkers.updateAndGet { current ->
-                    if (current >= effectiveConcurrency) current
-                    else if (current < 8) minOf(effectiveConcurrency, current * 2)
-                    else minOf(effectiveConcurrency, current + 8)
-                }
+                concurrencyController.onSuccess()
             }
 
             try {
@@ -555,21 +551,13 @@ internal object SegmentedHttpDownloader {
                         async(Dispatchers.IO) {
                             while (true) {
                                 currentCoroutineContext().ensureActive()
-                                if (workerId >= activeWorkers.get()) {
+                                if (workerId >= concurrencyController.currentLimit()) {
                                     delay(50)
                                     continue
                                 }
                                 val pendingPosition = nextPendingIndex.getAndIncrement()
                                 if (pendingPosition >= pendingIndices.size) break
-                                try {
-                                    transferRange(pendingIndices[pendingPosition])
-                                } catch (error: Throwable) {
-                                    val status = BiliDownloadRetryPolicy.httpStatus(error)
-                                    if (status == 429 || status == 503 || status == 509) {
-                                        activeWorkers.updateAndGet { current -> maxOf(1, current / 2) }
-                                    }
-                                    throw error
-                                }
+                                transferRange(pendingIndices[pendingPosition])
                             }
                         }
                     }.awaitAll()
