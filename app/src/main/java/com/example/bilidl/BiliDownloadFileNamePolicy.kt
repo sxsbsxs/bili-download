@@ -26,9 +26,9 @@ internal object BiliDownloadFileNamePolicy {
     const val DUPLICATE_APPEND_SUFFIX = 0
     const val DUPLICATE_KEEP_NAME = 1
 
-    const val DEFAULT_VIDEO_TEMPLATE = "视频-$VIDEO_NAME_TOKEN-$PART_NAME_TOKEN"
-    const val DEFAULT_AUDIO_TEMPLATE = "音频-$VIDEO_NAME_TOKEN-$PART_NAME_TOKEN"
-    const val DEFAULT_MIXED_TEMPLATE = "$VIDEO_NAME_TOKEN-$PART_NAME_TOKEN"
+    const val DEFAULT_VIDEO_TEMPLATE = "视频-{视频标题}-{分P标题}"
+    const val DEFAULT_AUDIO_TEMPLATE = "音频-{视频标题}-{分P标题}"
+    const val DEFAULT_MIXED_TEMPLATE = "{视频标题}-{分P标题}"
 
     const val TEMPLATE_HINT =
         "文件名可以直接写文字，也可以插入：{视频标题}、{分P标题}、{UP主名称}、{视频编号}、{分P序号}。例如：{视频标题}-{分P标题}"
