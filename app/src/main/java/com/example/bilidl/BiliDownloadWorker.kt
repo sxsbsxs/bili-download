@@ -381,7 +381,7 @@ class BiliDownloadWorker(
             .distinct()
             .filterNot { message -> details.any { it.endsWith(message) } }
             .forEach { details += "调用上下文：$it" }
-        return details.joinToString("\\n").take(2400)
+        return details.joinToString("\n").take(2400)
     }
 
     private fun foregroundInfo(
