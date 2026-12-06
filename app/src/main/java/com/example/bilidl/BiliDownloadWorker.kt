@@ -342,6 +342,7 @@ class BiliDownloadWorker(
                             "本次下载失败：$failureMessage；等待自动重试"
                         },
                         countAttempt = true,
+                        errorMessage = failureMessage,
                         preserveStage = true
                     )
                 }
