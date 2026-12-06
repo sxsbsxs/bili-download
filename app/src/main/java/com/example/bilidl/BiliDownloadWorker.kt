@@ -318,6 +318,12 @@ class BiliDownloadWorker(
             }
             throw error
         } catch (error: Exception) {
+            val failureMessage = describeDownloadFailure(error)
+            android.util.Log.e(
+                "BiliDownloadWorker",
+                "Download task $taskId failed on attempt $runAttemptCount",
+                error
+            )
             val refreshPlaybackAddress = autoRefreshExpiredUrls &&
                 BiliDownloadRetryPolicy.shouldRefreshPlaybackAddress(error)
             val shouldRetry = runAttemptCount < maxRetries &&
@@ -327,9 +333,9 @@ class BiliDownloadWorker(
                     taskRepository.markQueued(
                         taskId,
                         if (refreshPlaybackAddress) {
-                            "CDN 地址已失效，正在重新获取播放地址后重试"
+                            "CDN 地址失效：$failureMessage；正在重新获取播放地址后重试"
                         } else {
-                            "网络暂时不可用，等待自动重试"
+                            "本次下载失败：$failureMessage；等待自动重试"
                         },
                         countAttempt = true,
                         preserveStage = true
@@ -338,11 +344,22 @@ class BiliDownloadWorker(
                 Result.retry()
             } else {
                 if (taskId.isNotBlank()) {
-                    taskRepository.markFailed(taskId, error.message ?: "下载失败")
+                    taskRepository.markFailed(taskId, failureMessage)
                 }
-                Result.failure(workDataOf(KEY_ERROR to (error.message ?: "下载失败")))
+                Result.failure(workDataOf(KEY_ERROR to failureMessage))
             }
         }
+    }
+
+    private fun describeDownloadFailure(error: Throwable): String {
+        val chain = generateSequence(error) { it.cause }.take(6).toList()
+        val type = chain.map { it.javaClass.simpleName.ifBlank { "Exception" } }
+            .distinct()
+            .joinToString(" → ")
+        val messages = chain.mapNotNull { it.message?.trim()?.takeIf(String::isNotBlank) }
+            .distinct()
+        return (type + if (messages.isEmpty()) "：异常未提供详细文本" else "：${messages.joinToString(" ← ")}")
+            .take(2000)
     }
 
     private fun foregroundInfo(
