@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION")
-
 package com.sxsbsxs.bilivdl.ui
 
 import android.view.View
@@ -24,7 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.material.ripple.rememberRipple
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -383,7 +381,7 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
         modifier.fillMaxHeight()
             .heightIn(min = 48.dp)
             .biliPressFeedback(interactionSource, RoundedCornerShape(6.dp))
-            .clickable(interactionSource = interactionSource, indication = rememberRipple(bounded = true, color = PlayerPink), onClick = onClick),
+            .clickable(interactionSource = interactionSource, indication = ripple(bounded = true, color = PlayerPink), onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom
     ) {
@@ -435,7 +433,7 @@ private fun PlayerAction(
     Column(
         modifier.heightIn(min = 52.dp)
             .biliPressFeedback(interactionSource, RoundedCornerShape(10.dp))
-            .clickable(interactionSource = interactionSource, indication = rememberRipple(bounded = true, color = PlayerPink)) { haptics.tap(); onClick() }
+            .clickable(interactionSource = interactionSource, indication = ripple(bounded = true, color = PlayerPink)) { haptics.tap(); onClick() }
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
