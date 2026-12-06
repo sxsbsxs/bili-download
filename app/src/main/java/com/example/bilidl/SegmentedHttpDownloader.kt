@@ -95,6 +95,7 @@ internal object SegmentedHttpDownloader {
         @Volatile var end: Long
     ) {
         @Volatile var currentOffset: Long = start
+        @Volatile var connected: Boolean = false
         @Volatile var attemptStartedAtNanos: Long = System.nanoTime()
         val transferredBytes = AtomicLong(0L)
     }
@@ -539,7 +540,7 @@ internal object SegmentedHttpDownloader {
                 var longestRemainingSeconds = 3.0
                 for (candidate in activeRanges) {
                     val remaining = candidate.end - candidate.currentOffset + 1L
-                    if (remaining < 1024L * 1024L) continue
+                    if (!candidate.connected || remaining < 1024L * 1024L) continue
                     val elapsedNanos = (System.nanoTime() - candidate.attemptStartedAtNanos)
                         .coerceAtLeast(1L)
                     val transferred = candidate.transferredBytes.get()
@@ -700,6 +701,7 @@ internal object SegmentedHttpDownloader {
                 // suffix is a separate lease and never overlaps this retry.
                 val requestEnd = synchronized(activeRangesLock) {
                     lease.currentOffset = lease.start
+                    lease.connected = false
                     lease.transferredBytes.set(0L)
                     lease.attemptStartedAtNanos = System.nanoTime()
                     lease.end
@@ -745,6 +747,7 @@ internal object SegmentedHttpDownloader {
                 onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
                 onTransferStats(current, totalBytes)
                 lastError = error
+                lease.connected = false
                 val status = BiliDownloadRetryPolicy.httpStatus(error)
                 if (status == 429 || status == 503 || status == 509) onRateLimited()
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_RANGE_ATTEMPTS)) {
@@ -802,6 +805,7 @@ internal object SegmentedHttpDownloader {
             }
             // Expand the worker window as soon as the CDN accepts a validated
             // range connection; do not wait for the entire chunk to finish.
+            lease.connected = true
             onConnected()
 
             var offset = start
