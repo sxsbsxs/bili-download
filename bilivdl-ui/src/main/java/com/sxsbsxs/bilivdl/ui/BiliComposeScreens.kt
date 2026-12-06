@@ -135,7 +135,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("首页", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text("首页", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { expanded.value = !expanded.value }) {
                 BiliVdlIcon(
@@ -219,7 +219,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                         val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
                         val haptics = rememberAppHaptics()
                         Column(
-                            Modifier.fillMaxWidth().height(214.dp).animateContentSize()
+                            Modifier.fillMaxWidth().animateContentSize()
                                 .clip(cardShape).background(Color.White)
                                 .border(1.dp, Color(0xFFEEF0F3), cardShape)
                                 .biliPressFeedback(cardInteraction, cardShape)
@@ -258,8 +258,8 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                                 }
                             }
                             Column(
-                                Modifier.fillMaxWidth().weight(1f)
-                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                Modifier.fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 9.dp)
                             ) {
                                 Text(
                                     video.title,
@@ -272,9 +272,8 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                                     minLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(Modifier.weight(1f))
                                 Row(
-                                    Modifier.fillMaxWidth(),
+                                    Modifier.fillMaxWidth().padding(top = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     AsyncImage(
