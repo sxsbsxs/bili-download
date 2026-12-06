@@ -1543,6 +1543,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             null,
             com.google.android.material.R.attr.materialButtonOutlinedStyle
         ).apply {
+            tag = selected
             text = options.getOrNull(selected).orEmpty()
             isAllCaps = false
             minHeight = dp(48)
@@ -1558,10 +1559,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setTextColor(ink)
             setOnClickListener {
                 if (options.isEmpty()) return@setOnClickListener
+                val currentSelection = (tag as? Int)?.coerceIn(options.indices) ?: selected
                 biliVdlAlertDialogBuilder()
                     .setTitle(title)
-                    .setSingleChoiceItems(options.toTypedArray(), selected) { dialog, which ->
+                    .setSingleChoiceItems(options.toTypedArray(), currentSelection) { dialog, which ->
                         if (which in options.indices) {
+                            tag = which
                             text = options[which]
                             onSelected(which)
                         }
