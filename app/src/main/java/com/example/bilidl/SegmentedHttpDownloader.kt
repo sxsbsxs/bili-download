@@ -16,7 +16,9 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicIntegerArray
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -86,6 +88,16 @@ internal object SegmentedHttpDownloader {
         val lastModified: String,
         val resourceKey: String
     )
+
+    private data class RangeLease(
+        val chunkIndex: Int,
+        val start: Long,
+        @Volatile var end: Long
+    ) {
+        @Volatile var currentOffset: Long = start
+        @Volatile var attemptStartedAtNanos: Long = System.nanoTime()
+        val transferredBytes = AtomicLong(0L)
+    }
 
     private const val SOURCE_SAMPLE_BYTES = 32 * 1024
     private const val COMPLETE_MARKER_VERSION = "bili-transfer-v2"
