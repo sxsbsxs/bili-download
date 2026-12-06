@@ -15,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -374,7 +375,9 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(tasks, key = { it.id }) { task ->
+                itemsIndexed(tasks, key = { index, task ->
+                    "download:" + task.id.takeIf { it.isNotBlank() }?.let { it } .orEmpty().ifBlank { "legacy-$index" }
+                }) { _, task ->
                     val statusLabel = when (task.status.lowercase()) {
                         "downloading", "running" -> "下载中"
                         "paused" -> "已暂停"
