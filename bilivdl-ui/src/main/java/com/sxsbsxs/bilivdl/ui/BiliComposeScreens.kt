@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -265,7 +266,10 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                             .clip(cardShape).background(Color.White)
                             .border(1.dp, Color(0xFFEEF0F3), cardShape)
                             .biliPressFeedback(cardInteraction, cardShape)
-                            .clickable(interactionSource = cardInteraction, indication = null) {
+                            .clickable(
+                                interactionSource = cardInteraction,
+                                indication = rememberRipple(bounded = true, color = Pink)
+                            ) {
                                 haptics.tap()
                                 host.openVideo(video)
                             }
