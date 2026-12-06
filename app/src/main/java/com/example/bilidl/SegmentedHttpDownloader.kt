@@ -600,7 +600,10 @@ internal object SegmentedHttpDownloader {
             }
 
             try {
-                val workerCount = minOf(effectiveConcurrency, maxOf(2, pendingIndices.size))
+                val workerCount = minOf(
+                    effectiveConcurrency.toLong(),
+                    maxOf(2L, pendingIndices.size.toLong() * 8L)
+                ).toInt()
                 (0 until workerCount).map { workerId ->
                     async(Dispatchers.IO) {
                         while (true) {
