@@ -79,6 +79,7 @@ internal object BiliMiaoCommentGrpc {
     fun replies(
         aid: Long,
         rootId: Long,
+        page: Int,
         cursor: String?,
         rawCookie: String?,
         buvid: String
@@ -98,7 +99,7 @@ internal object BiliMiaoCommentGrpc {
         return BiliCommentPage(
             comments = items,
             totalCount = root?.count?.takeIf { it >= 0L } ?: items.size.toLong(),
-            nextPage = 1,
+            nextPage = page + 1,
             hasMore = !isEnd && next != null && items.isNotEmpty(),
             nextCursor = next
         )
