@@ -34,7 +34,7 @@ internal object BiliDownloadFileNamePolicy {
         "文件名可以直接写文字，也可以插入：{视频标题}、{分P标题}、{UP主名称}、{视频编号}、{分P序号}。例如：{视频标题}-{分P标题}"
 
     private const val MAX_BASE_NAME_BYTES = 200
-    private val tokenPattern = Regex("""\{([^{}]+)}""")
+    private val tokenPattern = Regex("""\{([^{}]+)\}""")
     private val illegalChars = Regex("""[\\/:*?"<>|\u0000-\u001F]""")
     private val whitespace = Regex("""\s+""")
     private val duplicateUnderscores = Regex("""_+""")
