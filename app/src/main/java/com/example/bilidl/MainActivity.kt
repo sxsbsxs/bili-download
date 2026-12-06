@@ -1001,6 +1001,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     }
                 },
                 onLike = { performVideoLike(parsedVideo ?: video) },
+                onDislike = { performVideoDislike(parsedVideo ?: video) },
                 onCoin = { showCoinDialog(parsedVideo ?: video) },
                 onFavorite = { showFavoriteFolderPicker(parsedVideo ?: video) },
                 onTriple = { performTripleLike(parsedVideo ?: video) },
@@ -1910,6 +1911,32 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     applyDetailToggleStyle(detailLikeButton, targetLiked)
                     toast(if (targetLiked) "点赞成功" else "已取消点赞")
                 }.onFailure { error -> handleInteractionFailure(error, "点赞失败") }
+            }
+        }
+    }
+
+    private fun performVideoDislike(video: BiliVideo) {
+        if (!requireInteractionLogin()) return
+        if (!mediaActionRequests.tryBegin(video.aid, "dislike")) return
+        backgroundExecutor.execute {
+            val result = runCatching {
+                repositoryWithSavedCookie().setVideoDislike(video.aid)
+            }
+            mediaActionRequests.finish(video.aid, "dislike")
+            runOnUiThread {
+                if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) {
+                    return@runOnUiThread
+                }
+                result.onSuccess {
+                    val latest = parsedVideo ?: video
+                    val nextLikeCount = if (latest.userLiked) (latest.likeCount - 1L).coerceAtLeast(0L) else latest.likeCount
+                    parsedVideo = latest.copy(userLiked = false, likeCount = nextLikeCount)
+                    refreshDetailCompose?.invoke()
+                    detailLikeButton.text = ""
+                    detailLikeButton.contentDescription = "点赞"
+                    applyDetailToggleStyle(detailLikeButton, false)
+                    toast("已反馈不喜欢")
+                }.onFailure { error -> handleInteractionFailure(error, "不喜欢反馈失败") }
             }
         }
     }
