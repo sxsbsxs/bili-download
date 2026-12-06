@@ -71,6 +71,7 @@ fun BiliVideoDetailScreen(
     onUploader: () -> Unit,
     onFollow: () -> Unit,
     onLike: () -> Unit,
+    onDislike: () -> Unit,
     onCoin: () -> Unit,
     onFavorite: () -> Unit,
     onTriple: () -> Unit,
@@ -178,7 +179,7 @@ fun BiliVideoDetailScreen(
                         if (video.publishTimeText.isNotBlank()) PlayerMetaStat(Icons.Default.CalendarToday, video.publishTimeText, Modifier.weight(1f))
                     }
                     HorizontalDivider(color = PlayerLine)
-                    BiliMiaoVideoStatRow(video = video, onLike = onLike, onCoin = onCoin, onFavorite = onFavorite, onTriple = onTriple, onShare = onShare)
+                    BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onTriple = onTriple, onShare = onShare)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = onSpeed, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
                             BiliVdlIcon(R.drawable.bt_ic_graphic_eq_24, null, modifier = Modifier.size(17.dp), tint = PlayerMuted)
