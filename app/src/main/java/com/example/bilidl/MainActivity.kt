@@ -897,8 +897,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             onReport = { uiComment ->
                 detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
                     parsedVideo?.let { currentVideo -> showCommentReportDialog(currentVideo, comment) }
-                }
-            },
+                }            },
             onDelete = { uiComment ->
                 detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
                     confirmDeleteComment(video, comment) {
@@ -1797,8 +1796,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 this.max = max
                 progress = initial.coerceIn(0, max)
                 minHeight = dp(36)
-                splitTrack = false
-                progressTintList = android.content.res.ColorStateList.valueOf(pink)
+                splitTrack = false                progressTintList = android.content.res.ColorStateList.valueOf(pink)
                 thumbTintList = android.content.res.ColorStateList.valueOf(pink)
                 progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
                     BiliVdlUiKit.color(
@@ -2697,8 +2695,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         setBusy(send, false)
                         handleInteractionFailure(error, "回复发送失败")
                     }
-                }
-            }
+                }            }
         }
         loadReplies(true)
     }
@@ -3597,8 +3594,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             contentDescription = "当前视频封面"
         }
         videoSummary.addView(coverPreview, LinearLayout.LayoutParams(dp(92), dp(56)))
-        val summaryText = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val summaryText = LinearLayout(this).apply {            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), 0, 0, 0)
         }
@@ -4004,6 +4000,28 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setTextColor(sub)
             setPadding(dp(4), dp(4), dp(4), 0)
         }, LinearLayout.LayoutParams(match, wrap))
+        val customFileNameInput = EditText(this).apply {
+            hint = "也可以直接输入自定义文件名（不含扩展名）"
+            textSize = 14f
+            setTextColor(ink)
+            setHintTextColor(sub)
+            singleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = shape(Color.WHITE, 12, BiliVdlUiKit.color(
+                this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
+            ))
+        }
+        content.addView(customFileNameInput, LinearLayout.LayoutParams(match, dp(48)).apply {
+            topMargin = dp(8)
+        })
+        content.addView(TextView(this).apply {
+            text = "自由输入优先于上方预设；支持 {视频标题}、{分P标题}、{UP主名称}、{视频编号}、{分P序号}。留空则使用预设格式。"
+            textSize = 12f
+            setTextColor(sub)
+            setPadding(dp(4), dp(4), dp(4), 0)
+        }, LinearLayout.LayoutParams(match, wrap))
         content.addView(TextView(this).apply {
             text = if (options.direct) {
                 "封装格式：保留 B 站直连流的原始格式（例如 FLV 或 MP4），不会仅靠改后缀转换。"
@@ -4067,21 +4085,30 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     concurrencyIndex = selectedConcurrencyIndex,
                     fileNameOverride = if (batchPages.isNullOrEmpty()) {
                         val partName = video.pages.firstOrNull { it.pageNumber == video.page }?.part.orEmpty()
-                        val template = when (selectedFileNameFormatIndex) {
+                        val customTemplate = customFileNameInput.text.toString().trim()
+                        val presetTemplate = when (selectedFileNameFormatIndex) {
                             1 -> "{视频标题}-{分P标题}"
                             2 -> "{UP主名称}-{视频标题}"
                             3 -> "{视频编号}-{视频标题}"
                             else -> ""
                         }
-                        if (template.isBlank()) "" else BiliDownloadFileNamePolicy.render(
-                            template = template,
-                            defaultTemplate = BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE,
-                            videoName = video.title,
-                            partName = partName,
-                            bvid = video.bvid.orEmpty(),
-                            upName = video.uploader,
-                            page = video.page.toString()
-                        )
+                        val template = customTemplate.ifBlank { presetTemplate }
+                        if (template.isBlank()) "" else {
+                            val invalidToken = BiliDownloadFileNamePolicy.validateTemplate(template)
+                            if (invalidToken != null) {
+                                toast(invalidToken)
+                                return@setPositiveButton
+                            }
+                            BiliDownloadFileNamePolicy.render(
+                                template = template,
+                                defaultTemplate = BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE,
+                                videoName = video.title,
+                                partName = partName,
+                                bvid = video.bvid.orEmpty(),
+                                upName = video.uploader,
+                                page = video.page.toString()
+                            )
+                        }
                     } else {
                         ""
                     },
@@ -4498,7 +4525,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             toast("没有可打开此文件的播放器")
         }
     }
-
     private fun onClearFinishedClicked() {
         val activeIds = items.keys
         taskPrefs.all.keys.filter { it !in activeIds }.forEach { taskPrefs.edit().remove(it).apply() }
@@ -5397,8 +5423,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         userName = ""
         userAvatar = null
         userVip = false
-        invalidateReplyEmoteCache()
-        if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
+        invalidateReplyEmoteCache()        if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
         refreshAccountUi()
         renderDetailComments()
         (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
@@ -6297,8 +6322,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         openVideo(spec.video.toBiliVdlUiVideo())
     }
 
-    override fun openDownloadDetails(taskId: String) {
-        lifecycleScope.launch(Dispatchers.IO) {
+    override fun openDownloadDetails(taskId: String) {        lifecycleScope.launch(Dispatchers.IO) {
             val record = runCatching { downloadsViewModel.loadTask(taskId) }.getOrNull()
             withContext(Dispatchers.Main) {
                 val item = items[taskId]
@@ -7197,8 +7221,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         biliVdlAlertDialogBuilder()
             .setTitle(title)
             .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                prefs.edit().putInt(key, which).apply()
-                onSettingChanged(key, which)
+                prefs.edit().putInt(key, which).apply()                onSettingChanged(key, which)
                 after()
                 dialog.dismiss()
             }
@@ -8098,7 +8121,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }, match, wrap)
         return page
     }
-
     private fun showLogin() {
         loginPage.visibility = View.VISIBLE
         loginPage.bringToFront()
