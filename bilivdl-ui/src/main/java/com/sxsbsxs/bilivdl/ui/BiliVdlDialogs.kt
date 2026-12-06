@@ -2,6 +2,9 @@ package com.sxsbsxs.bilivdl.ui
 
 import android.content.Context
 import android.view.WindowManager
+import android.content.res.ColorStateList
+import com.google.android.material.shape.MaterialShapeDrawable
+import com.google.android.material.shape.ShapeAppearanceModel
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -106,5 +109,19 @@ internal fun BiliVdlDatePickerDialog(
 /** Native Material dialogs receive the same app-specific theme overlay. */
 fun Context.biliVdlAlertDialogBuilder(): MaterialAlertDialogBuilder {
     val themedContext = ContextThemeWrapper(this, R.style.ThemeOverlay_BiliVdl_AlertDialog)
-    return MaterialAlertDialogBuilder(themedContext)
+    val density = resources.displayMetrics.density
+    val background = MaterialShapeDrawable(
+        ShapeAppearanceModel.builder()
+            .setAllCornerSizes(22f * density)
+            .build()
+    ).apply {
+        fillColor = ColorStateList.valueOf(android.graphics.Color.WHITE)
+        strokeColor = ColorStateList.valueOf(android.graphics.Color.rgb(229, 232, 237))
+        strokeWidth = density
+    }
+    return MaterialAlertDialogBuilder(themedContext).also {
+        // Explicitly set the dialog surface instead of relying on the device's
+        // Material overlay defaults, which can tint choice dialogs pink.
+        it.setBackground(background)
+    }
 }
