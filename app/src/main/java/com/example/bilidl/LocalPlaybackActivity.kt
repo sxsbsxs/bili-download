@@ -6,7 +6,6 @@ import android.graphics.Typeface
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,13 +23,18 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import java.util.Locale
 
 /** Built-in audio/video playback with shared MediaPlayer speed, seek and PiP controls. */
 class LocalPlaybackActivity : ComponentActivity() {
 
-    private var mediaPlayer: MediaPlayer? = null
+    private var mediaPlayer: ExoPlayer? = null
     private var videoSurface: SurfaceView? = null
     private var isVideoMode = false
     private var isPrepared = false
@@ -51,9 +55,9 @@ class LocalPlaybackActivity : ComponentActivity() {
         val player = mediaPlayer
         when (change) {
             AudioManager.AUDIOFOCUS_GAIN -> {
-                player?.setVolume(1f, 1f)
+                player?.volume = 1f
                 if (resumeAfterTransientFocusLoss && isPrepared) {
-                    runCatching { player?.start() }
+                    runCatching { player?.play() }
                     applyPlaybackSpeed()
                     playButton?.text = "暂停"
                     handler.removeCallbacks(progressUpdater)
@@ -70,7 +74,7 @@ class LocalPlaybackActivity : ComponentActivity() {
                     playButton?.text = "继续播放"
                     handler.removeCallbacks(progressUpdater)
                 } else {
-                    player?.setVolume(0.2f, 0.2f)
+                    player?.volume = 0.2f
                 }
             }
 
@@ -88,9 +92,9 @@ class LocalPlaybackActivity : ComponentActivity() {
         override fun run() {
             val player = mediaPlayer
             if (player != null && isPrepared && player.isPlaying) {
-                progressBar?.progress = player.currentPosition
+                progressBar?.progress = player.currentPosition.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                 durationText?.text =
-                    formatTime(player.currentPosition) + " / " + formatTime(player.duration)
+                    formatTime(player.currentPosition) + " / " + formatTime(player.duration.coerceAtLeast(0L))
                 handler.postDelayed(this, 500)
             }
         }
@@ -126,7 +130,7 @@ class LocalPlaybackActivity : ComponentActivity() {
             override fun surfaceCreated(holder: SurfaceHolder) {
                 val activePlayer = mediaPlayer
                 if (activePlayer != null && isPrepared) {
-                    runCatching { activePlayer.setDisplay(holder) }
+                    runCatching { activePlayer.setVideoSurfaceHolder(holder) }
                 } else if (activePlayer == null) {
                     createVideoPlayer(uri, holder)
                 }
@@ -141,7 +145,7 @@ class LocalPlaybackActivity : ComponentActivity() {
 
             override fun surfaceDestroyed(holder: SurfaceHolder) {
                 if (!isInPictureInPictureMode) {
-                    runCatching { mediaPlayer?.setDisplay(null) }
+                    runCatching { mediaPlayer?.clearVideoSurfaceHolder(holder) }
                 }
             }
         })
@@ -280,98 +284,96 @@ class LocalPlaybackActivity : ComponentActivity() {
     }
 
     private fun createVideoPlayer(uri: Uri, holder: SurfaceHolder) {
-        val player = MediaPlayer()
-        mediaPlayer = player
-        try {
-            player.setDataSource(this, uri)
-            player.setDisplay(holder)
-            player.setOnPreparedListener { prepared ->
-                isPrepared = true
-                val width = prepared.videoWidth
-                val height = prepared.videoHeight
-                if (width > 0 && height > 0) {
-                    val ratio = width.toDouble() / height.toDouble()
-                    val safeRatio = ratio.coerceIn(1.0 / 2.39, 2.39)
-                    pipAspectRatio = Rational((safeRatio * 1000).toInt(), 1000)
-                }
-                installSeekBarListener(prepared)
-                progressBar?.max = prepared.duration.coerceAtLeast(1)
-                durationText?.text = "00:00 / " + formatTime(prepared.duration)
-                playButton?.text = "暂停"
-                playButton?.isEnabled = true
-                if (requestAudioFocus()) {
-                    applyPlaybackSpeed()
-                    prepared.start()
-                    handler.removeCallbacks(progressUpdater)
-                    handler.post(progressUpdater)
-                } else {
-                    playButton?.text = "播放"
-                    Toast.makeText(this, "当前无法获取音频焦点", Toast.LENGTH_SHORT).show()
-                }
-            }
-            player.setOnCompletionListener {
-                playButton?.text = "播放"
-                progressBar?.progress = 0
-                handler.removeCallbacks(progressUpdater)
-                abandonAudioFocus()
-            }
-            player.setOnErrorListener { _, _, _ ->
-                playButton?.text = "无法播放"
-                playButton?.isEnabled = false
-                Toast.makeText(this, "此文件暂时无法播放", Toast.LENGTH_SHORT).show()
-                true
-            }
-            player.prepareAsync()
-        } catch (error: Exception) {
-            playButton?.text = "无法打开视频"
-            playButton?.isEnabled = false
-            Toast.makeText(this, error.message ?: "无法打开视频", Toast.LENGTH_SHORT).show()
-        }
+        createPlayer(uri, holder, autoPlay = true)
     }
 
     private fun createAudioPlayer(uri: Uri) {
-        val player = MediaPlayer()
+        createPlayer(uri, surfaceHolder = null, autoPlay = false)
+    }
+
+    /**
+     * Media3/ExoPlayer handles the common MP4, fragmented MP4, WebM and supported
+     * audio containers more consistently than the platform MediaPlayer.
+     * Playback is local: the saved MediaStore URI is read directly, no network
+     * request or temporary duplicate file is created.
+     */
+    private fun createPlayer(uri: Uri, surfaceHolder: SurfaceHolder?, autoPlay: Boolean) {
+        val player = ExoPlayer.Builder(this).build()
         mediaPlayer = player
         try {
-            player.setDataSource(this, uri)
-            player.setOnPreparedListener { prepared ->
-                isPrepared = true
-                installSeekBarListener(prepared)
-                progressBar?.max = prepared.duration.coerceAtLeast(1)
-                durationText?.text = "00:00 / " + formatTime(prepared.duration)
-                playButton?.text = "播放"
-                playButton?.isEnabled = true
-            }
-            player.setOnCompletionListener {
-                playButton?.text = "播放"
-                progressBar?.progress = 0
-                handler.removeCallbacks(progressUpdater)
-                abandonAudioFocus()
-            }
-            player.setOnErrorListener { _, _, _ ->
-                playButton?.text = "无法播放"
-                playButton?.isEnabled = false
-                true
-            }
-            player.prepareAsync()
-        } catch (_: Exception) {
-            playButton?.text = "无法打开音频"
+            surfaceHolder?.let(player::setVideoSurfaceHolder)
+            player.addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    when (playbackState) {
+                        Player.STATE_READY -> {
+                            isPrepared = true
+                            val duration = player.duration.takeIf { it != C.TIME_UNSET }
+                                ?.coerceAtLeast(0L) ?: 0L
+                            progressBar?.max = duration.coerceAtMost(Int.MAX_VALUE.toLong())
+                                .toInt().coerceAtLeast(1)
+                            durationText?.text = "00:00 / " + formatTime(duration)
+                            installSeekBarListener(player)
+                            if (autoPlay && requestAudioFocus()) {
+                                applyPlaybackSpeed()
+                                player.play()
+                                playButton?.text = "暂停"
+                                handler.removeCallbacks(progressUpdater)
+                                handler.post(progressUpdater)
+                            } else {
+                                playButton?.text = "播放"
+                            }
+                            playButton?.isEnabled = true
+                        }
+
+                        Player.STATE_ENDED -> {
+                            playButton?.text = "播放"
+                            progressBar?.progress = 0
+                            handler.removeCallbacks(progressUpdater)
+                            abandonAudioFocus()
+                        }
+
+                        else -> Unit
+                    }
+                }
+
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    isPrepared = false
+                    playButton?.text = "无法播放"
+                    playButton?.isEnabled = false
+                    handler.removeCallbacks(progressUpdater)
+                    Toast.makeText(
+                        this@LocalPlaybackActivity,
+                        "媒体解码失败：" + (error.localizedMessage ?: "当前格式或编码不受支持"),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            })
+            player.setMediaItem(MediaItem.fromUri(uri))
+            player.prepare()
+            playButton?.text = "正在加载…"
             playButton?.isEnabled = false
+        } catch (error: Exception) {
+            player.release()
+            mediaPlayer = null
+            playButton?.text = if (isVideoMode) "无法打开视频" else "无法打开音频"
+            playButton?.isEnabled = false
+            Toast.makeText(this, error.message ?: "无法打开媒体文件", Toast.LENGTH_LONG).show()
         }
     }
 
-    private fun installSeekBarListener(player: MediaPlayer) {
+    private fun installSeekBarListener(player: ExoPlayer) {
         progressBar?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser && isPrepared) {
-                    durationText?.text = formatTime(progress) + " / " + formatTime(player.duration)
+                    val duration = player.duration.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L
+                    durationText?.text = formatTime(progress.toLong()) + " / " + formatTime(duration)
                 }
             }
 
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
 
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                if (isPrepared) runCatching { player.seekTo(seekBar?.progress ?: 0) }
+                if (isPrepared) runCatching { player.seekTo((seekBar?.progress ?: 0).toLong()) }
             }
         })
     }
@@ -389,7 +391,7 @@ class LocalPlaybackActivity : ComponentActivity() {
                 Toast.makeText(this, "当前无法获取音频焦点", Toast.LENGTH_SHORT).show()
                 return
             }
-            runCatching { player.start() }.onFailure {
+            runCatching { player.play() }.onFailure {
                 Toast.makeText(this, "媒体暂时无法播放", Toast.LENGTH_SHORT).show()
                 abandonAudioFocus()
                 return
@@ -423,7 +425,7 @@ class LocalPlaybackActivity : ComponentActivity() {
         val player = mediaPlayer ?: return
         if (!isPrepared) return
         runCatching {
-            player.playbackParams = player.playbackParams.setSpeed(playbackSpeed)
+            player.playbackParameters = PlaybackParameters(playbackSpeed)
         }.onFailure {
             Toast.makeText(this, "当前媒体不支持调整速度", Toast.LENGTH_SHORT).show()
         }
@@ -463,8 +465,8 @@ class LocalPlaybackActivity : ComponentActivity() {
             cornerRadius = dp(radius).toFloat()
         }
 
-    private fun formatTime(milliseconds: Int): String {
-        val seconds = milliseconds.coerceAtLeast(0) / 1000
+    private fun formatTime(milliseconds: Long): String {
+        val seconds = (milliseconds.coerceAtLeast(0L) / 1000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         return String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
     }
 
