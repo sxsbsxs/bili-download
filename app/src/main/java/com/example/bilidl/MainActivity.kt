@@ -6902,6 +6902,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         super.onDestroy()
     }
 
+    override fun navigateTabBySwipe(delta: Int) {
+        if (detailPage != null || !::loginPage.isInitialized || loginPage.visibility == View.VISIBLE) return
+        selectTab((selectedTabIndex + delta).coerceIn(0, 2))
+    }
+
     // ---------------- 底部导航 ----------------
     private fun selectTab(i: Int): Boolean {
         val selectedTab = i.coerceIn(0, 2)

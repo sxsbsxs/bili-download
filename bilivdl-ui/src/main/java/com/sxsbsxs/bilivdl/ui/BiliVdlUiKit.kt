@@ -9,6 +9,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -20,6 +26,22 @@ import com.google.android.material.card.MaterialCardView
  * Shared building blocks for screens implemented outside the fragment layouts.
  * Keep page chrome and controls consistent without coupling business logic to XML.
  */
+fun Modifier.biliTabSwipe(onSwipe: (Int) -> Unit): Modifier = pointerInput(onSwipe) {
+    var horizontalDistance = 0f
+    detectHorizontalDragGestures(
+        onHorizontalDrag = { change, dragAmount ->
+            horizontalDistance += dragAmount
+            change.consume()
+        },
+        onDragEnd = {
+            val threshold = 72.dp.toPx()
+            if (abs(horizontalDistance) >= threshold) onSwipe(if (horizontalDistance < 0f) 1 else -1)
+            horizontalDistance = 0f
+        },
+        onDragCancel = { horizontalDistance = 0f }
+    )
+}
+
 object BiliVdlUiKit {
     fun color(context: Context, id: Int): Int = ContextCompat.getColor(context, id)
 
