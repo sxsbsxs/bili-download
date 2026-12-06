@@ -1796,7 +1796,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 this.max = max
                 progress = initial.coerceIn(0, max)
                 minHeight = dp(36)
-                splitTrack = false                progressTintList = android.content.res.ColorStateList.valueOf(pink)
+                splitTrack = false
+                progressTintList = android.content.res.ColorStateList.valueOf(pink)
                 thumbTintList = android.content.res.ColorStateList.valueOf(pink)
                 progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
                     BiliVdlUiKit.color(
@@ -5423,7 +5424,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         userName = ""
         userAvatar = null
         userVip = false
-        invalidateReplyEmoteCache()        if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
+        invalidateReplyEmoteCache()
+        if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
         refreshAccountUi()
         renderDetailComments()
         (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
@@ -7221,7 +7223,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         biliVdlAlertDialogBuilder()
             .setTitle(title)
             .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
-                prefs.edit().putInt(key, which).apply()                onSettingChanged(key, which)
+                prefs.edit().putInt(key, which).apply()
+                onSettingChanged(key, which)
                 after()
                 dialog.dismiss()
             }
@@ -8125,3 +8128,25 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         loginPage.visibility = View.VISIBLE
         loginPage.bringToFront()
         refreshQr()
+    }
+
+    private fun hideLogin() {
+        stopQrLogin()
+        loginPage.visibility = View.GONE
+    }
+
+    private fun refreshQr() {
+        currentQrLoginUrl = null
+        currentQrLoginKey = null
+        // Keep the link tappable while loading so it can explain that the new
+        // session is not ready yet instead of silently ignoring the tap.
+        qrLoginLinkTv.isEnabled = true
+        qrLoginLinkTv.alpha = 0.72f
+        qrIv.setImageDrawable(null)
+        qrOverlay.text = "加载中…"
+        qrOverlay.visibility = View.VISIBLE
+        setQrStatus("正在获取二维码…")
+        onRequestQrCode()
+    }
+
+}
