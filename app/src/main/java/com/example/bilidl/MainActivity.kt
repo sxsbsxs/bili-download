@@ -2488,6 +2488,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         var targetParentId = rootComment.id
         var targetParentName = rootComment.userName
         var currentPage = 1
+        var replyNextCursor: String? = null
         var hasMore = true
         var loading = false
         val replyItems = ArrayList<BiliComment>()
@@ -2619,6 +2620,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 if (reset) {
                     replyRequestToken++
                     currentPage = 1
+                    replyNextCursor = null
                     hasMore = true
                     replyItems.clear()
                 }
@@ -2629,7 +2631,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 backgroundExecutor.execute {
                     try {
                         val result = repositoryWithSavedCookie().getVideoCommentReplies(
-                            video.aid, rootComment.id, requestedPage
+                            video.aid, rootComment.id, requestedPage, cursor = replyNextCursor
                         )
                         runOnUiThread {
                             if (requestToken != replyRequestToken ||
@@ -2639,6 +2641,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             val known = replyItems.mapTo(HashSet()) { it.id }
                             result.comments.filter { known.add(it.id) }.forEach(replyItems::add)
                             currentPage = result.nextPage
+                            replyNextCursor = result.nextCursor
                             hasMore = result.hasMore
                             render()
                         }
