@@ -255,10 +255,8 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                     itemsIndexed(
                         videos,
                         key = { _, video -> if (video.aid > 0) video.aid else video.bvid },
-                        span = { index, _ ->
-                            if (index == 0) GridItemSpan(maxLineSpan) else GridItemSpan(1)
-                        }
-                    ) { index, video ->
+                        span = { _, _ -> GridItemSpan(1) }
+                    ) { _, video ->
                         val cardShape = RoundedCornerShape(12.dp)
                         val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
                         val haptics = rememberAppHaptics()
@@ -273,97 +271,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                                 haptics.tap()
                                 host.openVideo(video)
                             }
-                        if (index == 0) {
-                            // Featured item: landscape thumbnail + compact metadata.
-                            // This uses the existing first feed item, not a new content source.
-                            Row(
-                                cardModifier.padding(9.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    Modifier.width(144.dp).aspectRatio(16f / 9f)
-                                        .clip(RoundedCornerShape(8.dp))
-                                ) {
-                                    AsyncImage(
-                                        model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
-                                        contentDescription = video.title,
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop,
-                                        placeholder = painterResource(R.drawable.ic_video_placeholder),
-                                        error = painterResource(R.drawable.ic_video_placeholder)
-                                    )
-                                    if (video.duration.isNotBlank()) {
-                                        Surface(
-                                            modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp),
-                                            color = Color.Black.copy(alpha = 0.76f),
-                                            shape = RoundedCornerShape(4.dp)
-                                        ) {
-                                            Text(
-                                                video.duration,
-                                                Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                                                color = Color.White,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        }
-                                    }
-                                }
-                                Spacer(Modifier.width(11.dp))
-                                Column(
-                                    Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        video.title,
-                                        color = Ink,
-                                        fontSize = 14.sp,
-                                        lineHeight = 19.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 3,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Spacer(Modifier.height(9.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        AsyncImage(
-                                            model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
-                                            contentDescription = "UP主头像",
-                                            modifier = Modifier.size(17.dp).clip(CircleShape),
-                                            placeholder = painterResource(GuestAvatar),
-                                            error = painterResource(GuestAvatar)
-                                        )
-                                        Spacer(Modifier.width(5.dp))
-                                        Text(
-                                            video.author,
-                                            Modifier.weight(1f),
-                                            color = Muted,
-                                            fontSize = 11.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    if (video.kindLabel == "视频" && video.play.isNotBlank()) {
-                                        Row(
-                                            Modifier.padding(top = 5.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                Icons.Default.PlayArrow,
-                                                contentDescription = "播放量",
-                                                tint = Muted,
-                                                modifier = Modifier.size(13.dp)
-                                            )
-                                            Text(
-                                                video.play,
-                                                Modifier.padding(start = 2.dp),
-                                                color = Muted,
-                                                fontSize = 10.sp,
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
+                        
                             Column(cardModifier) {
                                 Box(
                                     Modifier.fillMaxWidth()
