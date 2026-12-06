@@ -31,7 +31,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import java.util.Locale
 
-/** Built-in audio/video playback with shared MediaPlayer speed, seek and PiP controls. */
+/** Built-in Media3 playback with shared speed, seek and PiP controls. */
 class LocalPlaybackActivity : ComponentActivity() {
 
     private var mediaPlayer: ExoPlayer? = null
@@ -129,9 +129,9 @@ class LocalPlaybackActivity : ComponentActivity() {
         surface.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) {
                 val activePlayer = mediaPlayer
-                if (activePlayer != null && isPrepared) {
+                if (activePlayer != null) {
                     runCatching { activePlayer.setVideoSurfaceHolder(holder) }
-                } else if (activePlayer == null) {
+                } else {
                     createVideoPlayer(uri, holder)
                 }
             }
@@ -301,7 +301,7 @@ class LocalPlaybackActivity : ComponentActivity() {
         val player = ExoPlayer.Builder(this).build()
         mediaPlayer = player
         try {
-            surfaceHolder?.let(player::setVideoSurfaceHolder)
+            if (surfaceHolder != null) player.setVideoSurfaceHolder(surfaceHolder)
             player.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     when (playbackState) {
