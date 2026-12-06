@@ -30,7 +30,9 @@ private val GroupActionButtonHeight = 40.dp
 @Composable
 internal fun DownloadsGroupActions(
     reparseEnabled: Boolean,
+    shareEnabled: Boolean,
     onReparse: () -> Unit,
+    onShare: () -> Unit,
     onShowDetails: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -44,6 +46,12 @@ internal fun DownloadsGroupActions(
             text = stringResource(R.string.downloads_reparse),
             enabled = reparseEnabled,
             onClick = onReparse,
+        )
+        GroupActionButton(
+            iconRes = R.drawable.bt_ic_share_24,
+            text = "分享文件",
+            enabled = shareEnabled,
+            onClick = onShare,
         )
         GroupActionButton(
             iconRes = R.drawable.ic_info_24,
