@@ -479,7 +479,7 @@ class SegmentedHttpDownloaderTest {
 
             assertArrayEquals(bytes, target.readBytes())
             assertTrue(server.referers.isNotEmpty())
-            assertTrue(server.referers.all { it == BiliCdnRequestPolicy.MOBILE_REFERER })
+            assertTrue(server.referers.all { it == BiliCdnRequestPolicy.BILIBILI_REFERER })
         }
     }
 
