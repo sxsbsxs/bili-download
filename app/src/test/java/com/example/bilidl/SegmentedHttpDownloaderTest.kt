@@ -63,8 +63,37 @@ class SegmentedHttpDownloaderTest {
     }
 
     @Test
+    fun stealsTheTailOfASlowRangeWithoutCorruptingTheOutput() = runBlocking {
+        val bytes = payload(CHUNK_SIZE * 2)
+        val slowRange = "bytes=$CHUNK_SIZE-${CHUNK_SIZE * 2 - 1}"
+        LocalRangeServer(
+            payload = bytes,
+            etag = "\"tail-steal\"",
+            delayedRange = slowRange,
+            slowRangeDelayMs = 3_500
+        ).use { server ->
+            val target = File(temporaryFolder.root, "tail-steal.bin")
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 2,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+
+            assertArrayEquals(bytes, target.readBytes())
+            assertTrue(
+                "Expected a second worker to request a suffix of the slow range: ${server.ranges}",
+                server.ranges.any { it.startsWith("bytes=${CHUNK_SIZE + CHUNK_SIZE / 2}-") }
+            )
+        }
+    }
+
+    @Test
     fun syncsAllCompletedRangesOnceAfterSuccessfulTransfer() = runBlocking {
-        // Four full 16 MiB ranges crossed the old batch-sync threshold.
+        // Four full 4 MiB ranges verify the durable batch-sync path.
         val bytes = payload(CHUNK_SIZE * 4)
         val writerFactory = CountingFileWriterFactory()
         LocalRangeServer(payload = bytes, etag = "\"sync-once\"").use { server ->
@@ -604,7 +633,9 @@ private class LocalRangeServer(
     private val statusCode: Int? = null,
     private val truncateFirstDataRange: String? = null,
     private val rejectSingleByteProbe: Boolean = false,
-    private val rejectRangeRequests: Boolean = false
+    private val rejectRangeRequests: Boolean = false,
+    private val delayedRange: String? = null,
+    private val slowRangeDelayMs: Long = 0L
 ) : Closeable {
     private val server = ServerSocket(0)
     private val running = AtomicBoolean(true)
@@ -721,6 +752,9 @@ private class LocalRangeServer(
             }
             output.write(response.toByteArray(Charsets.ISO_8859_1))
             output.flush()
+            if (range == delayedRange && slowRangeDelayMs > 0L) {
+                Thread.sleep(slowRangeDelayMs)
+            }
 
             val shouldTruncate = truncateFirstDataRange != null &&
                 range == truncateFirstDataRange &&
