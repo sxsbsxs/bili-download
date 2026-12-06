@@ -582,6 +582,7 @@ internal object SegmentedHttpDownloader {
                     writer = writer,
                     lease = lease,
                     activeRangesLock = activeRangesLock,
+                    onConnected = { concurrencyController.onSuccess() },
                     isCancelled = isCancelled,
                     completedBytes = completedBytes,
                     inFlightBytes = inFlightBytes,
@@ -596,7 +597,6 @@ internal object SegmentedHttpDownloader {
                         completedSinceSync++
                     }
                 }
-                concurrencyController.onSuccess()
             }
 
             try {
@@ -679,6 +679,7 @@ internal object SegmentedHttpDownloader {
         writer: PositionalFileWriter,
         lease: RangeLease,
         activeRangesLock: Any,
+        onConnected: () -> Unit,
         isCancelled: () -> Boolean,
         completedBytes: AtomicLong,
         inFlightBytes: AtomicLong,
@@ -708,6 +709,7 @@ internal object SegmentedHttpDownloader {
                     lease = lease,
                     requestEnd = requestEnd,
                     activeRangesLock = activeRangesLock,
+                    onConnected = onConnected,
                     isCancelled = isCancelled
                 ) { bytes ->
                     attemptBytes.addAndGet(bytes)
@@ -759,6 +761,7 @@ internal object SegmentedHttpDownloader {
         lease: RangeLease,
         requestEnd: Long,
         activeRangesLock: Any,
+        onConnected: () -> Unit,
         isCancelled: () -> Boolean,
         onBytes: (Long) -> Unit
     ): Long = withContext(Dispatchers.IO) {
@@ -794,6 +797,9 @@ internal object SegmentedHttpDownloader {
             ) {
                 throw IOException("CDN 文件版本在下载期间发生变化，已停止合并不同版本的数据")
             }
+            // Expand the worker window as soon as the CDN accepts a validated
+            // range connection; do not wait for the entire chunk to finish.
+            onConnected()
 
             var offset = start
             var received = 0L
