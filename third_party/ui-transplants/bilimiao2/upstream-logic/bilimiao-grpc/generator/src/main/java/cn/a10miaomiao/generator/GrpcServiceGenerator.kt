@@ -19,7 +19,7 @@ class GrpcServiceGenerator : ServiceGenerator {
     fun ${methodName}(
         req: $reqType,
     ) = GRPCMethod<
-        $reqType, 
+        $reqType,
         $respType
     >(
         "$fullName",

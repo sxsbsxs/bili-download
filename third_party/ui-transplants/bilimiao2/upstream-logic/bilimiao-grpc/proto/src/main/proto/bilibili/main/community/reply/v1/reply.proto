@@ -142,7 +142,7 @@ message CursorReply {
     // 排序方式
     // 2:时间 3:热度
     Mode mode = 5;
-    // 当前排序mode在切换按钮上的展示文案 
+    // 当前排序mode在切换按钮上的展示文案
     string mode_text = 6;
 }
 
