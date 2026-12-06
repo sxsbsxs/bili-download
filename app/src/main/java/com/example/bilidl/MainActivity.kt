@@ -2241,7 +2241,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             }
                         }
                     }
-                    if (detailComments.isEmpty()) handleInteractionFailure(error, "评论加载失败")
+                    // A failed public read is not proof that the saved account session expired.
+                    // Keep the cookie jar intact and let the inline error explain/retry the read.
+                    if (detailComments.isEmpty()) {
+                        android.util.Log.w("BiliDlComments", "Public comments could not be loaded", error)
+                    }
                 }
             }
         }
@@ -2642,8 +2646,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             loading = false
                             hasMore = true
                             render()
-                            more.text = "加载失败，点击重试"
-                            if (replyItems.isEmpty()) handleInteractionFailure(error, "回复加载失败")
+                            more.text = "回复加载失败：${error.message ?: "网络异常"} · 点击重试"
+                            if (replyItems.isEmpty()) {
+                                android.util.Log.w("BiliDlComments", "Public comment replies could not be loaded", error)
+                            }
                         }
                     }
                 }
@@ -4121,18 +4127,50 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     .apply()
                 if (batchPages.isNullOrEmpty()) {
                     val id = "bili_" + System.currentTimeMillis()
-                    downloadSpecs[id] = spec
-                    persistDownloadSpec(id, spec)
-                    addDownload(id, video.title, video.cover)
-                    enqueueDownload(id, spec)
-                    closeVideoDetail()
-                    selectTab(1)
-                    toast("已加入下载任务")
+                    try {
+                        downloadSpecs[id] = spec
+                        persistDownloadSpec(id, spec)
+                        addDownload(id, video.title, video.cover)
+                        enqueueDownload(id, spec)
+                        closeVideoDetail()
+                        selectTab(1)
+                        toast("已加入下载任务")
+                    } catch (error: Exception) {
+                        val reason = formatTaskSubmissionFailure(error)
+                        android.util.Log.e("BiliDlDownload", "Unable to enqueue task $id", error)
+                        if (items.containsKey(id)) {
+                            failDownload(id, "添加下载任务失败：$reason")
+                        }
+                        biliVdlAlertDialogBuilder()
+                            .setTitle("无法创建下载任务")
+                            .setMessage("文件名和下载选项已读取，但任务提交失败。视频详情页已保留，没有退出应用。\n\n失败原因：$reason")
+                            .setPositiveButton("知道了", null)
+                            .show()
+                    }
                 } else {
-                    enqueueBatchPages(video, batchPages, spec)
+                    try {
+                        enqueueBatchPages(video, batchPages, spec)
+                    } catch (error: Exception) {
+                        val reason = formatTaskSubmissionFailure(error)
+                        android.util.Log.e("BiliDlDownload", "Unable to enqueue batch download", error)
+                        biliVdlAlertDialogBuilder()
+                            .setTitle("无法创建批量下载任务")
+                            .setMessage(reason)
+                            .setPositiveButton("知道了", null)
+                            .show()
+                    }
                 }
             }
             .show()
+    }
+
+    private fun formatTaskSubmissionFailure(error: Throwable): String {
+        val chain = generateSequence(error) { it.cause }.take(5).toList()
+        val type = chain.firstOrNull()?.javaClass?.simpleName?.takeIf { it.isNotBlank() }
+            ?: "Exception"
+        val messages = chain.mapNotNull { it.message?.trim()?.takeIf(String::isNotBlank) }.distinct()
+        return (type + if (messages.isEmpty()) "：没有提供异常文本" else "：${messages.joinToString(" ← ")}")
+            .take(1200)
     }
 
     private fun enqueueDownload(id: String, spec: DownloadSpec) {
