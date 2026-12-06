@@ -85,6 +85,7 @@ class BiliDownloadTaskRepository internal constructor(
         detail: String,
         countAttempt: Boolean = false,
         resetProgress: Boolean = false,
+        errorMessage: String? = null,
         preserveStage: Boolean = false
     ) {
         transition(
@@ -94,6 +95,7 @@ class BiliDownloadTaskRepository internal constructor(
             detail = detail,
             countAttempt = countAttempt,
             resetProgress = resetProgress,
+            errorMessage = errorMessage,
             preserveStage = preserveStage
         )
     }
@@ -293,7 +295,9 @@ class BiliDownloadTaskRepository internal constructor(
             stage = if (preserveStage) current.stage else stage.take(120),
             detail = detail.take(1000),
             updatedAt = now,
-            errorMessage = errorMessage,
+            // Keep the most recent concrete failure visible while WorkManager retries.
+            // A new explicit error replaces it; successful completion clears it.
+            errorMessage = errorMessage ?: current.errorMessage,
             attemptCount = current.attemptCount + if (countAttempt) 1 else 0
         )
         tasks.update(next)
