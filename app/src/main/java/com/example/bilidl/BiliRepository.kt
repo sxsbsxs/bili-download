@@ -2410,10 +2410,9 @@ class BiliRepository(
             "ps" to size.toString(),
             "type" to "1"
         )
-        if (cursor.isNullOrBlank()) {
-            parameters.add("next" to "0")
-        } else {
-            parameters.add("pagination_str" to JSONObject().put("offset", cursor).toString())
+        if (!cursor.isNullOrBlank()) {
+            // next_offset is already the complete pagination_str JSON string; pass it unchanged.
+            parameters.add("pagination_str" to cursor)
         }
         val root = requestSignedBiliJson(
             path = "x/v2/reply/wbi/main",
