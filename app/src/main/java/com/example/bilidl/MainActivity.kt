@@ -6890,7 +6890,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val navigation = mainContainer.findViewById<BottomNavigationView>(
             com.sxsbsxs.bilivdl.ui.R.id.bottom_navigation
         )
+        // A tab switch must always restore the app shell and its navigation.
+        // Keep the navigation above tab content and explicitly recover visibility
+        // in case a previous full-screen route or window transition hid it.
+        mainContainer.visibility = View.VISIBLE
+        navigation.visibility = View.VISIBLE
+        navigation.alpha = 1f
+        navigation.isEnabled = true
+        navigation.isClickable = true
         navigation.menu.findItem(targetId).isChecked = true
+        navigation.bringToFront()
+        navigation.requestLayout()
 
         val tag = when (selectedTab) {
             0 -> "bilivdl-home"
