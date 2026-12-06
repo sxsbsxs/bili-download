@@ -6142,10 +6142,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     quality = quality,
                     status = status,
                     progress = current?.progress ?: record.progress,
-                    detail = current?.detail?.takeIf { it.isNotBlank() }
-                        ?: record.errorMessage?.takeIf { it.isNotBlank() }
-                        ?: record.stage.takeIf { it.isNotBlank() && status != "completed" }
-                        ?: record.detail,
+                    detail = if (status == "failed") {
+                        // The in-memory row can still contain a generic "download failed";
+                        // the durable Room error is the authoritative diagnostic.
+                        record.errorMessage?.takeIf { it.isNotBlank() }
+                            ?: current?.detail?.takeIf { it.isNotBlank() }
+                            ?: record.detail
+                    } else {
+                        current?.detail?.takeIf { it.isNotBlank() }
+                            ?: record.detail.takeIf { it.isNotBlank() }
+                            ?: record.stage.takeIf { it.isNotBlank() && status != "completed" }
+                    },
                     coverUrl = spec?.video?.coverUrl ?: record.coverUrl,
                     uploader = record.uploader.ifBlank { spec?.video?.uploader.orEmpty() },
                     durationSeconds = record.durationSeconds,
@@ -6272,34 +6279,57 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun openDownloadDetails(taskId: String) {
-        val item = items[taskId]
-        if (item == null) {
-            toast("暂时无法读取该任务详情")
-            return
-        }
-        val status = when (item.state) {
-            ST_DOWNLOADING -> "下载中"
-            ST_DONE -> "已完成"
-            ST_FAILED -> "失败"
-            ST_PAUSED -> "已暂停"
-            else -> "等待中"
-        }
-        val spec = downloadSpecs[taskId]
-        val details = buildString {
-            append("状态：").append(status)
-            append("\\n进度：").append(item.progress.coerceIn(0, 100)).append("%")
-            if (item.sizeText.isNotBlank()) append("\\n文件大小：").append(item.sizeText)
-            if (item.info.isNotBlank()) append("\\n").append(item.info)
-            spec?.let {
-                val quality = qualityLabelForSelection(it.video)
-                if (quality.isNotBlank()) append("\\n画质：").append(quality)
+        lifecycleScope.launch(Dispatchers.IO) {
+            val record = runCatching { downloadsViewModel.loadTask(taskId) }.getOrNull()
+            withContext(Dispatchers.Main) {
+                val item = items[taskId]
+                if (item == null && record == null) {
+                    toast("暂时无法读取该任务详情")
+                    return@withContext
+                }
+                val status = when {
+                    record?.status == DownloadTaskStatus.FAILED || item?.state == ST_FAILED -> "失败"
+                    record?.status == DownloadTaskStatus.COMPLETED || item?.state == ST_DONE -> "已完成"
+                    record?.status == DownloadTaskStatus.PAUSED || item?.state == ST_PAUSED -> "已暂停"
+                    record?.status == DownloadTaskStatus.RUNNING || item?.state == ST_DOWNLOADING -> "下载中"
+                    else -> "等待中"
+                }
+                val progress = item?.progress ?: record?.progress ?: 0
+                val spec = downloadSpecs[taskId]
+                val errorMessage = record?.errorMessage?.takeIf { it.isNotBlank() }
+                val detailMessage = errorMessage
+                    ?: item?.info?.takeIf { it.isNotBlank() }
+                    ?: record?.detail?.takeIf { it.isNotBlank() }
+                    ?: record?.stage?.takeIf { it.isNotBlank() }
+                val details = buildString {
+                    append("状态：").append(status)
+                    append("\\n进度：").append(progress.coerceIn(0, 100)).append("%")
+                    record?.outputSizeBytes?.takeIf { it > 0L }?.let {
+                        append("\\n文件大小：").append(BiliDownloadEngine.formatSize(it))
+                    }
+                    if (errorMessage != null) {
+                        append("\\n失败原因：").append(errorMessage)
+                    } else if (!detailMessage.isNullOrBlank()) {
+                        append("\\n任务信息：").append(detailMessage)
+                    }
+                    if ((record?.attemptCount ?: 0) > 0) {
+                        append("\\n尝试次数：").append(record?.attemptCount)
+                    }
+                    record?.outputName?.takeIf { it.isNotBlank() }?.let {
+                        append("\\n保存文件：").append(it)
+                    }
+                    spec?.let {
+                        val quality = qualityLabelForSelection(it.video)
+                        if (quality.isNotBlank()) append("\\n画质：").append(quality)
+                    }
+                }
+                biliVdlAlertDialogBuilder()
+                    .setTitle(record?.title ?: item?.title.orEmpty())
+                    .setMessage(details)
+                    .setPositiveButton("关闭", null)
+                    .show()
             }
         }
-        biliVdlAlertDialogBuilder()
-            .setTitle(item.title)
-            .setMessage(details)
-            .setPositiveButton("关闭", null)
-            .show()
     }
 
     override fun clearDownloadHistory() {
