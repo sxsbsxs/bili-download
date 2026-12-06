@@ -509,8 +509,6 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
 internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     var account by remember { mutableStateOf(BiliVdlAccount("未登录", "", false)) }
     var settings by remember { mutableStateOf<BiliVdlSettings?>(null) }
-    var templateDialog by remember { mutableStateOf<String?>(null) }
-    var templateValue by remember { mutableStateOf("") }
     var customHostDialog by remember { mutableStateOf(false) }
     var customHostValue by remember { mutableStateOf("") }
     val main = remember { Handler(Looper.getMainLooper()) }
@@ -638,19 +636,6 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             }
 
             }
-            BiliSettingsSection("保存文件名") {
-            BiliActionRow("视频保存名称", current.videoNameTemplate, R.drawable.bt_ic_style_24) {
-                templateValue = current.videoNameTemplate; templateDialog = "file_name_template_video"
-            }
-            BiliActionRow("音频保存名称", current.audioNameTemplate, R.drawable.bt_ic_style_24) {
-                templateValue = current.audioNameTemplate; templateDialog = "file_name_template_audio"
-            }
-            BiliActionRow("视频和音频合并后的名称", current.mixedNameTemplate, R.drawable.bt_ic_style_24) {
-                templateValue = current.mixedNameTemplate; templateDialog = "file_name_template_mixed"
-            }
-            Text("可直接写名称，也可插入：{视频标题}、{分P标题}、{UP主名称}、{视频编号}、{分P序号}",
-                Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Muted, fontSize = 11.sp)
-            }
         }
         BiliSettingsSection("应用") {
             BiliActionRow("弹幕显示设置", "调整弹幕显示效果", R.drawable.bt_ic_subtitles_24) { host.openDanmakuSettings() }
@@ -660,42 +645,6 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
         }
         Text("BiliDl · B 站视频下载工具", Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 28.dp),
             color = Muted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-    }
-    if (templateDialog != null) {
-        BiliVdlAlertDialog(
-            onDismissRequest = { templateDialog = null },
-            title = { Text("设置保存文件名", color = Ink) },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = templateValue, onValueChange = { templateValue = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        shape = RoundedCornerShape(12.dp), label = { Text("文件名格式") },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Pink, unfocusedBorderColor = Line,
-                            cursorColor = Pink, focusedContainerColor = Color(0xFFFAFAFB),
-                            unfocusedContainerColor = Color(0xFFFAFAFB)
-                        )
-                    )
-                    Text("可用内容：{视频标题}（视频名称）、{分P标题}（分段名称）、{UP主名称}、{视频编号}、{分P序号}。也可以直接输入普通文字。",
-                        color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val key = templateDialog ?: return@TextButton
-                    host.updateSetting(key, templateValue)
-                    settings = when (key) {
-                        "file_name_template_video" -> settings?.copy(videoNameTemplate = templateValue)
-                        "file_name_template_audio" -> settings?.copy(audioNameTemplate = templateValue)
-                        else -> settings?.copy(mixedNameTemplate = templateValue)
-                    }
-                    templateDialog = null
-                }) { Text("保存", color = Pink) }
-            },
-            dismissButton = { TextButton(onClick = { templateDialog = null }) { Text("取消", color = Ink) }
-            }
-        )
     }
     if (customHostDialog) {
         BiliVdlAlertDialog(
