@@ -6925,6 +6925,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         navigation.alpha = 1f
         navigation.isEnabled = true
         navigation.isClickable = true
+        navigation.isFocusable = true
+        navigation.translationZ = dp(12).toFloat()
         navigation.menu.findItem(targetId).isChecked = true
         navigation.bringToFront()
         navigation.requestLayout()
@@ -6963,7 +6965,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         val visibleTab = fragmentManager.fragments.firstOrNull { fragment ->
             fragment.isAdded && fragment.id == containerId && !fragment.isHidden
         }
-        if (visibleTab?.tag == tag) return true
+        if (visibleTab?.tag == tag) {
+            navigation.visibility = View.VISIBLE
+            navigation.bringToFront()
+            return true
+        }
 
         // Keep each top-level tab attached and only change visibility. This
         // preserves its view tree, adapter data, scroll position and input state.
@@ -6979,6 +6985,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             transaction.add(containerId, target, tag)
         }
         transaction.commit()
+        navigation.visibility = View.VISIBLE
+        navigation.bringToFront()
+        navigation.requestLayout()
         return true
     }
 
