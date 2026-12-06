@@ -638,17 +638,17 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             }
 
             }
-            BiliSettingsSection("文件命名") {
-            BiliActionRow("视频文件名", current.videoNameTemplate, R.drawable.bt_ic_style_24) {
+            BiliSettingsSection("保存文件名") {
+            BiliActionRow("视频保存名称", current.videoNameTemplate, R.drawable.bt_ic_style_24) {
                 templateValue = current.videoNameTemplate; templateDialog = "file_name_template_video"
             }
-            BiliActionRow("音频文件名", current.audioNameTemplate, R.drawable.bt_ic_style_24) {
+            BiliActionRow("音频保存名称", current.audioNameTemplate, R.drawable.bt_ic_style_24) {
                 templateValue = current.audioNameTemplate; templateDialog = "file_name_template_audio"
             }
-            BiliActionRow("音视频合并文件名", current.mixedNameTemplate, R.drawable.bt_ic_style_24) {
+            BiliActionRow("视频和音频合并后的名称", current.mixedNameTemplate, R.drawable.bt_ic_style_24) {
                 templateValue = current.mixedNameTemplate; templateDialog = "file_name_template_mixed"
             }
-            Text("可用变量：{VideoName}、{PartName}、{BVID}、{UPName}、{Page}",
+            Text("可直接写名称，也可插入：{视频标题}、{分P标题}、{UP主名称}、{视频编号}、{分P序号}",
                 Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Muted, fontSize = 11.sp)
             }
         }
@@ -664,20 +664,20 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     if (templateDialog != null) {
         BiliVdlAlertDialog(
             onDismissRequest = { templateDialog = null },
-            title = { Text("编辑文件名模板", color = Ink) },
+            title = { Text("设置保存文件名", color = Ink) },
             text = {
                 Column {
                     OutlinedTextField(
                         value = templateValue, onValueChange = { templateValue = it },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        shape = RoundedCornerShape(12.dp), label = { Text("模板") },
+                        shape = RoundedCornerShape(12.dp), label = { Text("文件名格式") },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Pink, unfocusedBorderColor = Line,
                             cursorColor = Pink, focusedContainerColor = Color(0xFFFAFAFB),
                             unfocusedContainerColor = Color(0xFFFAFAFB)
                         )
                     )
-                    Text("支持变量：{VideoName}、{PartName}、{BVID}、{UPName}、{Page}",
+                    Text("可用内容：{视频标题}（视频名称）、{分P标题}（分段名称）、{UP主名称}、{视频编号}、{分P序号}。也可以直接输入普通文字。",
                         color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 }
             },
