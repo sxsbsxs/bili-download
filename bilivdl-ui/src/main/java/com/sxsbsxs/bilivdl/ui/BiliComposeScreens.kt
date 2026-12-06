@@ -271,7 +271,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                                 haptics.tap()
                                 host.openVideo(video)
                             }
-                        
+
                             Column(cardModifier) {
                                 Box(
                                     Modifier.fillMaxWidth()
