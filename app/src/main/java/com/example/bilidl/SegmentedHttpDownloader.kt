@@ -391,7 +391,7 @@ internal object SegmentedHttpDownloader {
             val status = connection.responseCode
             if (status == HttpURLConnection.HTTP_OK) return null
             if (status != HttpURLConnection.HTTP_PARTIAL) {
-                throw BiliHttpException(status, "CDN 探测")
+                throw BiliHttpException(status, "CDN 探测", readHttpErrorDetail(connection))
             }
             val contentRange = connection.getHeaderField("Content-Range").orEmpty()
             val match = Regex("""bytes\s+(\d+)-(\d+)/(\d+)""", RegexOption.IGNORE_CASE)
@@ -670,7 +670,7 @@ internal object SegmentedHttpDownloader {
         try {
             val status = connection.responseCode
             if (status != HttpURLConnection.HTTP_PARTIAL) {
-                throw BiliHttpException(status, "CDN 分段请求")
+                throw BiliHttpException(status, "CDN 分段请求", readHttpErrorDetail(connection))
             }
             val range = connection.getHeaderField("Content-Range").orEmpty()
             val match = Regex("""bytes\s+(\d+)-(\d+)/(\d+)""", RegexOption.IGNORE_CASE)
@@ -789,7 +789,7 @@ internal object SegmentedHttpDownloader {
             // A 206 response is only a partial representation and must never be
             // published as a complete video, even if Content-Length matches its body.
             if (status != HttpURLConnection.HTTP_OK) {
-                throw BiliHttpException(status, "完整文件下载请求")
+                throw BiliHttpException(status, "完整文件下载请求", readHttpErrorDetail(connection))
             }
             val total = connection.contentLengthLong
             target.parentFile?.mkdirs()
@@ -903,7 +903,7 @@ internal object SegmentedHttpDownloader {
         try {
             val status = connection.responseCode
             if (status != HttpURLConnection.HTTP_OK) {
-                throw BiliHttpException(status, "完整文件重新下载请求")
+                throw BiliHttpException(status, "完整文件重新下载请求", readHttpErrorDetail(connection))
             }
             val total = connection.contentLengthLong
             val existingLength = target.takeIf { it.isFile }?.length() ?: 0L
@@ -1004,6 +1004,22 @@ internal object SegmentedHttpDownloader {
     private fun releaseConnection(connection: HttpURLConnection) {
         runCatching { connection.errorStream?.close() }
         runCatching { connection.inputStream.close() }
+    }
+
+    /** Read a short CDN error response so an HTTP 403 is actionable in task details. */
+    private fun readHttpErrorDetail(connection: HttpURLConnection): String {
+        val body = runCatching {
+            connection.errorStream?.use { stream ->
+                val buffer = ByteArray(512)
+                val count = stream.read(buffer)
+                if (count > 0) String(buffer, 0, count, Charsets.UTF_8) else ""
+            }.orEmpty()
+        }.getOrDefault("")
+        val normalized = body.replace(Regex("\\s+"), " ").trim()
+        if (normalized.isNotBlank()) return normalized.take(240)
+        val contentType = connection.getHeaderField("Content-Type").orEmpty()
+        val server = connection.getHeaderField("Server").orEmpty()
+        return listOf(contentType, server).filter(String::isNotBlank).joinToString(" · ").take(120)
     }
 
     private fun openConnection(url: String, cookie: String?): HttpURLConnection {
