@@ -1089,7 +1089,7 @@ object BiliDownloadEngine {
             throw IOException("媒体关键帧声明超过 64 MiB 安全缓冲上限，已停止以避免内存耗尽")
         }
         val capacity = maxOf(4 * 1024 * 1024, declaredSize)
-        return java.nio.ByteBuffer.allocate(capacity)
+        return java.nio.ByteBuffer.allocateDirect(capacity)
     }
 
     private fun readNextSample(
