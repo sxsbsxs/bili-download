@@ -23,7 +23,6 @@
         android:background="@color/surface"
         android:elevation="4dp"
         app:itemIconSize="24dp"
-        app:itemActiveIndicatorEnabled="false"
         app:itemBackground="@android:color/transparent"
         app:itemTextAppearanceActive="@style/BiliVdlNavigationLabelActive"
         app:itemTextAppearanceInactive="@style/BiliVdlNavigationLabel"
