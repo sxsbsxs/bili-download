@@ -6147,7 +6147,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     detail = record.errorMessage?.takeIf { it.isNotBlank() }
                         ?: current?.detail?.takeIf { it.isNotBlank() }
                         ?: record.detail.takeIf { it.isNotBlank() }
-                        ?: record.stage.takeIf { it.isNotBlank() && status != "completed" },
+                        ?: record.stage.takeIf { it.isNotBlank() && status != "completed" }.orEmpty(),
                     coverUrl = spec?.video?.coverUrl ?: record.coverUrl,
                     uploader = record.uploader.ifBlank { spec?.video?.uploader.orEmpty() },
                     durationSeconds = record.durationSeconds,
