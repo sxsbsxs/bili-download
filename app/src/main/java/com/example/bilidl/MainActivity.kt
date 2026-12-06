@@ -4236,9 +4236,13 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun observeUniqueWork(id: String) {
         workManager.getWorkInfosForUniqueWorkLiveData("bilidl_" + id).observe(this) { infos ->
-            val info = infos.firstOrNull { it.state == WorkInfo.State.RUNNING }
-                ?: infos.firstOrNull { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
-                ?: infos.firstOrNull()
+            // APPEND_OR_REPLACE keeps earlier WorkInfo rows in the unique-work chain.
+            // Selecting the first failed row can report a stale, detail-less failure
+            // immediately after a new download has actually been enqueued.
+            val info = infos.maxWithOrNull(
+                compareBy<WorkInfo> { it.enqueueTimeMillis }
+                    .thenBy { it.runAttemptCount }
+            )
             if (info != null) handleWorkInfo(id, info)
         }
     }
@@ -4315,10 +4319,24 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 if (!uriText.isNullOrBlank()) savedFileUris[id] = Uri.parse(uriText)
                 finishDownload(id, info.outputData.getString(BiliDownloadWorker.KEY_SIZE_TEXT) ?: "已保存")
             }
-            WorkInfo.State.FAILED -> failDownload(
-                id,
-                info.outputData.getString(BiliDownloadWorker.KEY_ERROR) ?: "下载失败"
-            )
+            WorkInfo.State.FAILED -> {
+                val workerError = info.outputData.getString(BiliDownloadWorker.KEY_ERROR)
+                    ?.takeIf { it.isNotBlank() }
+                if (workerError != null) {
+                    failDownload(id, workerError)
+                } else {
+                    // Some early Worker/foreground-start failures may have no output
+                    // Data. The worker persists its exception to Room before returning;
+                    // read that durable reason rather than showing a generic failure.
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        val record = runCatching { downloadsViewModel.loadTask(id) }.getOrNull()
+                        val reason = record?.errorMessage?.takeIf { it.isNotBlank() }
+                            ?: record?.detail?.takeIf { it.isNotBlank() }
+                            ?: "下载任务在工作线程启动阶段终止，系统没有返回异常详情"
+                        withContext(Dispatchers.Main) { failDownload(id, reason) }
+                    }
+                }
+            }
             WorkInfo.State.CANCELLED -> {
                 persistTaskPause(id, "已暂停，可继续下载")
                 setDownloadState(id, ST_PAUSED)
