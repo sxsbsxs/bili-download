@@ -2411,12 +2411,11 @@ class BiliRepository(
             "ps" to size.toString(),
             "type" to "1"
         )
-        if (!cursor.isNullOrBlank()) {
-            // The API expects pagination_str={"offset":"<next_offset>"}.
-            parameters.add(
-                "pagination_str" to JSONObject().put("offset", cursor).toString()
-            )
-        }
+        // The WBI main-comment endpoint expects pagination_str even on the
+        // first page; its initial cursor is an empty offset, not an omitted field.
+        parameters.add(
+            "pagination_str" to JSONObject().put("offset", cursor.orEmpty()).toString()
+        )
         // Public comments must remain readable when a previously saved SESSDATA
         // has expired. Try the saved session first (some regions/requests benefit
         // from it), then retry this read-only endpoint without account cookies.
