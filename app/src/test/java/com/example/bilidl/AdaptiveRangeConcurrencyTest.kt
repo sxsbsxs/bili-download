@@ -21,7 +21,7 @@ class AdaptiveRangeConcurrencyTest {
     @Test
     fun throttlingHalvesWorkersAndWaitsForEightCleanRangesBeforeGrowing() {
         val controller = AdaptiveRangeConcurrency(64)
-        repeat(5) { controller.onSuccess() }
+        repeat(10) { controller.onSuccess() }
         assertEquals(64, controller.currentLimit())
 
         controller.onThrottle()
