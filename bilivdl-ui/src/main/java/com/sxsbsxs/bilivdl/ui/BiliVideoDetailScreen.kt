@@ -110,13 +110,6 @@ fun BiliVideoDetailScreen(
                         IconButton(onClick = onBack) {
                             BiliVdlIcon(R.drawable.bt_ic_home_24, "主页", tint = Color.White)
                         }
-                        Icon(
-                            painter = painterResource(R.drawable.ic_bilidl_brand),
-                            contentDescription = "BiliDl",
-                            tint = Color.Unspecified,
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Text("bilibili", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 5.dp))
                         Spacer(Modifier.weight(1f))
                         Surface(
                             onClick = onQuality,
@@ -125,9 +118,6 @@ fun BiliVideoDetailScreen(
                             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
                         ) {
                             Text(qualityLabel.ifBlank { "画质" }, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
-                        }
-                        IconButton(onClick = onDownload) {
-                            Icon(Icons.Default.Download, "下载视频", tint = Color.White)
                         }
                     }
                 }
@@ -205,6 +195,17 @@ fun BiliVideoDetailScreen(
                             Spacer(Modifier.width(5.dp))
                             Text("发送弹幕", color = PlayerMuted, fontSize = 12.sp, maxLines = 1)
                         }
+                    }
+                    OutlinedButton(
+                        onClick = onDownload,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, PlayerLine),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = PlayerPink)
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text("下载")
                     }
                     if (video.pages.size > 1) {
                         BiliMiaoPartStrip(pages = video.pages, currentPage = video.currentPage, onSelectPage = onSelectPage, onMoreClick = onParts)
