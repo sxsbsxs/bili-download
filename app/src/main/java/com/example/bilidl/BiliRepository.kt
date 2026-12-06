@@ -2417,10 +2417,21 @@ class BiliRepository(
                 "pagination_str" to JSONObject().put("offset", cursor).toString()
             )
         }
-        val root = requestSignedBiliJson(
-            path = "x/v2/reply/wbi/main",
-            parameters = parameters
-        )
+        // Public comments must remain readable when a previously saved SESSDATA
+        // has expired. Try the saved session first (some regions/requests benefit
+        // from it), then retry this read-only endpoint without account cookies.
+        val root = try {
+            requestSignedBiliJson(
+                path = "x/v2/reply/wbi/main",
+                parameters = parameters
+            )
+        } catch (error: BiliSessionExpiredException) {
+            requestSignedBiliJson(
+                path = "x/v2/reply/wbi/main",
+                parameters = parameters,
+                cookieOverride = null
+            )
+        }
         val data = checkedData(root)
         val replies = data.optJSONArray("replies") ?: JSONArray()
         val comments = (0 until replies.length()).mapNotNull { index ->
