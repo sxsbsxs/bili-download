@@ -78,8 +78,10 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
     LaunchedEffect(version) { refresh() }
 
     val groups = remember(tasks) {
-        tasks.map { task ->
-            val groupId = stableBiliTaskId(task.id)
+        tasks.mapIndexed { index, task ->
+            // Older/partially migrated rows can have an empty task ID. Never let
+            // those rows collapse onto the same Compose identity.
+            val groupId = stableBiliTaskId(task.id.ifBlank { "legacy-$index" })
             val status = when (task.status.lowercase()) {
                 "downloading", "running" -> DownloadStatus.Running
                 "completed", "success" -> DownloadStatus.Success
@@ -119,7 +121,11 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
             )
         }
     }
-    val taskByGroup = remember(tasks) { tasks.associateBy { stableBiliTaskId(it.id) } }
+    val taskByGroup = remember(tasks) {
+        tasks.mapIndexed { index, task ->
+            stableBiliTaskId(task.id.ifBlank { "legacy-$index" }) to task
+        }.toMap()
+    }
 
     LaunchedEffect(groups) {
         expandedGroupIds = groups.mapTo(linkedSetOf()) { it.id }
