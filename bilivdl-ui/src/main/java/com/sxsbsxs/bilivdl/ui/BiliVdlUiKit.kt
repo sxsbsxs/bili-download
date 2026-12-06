@@ -25,7 +25,7 @@ import com.google.android.material.card.MaterialCardView
  * Shared building blocks for screens implemented outside the fragment layouts.
  * Keep page chrome and controls consistent without coupling business logic to XML.
  */
-fun Modifier.biliTabSwipe(onSwipe: (Int) -> Unit): Modifier = pointerInput(onSwipe) {
+fun Modifier.biliTabSwipe(onSwipe: (Int) -> Unit): Modifier = pointerInput(Unit) {
     var horizontalDistance = 0f
     detectHorizontalDragGestures(
         onHorizontalDrag = { change, dragAmount ->

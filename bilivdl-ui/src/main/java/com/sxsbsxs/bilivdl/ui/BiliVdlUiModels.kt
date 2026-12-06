@@ -49,7 +49,9 @@ data class BiliVdlComment(
     val userMid: Long = 0L,
     val ownedByMe: Boolean = false,
     val timeText: String = "",
-    val isUploader: Boolean = false
+    val isUploader: Boolean = false,
+    val floor: Long = 0L,
+    val location: String = ""
 )
 
 data class BiliVdlDanmaku(

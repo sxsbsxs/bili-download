@@ -66,181 +66,204 @@ internal fun BiliMiaoReplyItem(
     onReplyClick: () -> Unit,
     onMoreClick: () -> Unit
 ) {
-    val line = BiliVdlPalette.Line
-    val rowInteraction = remember { MutableInteractionSource() }
     val haptics = rememberAppHaptics()
-    val cardShape = RoundedCornerShape(14.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clip(cardShape)
-            .background(Color.White)
-            .border(1.dp, line, cardShape)
-            .biliPressFeedback(rowInteraction, cardShape)
-            .clickable(interactionSource = rowInteraction, indication = null) { haptics.tap(); onReplyClick() }
-            .padding(horizontal = 12.dp, vertical = 11.dp)
-    ) {
-        AsyncImage(
-            model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, comment.avatarUrl),
-            contentDescription = if (comment.userMid > 0L) "查看 ${comment.user} 的主页" else "评论者头像",
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable(enabled = comment.userMid > 0L, onClick = onAvatarClick),
-            placeholder = androidx.compose.ui.res.painterResource(R.drawable.bili_miao_guest_avatar),
-            error = androidx.compose.ui.res.painterResource(R.drawable.bili_miao_guest_avatar)
-        )
-        Column(
+    val rowInteraction = remember { MutableInteractionSource() }
+    var menuExpanded by remember(comment.id) { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxWidth()) {
+        Row(
             Modifier
-                .padding(start = 8.dp)
-                .weight(1f)
+                .fillMaxWidth()
+                .clickable(interactionSource = rowInteraction, indication = null) {
+                    haptics.tap()
+                    onReplyClick()
+                }
+                .padding(horizontal = 10.dp, vertical = 9.dp)
         ) {
-            Row(
-                modifier = Modifier.padding(bottom = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = comment.user,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = BiliVdlPalette.Ink,
-                    modifier = Modifier.clickable(enabled = comment.userMid > 0L, onClick = onAvatarClick)
-                )
-                if (comment.isUploader) {
+            AsyncImage(
+                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, comment.avatarUrl),
+                contentDescription = "查看 ${comment.user} 的主页",
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .clickable(enabled = comment.userMid > 0L, onClick = onAvatarClick),
+                placeholder = androidx.compose.ui.res.painterResource(R.drawable.bili_miao_guest_avatar),
+                error = androidx.compose.ui.res.painterResource(R.drawable.bili_miao_guest_avatar)
+            )
+            Column(Modifier.padding(start = 5.dp).weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
-                        text = "UP主",
+                        text = comment.user,
                         maxLines = 1,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(BiliVdlPalette.NeutralSurface)
-                            .padding(vertical = 3.dp, horizontal = 6.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 10.sp,
-                        lineHeight = 10.sp,
-                        fontWeight = FontWeight.SemiBold
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BiliVdlPalette.Ink,
+                        modifier = Modifier.clickable(enabled = comment.userMid > 0L, onClick = onAvatarClick)
                     )
-                }
-                Spacer(Modifier.weight(1f))
-                var menuExpanded by remember(comment.id) { mutableStateOf(false) }
-                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
-                    BiliVdlIcon(R.drawable.bt_ic_more_horiz_24, "更多评论操作", tint = MaterialTheme.colorScheme.outline)
-                }
-                if (menuExpanded) {
-                    ModalBottomSheet(
-                        onDismissRequest = { menuExpanded = false },
-                        containerColor = Color.White,
-                        contentColor = BiliVdlPalette.Ink,
-                        tonalElevation = 0.dp,
-                        dragHandle = { BottomSheetDefaults.DragHandle(color = BiliVdlPalette.Line) }
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 20.dp)
+                    if (comment.isUploader) {
+                        Text(
+                            text = "UP主",
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(BiliVdlPalette.Brand)
+                                .padding(vertical = 2.dp, horizontal = 4.dp),
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            lineHeight = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Default.MoreHoriz, contentDescription = "更多评论操作", tint = BiliVdlPalette.Muted)
+                    }
+                    if (menuExpanded) {
+                        ModalBottomSheet(
+                            onDismissRequest = { menuExpanded = false },
+                            containerColor = Color.White,
+                            contentColor = BiliVdlPalette.Ink,
+                            tonalElevation = 0.dp,
+                            dragHandle = { BottomSheetDefaults.DragHandle(color = BiliVdlPalette.Line) }
                         ) {
-                            Text(
-                                "评论操作",
-                                color = BiliVdlPalette.Ink,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
-                            )
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { menuExpanded = false; onMoreClick() }
-                                    .padding(horizontal = 12.dp, vertical = 15.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    if (comment.ownedByMe) Icons.Default.DeleteOutline else Icons.Default.Flag,
-                                    contentDescription = null,
-                                    tint = if (comment.ownedByMe) BiliVdlPalette.Error else BiliVdlPalette.Ink
-                                )
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 20.dp)) {
                                 Text(
-                                    if (comment.ownedByMe) "删除评论" else "举报评论",
-                                    modifier = Modifier.padding(start = 12.dp),
-                                    color = if (comment.ownedByMe) BiliVdlPalette.Error else BiliVdlPalette.Ink,
-                                    fontSize = 14.sp
+                                    "评论操作",
+                                    color = BiliVdlPalette.Ink,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
                                 )
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { menuExpanded = false; onMoreClick() }
+                                        .padding(horizontal = 12.dp, vertical = 15.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        if (comment.ownedByMe) Icons.Default.DeleteOutline else Icons.Default.Flag,
+                                        contentDescription = null,
+                                        tint = if (comment.ownedByMe) BiliVdlPalette.Error else BiliVdlPalette.Ink
+                                    )
+                                    Text(
+                                        if (comment.ownedByMe) "删除评论" else "举报评论",
+                                        modifier = Modifier.padding(start = 12.dp),
+                                        color = if (comment.ownedByMe) BiliVdlPalette.Error else BiliVdlPalette.Ink,
+                                        fontSize = 14.sp
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
-            if (comment.timeText.isNotBlank()) {
-                Text(
-                    text = comment.timeText,
-                    maxLines = 1,
-                    color = BiliVdlPalette.Muted,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-            SelectionContainer {
-                Text(
-                    text = comment.text,
-                    color = BiliVdlPalette.Ink,
-                    style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = 22.sp,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
-                )
-            }
-            Row(
-                modifier = Modifier.padding(vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(30.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(
-                            onClick = { haptics.tap(); onLikeClick() },
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        )
-                        .padding(vertical = 6.dp, horizontal = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        if (comment.liked) Icons.Default.ThumbUp else Icons.Default.ThumbUpOffAlt,
-                        contentDescription = if (comment.liked) "取消点赞" else "点赞评论",
-                        tint = if (comment.liked) BiliVdlPalette.Brand else BiliVdlPalette.Muted,
-                        modifier = Modifier.padding(end = 5.dp).size(15.dp)
-                    )
+                if (comment.timeText.isNotBlank() || comment.floor > 0L || comment.location.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.padding(bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (comment.timeText.isNotBlank()) {
+                            Text(
+                                text = comment.timeText,
+                                maxLines = 1,
+                                color = BiliVdlPalette.Muted,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        if (comment.floor > 0L) {
+                            Text(
+                                text = "#${comment.floor}",
+                                maxLines = 1,
+                                color = BiliVdlPalette.Muted,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        if (comment.location.isNotBlank()) {
+                            Text(
+                                text = comment.location,
+                                maxLines = 1,
+                                color = BiliVdlPalette.Muted,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
+                }
+                SelectionContainer {
                     Text(
-                        text = comment.likes.coerceAtLeast(0).toString(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = BiliVdlPalette.Muted
+                        text = comment.text,
+                        color = BiliVdlPalette.Ink,
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = 22.sp,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
                     )
                 }
                 Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(
-                            onClick = { haptics.tap(); onReplyClick() },
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        )
-                        .padding(vertical = 6.dp, horizontal = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(40.dp)
                 ) {
-                    Icon(
-                        Icons.Default.Forum,
-                        contentDescription = "回复评论",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(end = 5.dp).size(15.dp)
-                    )
-                    Text(
-                        text = if (comment.replyCount > 0L) "查看 ${comment.replyCount} 条回复" else "回复",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(
+                                onClick = { haptics.tap(); onLikeClick() },
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            )
+                            .padding(vertical = 5.dp, horizontal = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            if (comment.liked) Icons.Default.ThumbUp else Icons.Default.ThumbUpOffAlt,
+                            contentDescription = if (comment.liked) "取消点赞" else "点赞评论",
+                            tint = if (comment.liked) BiliVdlPalette.Brand else BiliVdlPalette.Muted,
+                            modifier = Modifier.padding(end = 4.dp).size(14.dp)
+                        )
+                        Text(
+                            text = comment.likes.coerceAtLeast(0).toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = BiliVdlPalette.Muted
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(
+                                onClick = { haptics.tap(); onReplyClick() },
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            )
+                            .padding(vertical = 5.dp, horizontal = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Forum,
+                            contentDescription = "回复评论",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(end = 4.dp).size(14.dp)
+                        )
+                        Text(
+                            text = if (comment.replyCount > 0L) "查看 ${comment.replyCount} 条回复" else "回复",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
         }
+        HorizontalDivider(
+            color = BiliVdlPalette.Line,
+            thickness = 0.5.dp,
+            modifier = Modifier.padding(start = 55.dp)
+        )
     }
 }

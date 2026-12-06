@@ -5,18 +5,13 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -34,7 +29,6 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -51,6 +45,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.recyclerview.widget.RecyclerView
 import coil.compose.AsyncImage
 import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
+import kotlinx.coroutines.launch
 
 private val PlayerPink = BiliVdlPalette.Brand
 private val PlayerInk = BiliVdlPalette.Ink
@@ -104,25 +99,11 @@ fun BiliVideoDetailScreen(
     onCommentMore: (BiliVdlComment) -> Unit,
     onLoadMoreComments: () -> Unit
 ) {
-    var commentsTab by remember { mutableStateOf(false) }
+    val pagerState = rememberPagerState(pageCount = { 2 })
+    val pagerScope = rememberCoroutineScope()
+    val commentsTab = pagerState.currentPage == 1
     var descriptionExpanded by remember { mutableStateOf(false) }
     val commentsListState = rememberLazyListState()
-    val swipeContentModifier = Modifier.pointerInput(commentsTab) {
-        var horizontalDistance = 0f
-        detectHorizontalDragGestures(
-            onHorizontalDrag = { change, dragAmount ->
-                horizontalDistance += dragAmount
-                change.consume()
-            },
-            onDragEnd = {
-                val threshold = 72.dp.toPx()
-                if (horizontalDistance <= -threshold) commentsTab = true
-                else if (horizontalDistance >= threshold) commentsTab = false
-                horizontalDistance = 0f
-            },
-            onDragCancel = { horizontalDistance = 0f }
-        )
-    }
     LaunchedEffect(commentsTab, comments.size, commentsHasMore, commentsLoading) {
         if (commentsTab) {
             snapshotFlow { commentsListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
@@ -177,32 +158,26 @@ fun BiliVideoDetailScreen(
                 Modifier.fillMaxWidth().height(50.dp).background(Color.White).padding(start = 14.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 70.dp)) { commentsTab = false }
+                PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 70.dp)) {
+                    pagerScope.launch { pagerState.animateScrollToPage(0) }
+                }
                 Spacer(Modifier.width(14.dp))
-                PlayerTab(if (commentsCount >= 0L) "评论" + commentsCount.toString() else "评论", commentsTab, Modifier.widthIn(min = 76.dp)) { commentsTab = true }
+                PlayerTab(if (commentsCount >= 0L) "评论" + commentsCount.toString() else "评论", commentsTab, Modifier.widthIn(min = 76.dp)) {
+                    pagerScope.launch { pagerState.animateScrollToPage(1) }
+                }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onMore) {
                     Icon(Icons.Default.MoreVert, "更多操作", tint = PlayerMuted)
                 }
             }
             HorizontalDivider(color = PlayerLine)
-            AnimatedContent(
-                targetState = commentsTab,
-                modifier = Modifier.fillMaxSize(),
-                transitionSpec = {
-                    if (targetState) {
-                        (slideInHorizontally(tween(220)) { it } + fadeIn(tween(140))) togetherWith
-                            (slideOutHorizontally(tween(220)) { -it } + fadeOut(tween(140)))
-                    } else {
-                        (slideInHorizontally(tween(220)) { -it } + fadeIn(tween(140))) togetherWith
-                            (slideOutHorizontally(tween(220)) { it } + fadeOut(tween(140)))
-                    }
-                },
-                label = "video-detail-tabs"
-            ) { showComments ->
-            if (!showComments) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+            if (page == 0) {
                 Column(
-                    Modifier.fillMaxSize().background(Color.White).then(swipeContentModifier).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+                    Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
                     BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
@@ -272,7 +247,7 @@ fun BiliVideoDetailScreen(
                     Spacer(Modifier.height(18.dp))
                 }
             } else {
-                Column(Modifier.fillMaxSize().background(Color.White).then(swipeContentModifier)) {
+                Column(Modifier.fillMaxSize().background(Color.White)) {
                     Row(Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = onCommentsSort) {

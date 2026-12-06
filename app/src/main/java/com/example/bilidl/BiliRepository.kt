@@ -396,7 +396,9 @@ data class BiliComment(
     val replyCount: Long,
     val createTime: Long,
     val likedByMe: Boolean,
-    val userMid: Long = 0L
+    val userMid: Long = 0L,
+    val floor: Long = 0L,
+    val location: String = ""
 )
 
 data class BiliFavoriteFolder(
@@ -417,7 +419,8 @@ data class BiliCommentPage(
     val comments: List<BiliComment>,
     val totalCount: Long,
     val nextPage: Int,
-    val hasMore: Boolean
+    val hasMore: Boolean,
+    val nextCursor: String? = null
 )
 
 class BiliRepository(
@@ -2389,19 +2392,32 @@ class BiliRepository(
         return result.distinctBy { it.text }.take(360)
     }
 
-    fun getVideoComments(aid: Long, page: Int = 1, pageSize: Int = 50, sort: Int = 2): BiliCommentPage {
+    fun getVideoComments(
+        aid: Long,
+        page: Int = 1,
+        pageSize: Int = 20,
+        sort: Int = 2,
+        cursor: String? = null
+    ): BiliCommentPage {
+        require(aid > 0L) { "视频 aid 无效" }
         val currentPage = page.coerceAtLeast(1)
-        val size = pageSize.coerceIn(1, 50)
+        val size = pageSize.coerceIn(1, 20)
+        val mode = BiliCommentEndpoints.modeForSort(sort)
+        val parameters = mutableListOf(
+            "oid" to aid.toString(),
+            "plat" to "2",
+            "mode" to mode.toString(),
+            "ps" to size.toString(),
+            "type" to "1"
+        )
+        if (cursor.isNullOrBlank()) {
+            parameters.add("next" to "0")
+        } else {
+            parameters.add("pagination_str" to JSONObject().put("offset", cursor).toString())
+        }
         val root = requestSignedBiliJson(
-            path = "x/v2/reply/main",
-            parameters = listOf(
-                "oid" to aid.toString(),
-                "plat" to "2",
-                "sort" to (if (sort == 0) "0" else "2"),
-                "pn" to currentPage.toString(),
-                "ps" to size.toString(),
-                "type" to "1"
-            )
+            path = "x/v2/reply/wbi/main",
+            parameters = parameters
         )
         val data = checkedData(root)
         val replies = data.optJSONArray("replies") ?: JSONArray()
@@ -2409,6 +2425,7 @@ class BiliRepository(
             val item = replies.optJSONObject(index) ?: return@mapNotNull null
             val content = item.optJSONObject("content")
             val member = item.optJSONObject("member")
+            val control = item.optJSONObject("reply_control")
             val message = content?.optString("message").orEmpty().trim()
             val id = item.optLong("rpid")
             if (id <= 0L || message.isBlank()) return@mapNotNull null
@@ -2421,23 +2438,40 @@ class BiliRepository(
                 replyCount = item.optLong("rcount"),
                 createTime = item.optLong("ctime"),
                 likedByMe = item.optInt("action") == 1,
-                userMid = member?.optLong("mid") ?: 0L
+                userMid = member?.optLong("mid") ?: 0L,
+                floor = item.optLong("floor"),
+                location = control?.optString("location").orEmpty()
             )
         }
-        // -1 means the API omitted the total. Never display a made-up zero or
-        // substitute the number of loaded comments for the server-side total.
+        val cursorInfo = data.optJSONObject("cursor")
+        val paginationReply = cursorInfo?.opt("pagination_reply")
+        val nextCursor = when (paginationReply) {
+            is JSONObject -> paginationReply.optString("next_offset")
+            is String -> runCatching {
+                JSONObject(paginationReply).optString("next_offset")
+            }.getOrDefault("")
+            else -> ""
+        }.takeIf { it.isNotBlank() && it != "null" }
         val pageInfo = data.optJSONObject("page")
-        val total = if (pageInfo?.has("count") == true) {
-            pageInfo.optLong("count", -1L).coerceAtLeast(0L)
+        val total = cursorInfo?.optLong("all_count", -1L)
+            ?.takeIf { it >= 0L }
+            ?: pageInfo?.optLong("count", -1L)?.takeIf { it >= 0L }
+            ?: -1L
+        val hasMore = if (cursorInfo != null) {
+            !cursorInfo.optBoolean("is_end", false) &&
+                !nextCursor.isNullOrBlank() &&
+                comments.isNotEmpty()
+        } else if (total >= 0L) {
+            currentPage.toLong() * size < total
         } else {
-            -1L
+            replies.length() >= size
         }
-        val hasMore = if (total >= 0L) currentPage.toLong() * size < total else replies.length() >= size
         return BiliCommentPage(
             comments = comments,
             totalCount = total,
             nextPage = currentPage + 1,
-            hasMore = hasMore
+            hasMore = hasMore,
+            nextCursor = nextCursor
         )
     }
 
@@ -2471,16 +2505,16 @@ class BiliRepository(
         page: Int = 1,
         pageSize: Int = 20
     ): BiliCommentPage {
+        require(aid > 0L) { "视频 aid 无效" }
         require(rootId > 0L) { "根评论 ID 无效" }
         val currentPage = page.coerceAtLeast(1)
-        val size = pageSize.coerceIn(1, 50)
+        val size = pageSize.coerceIn(1, 20)
         val root = requestSignedBiliJson(
-            path = "x/v2/reply/main",
+            path = "x/v2/reply/reply",
             parameters = listOf(
                 "oid" to aid.toString(),
                 "plat" to "2",
                 "root" to rootId.toString(),
-                "sort" to "0",
                 "type" to "1",
                 "pn" to currentPage.toString(),
                 "ps" to size.toString()
@@ -2492,6 +2526,7 @@ class BiliRepository(
             val item = replies.optJSONObject(index) ?: return@mapNotNull null
             val content = item.optJSONObject("content")
             val member = item.optJSONObject("member")
+            val control = item.optJSONObject("reply_control")
             val message = content?.optString("message").orEmpty().trim()
             val id = item.optLong("rpid")
             if (id <= 0L || message.isBlank()) return@mapNotNull null
@@ -2504,7 +2539,9 @@ class BiliRepository(
                 replyCount = item.optLong("rcount"),
                 createTime = item.optLong("ctime"),
                 likedByMe = item.optInt("action") == 1,
-                userMid = member?.optLong("mid") ?: 0L
+                userMid = member?.optLong("mid") ?: 0L,
+                floor = item.optLong("floor"),
+                location = control?.optString("location").orEmpty()
             )
         }
         val total = data.optJSONObject("page")?.optLong("count") ?: comments.size.toLong()

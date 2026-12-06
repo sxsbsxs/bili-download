@@ -482,8 +482,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         commentsRequestToken++
         commentsLoading = false
         commentsPage = 1
+        commentsNextCursor = null
         commentsHasMore = false
-        commentsTotalCount = -1L
+        commentsTotalCount = video.commentCount.takeIf { it > 0L } ?: -1L
         detailComments.clear()
         danmakuRequestToken++
         currentPlayer?.release()
@@ -977,7 +978,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         userMid = item.userMid,
                         ownedByMe = currentUserMid > 0L && item.userMid == currentUserMid,
                         timeText = if (item.createTime > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(item.createTime * 1000L, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else "",
-                        isUploader = currentVideo.ownerMid > 0L && item.userMid == currentVideo.ownerMid
+                        isUploader = currentVideo.ownerMid > 0L && item.userMid == currentVideo.ownerMid,
+                        floor = item.floor,
+                        location = item.location
                     )
                 },
                 commentsInput = commentDraft,
@@ -2166,6 +2169,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             commentsLoading = false
             detailComments.clear()
             commentsPage = 1
+            commentsNextCursor = null
             commentsHasMore = true
             detailCommentsAdapter?.submit(emptyList())
             detailCommentsStatus?.apply {
@@ -2193,8 +2197,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 val result = repositoryWithSavedCookie().getVideoComments(
                     aid = video.aid,
                     page = requestedPage,
-                    pageSize = 50,
-                    sort = commentsSort
+                    pageSize = 20,
+                    sort = commentsSort,
+                    cursor = if (reset) null else commentsNextCursor
                 )
                 runOnUiThread {
                     if (requestToken != commentsRequestToken ||
@@ -2206,8 +2211,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     val known = detailComments.mapTo(HashSet()) { it.id }
                     result.comments.filter { known.add(it.id) }.forEach(detailComments::add)
                     commentsPage = result.nextPage
+                    commentsNextCursor = result.nextCursor
                     commentsHasMore = result.hasMore
-                    commentsTotalCount = result.totalCount
+                    commentsTotalCount = result.totalCount.takeIf { it >= 0L }
+                        ?: video.commentCount.takeIf { it > 0L }
+                        ?: -1L
                     renderDetailComments()
                 }
             } catch (error: Exception) {
@@ -2248,7 +2256,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 liked = comment.likedByMe,
                 avatarUrl = comment.avatarUrl,
                 userMid = comment.userMid,
-                ownedByMe = currentUserMid > 0L && comment.userMid == currentUserMid
+                ownedByMe = currentUserMid > 0L && comment.userMid == currentUserMid,
+                timeText = if (comment.createTime > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(comment.createTime * 1000L, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else "",
+                floor = comment.floor,
+                location = comment.location
             )
         }
         detailCommentsAdapter?.submit(mapped)
@@ -4118,7 +4129,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .build()
 
         setDownloadState(id, ST_WAITING, "等待下载")
-        workManager.enqueueUniqueWork("bilidl_" + id, ExistingWorkPolicy.REPLACE, request)
+        workManager.enqueueUniqueWork("bilidl_" + id, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         observeUniqueWork(id)
     }
 
@@ -5435,6 +5446,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private var detailDanmakuVisible = true
     private var commentsLoading = false
     private var commentsPage = 1
+    private var commentsNextCursor: String? = null
     private var commentsHasMore = false
     private var commentsTotalCount = -1L
     private val detailComments = ArrayList<BiliComment>()
@@ -6806,7 +6818,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 bars.right,
                 maxOf(bars.bottom, ime.bottom)
             )
-            insets
+            WindowInsetsCompat.CONSUMED
         }
         val nightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
