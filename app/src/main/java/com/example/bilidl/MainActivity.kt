@@ -3974,27 +3974,33 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         content.addView(subtitleOption)
 
         addSection("文件保存名")
-        val fileNameInput = EditText(this).apply {
+        val fileNameFormatOptions = listOf(
+            "默认命名（按下载内容自动区分）",
+            "视频标题 - 分P标题",
+            "UP主 - 视频标题",
+            "视频编号 - 视频标题"
+        )
+        var selectedFileNameFormatIndex = 0
+        val fileNameFormatButton = buildChoiceButton(
+            "文件名格式",
+            fileNameFormatOptions,
+            selectedFileNameFormatIndex
+        ) {
+            selectedFileNameFormatIndex = it
+        }.apply {
             isEnabled = batchPages.isNullOrEmpty()
-            setSingleLine(true)
-            textSize = 14f
-            setTextColor(ink)
-            setHintTextColor(sub)
-            hint = if (batchPages.isNullOrEmpty()) {
-                "留空则使用设置里的命名模板"
-            } else {
-                "批量分P沿用设置里的命名模板"
-            }
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = shape(
-                BiliVdlUiKit.color(
-                    this@MainActivity,
-                    com.sxsbsxs.bilivdl.ui.R.color.action_secondary_bg
-                ),
-                12
-            )
         }
-        content.addView(fileNameInput, LinearLayout.LayoutParams(match, dp(48)))
+        content.addView(fileNameFormatButton, LinearLayout.LayoutParams(match, dp(48)))
+        content.addView(TextView(this).apply {
+            text = if (batchPages.isNullOrEmpty()) {
+                "点击选择文件名格式；批量分P任务自动按各分P标题命名。"
+            } else {
+                "批量分P任务自动按各分P标题命名。"
+            }
+            textSize = 12f
+            setTextColor(sub)
+            setPadding(dp(4), dp(4), dp(4), 0)
+        }, LinearLayout.LayoutParams(match, wrap))
         content.addView(TextView(this).apply {
             text = if (options.direct) {
                 "封装格式：保留 B 站直连流的原始格式（例如 FLV 或 MP4），不会仅靠改后缀转换。"
@@ -4057,7 +4063,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     includeAudio = includeAudio,
                     concurrencyIndex = selectedConcurrencyIndex,
                     fileNameOverride = if (batchPages.isNullOrEmpty()) {
-                        fileNameInput.text.toString().trim()
+                        val partName = video.pages.firstOrNull { it.pageNumber == video.page }?.part.orEmpty()
+                        val template = when (selectedFileNameFormatIndex) {
+                            1 -> "{视频标题}-{分P标题}"
+                            2 -> "{UP主名称}-{视频标题}"
+                            3 -> "{视频编号}-{视频标题}"
+                            else -> ""
+                        }
+                        if (template.isBlank()) "" else BiliDownloadFileNamePolicy.render(
+                            template = template,
+                            defaultTemplate = BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE,
+                            videoName = video.title,
+                            partName = partName,
+                            bvid = video.bvid.orEmpty(),
+                            upName = video.uploader,
+                            page = video.page.toString()
+                        )
                     } else {
                         ""
                     },
