@@ -317,7 +317,10 @@ class BiliDownloadWorker(
                 }
             }
             throw error
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
+            // Regex/initializer/linkage failures extend Error rather than Exception.
+            // Persist them exactly like ordinary transfer failures so the task never
+            // remains stuck on the generic “正在恢复下载任务” state.
             val failureMessage = describeDownloadFailure(error)
             android.util.Log.e(
                 "BiliDownloadWorker",
