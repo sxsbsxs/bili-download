@@ -8,9 +8,9 @@ import java.net.URL
 
 class BiliCdnRequestPolicyTest {
     @Test
-    fun requestProfileMatchesBvdBrowserDownloadHeaders() {
-        assertEquals("https://m.bilibili.com", BiliCdnRequestPolicy.MOBILE_ORIGIN)
-        assertEquals("https://m.bilibili.com/", BiliCdnRequestPolicy.MOBILE_REFERER)
+    fun requestProfileUsesOfficialBilibiliRefererForMediaCdn() {
+        assertEquals("https://www.bilibili.com", BiliCdnRequestPolicy.BILIBILI_ORIGIN)
+        assertEquals("https://www.bilibili.com/", BiliCdnRequestPolicy.BILIBILI_REFERER)
         assertTrue(BiliCdnRequestPolicy.USER_AGENT.contains("Edg/124.0.0.0"))
     }
 
@@ -22,8 +22,8 @@ class BiliCdnRequestPolicyTest {
         BiliCdnRequestPolicy.configure(connection, sessionCookie)
 
         assertEquals(BiliCdnRequestPolicy.USER_AGENT, connection.getRequestProperty("User-Agent"))
-        assertEquals(BiliCdnRequestPolicy.MOBILE_REFERER, connection.getRequestProperty("Referer"))
-        assertEquals(BiliCdnRequestPolicy.MOBILE_ORIGIN, connection.getRequestProperty("Origin"))
+        assertEquals(BiliCdnRequestPolicy.BILIBILI_REFERER, connection.getRequestProperty("Referer"))
+        assertEquals(BiliCdnRequestPolicy.BILIBILI_ORIGIN, connection.getRequestProperty("Origin"))
         assertEquals(
             SecureCookieStore.normalizeCookieHeader(sessionCookie),
             connection.getRequestProperty("Cookie")
