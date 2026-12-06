@@ -610,6 +610,10 @@ internal object SegmentedHttpDownloader {
                         while (true) {
                             currentCoroutineContext().ensureActive()
                             if (workerId >= concurrencyController.currentLimit()) {
+                                val noWorkLeft = synchronized(activeRangesLock) {
+                                    activeRanges.isEmpty() && pendingRanges.isEmpty()
+                                }
+                                if (noWorkLeft) break
                                 delay(50)
                                 continue
                             }
