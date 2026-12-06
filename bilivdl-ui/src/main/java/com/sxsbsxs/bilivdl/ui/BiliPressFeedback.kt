@@ -31,11 +31,11 @@ internal fun Modifier.biliPressFeedback(
 ): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     val opacity by animateFloatAsState(
-        targetValue = if (pressed) 0.10f else 0f,
-        animationSpec = tween(durationMillis = 110),
+        targetValue = if (pressed) 0.16f else 0f,
+        animationSpec = tween(durationMillis = 75),
         label = "BiliPressFeedbackOpacity"
     )
-    val color = MaterialTheme.colorScheme.onSurface
+    val color = androidx.compose.ui.graphics.Color(0xFFFB7299)
     return drawWithCache {
         val expansion = outset.toPx()
         val outline = shape.createOutline(
