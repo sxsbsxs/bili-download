@@ -6255,19 +6255,25 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         16 -> "360P"
                         else -> "画质 $qualityId"
                     }
-                val status = current?.status ?: when (record.status) {
+                val persistedStatus = when (record.status) {
                     DownloadTaskStatus.RUNNING -> "downloading"
                     DownloadTaskStatus.PAUSED -> "paused"
                     DownloadTaskStatus.FAILED -> "failed"
                     DownloadTaskStatus.COMPLETED -> "completed"
                     else -> "queued"
                 }
+                // Room owns terminal task states. A stale Activity snapshot must
+                // not turn a persisted failure/completion/pause back into a spinner.
+                val isPersistedTerminal = record.status == DownloadTaskStatus.FAILED ||
+                    record.status == DownloadTaskStatus.COMPLETED ||
+                    record.status == DownloadTaskStatus.PAUSED
+                val status = if (isPersistedTerminal) persistedStatus else current?.status ?: persistedStatus
                 BiliVdlDownloadTask(
                     id = record.taskId,
                     title = record.title,
                     quality = quality,
                     status = status,
-                    progress = current?.progress ?: record.progress,
+                    progress = if (isPersistedTerminal) record.progress else current?.progress ?: record.progress,
                     // Prefer the persisted failure reason whenever one exists; the live row
                     // may still hold a generic status string from an earlier WorkManager update.
                     detail = record.errorMessage?.takeIf { it.isNotBlank() }
