@@ -610,7 +610,7 @@ internal object SegmentedHttpDownloader {
                                 continue
                             }
                             val lease = synchronized(activeRangesLock) {
-                                pendingRanges.poll()?.also(activeRanges::add)
+                                pendingRanges.poll()?.also { activeRanges.add(it) }
                             }
                             if (lease == null) {
                                 val noWorkLeft = synchronized(activeRangesLock) {
