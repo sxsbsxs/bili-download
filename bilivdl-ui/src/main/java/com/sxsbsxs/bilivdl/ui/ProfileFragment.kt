@@ -4,6 +4,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -17,7 +20,11 @@ class ProfileFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { BiliVdlTheme { BiliProfileScreen(host, refreshVersion.value) } }
+            setContent {
+                Box(Modifier.fillMaxSize().biliTabSwipe(host::navigateTabBySwipe)) {
+                    BiliVdlTheme { BiliProfileScreen(host, refreshVersion.value) }
+                }
+            }
         }
 
     override fun onResume() {
