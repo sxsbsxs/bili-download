@@ -12,7 +12,6 @@ import android.widget.TextView
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import androidx.core.content.ContextCompat

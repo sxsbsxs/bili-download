@@ -357,7 +357,6 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                         }
                     }
                 }
-            }
             PullRefreshIndicator(
                 refreshing = loading,
                 state = pullRefreshState,
