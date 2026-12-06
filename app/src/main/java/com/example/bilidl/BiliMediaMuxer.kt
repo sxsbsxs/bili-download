@@ -173,7 +173,7 @@ internal object BiliMediaMuxer {
         }.getOrDefault(0)
         val capacity = maxOf(4 * 1024 * 1024, declaredSize)
             .coerceAtMost(64 * 1024 * 1024)
-        return java.nio.ByteBuffer.allocate(capacity)
+        return java.nio.ByteBuffer.allocateDirect(capacity)
     }
 
     private fun readNextSample(
