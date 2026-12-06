@@ -1218,7 +1218,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setLineSpacing(0f, 1.08f)
         }, LinearLayout.LayoutParams(match, 0, 1f))
         body.addView(TextView(this).apply {
-            text = "UP \${item.author}"
+            text = "UP ${item.author}"
             textSize = 11f
             setTextColor(sub)
             maxLines = 1
@@ -1226,7 +1226,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setPadding(0, dp(3), 0, 0)
         }, LinearLayout.LayoutParams(match, wrap))
         body.addView(TextView(this).apply {
-            text = "▶ \${formatCount(item.viewCount)}  ·  弹幕 \${formatCount(item.danmakuCount)}"
+            text = "▶ ${formatCount(item.viewCount)} · 弹幕 ${formatCount(item.danmakuCount)}"
             textSize = 10f
             setTextColor(sub)
             maxLines = 1
