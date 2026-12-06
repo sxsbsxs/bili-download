@@ -258,7 +258,7 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                         span = { index, _ ->
                             if (index == 0) GridItemSpan(maxLineSpan) else GridItemSpan(1)
                         }
-                    ) { _, video ->
+                    ) { index, video ->
                         val cardShape = RoundedCornerShape(12.dp)
                         val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
                         val haptics = rememberAppHaptics()
