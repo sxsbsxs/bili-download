@@ -13,8 +13,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Rational
 import android.view.Gravity
-import android.view.SurfaceHolder
-import android.view.SurfaceView
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -28,6 +26,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import java.util.Locale
 
@@ -35,7 +35,7 @@ import java.util.Locale
 class LocalPlaybackActivity : ComponentActivity() {
 
     private var mediaPlayer: ExoPlayer? = null
-    private var videoSurface: SurfaceView? = null
+    private var playerView: PlayerView? = null
     private var isVideoMode = false
     private var isPrepared = false
     private var playbackSpeed = 1f
@@ -123,32 +123,15 @@ class LocalPlaybackActivity : ComponentActivity() {
         }
         root.addView(buildToolbar(title, dark = true))
 
-        val surface = SurfaceView(this)
-        videoSurface = surface
-        root.addView(surface, LinearLayout.LayoutParams(-1, 0, 1f))
-        surface.holder.addCallback(object : SurfaceHolder.Callback {
-            override fun surfaceCreated(holder: SurfaceHolder) {
-                val activePlayer = mediaPlayer
-                if (activePlayer != null) {
-                    runCatching { activePlayer.setVideoSurfaceHolder(holder) }
-                } else {
-                    createVideoPlayer(uri, holder)
-                }
-            }
-
-            override fun surfaceChanged(
-                holder: SurfaceHolder,
-                format: Int,
-                width: Int,
-                height: Int
-            ) = Unit
-
-            override fun surfaceDestroyed(holder: SurfaceHolder) {
-                if (!isInPictureInPictureMode) {
-                    runCatching { mediaPlayer?.clearVideoSurfaceHolder(holder) }
-                }
-            }
-        })
+        val videoPlayerView = PlayerView(this).apply {
+            useController = false
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            setShutterBackgroundColor(Color.BLACK)
+            setBackgroundColor(Color.BLACK)
+        }
+        playerView = videoPlayerView
+        root.addView(videoPlayerView, LinearLayout.LayoutParams(-1, 0, 1f))
+        createVideoPlayer(uri)
 
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -283,12 +266,12 @@ class LocalPlaybackActivity : ComponentActivity() {
         return toolbar
     }
 
-    private fun createVideoPlayer(uri: Uri, holder: SurfaceHolder) {
-        createPlayer(uri, holder, autoPlay = true)
+    private fun createVideoPlayer(uri: Uri) {
+        createPlayer(uri, autoPlay = true)
     }
 
     private fun createAudioPlayer(uri: Uri) {
-        createPlayer(uri, surfaceHolder = null, autoPlay = false)
+        createPlayer(uri, autoPlay = false)
     }
 
     /**
@@ -297,11 +280,11 @@ class LocalPlaybackActivity : ComponentActivity() {
      * Playback is local: the saved MediaStore URI is read directly, no network
      * request or temporary duplicate file is created.
      */
-    private fun createPlayer(uri: Uri, surfaceHolder: SurfaceHolder?, autoPlay: Boolean) {
+    private fun createPlayer(uri: Uri, autoPlay: Boolean) {
         val player = ExoPlayer.Builder(this).build()
         mediaPlayer = player
         try {
-            if (surfaceHolder != null) player.setVideoSurfaceHolder(surfaceHolder)
+            if (isVideoMode) playerView?.player = player
             player.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     when (playbackState) {
@@ -511,6 +494,7 @@ class LocalPlaybackActivity : ComponentActivity() {
     override fun onDestroy() {
         handler.removeCallbacks(progressUpdater)
         abandonAudioFocus()
+        playerView?.player = null
         mediaPlayer?.release()
         mediaPlayer = null
         super.onDestroy()
