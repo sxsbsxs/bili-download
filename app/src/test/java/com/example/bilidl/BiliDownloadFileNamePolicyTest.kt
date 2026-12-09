@@ -31,14 +31,27 @@ class BiliDownloadFileNamePolicyTest {
     }
 
     @Test
-    fun blankTemplateUsesTheKindSpecificDefault() {
+    fun blankTemplateUsesAvNumberAndVideoTitleByDefault() {
         val name = BiliDownloadFileNamePolicy.render(
             " ",
-            BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE,
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
             "Sample",
-            "P2"
+            "P2",
+            aid = "123456"
         )
-        assertEquals("音频-Sample-P2", name)
+        assertEquals("AV123456-Sample", name)
+    }
+
+    @Test
+    fun supportsAvNumberTokenInCustomTemplates() {
+        val name = BiliDownloadFileNamePolicy.render(
+            "AV{AV号}-{视频标题}",
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            "标题",
+            "",
+            aid = "98765"
+        )
+        assertEquals("AV98765-标题", name)
     }
 
     @Test
@@ -99,6 +112,6 @@ class BiliDownloadFileNamePolicyTest {
             "命名模板中的变量括号不完整",
             BiliDownloadFileNamePolicy.validateTemplate("{VideoName}-{PartName")
         )
-        assertEquals(null, BiliDownloadFileNamePolicy.validateTemplate("{VideoName}-{BVID}"))
+        assertEquals(null, BiliDownloadFileNamePolicy.validateTemplate("{VideoName}-{BVID}-{AID}"))
     }
 }
