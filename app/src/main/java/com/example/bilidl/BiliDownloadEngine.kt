@@ -121,7 +121,8 @@ object BiliDownloadEngine {
             partName,
             video.bvid.orEmpty(),
             video.uploader,
-            pageNumber
+            pageNumber,
+            aid = video.aid.toString()
         ).let { defaultName ->
             BiliDownloadFileNamePolicy.normalizeOverride(fileNameOverride).ifBlank { defaultName }
         }
@@ -132,7 +133,8 @@ object BiliDownloadEngine {
             partName,
             video.bvid.orEmpty(),
             video.uploader,
-            pageNumber
+            pageNumber,
+            aid = video.aid.toString()
         ).let { defaultName ->
             BiliDownloadFileNamePolicy.normalizeOverride(fileNameOverride).ifBlank { defaultName }
         }
@@ -143,7 +145,8 @@ object BiliDownloadEngine {
             partName,
             video.bvid.orEmpty(),
             video.uploader,
-            pageNumber
+            pageNumber,
+            aid = video.aid.toString()
         ).let { defaultName ->
             BiliDownloadFileNamePolicy.normalizeOverride(fileNameOverride).ifBlank { defaultName }
         }
