@@ -286,6 +286,19 @@ class LocalPlaybackActivity : ComponentActivity() {
         try {
             if (isVideoMode) playerView?.player = player
             player.addListener(object : Player.Listener {
+                override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                    val rotated = videoSize.unappliedRotationDegrees % 180 != 0
+                    val sourceWidth = if (rotated) videoSize.height else videoSize.width
+                    val sourceHeight = if (rotated) videoSize.width else videoSize.height
+                    val displayWidth = (sourceWidth * videoSize.pixelWidthHeightRatio)
+                        .toInt().coerceAtLeast(1)
+                    val displayHeight = sourceHeight.coerceAtLeast(1)
+                    val ratio = displayWidth.toFloat() / displayHeight.toFloat()
+                    if (ratio in (1f / 2.39f)..2.39f) {
+                        pipAspectRatio = Rational(displayWidth, displayHeight)
+                    }
+                }
+
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     when (playbackState) {
                         Player.STATE_READY -> {
