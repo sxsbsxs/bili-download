@@ -4031,7 +4031,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             topMargin = dp(8)
         })
         content.addView(TextView(this).apply {
-            text = "自由输入优先于上方预设；支持 {视频标题}、{分P标题}、{UP主名称}、{视频编号}、{分P序号}。留空则使用预设格式。"
+            text = "自由输入优先于上方预设；支持 {AV号}、{视频标题}、{分P标题}、{UP主名称}、{视频编号}、{分P序号}。留空则使用 AV号-视频标题 格式。"
             textSize = 12f
             setTextColor(sub)
             setPadding(dp(4), dp(4), dp(4), 0)
@@ -4102,9 +4102,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         val partName = video.pages.firstOrNull { it.pageNumber == video.page }?.part.orEmpty()
                         val customTemplate = customFileNameInput.text.toString().trim()
                         val presetTemplate = when (selectedFileNameFormatIndex) {
-                            1 -> "{视频标题}-{分P标题}"
-                            2 -> "{UP主名称}-{视频标题}"
-                            3 -> "{视频编号}-{视频标题}"
+                            1 -> "AV{AV号}-{视频标题}-{分P标题}-{分P序号}"
+                            2 -> "{UP主名称}-AV{AV号}-{视频标题}-{分P序号}"
+                            3 -> "AV{AV号}-{视频标题}-{分P序号}"
                             else -> ""
                         }
                         val template = customTemplate.ifBlank { presetTemplate }
@@ -4121,7 +4121,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 partName = partName,
                                 bvid = video.bvid.orEmpty(),
                                 upName = video.uploader,
-                                page = video.page.toString()
+                                page = video.page.toString().takeIf { video.pageCount > 1 }.orEmpty(),
+                                aid = video.aid.toString()
                             )
                         }
                     } else {
@@ -6616,17 +6617,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             videoNameTemplate = readNameTemplate(
                 BiliDownloadFileNamePolicy.KEY_VIDEO_TEMPLATE,
                 BiliDownloadFileNamePolicy.DEFAULT_VIDEO_TEMPLATE,
-                "Video-{VideoName}-{PartName}"
+                "视频-{视频标题}-{分P标题}"
             ),
             audioNameTemplate = readNameTemplate(
                 BiliDownloadFileNamePolicy.KEY_AUDIO_TEMPLATE,
                 BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE,
-                "Audio-{VideoName}-{PartName}"
+                "音频-{视频标题}-{分P标题}"
             ),
             mixedNameTemplate = readNameTemplate(
                 BiliDownloadFileNamePolicy.KEY_MIXED_TEMPLATE,
                 BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
-                "{VideoName}-{PartName}"
+                "{视频标题}-{分P标题}"
             ),
             duplicateFilePolicyIndex = prefs.getInt(
                 BiliDownloadFileNamePolicy.KEY_DUPLICATE_FILE_POLICY,
