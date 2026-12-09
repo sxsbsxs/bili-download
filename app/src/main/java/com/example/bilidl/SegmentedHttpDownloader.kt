@@ -77,7 +77,8 @@ private object NativePositionalFileWriterFactory : PositionalFileWriterFactory {
 
 internal object SegmentedHttpDownloader {
     private const val CHUNK_SIZE = 4L * 1024L * 1024L
-    private const val BUFFER_SIZE = 64 * 1024
+    // Larger reads reduce JNI positional-write and callback overhead on high-throughput links.
+    private const val BUFFER_SIZE = 256 * 1024
     private const val MAX_RANGE_CONNECTIONS = 256
     private const val MAX_RANGE_ATTEMPTS = 3
     private const val MAX_SEQUENTIAL_ATTEMPTS = 3
@@ -509,6 +510,19 @@ internal object SegmentedHttpDownloader {
         )
         val total = probe.totalBytes
         val inFlightBytes = AtomicLong(0L)
+        val lastStatsPublishNanos = AtomicLong(0L)
+        fun publishTransferStats(currentBytes: Long, force: Boolean = false) {
+            val now = System.nanoTime()
+            val previous = lastStatsPublishNanos.get()
+            if (force || (now - previous >= 150_000_000L &&
+                    lastStatsPublishNanos.compareAndSet(previous, now))
+            ) {
+                if (force) lastStatsPublishNanos.set(now)
+                onProgress(((currentBytes.coerceAtLeast(0L) * 100L) / total)
+                    .toInt().coerceIn(0, 99))
+                onTransferStats(currentBytes.coerceAtLeast(0L), total)
+            }
+        }
         val lock = Any()
         val resumedPercent = ((completedBytes.get() * 100L) / total)
             .toInt()
@@ -724,8 +738,7 @@ internal object SegmentedHttpDownloader {
                     attemptBytes.addAndGet(bytes)
                     inFlightBytes.addAndGet(bytes)
                     val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
-                    onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
-                    onTransferStats(current, totalBytes)
+                    publishTransferStats(current)
                 }
                 val expectedAfterStealing = synchronized(activeRangesLock) {
                     lease.end - lease.start + 1L
@@ -739,8 +752,7 @@ internal object SegmentedHttpDownloader {
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 completedBytes.addAndGet(received)
                 val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
-                onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
-                onTransferStats(current, totalBytes)
+                publishTransferStats(current, force = true)
                 return received
             } catch (cancelled: CancellationException) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
@@ -748,8 +760,7 @@ internal object SegmentedHttpDownloader {
             } catch (error: Exception) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
-                onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
-                onTransferStats(current, totalBytes)
+                publishTransferStats(current, force = true)
                 lastError = error
                 lease.connected = false
                 val status = BiliDownloadRetryPolicy.httpStatus(error)
