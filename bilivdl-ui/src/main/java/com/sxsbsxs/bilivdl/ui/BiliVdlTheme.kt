@@ -23,7 +23,7 @@ internal object BiliVdlPalette {
     val Muted = Color(0xFF747985)
     val Subtle = Color(0xFF9A9DA5)
 
-    val Canvas = Color(0xFFF7F8FA)
+    val Canvas = Color(0xFFFFFFFF)
     val Surface = Color(0xFFFFFFFF)
     val SurfaceSoft = Color(0xFFFAFAFB)
     val NeutralSurface = Color(0xFFF2F3F5)
