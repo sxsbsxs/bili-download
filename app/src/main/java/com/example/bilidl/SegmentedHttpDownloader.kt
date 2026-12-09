@@ -603,6 +603,7 @@ internal object SegmentedHttpDownloader {
                     totalBytes = total,
                     onProgress = onProgress,
                     onTransferStats = onTransferStats,
+                    publishTransferStats = ::publishTransferStats,
                     onRateLimited = { concurrencyController.onThrottle() }
                 )
                 if (outstandingParts.decrementAndGet(lease.chunkIndex) == 0) {
@@ -707,6 +708,7 @@ internal object SegmentedHttpDownloader {
         totalBytes: Long,
         onProgress: (Int) -> Unit,
         onTransferStats: (Long, Long) -> Unit,
+        publishTransferStats: (Long, Boolean) -> Unit,
         onRateLimited: () -> Unit
     ): Long {
         var lastError: Exception? = null
@@ -737,7 +739,7 @@ internal object SegmentedHttpDownloader {
                     attemptBytes.addAndGet(bytes)
                     inFlightBytes.addAndGet(bytes)
                     val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
-                    publishTransferStats(current)
+                    publishTransferStats(current, false)
                 }
                 val expectedAfterStealing = synchronized(activeRangesLock) {
                     lease.end - lease.start + 1L
@@ -751,7 +753,7 @@ internal object SegmentedHttpDownloader {
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 completedBytes.addAndGet(received)
                 val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
-                publishTransferStats(current, force = true)
+                publishTransferStats(current, true)
                 return received
             } catch (cancelled: CancellationException) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
