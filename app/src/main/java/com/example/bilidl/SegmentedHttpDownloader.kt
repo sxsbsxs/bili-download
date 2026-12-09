@@ -600,9 +600,6 @@ internal object SegmentedHttpDownloader {
                     isCancelled = isCancelled,
                     completedBytes = completedBytes,
                     inFlightBytes = inFlightBytes,
-                    totalBytes = total,
-                    onProgress = onProgress,
-                    onTransferStats = onTransferStats,
                     publishTransferStats = ::publishTransferStats,
                     onRateLimited = { concurrencyController.onThrottle() }
                 )
@@ -705,9 +702,6 @@ internal object SegmentedHttpDownloader {
         isCancelled: () -> Boolean,
         completedBytes: AtomicLong,
         inFlightBytes: AtomicLong,
-        totalBytes: Long,
-        onProgress: (Int) -> Unit,
-        onTransferStats: (Long, Long) -> Unit,
         publishTransferStats: (Long, Boolean) -> Unit,
         onRateLimited: () -> Unit
     ): Long {
