@@ -3988,10 +3988,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         addSection("文件保存名")
         val fileNameFormatOptions = listOf(
-            "默认命名（按下载内容自动区分）",
-            "视频标题 - 分P标题",
-            "UP主 - 视频标题",
-            "视频编号 - 视频标题"
+            "默认命名（AV号 - 视频标题）",
+            "AV号 - 视频标题 - 分P",
+            "UP主 - AV号 - 视频标题",
+            "AV号 - 视频标题"
         )
         var selectedFileNameFormatIndex = 0
         val fileNameFormatButton = buildChoiceButton(
@@ -4006,9 +4006,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         content.addView(fileNameFormatButton, LinearLayout.LayoutParams(match, dp(48)))
         content.addView(TextView(this).apply {
             text = if (batchPages.isNullOrEmpty()) {
-                "点击选择文件名格式；批量分P任务自动按各分P标题命名。"
+                "默认按 AV号-视频标题命名；多P视频自动追加分P序号。"
             } else {
-                "批量分P任务自动按各分P标题命名。"
+                "批量分P视频会自动追加分P序号。"
             }
             textSize = 12f
             setTextColor(sub)
