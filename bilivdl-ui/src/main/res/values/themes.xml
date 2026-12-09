@@ -3,7 +3,7 @@
     <style name="Theme.BiliVdl" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/brand</item>
         <item name="colorOnPrimary">@color/action_primary_text</item>
-        <item name="colorPrimaryContainer">@color/surface_raised</item>
+        <item name="colorPrimaryContainer">@color/brand_tint</item>
         <item name="colorOnPrimaryContainer">@color/content_primary</item>
         <item name="colorSecondary">@color/content_primary</item>
         <item name="colorOnSecondary">@color/action_primary_text</item>
