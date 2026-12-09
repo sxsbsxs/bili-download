@@ -245,6 +245,7 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 onGroupResume = { group -> taskByGroup[group.id]?.let { host.resumeDownload(it.id) }; refresh() },
                 onGroupReparse = { group -> taskByGroup[group.id]?.let { host.reparseDownload(it.id) } },
                 onGroupShare = { group -> taskByGroup[group.id]?.let { host.shareDownloadedTask(it.id) } },
+                onGroupOpen = { group -> taskByGroup[group.id]?.let { task -> if (task.status.equals("completed", true)) host.openDownloadedTask(task.id) } },
                 onGroupShowDetails = { group -> taskByGroup[group.id]?.let { host.openDownloadDetails(it.id) } },
                 onTaskPauseResume = { item ->
                     val task = taskByGroup[item.groupId]
