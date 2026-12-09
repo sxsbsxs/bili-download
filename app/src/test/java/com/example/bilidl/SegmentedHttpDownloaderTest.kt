@@ -146,13 +146,13 @@ class SegmentedHttpDownloaderTest {
                     target = target,
                     cookie = null,
                     concurrency = 1,
-                    isCancelled = { paused.get() },
-                    onProgress = { _ -> },
-                    onTransferStats = { transferred, _ ->
-                        // Let the first range reach EOF and be checkpointed. Pause on
-                        // the first byte of the second range, not during range one.
-                        if (transferred > CHUNK_SIZE) paused.set(true)
+                    isCancelled = {
+                        // Cancel as soon as the local server has received the second
+                        // media-range request. This is deterministic and does not rely
+                        // on throttled transfer-stat callbacks or network timing.
+                        server.ranges.count { it != "bytes=0-0" } >= 2
                     },
+                    onProgress = { _ -> },
                     writerFactory = writerFactory
                 )
             }.exceptionOrNull()
