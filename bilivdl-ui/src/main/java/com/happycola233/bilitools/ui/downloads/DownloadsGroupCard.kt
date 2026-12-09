@@ -99,6 +99,7 @@ internal fun DownloadsGroupCard(
     onResumeGroup: () -> Unit,
     onReparse: () -> Unit,
     onShare: () -> Unit,
+    onOpen: () -> Unit,
     onShowDetails: () -> Unit,
     onTaskPauseResume: (DownloadItem) -> Unit,
     onTaskRetry: (DownloadItem) -> Unit,
@@ -248,10 +249,14 @@ internal fun DownloadsGroupCard(
                         DownloadsGroupActions(
                             reparseEnabled = group.sourceUrl() != null,
                             shareEnabled = group.tasks.any { it.status == DownloadStatus.Success && !it.outputMissing },
+                            openEnabled = group.tasks.any { it.status == DownloadStatus.Success && !it.outputMissing && !it.localUri.isNullOrBlank() },
+                            deleteEnabled = true,
                             onReparse = onReparse,
                             onShare = onShare,
+                            onOpen = onOpen,
+                            onDelete = { onDelete(true) },
                             onShowDetails = onShowDetails,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         )
                     }
                 }
