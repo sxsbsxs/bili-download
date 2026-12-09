@@ -3,14 +3,14 @@ package com.example.bilidl
 /**
  * Controls the number of active HTTP range workers.
  *
- * It starts with one connection, grows quickly while ranges complete cleanly,
+ * It starts with a small four-connection window, grows quickly while ranges complete cleanly,
  * and holds a reduced limit for several successful ranges after CDN throttling.
  */
 internal class AdaptiveRangeConcurrency(maxConnections: Int) {
     private val maximum = maxConnections.coerceIn(1, 256)
 
     @Volatile
-    private var active = 1
+    private var active = minOf(4, maximum)
 
     private var throttleCooldown = 0
 
