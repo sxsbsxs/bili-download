@@ -206,7 +206,7 @@ internal fun BiliMiaoUploaderRow(
         }
         Surface(
             onClick = onFollow,
-            shape = CircleShape,
+            shape = RoundedCornerShape(8.dp),
             color = Color(0xFFFB7299),
             contentColor = Color.White
         ) {
@@ -236,7 +236,7 @@ internal fun BiliMiaoVideoCoverPreview(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
     ) {
         AsyncImage(
             model = biliImageRequest(LocalContext.current, coverUrl),
@@ -256,7 +256,7 @@ internal fun BiliMiaoVideoCoverPreview(
         ) {
             Text(
                 text = title,
-                modifier = Modifier.width(60.dp),
+                modifier = Modifier.weight(1f),
                 color = Color.White,
                 fontSize = 13.sp,
                 maxLines = 2,

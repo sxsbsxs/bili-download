@@ -95,7 +95,7 @@ object BiliVdlUiKit {
     ): MaterialToolbar = MaterialToolbar(context).apply {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(context, 56)
+            dp(context, 60)
         )
         setBackgroundColor(color(context, if (dark) R.color.black else R.color.surface))
         val foregroundColor = color(context, if (dark) R.color.white else R.color.content_primary)
@@ -145,7 +145,7 @@ object BiliVdlUiKit {
             minHeight = dp(context, 48)
             insetTop = 0
             insetBottom = 0
-            cornerRadius = dp(context, 12)
+            cornerRadius = dp(context, 14)
             rippleColor = ColorStateList.valueOf(color(context, R.color.ripple_neutral))
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
@@ -178,7 +178,7 @@ object BiliVdlUiKit {
             setOnClickListener { onClick() }
         }
 
-    fun surfaceCard(context: Context, radiusDp: Int = 16): MaterialCardView =
+    fun surfaceCard(context: Context, radiusDp: Int = 18): MaterialCardView =
         MaterialCardView(context).apply {
             radius = dp(context, radiusDp.coerceIn(0, 24)).toFloat()
             cardElevation = 0f

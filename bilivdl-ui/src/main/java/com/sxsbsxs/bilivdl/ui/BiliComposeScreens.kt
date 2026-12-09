@@ -55,10 +55,10 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 
-private val Pink = Color(0xFFFB7299)
-private val Ink = Color(0xFF18181B)
-private val Muted = Color(0xFF777780)
-private val Line = Color(0xFFEDEDF0)
+private val Pink = BiliVdlPalette.Brand
+private val Ink = BiliVdlPalette.Ink
+private val Muted = BiliVdlPalette.Muted
+private val Line = BiliVdlPalette.Line
 private val GuestAvatar = R.drawable.bili_miao_guest_avatar
 
 @Composable
@@ -134,19 +134,19 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                 }
             }
     }
-    Column(Modifier.fillMaxSize().background(Color(0xFFF6F7F9))) {
+    Column(Modifier.fillMaxSize().background(BiliVdlPalette.Canvas)) {
         // Keep search in the home toolbar. Typing never replaces the feed or
         // creates a second search row/screen.
         Row(
-            Modifier.fillMaxWidth().height(58.dp).background(Color.White)
+            Modifier.fillMaxWidth().height(60.dp).background(Color.White)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text("首页", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
             Row(
-                Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp))
-                    .background(Color(0xFFF3F4F6)).padding(start = 11.dp, end = 5.dp),
+                Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(21.dp))
+                    .background(BiliVdlPalette.NeutralSurface).padding(start = 11.dp, end = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(18.dp))
@@ -234,12 +234,12 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
                         },
                         span = { _, _ -> GridItemSpan(1) }
                     ) { _, video ->
-                        val cardShape = RoundedCornerShape(12.dp)
+                        val cardShape = RoundedCornerShape(14.dp)
                         val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
                         val haptics = rememberAppHaptics()
                         val cardModifier = Modifier.fillMaxWidth()
                             .clip(cardShape).background(Color.White)
-                            .border(1.dp, Color(0xFFEEF0F3), cardShape)
+                            .border(1.dp, BiliVdlPalette.Line, cardShape)
                             .biliPressFeedback(cardInteraction, cardShape)
                             .clickable(
                                 interactionSource = cardInteraction,
@@ -355,9 +355,9 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
         host.loadDownloadTasks { value -> main.post { tasks = value; loading = false } }
     }
     LaunchedEffect(version) { refresh() }
-    Column(Modifier.fillMaxSize().background(Color(0xFFF6F7F9))) {
+    Column(Modifier.fillMaxSize().background(BiliVdlPalette.Canvas)) {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).background(Color.White)
+            Modifier.fillMaxWidth().height(60.dp).background(Color.White)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -396,17 +396,17 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                     }
                     val statusColor = when (task.status.lowercase()) {
                         "downloading", "running" -> Pink
-                        "completed" -> Color(0xFF26845E)
-                        "failed" -> Color(0xFFCE4B55)
-                        "paused" -> Color(0xFF8A6A31)
+                        "completed" -> BiliVdlPalette.Success
+                        "failed" -> BiliVdlPalette.Error
+                        "paused" -> BiliVdlPalette.Warning
                         else -> Muted
                     }
                     val statusBackground = when (task.status.lowercase()) {
-                        "downloading", "running" -> Color(0xFFFFF1F5)
-                        "completed" -> Color(0xFFEDF8F2)
-                        "failed" -> Color(0xFFFFF0F1)
-                        "paused" -> Color(0xFFFFF7E8)
-                        else -> Color(0xFFF1F2F4)
+                        "downloading", "running" -> BiliVdlPalette.BrandSoft
+                        "completed" -> BiliVdlPalette.SuccessSoft
+                        "failed" -> BiliVdlPalette.ErrorSoft
+                        "paused" -> BiliVdlPalette.WarningSoft
+                        else -> BiliVdlPalette.NeutralSurface
                     }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -484,13 +484,13 @@ internal fun BiliDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                             progress = { task.progress.coerceIn(0, 100) / 100f },
                             modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
                             color = Pink,
-                            trackColor = Color(0xFFF0F1F3),
+                            trackColor = BiliVdlPalette.NeutralSurface,
                             strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 task.progress.coerceIn(0, 100).toString() + "%",
-                                color = if (task.status.equals("completed", true)) Color(0xFF26845E) else Pink,
+                                color = if (task.status.equals("completed", true)) BiliVdlPalette.Success else Pink,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -528,7 +528,7 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
         host.loadAccount { main.post { account = it } }
         host.loadSettings { main.post { settings = it } }
     }
-    Column(Modifier.fillMaxSize().background(Color(0xFFF6F7F9)).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().background(BiliVdlPalette.Canvas).verticalScroll(rememberScrollState())) {
         Row(
             Modifier.fillMaxWidth().height(56.dp).background(Color.White)
                 .padding(horizontal = 16.dp),
@@ -670,8 +670,8 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Pink, unfocusedBorderColor = Line,
-                        cursorColor = Pink, focusedContainerColor = Color(0xFFFAFAFB),
-                        unfocusedContainerColor = Color(0xFFFAFAFB)
+                        cursorColor = Pink, focusedContainerColor = BiliVdlPalette.SurfaceSoft,
+                        unfocusedContainerColor = BiliVdlPalette.SurfaceSoft
                     )
                 )
             },
@@ -706,7 +706,7 @@ private fun BiliSettingsSection(
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             color = Color.White,
             border = androidx.compose.foundation.BorderStroke(1.dp, Line)
         ) {
@@ -731,7 +731,7 @@ private fun BiliChoiceRow(label: String, selected: String, options: List<String>
                 haptics.tap()
                 sheetVisible = true
             }
-            .padding(horizontal = 20.dp, vertical = 13.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, Modifier.weight(1f), color = Ink, fontSize = 14.sp)
@@ -846,8 +846,8 @@ private fun BiliSwitchRow(label: String, description: String, checked: Boolean, 
                 checkedTrackColor = Pink,
                 checkedBorderColor = Pink,
                 uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color(0xFFE8E8EB),
-                uncheckedBorderColor = Color(0xFFD5D5DA)
+                uncheckedTrackColor = BiliVdlPalette.Outline,
+                uncheckedBorderColor = BiliVdlPalette.OutlineStrong
             )
         )
     }

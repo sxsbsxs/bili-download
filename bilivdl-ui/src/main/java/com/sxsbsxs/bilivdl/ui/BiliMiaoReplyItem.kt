@@ -78,7 +78,7 @@ internal fun BiliMiaoReplyItem(
                     haptics.tap()
                     onReplyClick()
                 }
-                .padding(horizontal = 10.dp, vertical = 9.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             AsyncImage(
                 model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, comment.avatarUrl),
@@ -91,7 +91,7 @@ internal fun BiliMiaoReplyItem(
                 placeholder = androidx.compose.ui.res.painterResource(R.drawable.bili_miao_guest_avatar),
                 error = androidx.compose.ui.res.painterResource(R.drawable.bili_miao_guest_avatar)
             )
-            Column(Modifier.padding(start = 5.dp).weight(1f)) {
+            Column(Modifier.padding(start = 10.dp).weight(1f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -121,7 +121,7 @@ internal fun BiliMiaoReplyItem(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(28.dp)) {
+                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Default.MoreHoriz, contentDescription = "更多评论操作", tint = BiliVdlPalette.Muted)
                     }
                     if (menuExpanded) {
@@ -263,7 +263,7 @@ internal fun BiliMiaoReplyItem(
         HorizontalDivider(
             color = BiliVdlPalette.Line,
             thickness = 0.5.dp,
-            modifier = Modifier.padding(start = 55.dp)
+            modifier = Modifier.padding(start = 66.dp)
         )
     }
 }

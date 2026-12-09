@@ -51,8 +51,8 @@ private val PlayerPink = BiliVdlPalette.Brand
 private val PlayerInk = BiliVdlPalette.Ink
 private val PlayerMuted = BiliVdlPalette.Muted
 private val PlayerLine = BiliVdlPalette.Line
-private val PlayerCanvas = Color(0xFFF7F7F8)
-private val PlayerCard = RoundedCornerShape(16.dp)
+private val PlayerCanvas = BiliVdlPalette.Canvas
+private val PlayerCard = RoundedCornerShape(18.dp)
 
 @Composable
 fun BiliVideoDetailScreen(
@@ -155,7 +155,7 @@ fun BiliVideoDetailScreen(
                 }
             }
             Row(
-                Modifier.fillMaxWidth().height(50.dp).background(Color.White).padding(start = 14.dp, end = 8.dp),
+                Modifier.fillMaxWidth().height(52.dp).background(Color.White).padding(start = 14.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 70.dp)) {
@@ -177,8 +177,8 @@ fun BiliVideoDetailScreen(
             ) { page ->
             if (page == 0) {
                 Column(
-                    Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(13.dp)
+                    Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -322,7 +322,7 @@ fun BiliVideoDetailScreen(
                             onClick = onSendComment,
                             enabled = loggedIn && commentsInput.isNotBlank(),
                             modifier = Modifier.size(44.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = PlayerPink, contentColor = Color.White, disabledContainerColor = Color(0xFFEDEEF1), disabledContentColor = PlayerMuted)
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = PlayerPink, contentColor = Color.White, disabledContainerColor = BiliVdlPalette.NeutralSurface, disabledContentColor = PlayerMuted)
                         ) {
                             Icon(Icons.Default.Send, "发送评论")
                         }
@@ -342,7 +342,7 @@ private fun PlayerMetaStat(
 ) {
     Row(modifier = modifier.heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, null, tint = PlayerMuted, modifier = Modifier.size(14.dp))
-        Text(value, color = PlayerMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = PlayerMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -360,7 +360,7 @@ private fun PlayerControlButton(
     Surface(
         onClick = { haptics.tap(); onClick() },
         modifier = modifier.heightIn(min = 44.dp),
-        shape = RoundedCornerShape(11.dp),
+        shape = RoundedCornerShape(12.dp),
         color = if (primary) PlayerPink else Color.White,
         border = if (primary) null else BorderStroke(
             1.dp,
@@ -394,7 +394,7 @@ private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
         color = Color.White,
         shape = PlayerCard,
         border = BorderStroke(1.dp, PlayerLine.copy(alpha = 0.82f)),
-        shadowElevation = 1.dp
+        shadowElevation = 0.dp
     ) {
         Column(
             Modifier.fillMaxWidth()
@@ -470,6 +470,6 @@ private fun PlayerAction(
     ) {
         Icon(icon, null, tint = iconTint, modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(4.dp))
-        Text(label, color = PlayerMuted, fontSize = 10.sp, maxLines = 1)
+        Text(label, color = PlayerMuted, fontSize = 11.sp, maxLines = 1)
     }
 }
