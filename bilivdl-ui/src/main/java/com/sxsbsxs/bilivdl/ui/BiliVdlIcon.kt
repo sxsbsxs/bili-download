@@ -16,7 +16,7 @@ internal fun BiliVdlIcon(
     @DrawableRes iconRes: Int,
     contentDescription: String?,
     modifier: Modifier = Modifier.size(24.dp),
-    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Icon(
         painter = painterResource(iconRes),

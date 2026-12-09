@@ -530,11 +530,11 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     }
     Column(Modifier.fillMaxSize().background(BiliVdlPalette.Canvas).verticalScroll(rememberScrollState())) {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).background(Color.White)
+            Modifier.fillMaxWidth().height(60.dp).background(Color.White)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("我的", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text("我的", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
         }
         HorizontalDivider(color = Line)
         Spacer(Modifier.height(14.dp))
@@ -544,8 +544,8 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             color = Color.White,
             border = androidx.compose.foundation.BorderStroke(1.dp, Line)
         ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl), contentDescription = "账号头像", modifier = Modifier.size(60.dp).clip(CircleShape).border(1.dp, Line, CircleShape),
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl), contentDescription = "账号头像", modifier = Modifier.size(64.dp).clip(CircleShape).border(1.dp, Line, CircleShape),
                 placeholder = painterResource(GuestAvatar), error = painterResource(GuestAvatar))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -694,8 +694,8 @@ private fun BiliSettingsSection(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
             title,
@@ -731,7 +731,7 @@ private fun BiliChoiceRow(label: String, selected: String, options: List<String>
                 haptics.tap()
                 sheetVisible = true
             }
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 18.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, Modifier.weight(1f), color = Ink, fontSize = 14.sp)

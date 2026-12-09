@@ -112,11 +112,11 @@ fun Context.biliVdlAlertDialogBuilder(): MaterialAlertDialogBuilder {
     val density = resources.displayMetrics.density
     val background = MaterialShapeDrawable(
         ShapeAppearanceModel.builder()
-            .setAllCornerSizes(22f * density)
+            .setAllCornerSizes(20f * density)
             .build()
     ).apply {
         fillColor = ColorStateList.valueOf(android.graphics.Color.WHITE)
-        strokeColor = ColorStateList.valueOf(android.graphics.Color.rgb(229, 232, 237))
+        strokeColor = ColorStateList.valueOf(android.graphics.Color.rgb(231, 232, 236))
         strokeWidth = density
     }
     return MaterialAlertDialogBuilder(themedContext).also {
