@@ -397,8 +397,7 @@ internal object SegmentedHttpDownloader {
     }
 
     private fun probe(url: String, cookie: String?): Probe? {
-        val connection = openConnection(url, cookie).apply {
-            setRequestProperty("Range", "bytes=0-0")
+        val connection = openConnection(url, cookie).apply {            setRequestProperty("Range", "bytes=0-0")
         }
         try {
             val status = connection.responseCode
@@ -755,7 +754,7 @@ internal object SegmentedHttpDownloader {
             } catch (error: Exception) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
-                publishTransferStats(current, force = true)
+                publishTransferStats(current, true)
                 lastError = error
                 lease.connected = false
                 val status = BiliDownloadRetryPolicy.httpStatus(error)
@@ -797,8 +796,7 @@ internal object SegmentedHttpDownloader {
             }
             val range = connection.getHeaderField("Content-Range").orEmpty()
             val match = Regex("""bytes\s+(\d+)-(\d+)/(\d+)""", RegexOption.IGNORE_CASE)
-                .find(range) ?: throw IOException("CDN 未提供有效的分段范围")
-            val actualStart = match.groupValues[1].toLong()
+                .find(range) ?: throw IOException("CDN 未提供有效的分段范围")            val actualStart = match.groupValues[1].toLong()
             val actualEnd = match.groupValues[2].toLong()
             val actualTotal = match.groupValues[3].toLong()
             if (actualStart != start || actualEnd != requestEnd || actualTotal != probe.totalBytes) {
