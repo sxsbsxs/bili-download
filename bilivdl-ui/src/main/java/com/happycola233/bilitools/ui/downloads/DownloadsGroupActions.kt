@@ -3,6 +3,8 @@ package com.happycola233.bilitools.ui.downloads
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -54,7 +56,8 @@ internal fun DownloadsGroupActions(
         FilledTonalButton(
             onClick = { haptics.tap(); onOpen() },
             enabled = openEnabled,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
         ) {
             Icon(painterResource(R.drawable.bt_ic_play_arrow_24), null, Modifier.size(18.dp))
             Spacer(Modifier.width(5.dp))
@@ -63,7 +66,8 @@ internal fun DownloadsGroupActions(
         OutlinedButton(
             onClick = { haptics.tap(); onShare() },
             enabled = shareEnabled,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
         ) {
             Icon(painterResource(R.drawable.bt_ic_share_24), null, Modifier.size(18.dp))
             Spacer(Modifier.width(5.dp))
@@ -72,7 +76,8 @@ internal fun DownloadsGroupActions(
         OutlinedButton(
             onClick = { haptics.tap(); onDelete() },
             enabled = deleteEnabled,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.42f)),
             colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
                 contentColor = MaterialTheme.colorScheme.error,
