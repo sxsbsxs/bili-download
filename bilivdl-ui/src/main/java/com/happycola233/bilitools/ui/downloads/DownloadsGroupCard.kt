@@ -23,14 +23,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -108,6 +112,7 @@ internal fun DownloadsGroupCard(
     selectionMotion: DownloadsSelectionMotion = rememberDownloadsSelectionMotion(selectionMode),
 ) {
     val haptics = rememberAppHaptics()
+    var showDeleteOptions by remember(group.id) { mutableStateOf(false) }
     val interactionSource = remember(group.id) { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val groupContainerColor by animateColorAsState(
@@ -254,7 +259,7 @@ internal fun DownloadsGroupCard(
                             onReparse = onReparse,
                             onShare = onShare,
                             onOpen = onOpen,
-                            onDelete = { onDelete(true) },
+                            onDelete = { showDeleteOptions = true },
                             onShowDetails = onShowDetails,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         )
@@ -262,6 +267,38 @@ internal fun DownloadsGroupCard(
                 }
             }
         }
+    }
+
+    if (showDeleteOptions) {
+        AlertDialog(
+            onDismissRequest = { showDeleteOptions = false },
+            title = { Text("删除下载") },
+            text = { Text("选择删除方式。仅移除任务会保留已下载文件；删除文件会同时移除任务记录和本地文件。") },
+            confirmButton = {
+                androidx.compose.foundation.layout.Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = {
+                        showDeleteOptions = false
+                        onDelete(false)
+                    }) {
+                        Text("仅移除任务")
+                    }
+                    TextButton(onClick = {
+                        showDeleteOptions = false
+                        onDelete(true)
+                    }) {
+                        Text("删除文件", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteOptions = false }) {
+                    Text("取消")
+                }
+            },
+        )
     }
 }
 
