@@ -397,7 +397,8 @@ internal object SegmentedHttpDownloader {
     }
 
     private fun probe(url: String, cookie: String?): Probe? {
-        val connection = openConnection(url, cookie).apply {            setRequestProperty("Range", "bytes=0-0")
+        val connection = openConnection(url, cookie).apply {
+            setRequestProperty("Range", "bytes=0-0")
         }
         try {
             val status = connection.responseCode
