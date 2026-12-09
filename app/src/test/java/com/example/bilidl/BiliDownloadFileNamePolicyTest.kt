@@ -43,6 +43,27 @@ class BiliDownloadFileNamePolicyTest {
     }
 
     @Test
+    fun defaultAvFilenameAddsPageNumberOnlyForMultipartVideos() {
+        val singlePart = BiliDownloadFileNamePolicy.render(
+            " ",
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            "Sample",
+            "",
+            aid = "123456"
+        )
+        val secondPart = BiliDownloadFileNamePolicy.render(
+            " ",
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            "Sample",
+            "",
+            page = "2",
+            aid = "123456"
+        )
+        assertEquals("AV123456-Sample", singlePart)
+        assertEquals("AV123456-Sample-2", secondPart)
+    }
+
+    @Test
     fun supportsAvNumberTokenInCustomTemplates() {
         val name = BiliDownloadFileNamePolicy.render(
             "AV{AV号}-{视频标题}",
