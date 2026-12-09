@@ -5,17 +5,17 @@ import org.junit.Test
 
 class AdaptiveRangeConcurrencyTest {
     @Test
-    fun startsAtOneAndUsesSlowStartGrowth() {
+    fun startsWithFourConnectionsAndUsesAdaptiveGrowth() {
         val controller = AdaptiveRangeConcurrency(64)
-        assertEquals(1, controller.currentLimit())
-        controller.onSuccess()
-        assertEquals(2, controller.currentLimit())
-        controller.onSuccess()
         assertEquals(4, controller.currentLimit())
         controller.onSuccess()
         assertEquals(8, controller.currentLimit())
         controller.onSuccess()
         assertEquals(16, controller.currentLimit())
+        controller.onSuccess()
+        assertEquals(24, controller.currentLimit())
+        controller.onSuccess()
+        assertEquals(32, controller.currentLimit())
     }
 
     @Test
