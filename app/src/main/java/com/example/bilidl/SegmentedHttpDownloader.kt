@@ -797,7 +797,8 @@ internal object SegmentedHttpDownloader {
             }
             val range = connection.getHeaderField("Content-Range").orEmpty()
             val match = Regex("""bytes\s+(\d+)-(\d+)/(\d+)""", RegexOption.IGNORE_CASE)
-                .find(range) ?: throw IOException("CDN 未提供有效的分段范围")            val actualStart = match.groupValues[1].toLong()
+                .find(range) ?: throw IOException("CDN 未提供有效的分段范围")
+            val actualStart = match.groupValues[1].toLong()
             val actualEnd = match.groupValues[2].toLong()
             val actualTotal = match.groupValues[3].toLong()
             if (actualStart != start || actualEnd != requestEnd || actualTotal != probe.totalBytes) {
