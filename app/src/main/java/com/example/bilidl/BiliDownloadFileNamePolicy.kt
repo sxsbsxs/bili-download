@@ -28,9 +28,9 @@ internal object BiliDownloadFileNamePolicy {
     const val DUPLICATE_APPEND_SUFFIX = 0
     const val DUPLICATE_KEEP_NAME = 1
 
-    const val DEFAULT_VIDEO_TEMPLATE = "AV{AID}-{VideoName}"
-    const val DEFAULT_AUDIO_TEMPLATE = "AV{AID}-{VideoName}-音频"
-    const val DEFAULT_MIXED_TEMPLATE = "AV{AID}-{VideoName}"
+    const val DEFAULT_VIDEO_TEMPLATE = "AV{AID}-{VideoName}-{Page}"
+    const val DEFAULT_AUDIO_TEMPLATE = "AV{AID}-{VideoName}-音频-{Page}"
+    const val DEFAULT_MIXED_TEMPLATE = "AV{AID}-{VideoName}-{Page}"
 
     const val TEMPLATE_HINT =
         "默认格式：AV号-视频标题。也可插入：{AV号}、{视频标题}、{分P标题}、{UP主名称}、{视频编号}、{分P序号}。例如：AV{AV号}-{视频标题}"
