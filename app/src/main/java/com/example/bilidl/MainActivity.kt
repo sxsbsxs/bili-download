@@ -3841,7 +3841,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         var selectedConcurrencyIndex = prefs.getInt(
             "concurrent",
             DownloadConcurrencyPolicy.DEFAULT_INDEX
-        ).coerceIn(0, DownloadConcurrencyPolicy.connectionsCount - 1)
+        ).coerceIn(0, DownloadConcurrencyPolicy.MAX_INDEX)
         val concurrencyGroup = com.google.android.material.chip.ChipGroup(this).apply {
             isSingleSelection = true
             isSelectionRequired = true
