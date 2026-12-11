@@ -15,6 +15,7 @@ import androidx.fragment.app.Fragment
 class HomeFragment : Fragment() {
     private val searchExpanded = mutableStateOf(false)
     private val refreshVersion = mutableStateOf(0)
+    private val pendingSharedLink = mutableStateOf<String?>(null)
     private val host: BiliVdlUiHost
         get() = requireActivity() as? BiliVdlUiHost ?: error("Host Activity must implement BiliVdlUiHost")
 
@@ -23,7 +24,7 @@ class HomeFragment : Fragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 Box(Modifier.fillMaxSize().biliTabSwipe(host::navigateTabBySwipe)) {
-                    BiliVdlTheme { BiliHomeScreen(host, searchExpanded, refreshVersion.value) }
+                    BiliVdlTheme { BiliHomeScreen(host, searchExpanded, refreshVersion.value, pendingSharedLink.value) { pendingSharedLink.value = null } }
                 }
             }
         }
@@ -34,6 +35,11 @@ class HomeFragment : Fragment() {
     }
 
     fun expandSearch() { searchExpanded.value = true }
+
+    fun submitSharedLink(value: String) {
+        searchExpanded.value = true
+        pendingSharedLink.value = value
+    }
 
     fun collapseSearchIfExpanded(): Boolean {
         if (!searchExpanded.value) return false
