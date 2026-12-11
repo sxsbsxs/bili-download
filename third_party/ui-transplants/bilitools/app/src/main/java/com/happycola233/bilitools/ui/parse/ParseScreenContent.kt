@@ -1,0 +1,4041 @@
+package com.happycola233.bilitools.ui.parse
+
+import android.content.Intent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.LayoutScopeMarker
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import com.happycola233.bilitools.R
+import com.happycola233.bilitools.ui.eggs.ResultEggSticker
+import com.happycola233.bilitools.core.AudioQualities
+import com.happycola233.bilitools.core.BiliImageUrls
+import com.happycola233.bilitools.data.model.MediaCapabilities
+import com.happycola233.bilitools.data.model.MediaInfo
+import com.happycola233.bilitools.data.model.MediaItem
+import com.happycola233.bilitools.data.model.MediaStat
+import com.happycola233.bilitools.data.model.MediaType
+import com.happycola233.bilitools.data.model.MediaUpper
+import com.happycola233.bilitools.data.model.OutputType
+import com.happycola233.bilitools.data.model.StreamFormat
+import com.happycola233.bilitools.data.model.VideoCodec
+import com.happycola233.bilitools.data.model.capabilities
+import com.happycola233.bilitools.ui.DigitsOnlyInput
+import com.happycola233.bilitools.ui.FloatingControlsDefaults
+import com.happycola233.bilitools.ui.LazyListScrollbar
+import com.happycola233.bilitools.ui.LeadingIconText
+import com.happycola233.bilitools.ui.PageScrollState
+import com.happycola233.bilitools.ui.TopErrorMessageHost
+import com.happycola233.bilitools.ui.UserIdentityLabel
+import com.happycola233.bilitools.ui.longPressAction
+import com.happycola233.bilitools.ui.mainBottomBarBottomInset
+import com.happycola233.bilitools.ui.digitsOnlyInput
+import com.happycola233.bilitools.ui.rememberContainedScroll
+import com.happycola233.bilitools.ui.rememberSyncedTextFieldState
+import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
+import com.happycola233.bilitools.ui.theme.AppAccents
+import com.happycola233.bilitools.ui.theme.AppSurfaces
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.delay
+
+private val screenHorizontalPadding = 16.dp
+private val controlCornerRadius = 18.dp
+private val inputCardHorizontalPadding = 20.dp
+private val inputCardVerticalPadding = 20.dp
+private val inputCardTitleBottomSpacing = 16.dp
+private val inputCardControlSpacing = 14.dp
+private val inputSearchBarHeight = 54.dp
+private val inputActionButtonHeight = 52.dp
+private val optionsCardHorizontalPadding = 16.dp
+private val optionsCardVerticalPadding = 18.dp
+private val optionsCardTitleBottomSpacing = 18.dp
+private val optionsCardSectionSpacing = 12.dp
+private val optionsSectionItemSpacing = 8.dp
+private val compactSelectionHeight = 58.dp
+private val checkOptionMinHeight = 48.dp
+private val DanmakuHourInput = digitsOnlyInput(maxLength = 2)
+private val actionButtonLoadingIndicatorSize = 26.dp
+private val imageOptionChipHeight = 48.dp
+private val imageOptionChipCornerRadius = 12.dp
+private val imageOptionChipThumbnailInset = 6.dp
+private val imageOptionThumbnailWidth = 48.dp
+private val imageOptionThumbnailHeight = imageOptionChipHeight - imageOptionChipThumbnailInset * 2
+
+/** 缩略图与芯片外框同心：外圆角减去缩略图到外框的间距。 */
+private val imageOptionThumbnailCornerRadius =
+    imageOptionChipCornerRadius - imageOptionChipThumbnailInset
+
+/** 勾选遮罩叠在图片而非主题表面上，浅色与深色模式统一用黑色，保证白色勾号在任意画面上都清晰。 */
+private const val imageOptionSelectedScrimAlpha = 0.4f
+private val pageSelectionHeaderActionHeight = 32.dp
+private val pageNavigatorFieldWidth = 76.dp
+private val pageNavigatorFieldHeight = 40.dp
+private val pageSelectionItemSpacing = 10.dp
+private val pageSelectionListMaxHeight = 286.dp
+private val pageSelectionScrollbarContentInset = 10.dp
+private const val pageSelectionNaturalItemLimit = 4
+private const val PARSE_APPEND_PREFETCH_DISTANCE = 4
+private val metadataSheetHorizontalPadding = 24.dp
+private val metadataSectionDividerSpacing = 18.dp
+private val metadataSectionHeaderSpacing = 12.dp
+
+/** 分区分隔线只需隐约可见，取 outlineVariant 再压低透明度，浅色与深色下都不抢眼。 */
+private const val metadataSectionDividerAlpha = 0.45f
+private val metadataGroupSpacing = 20.dp
+private val metadataGroupHeaderSpacing = 12.dp
+private val metadataPartPreviewWidth = 96.dp
+private val metadataRowSpacing = 12.dp
+private val metadataRowLabelGap = 20.dp
+
+/** 键值表的字段名列最多占内容宽度的比例，超出则字段名换行，避免把取值挤得过窄。 */
+private const val metadataRowLabelMaxWidthFraction = 0.4f
+private const val optionsValueAnimationDurationMillis = 120
+private const val coverFadeAnimationDurationMillis = 240
+private const val coverLayerSettleDelayMillis = 60L
+
+/**
+ * 解析页卡片内所有尺寸变化共用的空间弹簧。
+ *
+ * [ParseCard] 在 LookaheadScope 中兜底动画卡片高度，卡片内的切换、展开动画也都直接以预测出的
+ * 最终尺寸为目标。只有共用同一条弹簧，内外动画才会同帧起步、同步收敛：卡片边缘与下方卡片紧跟
+ * 内容移动，既不滞后、也不会裁切或空出内容。卡片内新增尺寸动画时必须使用它。
+ */
+private val parseLayoutSizeSpec: FiniteAnimationSpec<IntSize>
+    @Composable get() = MaterialTheme.motionScheme.defaultSpatialSpec()
+
+private object ParseTextStyles {
+    val cardTitle: TextStyle
+        @Composable
+        get() = MaterialTheme.typography.titleMedium.copy(
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+
+    val mediaTitle: TextStyle
+        @Composable
+        get() = MaterialTheme.typography.titleMedium.copy(
+            fontSize = 18.sp,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.Bold,
+        )
+
+    val mediaDescription: TextStyle
+        @Composable
+        get() = MaterialTheme.typography.bodyMedium.copy(
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        )
+
+    val body: TextStyle
+        @Composable
+        get() = MaterialTheme.typography.bodyMedium.copy(
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        )
+
+    val compactBody: TextStyle
+        @Composable
+        get() = MaterialTheme.typography.bodyMedium.copy(
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+        )
+
+    val supporting: TextStyle
+        @Composable
+        get() = MaterialTheme.typography.bodySmall.copy(
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+        )
+
+    val sectionLabel: TextStyle
+        @Composable
+        get() = MaterialTheme.typography.titleSmall.copy(
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+
+    val controlLabel: TextStyle
+        @Composable
+        get() = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+        )
+
+    val controlValue: TextStyle
+        @Composable
+        get() = MaterialTheme.typography.labelLarge.copy(
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.Medium,
+        )
+
+    val buttonLabel: TextStyle
+        @Composable
+        get() = MaterialTheme.typography.labelLarge.copy(
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+}
+
+/** 下载后的格式转换会改变最终容器，决定内嵌字幕轨 / 歌词对当前选择是否可用。 */
+data class ParseConversionSettings(
+    val convertVideoToMp4: Boolean = false,
+    val convertAudioToMp3: Boolean = false,
+)
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
+)
+@Composable
+fun ParseScreenContent(
+    state: ParseUiState,
+    conversionSettings: ParseConversionSettings,
+    inputText: String,
+    contentTopPadding: Dp,
+    externalMode: Boolean,
+    subtitleCopyPreviewEntries: List<SubtitleCopyEntry>?,
+    aiSummaryCopyPreviewEntries: List<AiSummaryCopyEntry>?,
+    onInputChange: (String) -> Unit,
+    onPaste: () -> Unit,
+    onParse: (String) -> Unit,
+    onMediaTypeChange: (MediaType?) -> Unit,
+    onDownload: () -> Unit,
+    onSectionChange: (Long) -> Unit,
+    onOpenUpper: (Long) -> Unit,
+    onCopyResultContent: (ParseResultCopyTarget, String) -> Unit,
+    onSelectAllItems: () -> Unit,
+    onClearSelectedItems: () -> Unit,
+    onLoadPrevPage: () -> Unit,
+    onLoadNextPage: () -> Unit,
+    onLoadPage: (Int) -> Unit,
+    onItemClick: (Int) -> Unit,
+    onItemSelectionChange: (Int, Boolean) -> Unit,
+    onFormatChange: (StreamFormat) -> Unit,
+    onOutputTypeChange: (OutputType?) -> Unit,
+    onCollectionModeChange: (Boolean) -> Unit,
+    onResolutionModeChange: (QualityMode) -> Unit,
+    onResolutionChange: (Int) -> Unit,
+    onCodecChange: (VideoCodec) -> Unit,
+    onAudioBitrateModeChange: (QualityMode) -> Unit,
+    onAudioBitrateChange: (Int) -> Unit,
+    onSubtitleEnabledChange: (Boolean) -> Unit,
+    onSubtitleLanguageChange: (SubtitleLanguageSelection) -> Unit,
+    onRetrySubtitles: () -> Unit = {},
+    onEmbedSubtitlesEnabledChange: (Boolean) -> Unit,
+    onEmbedSubtitleSelectionChange: (SubtitleLanguageSelection) -> Unit,
+    onEmbedLyricsEnabledChange: (Boolean) -> Unit,
+    onEmbedLyricsLanguageChange: (String) -> Unit,
+    onCopySubtitles: () -> Unit,
+    onAiSummaryEnabledChange: (Boolean) -> Unit,
+    onCopyAiSummaries: () -> Unit,
+    onNfoCollectionEnabledChange: (Boolean) -> Unit,
+    onNfoSingleEnabledChange: (Boolean) -> Unit,
+    onDanmakuLiveEnabledChange: (Boolean) -> Unit,
+    onDanmakuHistoryEnabledChange: (Boolean) -> Unit,
+    onDanmakuDateChange: (String) -> Unit,
+    onDanmakuHourChange: (String) -> Unit,
+    onImageSelectionChange: (String, Boolean) -> Unit,
+    onOpusContentEnabledChange: (Boolean) -> Unit,
+    onOpusImagesEnabledChange: (Boolean) -> Unit,
+    onDismissSubtitleCopyPreview: () -> Unit,
+    onDismissAiSummaryCopyPreview: () -> Unit,
+    onCopyCurrentSubtitle: (SubtitleCopyEntry) -> Unit,
+    onCopyAllSubtitles: (List<SubtitleCopyEntry>) -> Unit,
+    onCopyCurrentAiSummary: (AiSummaryCopyEntry) -> Unit,
+    onCopyAllAiSummaries: (List<AiSummaryCopyEntry>) -> Unit,
+    onDismissError: () -> Unit,
+    onAppendPage: () -> Unit = {},
+    onVisiblePageChange: (Int) -> Unit = {},
+    onPageScrollHandled: (Int) -> Unit = {},
+    /** 还没有解析结果时显示在输入卡下方的内容（首页小电视）；外部下载入口不传 */
+    idleContent: (@Composable () -> Unit)? = null,
+    /** 结果卡当前条目对应的封面贴纸文案，没有彩蛋时返回 null */
+    resultEggText: (MediaInfo, MediaItem?) -> String? = { _, _ -> null },
+) {
+    val info = state.mediaInfo
+    val item = state.items.getOrNull(state.selectedItemIndex)
+    val totalItems = state.items.size
+    val showPageModule = totalItems > 1 || info?.paged == true
+    val showOptions = info != null && state.selectedItemIndices.isNotEmpty()
+
+    val hasSelection = state.selectedItemIndices.isNotEmpty()
+    val streamReady = state.outputType == null || state.playUrlInfo != null
+    // 选项需要调整时按钮保持可点，点击后说明原因；只在加载、提交期间或流尚未就绪时禁用。
+    val downloadEnabled = !state.loading &&
+        !state.collectionModeLoading &&
+        !state.streamLoading &&
+        !state.downloadSubmitting &&
+        !state.awaitingSubtitleCatalog &&
+        hasSelection &&
+        streamReady
+    // 添加期间即使取消勾选或解析了新链接，也要继续显示进度直到添加结束。
+    val quickActionVisible = (info != null && hasSelection) || state.downloadSubmitting
+    // 页面全出血绘制，内容从主界面底栏后方滚过，滚动与悬浮控件需预留底栏净空；外部下载入口无底栏
+    val mainBarBottomInset = if (externalMode) 0.dp else mainBottomBarBottomInset()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppSurfaces.pageContainerColor),
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = screenHorizontalPadding,
+                top = contentTopPadding + 12.dp,
+                end = screenHorizontalPadding,
+                bottom = (if (!externalMode || info != null) 96.dp else 24.dp) + mainBarBottomInset,
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item(key = "input") {
+                ParseInputCard(
+                    inputText = inputText,
+                    inputError = state.inputError,
+                    loading = state.loading,
+                    selectedMediaType = state.selectedMediaType,
+                    onInputChange = onInputChange,
+                    onPaste = onPaste,
+                    onParse = onParse,
+                    onMediaTypeChange = onMediaTypeChange,
+                )
+            }
+
+            if (info == null && idleContent != null) {
+                item(key = "idle") {
+                    Box(Modifier.animateItem()) { idleContent() }
+                }
+            }
+
+            if (info != null) {
+                item(key = "video") {
+                    ParseResultCard(
+                        state = state,
+                        info = info,
+                        selectedItem = item,
+                        eggText = resultEggText(info, item),
+                        onSectionChange = onSectionChange,
+                        onCollectionModeChange = onCollectionModeChange,
+                        onOpenUpper = onOpenUpper,
+                        onCopyResultContent = onCopyResultContent,
+                    ) {
+                        if (showPageModule) {
+                            SectionDivider()
+                            PageSelectionSection(
+                                state = state,
+                                info = info,
+                                selectedCount = state.selectedItemIndices.size,
+                                totalItems = totalItems,
+                                onSelectAllItems = onSelectAllItems,
+                                onClearSelectedItems = onClearSelectedItems,
+                                onLoadPrevPage = onLoadPrevPage,
+                                onLoadNextPage = onLoadNextPage,
+                                onLoadPage = onLoadPage,
+                                onAppendPage = onAppendPage,
+                                onVisiblePageChange = onVisiblePageChange,
+                                onPageScrollHandled = onPageScrollHandled,
+                                onItemClick = onItemClick,
+                                onItemSelectionChange = onItemSelectionChange,
+                            )
+                        }
+                    }
+                }
+
+                if (!state.isLoggedIn) {
+                    item(key = "login-hint") {
+                        MessageCard(
+                            message = stringResource(R.string.parse_login_limited),
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                }
+
+                // 常驻该 item 并用折叠动画显隐：若随勾选状态直接增删 item，取消全部勾选时
+                // 列表内容高度会瞬间变小，滚动位置被立即钳制，视口会突然跳回上方。
+                item(key = "options") {
+                    AnimatedOptionsVisibility(visible = showOptions) {
+                        ParseOptionsCard(
+                            state = state,
+                            conversionSettings = conversionSettings,
+                            info = info,
+                            selectedItem = item,
+                            onFormatChange = onFormatChange,
+                            onOutputTypeChange = onOutputTypeChange,
+                            onResolutionModeChange = onResolutionModeChange,
+                            onResolutionChange = onResolutionChange,
+                            onCodecChange = onCodecChange,
+                            onAudioBitrateModeChange = onAudioBitrateModeChange,
+                            onAudioBitrateChange = onAudioBitrateChange,
+                            onSubtitleEnabledChange = onSubtitleEnabledChange,
+                            onSubtitleLanguageChange = onSubtitleLanguageChange,
+                            onRetrySubtitles = onRetrySubtitles,
+                            onEmbedSubtitlesEnabledChange = onEmbedSubtitlesEnabledChange,
+                            onEmbedSubtitleSelectionChange = onEmbedSubtitleSelectionChange,
+                            onEmbedLyricsEnabledChange = onEmbedLyricsEnabledChange,
+                            onEmbedLyricsLanguageChange = onEmbedLyricsLanguageChange,
+                            onCopySubtitles = onCopySubtitles,
+                            onAiSummaryEnabledChange = onAiSummaryEnabledChange,
+                            onCopyAiSummaries = onCopyAiSummaries,
+                            onNfoCollectionEnabledChange = onNfoCollectionEnabledChange,
+                            onNfoSingleEnabledChange = onNfoSingleEnabledChange,
+                            onDanmakuLiveEnabledChange = onDanmakuLiveEnabledChange,
+                            onDanmakuHistoryEnabledChange = onDanmakuHistoryEnabledChange,
+                            onDanmakuDateChange = onDanmakuDateChange,
+                            onDanmakuHourChange = onDanmakuHourChange,
+                            onImageSelectionChange = onImageSelectionChange,
+                            onOpusContentEnabledChange = onOpusContentEnabledChange,
+                            onOpusImagesEnabledChange = onOpusImagesEnabledChange,
+                        )
+                    }
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = quickActionVisible,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = mainBarBottomInset),
+            enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+        ) {
+            QuickActionFab(
+                enabled = downloadEnabled,
+                submission = state.downloadSubmission,
+                bottomPadding = if (externalMode) {
+                    FloatingControlsDefaults.ExternalEntryBottomPadding
+                } else {
+                    FloatingControlsDefaults.MainScreenBottomPadding
+                },
+                onDownload = onDownload,
+            )
+        }
+
+        TopErrorMessageHost(
+            message = state.error,
+            onDismiss = onDismissError,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(horizontal = 8.dp)
+                .padding(top = contentTopPadding + 4.dp),
+        )
+
+        subtitleCopyPreviewEntries?.let { entries ->
+            SubtitleCopyPreviewSheet(
+                entries = entries,
+                onDismiss = onDismissSubtitleCopyPreview,
+                onCopyCurrent = onCopyCurrentSubtitle,
+                onCopyAll = onCopyAllSubtitles,
+            )
+        }
+
+        aiSummaryCopyPreviewEntries?.let { entries ->
+            AiSummaryCopyPreviewSheet(
+                entries = entries,
+                onDismiss = onDismissAiSummaryCopyPreview,
+                onCopyCurrent = onCopyCurrentAiSummary,
+                onCopyAll = onCopyAllAiSummaries,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ParseInputCard(
+    inputText: String,
+    inputError: String?,
+    loading: Boolean,
+    selectedMediaType: MediaType?,
+    onInputChange: (String) -> Unit,
+    onPaste: () -> Unit,
+    onParse: (String) -> Unit,
+    onMediaTypeChange: (MediaType?) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    ParseCard {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = inputCardHorizontalPadding,
+                vertical = inputCardVerticalPadding,
+            ),
+        ) {
+            Text(
+                text = stringResource(R.string.parse_input_card_title),
+                style = ParseTextStyles.cardTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            Spacer(Modifier.height(inputCardTitleBottomSpacing))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(inputCardControlSpacing),
+            ) {
+                SearchInputBar(
+                    value = inputText,
+                    errorMessage = inputError,
+                    onValueChange = onInputChange,
+                    onPaste = onPaste,
+                    onDone = {
+                        focusManager.clearFocus()
+                        onParse(inputText)
+                    },
+                )
+
+                CompactSelectionField(
+                    label = stringResource(R.string.parse_media_type_label),
+                    value = mediaTypeOptions().firstOrNull { it.value == selectedMediaType }?.label.orEmpty(),
+                    enabled = !loading,
+                    options = mediaTypeOptions(),
+                    onOptionSelected = { option -> onMediaTypeChange(option.value) },
+                )
+
+                ExpressiveActionButton(
+                    text = stringResource(R.string.parse_action),
+                    iconRes = R.drawable.ic_movie_filter_24,
+                    loading = loading,
+                    enabled = !loading,
+                    onClick = {
+                        focusManager.clearFocus()
+                        onParse(inputText)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    height = inputActionButtonHeight,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SearchInputBar(
+    value: String,
+    errorMessage: String?,
+    onValueChange: (String) -> Unit,
+    onPaste: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val inputState = rememberSyncedTextFieldState(value, onValueChange)
+    val textStyle = ParseTextStyles.body.copy(color = MaterialTheme.colorScheme.onSurface)
+    val hasError = !errorMessage.isNullOrBlank()
+    val haptics = rememberAppHaptics()
+    // 收起动画期间沿用最后一条提示，避免文字在退场时突然消失。
+    val displayedErrorMessage = rememberLastNonBlank(errorMessage)
+    LaunchedEffect(errorMessage) {
+        if (!errorMessage.isNullOrBlank()) haptics.reject()
+    }
+    val motionScheme = MaterialTheme.motionScheme
+    val borderColor by animateColorAsState(
+        targetValue = if (hasError) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.outlineVariant
+        },
+        animationSpec = motionScheme.fastEffectsSpec(),
+        label = "SearchInputBarBorder",
+    )
+    val leadingIconColor by animateColorAsState(
+        targetValue = if (hasError) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = motionScheme.fastEffectsSpec(),
+        label = "SearchInputBarLeadingIcon",
+    )
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(inputSearchBarHeight),
+            shape = RoundedCornerShape(16.dp),
+            color = AppSurfaces.insetContainerColor,
+            border = BorderStroke(1.dp, borderColor),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_search_24),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(leadingIconColor),
+                    modifier = Modifier.size(22.dp),
+                )
+                BasicTextField(
+                    state = inputState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 14.dp),
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    textStyle = textStyle,
+                    // BasicTextField 不写 cursorBrush 会回落到 Compose 默认的纯黑，深色模式下看不见
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done,
+                    ),
+                    onKeyboardAction = { onDone() },
+                    decorator = { innerTextField ->
+                        if (inputState.text.isBlank()) {
+                            Text(
+                                text = stringResource(R.string.parse_hint),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = ParseTextStyles.body,
+                            )
+                        }
+                        innerTextField()
+                    },
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(24.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant),
+                )
+                TextButton(
+                    onClick = onPaste,
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier.height(44.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.parse_paste),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = hasError,
+            enter = fadeIn(animationSpec = motionScheme.fastEffectsSpec()) +
+                expandVertically(animationSpec = parseLayoutSizeSpec),
+            exit = fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
+                shrinkVertically(animationSpec = parseLayoutSizeSpec),
+        ) {
+            LeadingIconText(
+                iconRes = R.drawable.ic_error_24,
+                text = displayedErrorMessage,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ParseResultCard(
+    state: ParseUiState,
+    info: MediaInfo,
+    selectedItem: MediaItem?,
+    eggText: String?,
+    onSectionChange: (Long) -> Unit,
+    onCollectionModeChange: (Boolean) -> Unit,
+    onOpenUpper: (Long) -> Unit,
+    onCopyResultContent: (ParseResultCopyTarget, String) -> Unit,
+    contentBelowSectionControls: @Composable ColumnScope.() -> Unit,
+) {
+    val display = resolveParseResultCardDisplay(LocalContext.current, state, info, selectedItem)
+    var detailSubjectKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val motionScheme = MaterialTheme.motionScheme
+    val layoutSizeSpec = parseLayoutSizeSpec
+
+    LaunchedEffect(display.metadata.subjectKey) {
+        if (detailSubjectKey != display.metadata.subjectKey) {
+            detailSubjectKey = null
+        }
+    }
+
+    ParseCard {
+        Box {
+            CoverImage(
+                coverUrl = display.coverUrl,
+                onCopy = { url ->
+                    onCopyResultContent(ParseResultCopyTarget.CoverUrl, url)
+                },
+            )
+            ResultEggSticker(
+                text = eggText,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(10.dp),
+            )
+        }
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AnimatedContent(
+                targetState = display,
+                transitionSpec = {
+                    // 旧内容快速淡出、新内容稍缓淡入，减少两段文字重叠的时间。
+                    fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) togetherWith
+                        fadeOut(animationSpec = motionScheme.fastEffectsSpec()) using
+                        SizeTransform(sizeAnimationSpec = { _, _ -> layoutSizeSpec })
+                },
+                contentKey = { it.metadata.subjectKey },
+                label = "ParseResultCardDisplay",
+            ) { animatedDisplay ->
+                val displayTitle = animatedDisplay.title.ifBlank {
+                    stringResource(R.string.parse_section_result)
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    LongPressCopyText(
+                        text = displayTitle,
+                        copyActionLabel = stringResource(R.string.common_copy_title),
+                        onCopy = { text ->
+                            onCopyResultContent(ParseResultCopyTarget.Title, text)
+                        },
+                        style = ParseTextStyles.mediaTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    animatedDisplay.upper
+                        ?.takeIf { it.name.isNotBlank() }
+                        ?.let { upper ->
+                            val upperName = upper.name.trim()
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                UserIdentityLabel(
+                                    name = upperName,
+                                    avatarUrl = upper.avatar,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    onClick = { onOpenUpper(upper.mid) },
+                                    onLongClickLabel = stringResource(R.string.common_copy_upper_name),
+                                    onLongClick = {
+                                        onCopyResultContent(
+                                            ParseResultCopyTarget.UpperName,
+                                            upperName,
+                                        )
+                                    },
+                                )
+                                upper.followerCount?.let { followerCount ->
+                                    FormattedStatValue(
+                                        iconRes = R.string.icon_stat_follower,
+                                        value = followerCount,
+                                        modifier = Modifier.padding(start = 18.dp),
+                                    )
+                                }
+                            }
+                        }
+                    MetadataSummaryRow(
+                        metadata = animatedDisplay.metadata,
+                        onOpenDetails = {
+                            detailSubjectKey = animatedDisplay.metadata.subjectKey
+                        },
+                        onCopyPublicId = { publicId ->
+                            onCopyResultContent(ParseResultCopyTarget.PublicId, publicId)
+                        },
+                    )
+                    if (animatedDisplay.description.isNotBlank()) {
+                        ExpandableDescription(
+                            text = animatedDisplay.description,
+                            subjectKey = animatedDisplay.metadata.subjectKey,
+                            copyActionLabel = stringResource(R.string.parse_copy_description),
+                            onCopy = { text ->
+                                onCopyResultContent(ParseResultCopyTarget.Description, text)
+                            },
+                        )
+                    }
+                    StatRow(animatedDisplay.stat)
+                }
+            }
+            SectionControls(
+                state = state,
+                info = info,
+                onSectionChange = onSectionChange,
+                onCollectionModeChange = onCollectionModeChange,
+            )
+            contentBelowSectionControls()
+        }
+    }
+
+    if (detailSubjectKey == display.metadata.subjectKey) {
+        MetadataDetailsBottomSheet(
+            metadata = display.metadata,
+            onDismiss = { detailSubjectKey = null },
+            onOpenUpper = onOpenUpper,
+            onCopyUpperName = { name ->
+                onCopyResultContent(ParseResultCopyTarget.UpperName, name)
+            },
+            onCopyValue = { value ->
+                onCopyResultContent(ParseResultCopyTarget.DetailValue, value)
+            },
+        )
+    }
+}
+
+@Composable
+private fun MetadataSummaryRow(
+    metadata: ParseMetadataDisplay,
+    onOpenDetails: () -> Unit,
+    onCopyPublicId: (String) -> Unit,
+) {
+    if (metadata.summarySlots.isEmpty()) return
+    val haptics = rememberAppHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val canOpenDetails = metadata.sections.isNotEmpty()
+    val publicId = metadata.publicIdCopyValue
+    val publicIdCopyName = metadata.publicIdCopyName
+    val interactionModifier = when {
+        canOpenDetails -> Modifier.combinedClickable(
+            interactionSource = interactionSource,
+            indication = null,
+            role = Role.Button,
+            onClickLabel = stringResource(R.string.parse_metadata_view_details),
+            onClick = {
+                haptics.tap()
+                onOpenDetails()
+            },
+            onLongClickLabel = publicId?.let {
+                stringResource(
+                    R.string.parse_metadata_copy_identifier,
+                    publicIdCopyName.orEmpty(),
+                )
+            },
+            onLongClick = publicId?.let { id ->
+                {
+                    haptics.longPress()
+                    onCopyPublicId(id)
+                }
+            },
+            hapticFeedbackEnabled = false,
+        )
+        publicId != null -> Modifier.longPressAction(
+            interactionKey = publicId,
+            actionLabel = stringResource(
+                R.string.parse_metadata_copy_identifier,
+                publicIdCopyName.orEmpty(),
+            ),
+            onLongPress = { onCopyPublicId(publicId) },
+        )
+        else -> Modifier
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .then(interactionModifier)
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = metadata.summarySlots.joinToString("  ·  "),
+            modifier = Modifier.weight(1f),
+            style = ParseTextStyles.supporting,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (canOpenDetails) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right_24),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = 6.dp)
+                    .size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpandableDescription(
+    text: String,
+    subjectKey: String,
+    copyActionLabel: String,
+    onCopy: (String) -> Unit,
+) {
+    // 同一条目的简介可能在既有 view 补拉完成后变成全文，保留用户已经选择的展开状态。
+    var expanded by rememberSaveable(subjectKey) { mutableStateOf(false) }
+    var hasOverflow by remember(subjectKey, text) { mutableStateOf(false) }
+    val haptics = rememberAppHaptics()
+    val interactionSource = remember(subjectKey, text) { MutableInteractionSource() }
+    val interactionModifier = if (hasOverflow) {
+        Modifier.combinedClickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClickLabel = stringResource(
+                if (expanded) R.string.parse_description_collapse else R.string.parse_description_expand,
+            ),
+            onClick = {
+                haptics.tap()
+                expanded = !expanded
+            },
+            onLongClickLabel = copyActionLabel,
+            onLongClick = {
+                haptics.longPress()
+                onCopy(text)
+            },
+            hapticFeedbackEnabled = false,
+        )
+    } else {
+        Modifier.longPressAction(
+            interactionKey = "$subjectKey:$text",
+            actionLabel = copyActionLabel,
+            onLongPress = { onCopy(text) },
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(animationSpec = parseLayoutSizeSpec)
+            .then(interactionModifier),
+    ) {
+        Text(
+            text = text,
+            style = ParseTextStyles.mediaDescription,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (expanded) Int.MAX_VALUE else 3,
+            overflow = if (expanded) TextOverflow.Clip else TextOverflow.Ellipsis,
+            onTextLayout = { result ->
+                hasOverflow = if (expanded) result.lineCount > 3 else result.hasVisualOverflow
+            },
+        )
+        if (!expanded && hasOverflow) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .width(56.dp)
+                    .height(20.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                AppSurfaces.cardContainerColor,
+                            ),
+                        ),
+                    ),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MetadataDetailsBottomSheet(
+    metadata: ParseMetadataDisplay,
+    onDismiss: () -> Unit,
+    onOpenUpper: (Long) -> Unit,
+    onCopyUpperName: (String) -> Unit,
+    onCopyValue: (String) -> Unit,
+) {
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = AppSurfaces.pageContainerColor,
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            // 使用 BottomSheet 在拖拽手柄之后提供的完整剩余高度，让长内容的
+            // Expanded 锚点能够真正吸顶；短内容仍由 heightIn 按自身高度包裹。
+            val contentMaxHeight = maxHeight
+            val useLazyContent = metadata.sections
+                .filterIsInstance<ParseMetadataSection.Groups>()
+                .sumOf { it.groups.size } > 3
+            val contentPadding = PaddingValues(
+                start = metadataSheetHorizontalPadding,
+                top = 4.dp,
+                end = metadataSheetHorizontalPadding,
+                bottom = 32.dp,
+            )
+
+            if (useLazyContent) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = contentMaxHeight),
+                    contentPadding = contentPadding,
+                ) {
+                    item(key = "metadata-title") {
+                        MetadataDetailsTitle()
+                    }
+                    metadata.sections.forEachIndexed { sectionIndex, section ->
+                        item(key = "section-header:$sectionIndex:${section.title}") {
+                            MetadataDetailsSectionHeader(
+                                title = section.title,
+                                isFirst = sectionIndex == 0,
+                            )
+                        }
+                        // 键值表需要整表测量才能对齐字段名列，合作成员行数有限，二者整段作为一个条目；
+                        // 分 P 数量不定，逐组懒加载。
+                        when (section) {
+                            is ParseMetadataSection.Values -> item(
+                                key = "section:$sectionIndex:values",
+                            ) {
+                                MetadataKeyValueTable(rows = section.rows, onCopyValue = onCopyValue)
+                            }
+                            is ParseMetadataSection.Groups -> itemsIndexed(
+                                items = section.groups,
+                                key = { groupIndex, group ->
+                                    "section:$sectionIndex:group:$groupIndex:${group.title}"
+                                },
+                            ) { groupIndex, group ->
+                                MetadataDetailsGroup(
+                                    group = group,
+                                    onCopyValue = onCopyValue,
+                                    modifier = Modifier.padding(
+                                        top = if (groupIndex > 0) metadataGroupSpacing else 0.dp,
+                                    ),
+                                )
+                            }
+                            is ParseMetadataSection.Contributors -> item(
+                                key = "section:$sectionIndex:contributors",
+                            ) {
+                                MetadataContributorRows(
+                                    members = section.members,
+                                    onOpenUpper = onOpenUpper,
+                                    onCopyUpperName = onCopyUpperName,
+                                    onCopyValue = onCopyValue,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = contentMaxHeight)
+                        .verticalScroll(rememberScrollState())
+                        .padding(contentPadding),
+                ) {
+                    MetadataDetailsTitle()
+                    metadata.sections.forEachIndexed { index, section ->
+                        MetadataDetailsSectionHeader(
+                            title = section.title,
+                            isFirst = index == 0,
+                        )
+                        MetadataDetailsSectionContent(
+                            section = section,
+                            onOpenUpper = onOpenUpper,
+                            onCopyUpperName = onCopyUpperName,
+                            onCopyValue = onCopyValue,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetadataDetailsTitle() {
+    Text(
+        text = stringResource(R.string.parse_metadata_details_title),
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(bottom = 20.dp),
+    )
+}
+
+@Composable
+private fun MetadataDetailsSectionContent(
+    section: ParseMetadataSection,
+    onOpenUpper: (Long) -> Unit,
+    onCopyUpperName: (String) -> Unit,
+    onCopyValue: (String) -> Unit,
+) {
+    when (section) {
+        is ParseMetadataSection.Values -> MetadataKeyValueTable(
+            rows = section.rows,
+            onCopyValue = onCopyValue,
+        )
+        is ParseMetadataSection.Groups -> Column(
+            verticalArrangement = Arrangement.spacedBy(metadataGroupSpacing),
+        ) {
+            section.groups.forEach { group ->
+                MetadataDetailsGroup(group = group, onCopyValue = onCopyValue)
+            }
+        }
+        is ParseMetadataSection.Contributors -> MetadataContributorRows(
+            members = section.members,
+            onOpenUpper = onOpenUpper,
+            onCopyUpperName = onCopyUpperName,
+            onCopyValue = onCopyValue,
+        )
+    }
+}
+
+/** 分区之间只用一条很轻的分隔线加留白区分，不加底框，保持面板通透。 */
+@Composable
+private fun MetadataDetailsSectionHeader(
+    title: String,
+    isFirst: Boolean,
+) {
+    if (!isFirst) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = metadataSectionDividerSpacing)
+                .height(1.dp)
+                .background(
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = metadataSectionDividerAlpha),
+                ),
+        )
+    }
+    Text(
+        text = title,
+        style = ParseTextStyles.sectionLabel,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(bottom = metadataSectionHeaderSpacing),
+    )
+}
+
+@Composable
+private fun MetadataDetailsGroup(
+    group: ParseMetadataGroup,
+    onCopyValue: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(metadataGroupHeaderSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            group.previewUrl?.let { previewUrl ->
+                AsyncImage(
+                    model = previewUrl,
+                    contentDescription = stringResource(R.string.parse_metadata_part_preview_desc),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .width(metadataPartPreviewWidth)
+                        .aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(AppSurfaces.insetContainerColor)
+                        .longPressAction(
+                            interactionKey = previewUrl,
+                            actionLabel = stringResource(
+                                R.string.parse_metadata_copy_part_preview_url,
+                            ),
+                            feedbackShape = RoundedCornerShape(10.dp),
+                            onLongPress = { onCopyValue(previewUrl) },
+                        ),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = group.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                group.subtitle?.let { subtitle ->
+                    LongPressCopyText(
+                        text = subtitle,
+                        copyActionLabel = stringResource(R.string.parse_metadata_copy_value),
+                        onCopy = onCopyValue,
+                        style = ParseTextStyles.body,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth(),
+                        showPressFeedback = true,
+                    )
+                }
+            }
+        }
+        if (group.rows.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(metadataGroupHeaderSpacing))
+            MetadataKeyValueTable(rows = group.rows, onCopyValue = onCopyValue)
+        }
+    }
+}
+
+/**
+ * 字段名与取值两列对齐的键值表：字段名列取本表中最宽的一项，让同一分区内所有取值左边缘对齐；
+ * 取值可换行，附注（若有）以次级文字贴在取值下方。
+ */
+@Composable
+private fun MetadataKeyValueTable(
+    rows: List<ParseMetadataRow>,
+    onCopyValue: (String) -> Unit,
+) {
+    val copyActionLabel = stringResource(R.string.parse_metadata_copy_value)
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            rows.forEach { row ->
+                Text(
+                    text = row.name,
+                    style = ParseTextStyles.body,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column {
+                    LongPressCopyText(
+                        text = row.value,
+                        copyActionLabel = copyActionLabel,
+                        onCopy = onCopyValue,
+                        style = ParseTextStyles.body,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth(),
+                        showPressFeedback = true,
+                    )
+                    row.note?.let { note ->
+                        Text(
+                            text = note,
+                            style = ParseTextStyles.supporting,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+    ) { measurables, constraints ->
+        // 每行依次发出「字段名、取值」两个节点，按偶/奇下标拆成两列。
+        val labelMeasurables = measurables.filterIndexed { index, _ -> index % 2 == 0 }
+        val valueMeasurables = measurables.filterIndexed { index, _ -> index % 2 == 1 }
+        val labelGap = metadataRowLabelGap.roundToPx()
+        val rowSpacing = metadataRowSpacing.roundToPx()
+        val labelMaxWidth = (constraints.maxWidth * metadataRowLabelMaxWidthFraction).toInt()
+        val labels = labelMeasurables.map { it.measure(Constraints(maxWidth = labelMaxWidth)) }
+        val labelColumnWidth = labels.maxOf { it.width }
+        val valueWidth = constraints.maxWidth - labelColumnWidth - labelGap
+        val values = valueMeasurables.map {
+            it.measure(Constraints(minWidth = valueWidth, maxWidth = valueWidth))
+        }
+        val rowHeights = labels.indices.map { maxOf(labels[it].height, values[it].height) }
+        val totalHeight = rowHeights.sum() + rowSpacing * (rowHeights.size - 1)
+        layout(constraints.maxWidth, totalHeight) {
+            var y = 0
+            rowHeights.forEachIndexed { index, rowHeight ->
+                labels[index].placeRelative(0, y)
+                values[index].placeRelative(labelColumnWidth + labelGap, y)
+                y += rowHeight + rowSpacing
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetadataContributorRows(
+    members: List<com.happycola233.bilitools.data.model.MediaContributor>,
+    onOpenUpper: (Long) -> Unit,
+    onCopyUpperName: (String) -> Unit,
+    onCopyValue: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(metadataRowSpacing)) {
+        members.forEach { member ->
+            MetadataContributorRow(
+                member = member,
+                onOpenUpper = onOpenUpper,
+                onCopyUpperName = onCopyUpperName,
+                onCopyValue = onCopyValue,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MetadataContributorRow(
+    member: com.happycola233.bilitools.data.model.MediaContributor,
+    onOpenUpper: (Long) -> Unit,
+    onCopyUpperName: (String) -> Unit,
+    onCopyValue: (String) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        UserIdentityLabel(
+            name = member.name,
+            avatarUrl = member.avatar,
+            // fill = false：昵称只占自身宽度，把角色胶囊紧贴在昵称右侧而非推到行尾。
+            modifier = Modifier.weight(1f, fill = false),
+            onClick = if (member.mid > 0L) {
+                { onOpenUpper(member.mid) }
+            } else {
+                null
+            },
+            onLongClickLabel = stringResource(R.string.common_copy_upper_name),
+            onLongClick = { onCopyUpperName(member.name) },
+            showPressFeedback = true,
+        )
+        member.role?.takeIf(String::isNotBlank)?.let { role ->
+            ContributorRoleChip(role = role, onCopyValue = onCopyValue)
+        }
+    }
+}
+
+/** 合作成员的角色胶囊标签，紧跟在昵称之后。 */
+@Composable
+private fun ContributorRoleChip(
+    role: String,
+    onCopyValue: (String) -> Unit,
+) {
+    Text(
+        text = role,
+        style = ParseTextStyles.supporting,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .longPressAction(
+                interactionKey = role,
+                actionLabel = stringResource(R.string.parse_metadata_copy_value),
+                feedbackShape = RoundedCornerShape(percent = 50),
+                onLongPress = { onCopyValue(role) },
+            )
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    )
+}
+
+@Composable
+private fun LongPressCopyText(
+    text: String,
+    copyActionLabel: String,
+    onCopy: (String) -> Unit,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    showPressFeedback: Boolean = false,
+) {
+    Text(
+        text = text,
+        style = style,
+        color = color,
+        maxLines = maxLines,
+        overflow = overflow,
+        modifier = modifier.longPressAction(
+            interactionKey = text,
+            actionLabel = copyActionLabel,
+            feedbackShape = if (showPressFeedback) MaterialTheme.shapes.medium else null,
+            feedbackOutset = 4.dp,
+            onLongPress = { onCopy(text) },
+        ),
+    )
+}
+
+@Composable
+private fun CoverImage(
+    coverUrl: String,
+    onCopy: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val targetCoverUrl = coverUrl.trim()
+    var displayedCoverUrl by remember { mutableStateOf("") }
+    var incomingCoverUrl by remember { mutableStateOf<String?>(null) }
+    var incomingReady by remember { mutableStateOf(false) }
+    val incomingAlpha by animateFloatAsState(
+        targetValue = if (incomingReady) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = coverFadeAnimationDurationMillis,
+            easing = FastOutSlowInEasing,
+        ),
+    )
+
+    LaunchedEffect(targetCoverUrl) {
+        if (targetCoverUrl.isBlank()) {
+            incomingCoverUrl = null
+            incomingReady = false
+            displayedCoverUrl = ""
+        } else if (targetCoverUrl != displayedCoverUrl) {
+            incomingCoverUrl = targetCoverUrl
+            incomingReady = false
+        }
+    }
+
+    LaunchedEffect(incomingCoverUrl, incomingReady) {
+        val readyCoverUrl = incomingCoverUrl ?: return@LaunchedEffect
+        if (!incomingReady) return@LaunchedEffect
+        delay(coverFadeAnimationDurationMillis.toLong())
+        displayedCoverUrl = readyCoverUrl
+        delay(coverLayerSettleDelayMillis)
+        if (incomingCoverUrl == readyCoverUrl) {
+            incomingCoverUrl = null
+            incomingReady = false
+        }
+    }
+
+    fun imageRequest(url: String): ImageRequest {
+        return ImageRequest.Builder(context)
+            .data(url)
+            .crossfade(false)
+            .build()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(204.dp)
+            .background(AppSurfaces.insetContainerColor)
+            .then(
+                if (targetCoverUrl.isNotBlank()) {
+                    Modifier.longPressAction(
+                        interactionKey = targetCoverUrl,
+                        actionLabel = stringResource(R.string.parse_copy_cover_url),
+                        onLongPress = { onCopy(targetCoverUrl) },
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (displayedCoverUrl.isNotBlank()) {
+            AsyncImage(
+                model = imageRequest(displayedCoverUrl),
+                contentDescription = stringResource(R.string.parse_cover_desc),
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        incomingCoverUrl?.let { pendingUrl ->
+            AsyncImage(
+                model = imageRequest(pendingUrl),
+                contentDescription = stringResource(R.string.parse_cover_desc),
+                onSuccess = { incomingReady = true },
+                onError = {
+                    if (displayedCoverUrl.isBlank()) {
+                        incomingCoverUrl = null
+                    } else if (incomingCoverUrl == pendingUrl) {
+                        incomingCoverUrl = null
+                    }
+                    incomingReady = false
+                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(alpha = incomingAlpha),
+                contentScale = ContentScale.Crop,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatRow(stat: MediaStat) {
+    val stats = listOfNotNull(
+        stat.play?.takeIf { it > 0L }?.let { StatDisplay(R.string.icon_stat_play, it) },
+        stat.danmaku?.takeIf { it > 0L }?.let { StatDisplay(R.string.icon_stat_danmaku, it) },
+        stat.reply?.takeIf { it > 0L }?.let { StatDisplay(R.string.icon_stat_reply, it) },
+        stat.like?.takeIf { it > 0L }?.let { StatDisplay(R.string.icon_stat_like, it) },
+        stat.coin?.takeIf { it > 0L }?.let { StatDisplay(R.string.icon_stat_coin, it) },
+        stat.favorite?.takeIf { it > 0L }?.let { StatDisplay(R.string.icon_stat_favorite, it) },
+        stat.share?.takeIf { it > 0L }?.let { StatDisplay(R.string.icon_stat_share, it) },
+    )
+    if (stats.isEmpty()) return
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        stats.forEach { item ->
+            FormattedStatValue(iconRes = item.iconRes, value = item.value)
+        }
+    }
+}
+
+@Composable
+private fun FormattedStatValue(
+    iconRes: Int,
+    value: Long,
+    modifier: Modifier = Modifier,
+) {
+    val iconFont = remember { FontFamily(Font(R.font.bcc_iconfont)) }
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(iconRes),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = iconFont,
+            maxLines = 1,
+            style = ParseTextStyles.supporting,
+        )
+        Text(
+            text = formatMediaStatValue(value, LocalConfiguration.current.locales[0]),
+            modifier = Modifier.padding(start = 5.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            style = ParseTextStyles.supporting,
+        )
+    }
+}
+
+@Composable
+private fun SectionControls(
+    state: ParseUiState,
+    info: MediaInfo,
+    onSectionChange: (Long) -> Unit,
+    onCollectionModeChange: (Boolean) -> Unit,
+) {
+    val haptics = rememberAppHaptics()
+    val sections = state.sections
+    val showSections = sections != null && sections.tabs.isNotEmpty() && !state.collectionMode
+    val controlsEnabled = !state.loading && !state.collectionModeLoading
+    val sectionLabel = when (info.type) {
+        MediaType.Favorite -> stringResource(R.string.parse_section_label_favorite)
+        MediaType.Bangumi -> stringResource(R.string.parse_section_label_bangumi)
+        else -> stringResource(R.string.parse_section_label)
+    }
+    val collectionModeAvailable = info.type == MediaType.Video && info.collection
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (showSections) {
+            CompactSelectionField(
+                label = sectionLabel,
+                value = sections.tabs
+                    .firstOrNull { it.id == state.selectedSectionId }
+                    ?.name
+                    .orEmpty(),
+                enabled = controlsEnabled,
+                options = sections.tabs.map { DropdownOption(it.name, it) },
+                onOptionSelected = { option -> onSectionChange(option.value.id) },
+            )
+        }
+
+        if (collectionModeAvailable) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.parse_collection_toggle),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = ParseTextStyles.sectionLabel,
+                    )
+                    Text(
+                        text = stringResource(R.string.parse_collection_toggle_hint),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ParseTextStyles.supporting,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                Switch(
+                    checked = state.collectionMode,
+                    onCheckedChange = { enabled ->
+                        haptics.toggle(enabled)
+                        onCollectionModeChange(enabled)
+                    },
+                    enabled = controlsEnabled,
+                    colors = AppAccents.switchColors(),
+                    modifier = Modifier.padding(end = 2.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PageSelectionSection(
+    state: ParseUiState,
+    info: MediaInfo,
+    selectedCount: Int,
+    totalItems: Int,
+    onSelectAllItems: () -> Unit,
+    onClearSelectedItems: () -> Unit,
+    onLoadPrevPage: () -> Unit,
+    onLoadNextPage: () -> Unit,
+    onLoadPage: (Int) -> Unit,
+    onAppendPage: () -> Unit,
+    onVisiblePageChange: (Int) -> Unit,
+    onPageScrollHandled: (Int) -> Unit,
+    onItemClick: (Int) -> Unit,
+    onItemSelectionChange: (Int, Boolean) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(pageSelectionItemSpacing),
+    ) {
+        PageSelectionHeader(
+            state = state,
+            info = info,
+            selectedCount = selectedCount,
+            totalItems = totalItems,
+            onSelectAllItems = onSelectAllItems,
+            onClearSelectedItems = onClearSelectedItems,
+            onLoadPrevPage = onLoadPrevPage,
+            onLoadNextPage = onLoadNextPage,
+            onLoadPage = onLoadPage,
+        )
+        PageSelectionList(
+            onAppendPage = onAppendPage,
+            onVisiblePageChange = onVisiblePageChange,
+            onPageScrollHandled = onPageScrollHandled,
+            state = state,
+            info = info,
+            onItemClick = onItemClick,
+            onItemSelectionChange = onItemSelectionChange,
+        )
+    }
+}
+
+@Composable
+private fun PageSelectionList(
+    state: ParseUiState,
+    info: MediaInfo,
+    onAppendPage: () -> Unit,
+    onVisiblePageChange: (Int) -> Unit,
+    onPageScrollHandled: (Int) -> Unit,
+    onItemClick: (Int) -> Unit,
+    onItemSelectionChange: (Int, Boolean) -> Unit,
+) {
+    val interactionEnabled = !state.loading && !state.collectionModeLoading
+    val listAlpha by animateFloatAsState(
+        targetValue = if (state.collectionModeLoading) 0.48f else 1f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    )
+    if (!info.paged && state.items.size <= pageSelectionNaturalItemLimit) {
+        LaunchedEffect(state.pagination.scrollRequest, interactionEnabled) {
+            if (interactionEnabled) state.pagination.scrollRequest?.let { onPageScrollHandled(it.id) }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer(alpha = listAlpha),
+            verticalArrangement = Arrangement.spacedBy(pageSelectionItemSpacing),
+        ) {
+            state.items.forEachIndexed { index, mediaItem ->
+                PageSelectionRow(
+                    state = state,
+                    info = info,
+                    index = index,
+                    mediaItem = mediaItem,
+                    interactionEnabled = interactionEnabled,
+                    onItemClick = onItemClick,
+                    onItemSelectionChange = onItemSelectionChange,
+                )
+            }
+        }
+        return
+    }
+
+    val listState = rememberLazyListState()
+    val containedScroll = rememberContainedScroll()
+
+    val pagination = state.pagination
+    val pageScroll = remember(pagination.generation, pagination.lastLoadedPage) { PageScrollState() }
+    val bottomPadding = with(LocalDensity.current) { pageScroll.bottomPaddingPx.toDp() }
+    LaunchedEffect(pagination.scrollRequest, pagination.pages, interactionEnabled, pagination.appending, pagination.appendError) {
+        val request = pagination.scrollRequest ?: return@LaunchedEffect
+        if (!interactionEnabled) return@LaunchedEffect
+        val index = request.itemIndex ?: pagination.firstIndexAtOrAfter(request.page)
+        if (index != null) {
+            pageScroll.scrollToPage(listState, index)
+        } else if (pagination.hasMore && pagination.appendError == null) {
+            onAppendPage()
+            return@LaunchedEffect
+        } else if (state.items.isNotEmpty()) {
+            val lastPage = pagination.pageAt(state.items.lastIndex)!!
+            pageScroll.scrollToPage(listState, pagination.firstIndexAtOrAfter(lastPage)!!)
+        }
+        onPageScrollHandled(request.id)
+    }
+
+    LaunchedEffect(listState, pagination.pages, pagination.scrollRequest) {
+        if (!info.paged) return@LaunchedEffect
+        snapshotFlow { listState.firstVisibleItemIndex }.collect { index ->
+            pagination.pageAt(index)?.let(onVisiblePageChange)
+        }
+    }
+
+    val autoAppendEnabled = info.paged && pagination.hasMore && !pagination.appending &&
+        pagination.appendError == null && !state.loading && !state.collectionModeLoading && pagination.scrollRequest == null
+    LaunchedEffect(listState, pagination.lastLoadedPage, autoAppendEnabled) {
+        if (!autoAppendEnabled) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+            .filter { index -> state.items.isEmpty() || index >= state.items.size - PARSE_APPEND_PREFETCH_DISTANCE }
+            .collect { onAppendPage() }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(pageSelectionListMaxHeight)
+            .graphicsLayer(alpha = listAlpha),
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(end = pageSelectionScrollbarContentInset)
+                .nestedScroll(containedScroll.connection),
+            state = listState,
+            overscrollEffect = containedScroll.overscrollEffect,
+            contentPadding = PaddingValues(bottom = bottomPadding),
+            verticalArrangement = Arrangement.spacedBy(pageSelectionItemSpacing),
+        ) {
+            itemsIndexed(
+                items = state.items,
+                key = { index, mediaItem -> pagination.keyAt(index) ?: pageSelectionItemKey(index, mediaItem) },
+            ) { index, mediaItem ->
+                PageSelectionRow(
+                    state = state,
+                    info = info,
+                    index = index,
+                    mediaItem = mediaItem,
+                    interactionEnabled = interactionEnabled,
+                    onItemClick = onItemClick,
+                    onItemSelectionChange = onItemSelectionChange,
+                )
+            }
+            if (info.paged) {
+                item(key = "parse_page_footer") {
+                    ParsePageFooter(
+                        pagination = pagination,
+                        isEmpty = state.items.isEmpty(),
+                        loading = state.loading,
+                        onRetry = onAppendPage,
+                    )
+                }
+            }
+        }
+        LazyListScrollbar(
+            listState = listState,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ParsePageFooter(
+    pagination: ParsePagination,
+    isEmpty: Boolean,
+    loading: Boolean,
+    onRetry: () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+        when {
+            pagination.appendError != null -> TextButton(onClick = onRetry) {
+                Text(stringResource(R.string.parse_load_more_failed), color = MaterialTheme.colorScheme.error)
+            }
+            pagination.appending || loading -> LoadingIndicator(modifier = Modifier.size(32.dp))
+            !pagination.hasMore -> Text(
+                text = stringResource(if (isEmpty) R.string.parse_list_empty else R.string.parse_notice_no_more),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PageSelectionRow(
+    state: ParseUiState,
+    info: MediaInfo,
+    index: Int,
+    mediaItem: MediaItem,
+    interactionEnabled: Boolean,
+    onItemClick: (Int) -> Unit,
+    onItemSelectionChange: (Int, Boolean) -> Unit,
+) {
+    PageItemRow(
+        item = mediaItem,
+        index = index,
+        checked = index in state.selectedItemIndices,
+        highlighted = index == resolveHighlightedIndex(state, info),
+        rowClickEnabled = interactionEnabled && isRowClickEnabled(state, info),
+        selectionEnabled = interactionEnabled,
+        onRowClick = { onItemClick(index) },
+        onCheckedChange = { checked -> onItemSelectionChange(index, checked) },
+    )
+}
+
+private fun pageSelectionItemKey(index: Int, mediaItem: MediaItem): String {
+    return "${mediaItem.type}-${mediaItem.aid}-${mediaItem.cid}-${mediaItem.index}-$index"
+}
+
+@Composable
+private fun PageSelectionHeader(
+    state: ParseUiState,
+    info: MediaInfo,
+    selectedCount: Int,
+    totalItems: Int,
+    onSelectAllItems: () -> Unit,
+    onClearSelectedItems: () -> Unit,
+    onLoadPrevPage: () -> Unit,
+    onLoadNextPage: () -> Unit,
+    onLoadPage: (Int) -> Unit,
+) {
+    val controlsEnabled = !state.loading && !state.collectionModeLoading
+    val label = if (state.collectionMode) {
+        when (info.type) {
+            MediaType.Favorite -> stringResource(R.string.parse_section_label_favorite)
+            MediaType.Bangumi -> stringResource(R.string.parse_section_label_bangumi)
+            else -> stringResource(R.string.parse_section_label)
+        }
+    } else {
+        when (info.type) {
+            MediaType.Favorite -> stringResource(R.string.parse_page_label_video)
+            MediaType.Bangumi,
+            MediaType.Lesson,
+            MediaType.WatchLater,
+            -> stringResource(R.string.parse_page_label_episode)
+            else -> stringResource(R.string.parse_page_label)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                color = MaterialTheme.colorScheme.primary,
+                style = ParseTextStyles.buttonLabel,
+            )
+            Text(
+                text = stringResource(R.string.parse_selected_count, selectedCount, totalItems),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = ParseTextStyles.supporting,
+            )
+            PageSelectionHeaderAction(
+                text = stringResource(R.string.parse_select_all),
+                onClick = onSelectAllItems,
+                enabled = controlsEnabled && selectedCount < totalItems,
+            )
+            PageSelectionHeaderAction(
+                text = stringResource(R.string.parse_clear_all),
+                onClick = onClearSelectedItems,
+                enabled = controlsEnabled && selectedCount > 0,
+            )
+        }
+
+        if (info.paged) {
+            PageNavigator(
+                pageIndex = state.pageIndex,
+                totalPages = info.totalPages,
+                hasMore = state.canGoToNextPage,
+                loading = !controlsEnabled,
+                onLoadPrevPage = onLoadPrevPage,
+                onLoadNextPage = onLoadNextPage,
+                onLoadPage = onLoadPage,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PageSelectionHeaderAction(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberAppHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val containerColor by animateColorAsState(
+        targetValue = if (pressed && enabled) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        } else {
+            Color.Transparent
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (enabled) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
+
+    Box(
+        modifier = Modifier
+            .height(pageSelectionHeaderActionHeight)
+            .clip(RoundedCornerShape(16.dp))
+            .background(containerColor)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    // 批量勾选/清空只在动作发生时震一次，不随被影响的条目数重复触发。
+                    haptics.tap()
+                    onClick()
+                },
+            )
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = ParseTextStyles.buttonLabel,
+        )
+    }
+}
+
+@Composable
+private fun PageNavigator(
+    pageIndex: Int,
+    totalPages: Int?,
+    hasMore: Boolean?,
+    loading: Boolean,
+    onLoadPrevPage: () -> Unit,
+    onLoadNextPage: () -> Unit,
+    onLoadPage: (Int) -> Unit,
+) {
+    val haptics = rememberAppHaptics()
+    val pageText = rememberTextFieldState(pageIndex.toString())
+    LaunchedEffect(pageIndex) {
+        pageText.setTextAndPlaceCursorAtEnd(pageIndex.toString())
+    }
+    val pageSummary = if (totalPages != null && totalPages > 0) {
+        stringResource(R.string.parse_page_status_with_pages, pageIndex, totalPages)
+    } else {
+        stringResource(R.string.parse_page_status, pageIndex)
+    }
+    // 拿不到总数（游标分页）时保持可继续翻页；有总数则翻到最后一页后禁用下一页
+    val hasNextPage = hasMore ?: (totalPages == null || pageIndex < totalPages)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        TextButton(
+            onClick = {
+                haptics.tap()
+                onLoadPrevPage()
+            },
+            enabled = pageIndex > 1 && !loading,
+        ) {
+            Text(stringResource(R.string.parse_page_prev))
+        }
+        PageNumberField(
+            state = pageText,
+            enabled = !loading,
+            onCommit = {
+                pageText.text.toString().toIntOrNull()?.let { page ->
+                    haptics.confirm()
+                    onLoadPage(page)
+                }
+            },
+        )
+        Text(
+            text = pageSummary,
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            style = ParseTextStyles.supporting,
+        )
+        TextButton(
+            onClick = {
+                haptics.tap()
+                onLoadNextPage()
+            },
+            enabled = hasNextPage && !loading,
+        ) {
+            Text(stringResource(R.string.parse_page_next))
+        }
+    }
+}
+
+@Composable
+private fun PageNumberField(
+    state: TextFieldState,
+    enabled: Boolean,
+    onCommit: () -> Unit,
+) {
+    val fieldLabel = stringResource(R.string.parse_page_nav_label)
+    val textColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+    Surface(
+        modifier = Modifier
+            .width(pageNavigatorFieldWidth)
+            .height(pageNavigatorFieldHeight),
+        shape = RoundedCornerShape(50),
+        color = AppSurfaces.insetContainerColor,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            BasicTextField(
+                state = state,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = fieldLabel },
+                enabled = enabled,
+                inputTransformation = DigitsOnlyInput,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                textStyle = ParseTextStyles.body.copy(
+                    color = textColor,
+                    textAlign = TextAlign.Center,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
+                onKeyboardAction = { onCommit() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PageItemRow(
+    item: MediaItem,
+    index: Int,
+    checked: Boolean,
+    highlighted: Boolean,
+    rowClickEnabled: Boolean,
+    selectionEnabled: Boolean,
+    onRowClick: () -> Unit,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val haptics = rememberAppHaptics()
+    val rowShape = RoundedCornerShape(16.dp)
+    val targetContainerColor by animateColorAsState(
+        targetValue = if (checked) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            AppSurfaces.insetContainerColor
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
+    val targetTitleColor by animateColorAsState(
+        targetValue = when {
+            checked -> MaterialTheme.colorScheme.onSecondaryContainer
+            highlighted -> MaterialTheme.colorScheme.onSurface
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
+    val targetMetaColor by animateColorAsState(
+        targetValue = if (checked) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
+    val targetBorderColor by animateColorAsState(
+        targetValue = MaterialTheme.colorScheme.primary,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(rowShape)
+            .clickable(enabled = rowClickEnabled) {
+                haptics.tap()
+                onRowClick()
+            },
+        color = targetContainerColor,
+        shape = rowShape,
+        border = if (highlighted) BorderStroke(1.dp, targetBorderColor) else null,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = checked,
+                enabled = selectionEnabled,
+                onCheckedChange = { next ->
+                    haptics.toggle(next)
+                    onCheckedChange(next)
+                },
+                colors = AppAccents.checkboxColors(),
+            )
+            Text(
+                text = (index + 1).toString(),
+                modifier = Modifier.width(36.dp),
+                color = targetMetaColor,
+                style = ParseTextStyles.controlValue,
+            )
+            Text(
+                text = item.title,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp),
+                color = targetTitleColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = ParseTextStyles.compactBody,
+            )
+        }
+    }
+}
+
+@OptIn(
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
+    ExperimentalMaterial3Api::class,
+)
+@Composable
+private fun ParseOptionsCard(
+    state: ParseUiState,
+    conversionSettings: ParseConversionSettings,
+    info: MediaInfo,
+    selectedItem: MediaItem?,
+    onFormatChange: (StreamFormat) -> Unit,
+    onOutputTypeChange: (OutputType?) -> Unit,
+    onResolutionModeChange: (QualityMode) -> Unit,
+    onResolutionChange: (Int) -> Unit,
+    onCodecChange: (VideoCodec) -> Unit,
+    onAudioBitrateModeChange: (QualityMode) -> Unit,
+    onAudioBitrateChange: (Int) -> Unit,
+    onSubtitleEnabledChange: (Boolean) -> Unit,
+    onSubtitleLanguageChange: (SubtitleLanguageSelection) -> Unit,
+    onRetrySubtitles: () -> Unit = {},
+    onEmbedSubtitlesEnabledChange: (Boolean) -> Unit,
+    onEmbedSubtitleSelectionChange: (SubtitleLanguageSelection) -> Unit,
+    onEmbedLyricsEnabledChange: (Boolean) -> Unit,
+    onEmbedLyricsLanguageChange: (String) -> Unit,
+    onCopySubtitles: () -> Unit,
+    onAiSummaryEnabledChange: (Boolean) -> Unit,
+    onCopyAiSummaries: () -> Unit,
+    onNfoCollectionEnabledChange: (Boolean) -> Unit,
+    onNfoSingleEnabledChange: (Boolean) -> Unit,
+    onDanmakuLiveEnabledChange: (Boolean) -> Unit,
+    onDanmakuHistoryEnabledChange: (Boolean) -> Unit,
+    onDanmakuDateChange: (String) -> Unit,
+    onDanmakuHourChange: (String) -> Unit,
+    onImageSelectionChange: (String, Boolean) -> Unit,
+    onOpusContentEnabledChange: (Boolean) -> Unit,
+    onOpusImagesEnabledChange: (Boolean) -> Unit,
+) {
+    val isMultiSelect = state.isMultiSelect
+    val allowMissingExtras = isMultiSelect
+    val controlsEnabled = !state.loading && !state.collectionModeLoading
+    val streamControlsEnabled = controlsEnabled && !state.streamLoading
+    val mediaCapabilities = (selectedItem?.type ?: info.type).capabilities
+    val supportsMiscExport = mediaCapabilities.supportsSubtitleExport ||
+        mediaCapabilities.supportsAiSummaryExport
+    val hasPrimaryOptions = mediaCapabilities.supportsOpusExport ||
+        mediaCapabilities.supportsPlaybackStream
+    val hasVideo = state.videoStreams.isNotEmpty()
+    val hasAudio = state.audioStreams.isNotEmpty()
+    val activeFormat = if (state.streamLoading) {
+        state.format
+    } else {
+        state.playUrlInfo?.format ?: state.format
+    }
+    val isDash = activeFormat == StreamFormat.Dash
+    val allowAv = if (isDash) hasVideo && hasAudio else hasVideo
+    val copyEnabledBase = state.selectedItemIndices.isNotEmpty() &&
+        controlsEnabled &&
+        !state.streamLoading &&
+        !state.downloadSubmitting &&
+        !state.subtitleCopying &&
+        !state.aiSummaryCopying
+    val collectionAvailable = !info.nfo.showTitle.isNullOrBlank() &&
+        (info.collection || info.type == MediaType.Bangumi || info.type == MediaType.Lesson)
+    val danmakuLiveEnabled = mediaCapabilities.supportsDanmakuExport &&
+        ((selectedItem?.aid != null && selectedItem.cid != null) || allowMissingExtras)
+    val danmakuHistoryEnabled = mediaCapabilities.supportsDanmakuExport &&
+        (selectedItem?.cid != null || allowMissingExtras)
+    val motionScheme = MaterialTheme.motionScheme
+    val layoutSizeSpec = parseLayoutSizeSpec
+
+    ParseCard {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = optionsCardHorizontalPadding,
+                vertical = optionsCardVerticalPadding,
+            ),
+        ) {
+            Text(
+                text = stringResource(R.string.parse_section_options),
+                style = ParseTextStyles.cardTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            Spacer(Modifier.height(optionsCardTitleBottomSpacing))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(optionsCardSectionSpacing),
+            ) {
+                if (mediaCapabilities.supportsOpusExport) {
+                    OptionsSection(title = stringResource(R.string.parse_opus_label)) {
+                        TwoColumnChecks {
+                            CheckOption(
+                                text = stringResource(R.string.parse_opus_content),
+                                checked = state.opusContentEnabled,
+                                enabled = controlsEnabled,
+                                onCheckedChange = onOpusContentEnabledChange,
+                                modifier = Modifier.weight(1f),
+                            )
+                            CheckOption(
+                                text = stringResource(R.string.parse_opus_images),
+                                checked = state.opusImagesEffectivelyEnabled,
+                                enabled = controlsEnabled &&
+                                    (state.opusImagesAvailable != false || isMultiSelect),
+                                onCheckedChange = onOpusImagesEnabledChange,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        if (state.opusImagesAvailable == false && !isMultiSelect) {
+                            HelperText(text = stringResource(R.string.download_unavailable_opus_images))
+                        }
+                    }
+                }
+
+                if (mediaCapabilities.supportsPlaybackStream) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        OptionsSection(title = stringResource(R.string.parse_output_type)) {
+                            ConnectedOutputButtons(
+                                selected = state.outputType,
+                                audioVideoEnabled = streamControlsEnabled && allowAv,
+                                videoEnabled = streamControlsEnabled && isDash && hasVideo,
+                                audioEnabled = streamControlsEnabled && isDash && hasAudio,
+                                onOutputTypeChange = onOutputTypeChange,
+                            )
+                        }
+
+                        AnimatedContent(
+                            targetState = state,
+                            contentKey = { it.outputType },
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.TopStart,
+                            transitionSpec = {
+                                fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) togetherWith
+                                    fadeOut(animationSpec = motionScheme.fastEffectsSpec()) using
+                                    SizeTransform(sizeAnimationSpec = { _, _ -> layoutSizeSpec })
+                            },
+                            label = "ParseOutputOptions",
+                        ) { animatedState ->
+                            // 退场内容保留原来的输出类型，避免控件先消失再播放动画。
+                            val animatedControlsEnabled = streamControlsEnabled &&
+                                animatedState.outputType == state.outputType
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        top = if (animatedState.outputType != null) {
+                                            optionsCardSectionSpacing
+                                        } else {
+                                            0.dp
+                                        },
+                                    ),
+                                verticalArrangement = Arrangement.spacedBy(optionsCardSectionSpacing),
+                            ) {
+                                // 单轨输出依赖 DASH 的独立音视频流，只有音视频输出需要选择流媒体格式。
+                                if (animatedState.outputType == OutputType.AudioVideo) {
+                                    OptionsSection(title = stringResource(R.string.parse_stream_format)) {
+                                        StreamFormatHint()
+                                        ConnectedFormatButtons(
+                                            selected = animatedState.availableStreamFormat,
+                                            enabled = animatedControlsEnabled,
+                                            unavailableFormats = animatedState.unavailableStreamFormats,
+                                            isMultiSelect = animatedState.isMultiSelect,
+                                            onFormatChange = onFormatChange,
+                                        )
+                                        // 收起动画期间沿用原提示，文字随动画淡出，而不是立刻变成空白。
+                                        val warningText = rememberLastNonBlank(animatedState.warning)
+                                        AnimatedItem(visible = !animatedState.warning.isNullOrBlank()) {
+                                            HelperText(
+                                                text = warningText,
+                                                icon = painterResource(R.drawable.ic_info_24),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (animatedState.outputType != null) {
+                                    QualityControls(
+                                        state = animatedState,
+                                        enabled = animatedControlsEnabled,
+                                        onResolutionModeChange = onResolutionModeChange,
+                                        onAudioBitrateModeChange = onAudioBitrateModeChange,
+                                        onResolutionChange = onResolutionChange,
+                                        onCodecChange = onCodecChange,
+                                        onAudioBitrateChange = onAudioBitrateChange,
+                                    )
+                                    EmbeddingControls(
+                                        state = animatedState,
+                                        capabilities = mediaCapabilities,
+                                        activeFormat = activeFormat,
+                                        conversionSettings = conversionSettings,
+                                        enabled = controlsEnabled && animatedState.outputType == state.outputType,
+                                        onEmbedSubtitlesEnabledChange = onEmbedSubtitlesEnabledChange,
+                                        onEmbedSubtitleSelectionChange = onEmbedSubtitleSelectionChange,
+                                        onEmbedLyricsEnabledChange = onEmbedLyricsEnabledChange,
+                                        onEmbedLyricsLanguageChange = onEmbedLyricsLanguageChange,
+                                        onRetrySubtitles = onRetrySubtitles,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (supportsMiscExport) {
+                    if (hasPrimaryOptions) {
+                        SectionDivider()
+                    }
+                    OptionsSection(title = stringResource(R.string.parse_misc_label)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                if (isMultiSelect) 12.dp else 8.dp,
+                            ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (mediaCapabilities.supportsSubtitleExport) {
+                                CheckOption(
+                                    text = stringResource(R.string.parse_subtitle_file_option),
+                                    checked = state.subtitleEnabled,
+                                    enabled = controlsEnabled,
+                                    onCheckedChange = onSubtitleEnabledChange,
+                                    minHeight = compactSelectionHeight,
+                                    textStartPadding = 0.dp,
+                                    modifier = Modifier.weight(if (isMultiSelect) 1f else 0.9f),
+                                )
+                            }
+                            if (mediaCapabilities.supportsAiSummaryExport) {
+                                CheckOption(
+                                    text = stringResource(R.string.parse_ai_summary_label),
+                                    checked = state.aiSummaryEnabled,
+                                    enabled = controlsEnabled &&
+                                        (state.aiSummaryAvailable || allowMissingExtras),
+                                    onCheckedChange = onAiSummaryEnabledChange,
+                                    minHeight = compactSelectionHeight,
+                                    textStartPadding = 0.dp,
+                                    modifier = Modifier.weight(if (isMultiSelect) 1f else 0.9f),
+                                )
+                            }
+                        }
+                        AnimatedItem(
+                            visible = mediaCapabilities.supportsSubtitleExport && state.subtitleEnabled,
+                        ) {
+                            SubtitleSourcePicker(
+                                state = state,
+                                selection = state.subtitleLanguageSelection,
+                                sheetTitle = stringResource(R.string.subtitle_source_file_title),
+                                enabled = controlsEnabled,
+                                onSelectionChange = onSubtitleLanguageChange,
+                                onRetry = onRetrySubtitles,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            if (mediaCapabilities.supportsSubtitleExport) {
+                                ExpressiveActionButton(
+                                    text = stringResource(R.string.parse_copy_subtitle_now),
+                                    iconRes = R.drawable.ic_content_copy_24,
+                                    loading = state.subtitleCopying,
+                                    enabled = copyEnabledBase && !state.subtitleLanguageSelection.isEmpty,
+                                    tonal = true,
+                                    onClick = onCopySubtitles,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            if (mediaCapabilities.supportsAiSummaryExport) {
+                                ExpressiveActionButton(
+                                    text = stringResource(R.string.parse_copy_ai_summary_now),
+                                    iconRes = R.drawable.ic_content_copy_24,
+                                    loading = state.aiSummaryCopying,
+                                    enabled = copyEnabledBase &&
+                                        (state.aiSummaryAvailable || allowMissingExtras),
+                                    tonal = true,
+                                    onClick = onCopyAiSummaries,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (mediaCapabilities.supportsNfoExport) {
+                    if (hasPrimaryOptions || supportsMiscExport) {
+                        SectionDivider()
+                    }
+                    OptionsSection(title = stringResource(R.string.parse_nfo_label)) {
+                        TwoColumnChecks {
+                            CheckOption(
+                                text = stringResource(R.string.parse_nfo_collection),
+                                checked = state.nfoCollectionEnabled,
+                                enabled = controlsEnabled &&
+                                    (collectionAvailable || allowMissingExtras),
+                                onCheckedChange = onNfoCollectionEnabledChange,
+                                modifier = Modifier.weight(1f),
+                            )
+                            CheckOption(
+                                text = stringResource(R.string.parse_nfo_single),
+                                checked = state.nfoSingleEnabled,
+                                enabled = controlsEnabled &&
+                                    (info.list.isNotEmpty() || allowMissingExtras),
+                                onCheckedChange = onNfoSingleEnabledChange,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                if (mediaCapabilities.supportsDanmakuExport) {
+                    if (
+                        hasPrimaryOptions ||
+                        supportsMiscExport ||
+                        mediaCapabilities.supportsNfoExport
+                    ) {
+                        SectionDivider()
+                    }
+                    OptionsSection(title = stringResource(R.string.parse_danmaku_label)) {
+                        TwoColumnChecks {
+                            CheckOption(
+                                text = stringResource(R.string.parse_danmaku_live),
+                                checked = state.danmakuLiveEnabled,
+                                enabled = controlsEnabled && danmakuLiveEnabled,
+                                onCheckedChange = onDanmakuLiveEnabledChange,
+                                modifier = Modifier.weight(1f),
+                            )
+                            CheckOption(
+                                text = stringResource(R.string.parse_danmaku_history),
+                                checked = state.danmakuHistoryEnabled,
+                                enabled = controlsEnabled && danmakuHistoryEnabled,
+                                onCheckedChange = onDanmakuHistoryEnabledChange,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            OutlinedTextField(
+                                state = rememberSyncedTextFieldState(state.danmakuDate, onDanmakuDateChange),
+                                modifier = Modifier.weight(1f),
+                                label = { Text(stringResource(R.string.parse_danmaku_date)) },
+                                enabled = controlsEnabled && state.danmakuHistoryEnabled,
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                shape = RoundedCornerShape(controlCornerRadius),
+                            )
+                            OutlinedTextField(
+                                state = rememberSyncedTextFieldState(state.danmakuHour, onDanmakuHourChange),
+                                modifier = Modifier.weight(1f),
+                                label = { Text(stringResource(R.string.parse_danmaku_hour)) },
+                                enabled = controlsEnabled && state.danmakuHistoryEnabled,
+                                inputTransformation = DanmakuHourInput,
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(controlCornerRadius),
+                            )
+                        }
+                    }
+                }
+
+                if (
+                    mediaCapabilities.supportsAuxiliaryImageExport &&
+                    state.imageOptions.isNotEmpty()
+                ) {
+                    if (
+                        hasPrimaryOptions ||
+                        supportsMiscExport ||
+                        mediaCapabilities.supportsNfoExport ||
+                        mediaCapabilities.supportsDanmakuExport
+                    ) {
+                        SectionDivider()
+                    }
+                    OptionsSection(title = stringResource(R.string.parse_image_label)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            state.imageOptions.forEach { option ->
+                                ImageOptionChip(
+                                    text = option.label,
+                                    imageUrl = option.url,
+                                    selected = option.id in state.selectedImageIds,
+                                    enabled = controlsEnabled,
+                                    onClick = {
+                                        onImageSelectionChange(
+                                            option.id,
+                                            option.id !in state.selectedImageIds,
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QualityControls(
+    state: ParseUiState,
+    enabled: Boolean,
+    onResolutionModeChange: (QualityMode) -> Unit,
+    onAudioBitrateModeChange: (QualityMode) -> Unit,
+    onResolutionChange: (Int) -> Unit,
+    onCodecChange: (VideoCodec) -> Unit,
+    onAudioBitrateChange: (Int) -> Unit,
+) {
+    val isMultiSelect = state.isMultiSelect
+    // 隐藏当前输出不会使用的参数，保留选择以便切回对应输出类型时恢复。
+    val showVideoQuality = state.videoStreams.isNotEmpty() &&
+        (state.outputType == OutputType.AudioVideo || state.outputType == OutputType.VideoOnly)
+    val showAudioQuality = state.audioStreams.isNotEmpty() &&
+        (state.outputType == OutputType.AudioVideo || state.outputType == OutputType.AudioOnly)
+    if (!showVideoQuality && !showAudioQuality) return
+
+    val resolutionModes = resolutionModeOptions()
+    val bitrateModes = bitrateModeOptions()
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        AnimatedOptionsVisibility(visible = isMultiSelect) {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (showVideoQuality) {
+                        CompactSelectionField(
+                            label = stringResource(R.string.parse_resolution_mode_label),
+                            value = resolutionModes.first { it.value == state.resolutionMode }.label,
+                            enabled = enabled,
+                            options = resolutionModes,
+                            onOptionSelected = { onResolutionModeChange(it.value) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (showAudioQuality) {
+                        CompactSelectionField(
+                            label = stringResource(R.string.parse_bitrate_mode_label),
+                            value = bitrateModes.first { it.value == state.audioBitrateMode }.label,
+                            enabled = enabled,
+                            options = bitrateModes,
+                            onOptionSelected = { onAudioBitrateModeChange(it.value) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (showVideoQuality) {
+                CompactSelectionField(
+                    label = stringResource(R.string.parse_resolution_label),
+                    value = state.resolutions.firstOrNull { it.id == state.selectedResolutionId }?.label.orEmpty(),
+                    enabled = enabled && (!isMultiSelect || state.resolutionMode == QualityMode.Fixed),
+                    options = state.resolutions.map { DropdownOption(it.label, it) },
+                    onOptionSelected = { onResolutionChange(it.value.id) },
+                    modifier = Modifier.weight(1f),
+                )
+                CompactSelectionField(
+                    label = stringResource(R.string.parse_video_codec_label),
+                    value = state.codecs.firstOrNull { it.codec == state.selectedCodec }?.label.orEmpty(),
+                    enabled = enabled,
+                    options = state.codecs.map { DropdownOption(it.label, it) },
+                    onOptionSelected = { onCodecChange(it.value.codec) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (showAudioQuality) {
+                CompactSelectionField(
+                    label = stringResource(R.string.parse_bitrate_label),
+                    value = state.audioBitrates.firstOrNull { it.id == state.selectedAudioId }?.label.orEmpty(),
+                    enabled = enabled && (!isMultiSelect || state.audioBitrateMode == QualityMode.Fixed),
+                    options = state.audioBitrates.map { DropdownOption(it.label, it) },
+                    onOptionSelected = { onAudioBitrateChange(it.value.id) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        AnimatedOptionsVisibility(visible = isMultiSelect) {
+            Column {
+                Spacer(Modifier.height(8.dp))
+                HelperText(text = stringResource(R.string.parse_quality_multi_hint))
+            }
+        }
+    }
+}
+
+/** 内嵌用途独立，语言和来源与字幕文件共用选择器，批量时保留相同选择。 */
+@Composable
+private fun EmbeddingControls(
+    state: ParseUiState,
+    capabilities: MediaCapabilities,
+    activeFormat: StreamFormat,
+    conversionSettings: ParseConversionSettings,
+    enabled: Boolean,
+    onEmbedSubtitlesEnabledChange: (Boolean) -> Unit,
+    onEmbedSubtitleSelectionChange: (SubtitleLanguageSelection) -> Unit,
+    onEmbedLyricsEnabledChange: (Boolean) -> Unit,
+    onEmbedLyricsLanguageChange: (String) -> Unit,
+    onRetrySubtitles: () -> Unit,
+) {
+    val outputType = state.outputType ?: return
+    if (outputType == OutputType.AudioOnly) {
+        val fromSubtitles = capabilities.supportsSubtitleExport
+        OptionsSection(title = stringResource(R.string.parse_embed_lyrics_label)) {
+            CheckOption(
+                text = stringResource(R.string.parse_embed_lyrics_option),
+                checked = state.embedLyricsEnabled,
+                enabled = enabled,
+                onCheckedChange = onEmbedLyricsEnabledChange,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (state.selectedAudioId == AudioQualities.DOLBY_ATMOS && conversionSettings.convertAudioToMp3) {
+                HelperText(text = stringResource(R.string.parse_dolby_mp3_notice))
+            }
+            AnimatedItem(visible = fromSubtitles && state.embedLyricsEnabled) {
+                SubtitleSourcePicker(
+                    state = state,
+                    selection = SubtitleLanguageSelection.Languages(setOfNotNull(state.embedLyricsLanguage)),
+                    enabled = enabled,
+                    onSelectionChange = {},
+                    onRetry = onRetrySubtitles,
+                    singleSelection = true,
+                    selectedLanguage = state.embedLyricsLanguage,
+                    onLanguageSelected = onEmbedLyricsLanguageChange,
+                )
+            }
+        }
+        return
+    }
+    if (!capabilities.supportsSubtitleExport) return
+    val remuxFlv = outputType == OutputType.AudioVideo && activeFormat == StreamFormat.Flv &&
+        !conversionSettings.convertVideoToMp4
+    OptionsSection(title = stringResource(R.string.parse_embed_subtitles_label)) {
+        CheckOption(
+            text = stringResource(R.string.parse_embed_subtitles_option),
+            checked = state.embedSubtitlesEnabled,
+            enabled = enabled,
+            onCheckedChange = onEmbedSubtitlesEnabledChange,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (remuxFlv && state.embedSubtitlesEnabled) {
+            HelperText(text = stringResource(R.string.parse_embed_subtitles_flv))
+        }
+        AnimatedItem(visible = state.embedSubtitlesEnabled) {
+            SubtitleSourcePicker(
+                state = state,
+                selection = state.embedSubtitleSelection,
+                sheetTitle = stringResource(R.string.subtitle_source_embed_title),
+                enabled = enabled,
+                onSelectionChange = onEmbedSubtitleSelectionChange,
+                onRetry = onRetrySubtitles,
+            )
+        }
+    }
+}
+
+/**
+ * 选项的展开、收起动画，只包含 [content] 本身，不含与相邻内容的间距。
+ *
+ * 不要直接放进 spacedBy 布局：父级间距不参与动画，下方内容会在动画首尾跳动。间距应放在
+ * [content] 内部随动画展开、收起；在 [OptionsSection] 中改用 [OptionsSectionScope.AnimatedItem]。
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AnimatedOptionsVisibility(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter =
+            fadeIn(animationSpec = fadeSpec) +
+                expandVertically(
+                    expandFrom = Alignment.Top,
+                    animationSpec = parseLayoutSizeSpec,
+                ),
+        exit =
+            fadeOut(animationSpec = fadeSpec) +
+                shrinkVertically(
+                    shrinkTowards = Alignment.Top,
+                    animationSpec = parseLayoutSizeSpec,
+                ),
+    ) {
+        content()
+    }
+}
+
+/**
+ * 返回最近一次非空白的 [text]。
+ *
+ * 文案清空的同时显隐动画才开始收起；退场内容用它继续显示原文案，文字随动画淡出，而不是第一帧就变成空白。
+ */
+@Composable
+private fun rememberLastNonBlank(text: String?): String {
+    var lastText by remember { mutableStateOf("") }
+    if (text.isNullOrBlank()) return lastText
+    // 组合提交后再记住，被放弃的组合不会留下从未显示过的文案。
+    SideEffect { lastText = text }
+    return text
+}
+
+@Composable
+private fun ConnectedOutputButtons(
+    selected: OutputType?,
+    audioVideoEnabled: Boolean,
+    videoEnabled: Boolean,
+    audioEnabled: Boolean,
+    onOutputTypeChange: (OutputType?) -> Unit,
+) {
+    val options = listOf(
+        SegmentedOption(
+            label = stringResource(R.string.output_audio_video),
+            iconRes = R.drawable.ic_output_movie_24,
+            value = OutputType.AudioVideo,
+            enabled = audioVideoEnabled,
+        ),
+        SegmentedOption(
+            label = stringResource(R.string.output_video),
+            iconRes = R.drawable.ic_output_video_file_24,
+            value = OutputType.VideoOnly,
+            enabled = videoEnabled,
+        ),
+        SegmentedOption(
+            label = stringResource(R.string.output_audio),
+            iconRes = R.drawable.ic_output_audio_file_24,
+            value = OutputType.AudioOnly,
+            enabled = audioEnabled,
+        ),
+    )
+    ConnectedToggleRow(
+        options = options,
+        selected = selected,
+        selectionRequired = false,
+        onSelected = onOutputTypeChange,
+    )
+}
+
+@Composable
+internal fun ConnectedFormatButtons(
+    selected: StreamFormat,
+    enabled: Boolean,
+    unavailableFormats: Set<StreamFormat> = emptySet(),
+    isMultiSelect: Boolean = false,
+    onFormatChange: (StreamFormat) -> Unit,
+) {
+    val options = listOf(
+        StreamFormat.Dash to stringResource(R.string.format_dash),
+        StreamFormat.Mp4 to stringResource(R.string.format_mp4),
+        StreamFormat.Flv to stringResource(R.string.format_flv),
+    ).map { (format, label) ->
+        SegmentedOption(
+            label = label,
+            iconRes = null,
+            value = format,
+            enabled = enabled && format !in unavailableFormats,
+            disabledReason = if (enabled && format in unavailableFormats) {
+                stringResource(
+                    if (isMultiSelect) R.string.parse_formats_unavailable_batch else R.string.parse_formats_unavailable,
+                    label,
+                )
+            } else null,
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ConnectedToggleRow(
+            options = options,
+            selected = selected,
+            selectionRequired = true,
+            onSelected = { next -> if (next != null) onFormatChange(next) },
+        )
+        if (unavailableFormats.containsAll(StreamFormat.entries)) {
+            HelperText(stringResource(R.string.parse_formats_no_common))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun <T> ConnectedToggleRow(
+    options: List<SegmentedOption<T>>,
+    selected: T?,
+    selectionRequired: Boolean,
+    onSelected: (T?) -> Unit,
+) {
+    val haptics = rememberAppHaptics()
+    ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState)
+        },
+        modifier = Modifier.fillMaxWidth(),
+        expandedRatio = 0.16f,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        options.forEachIndexed { index, option ->
+            customItem(
+                buttonGroupContent = {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val button: @Composable (Modifier) -> Unit = { modifier ->
+                        ToggleButton(
+                            checked = selected == option.value,
+                            onCheckedChange = { checked ->
+                                when {
+                                    checked -> {
+                                        haptics.select()
+                                        onSelected(option.value)
+                                    }
+
+                                    !selectionRequired && selected == option.value -> {
+                                        haptics.select()
+                                        onSelected(null)
+                                    }
+                                }
+                            },
+                            enabled = option.enabled,
+                            modifier = modifier
+                                .heightIn(min = 44.dp)
+                                .semanticsRoleRadio(),
+                            interactionSource = interactionSource,
+                            shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            colors = AppAccents.toggleButtonColors(),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
+                        ) {
+                            option.iconRes?.let { iconRes ->
+                                Icon(
+                                    painter = painterResource(iconRes),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            Text(
+                                text = option.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = ParseTextStyles.buttonLabel,
+                            )
+                        }
+                    }
+                    val groupModifier = Modifier.weight(1f).animateWidth(interactionSource)
+                    if (option.disabledReason != null) {
+                        // TooltipBox 的 modifier 不在根布局；父级权重与按压动画需留在外层。
+                        Box(groupModifier) {
+                            TooltipBox(
+                                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                                    TooltipAnchorPosition.Above,
+                                ),
+                                tooltip = { PlainTooltip { Text(option.disabledReason) } },
+                                state = rememberTooltipState(),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                button(Modifier.fillMaxWidth())
+                            }
+                        }
+                    } else {
+                        button(groupModifier)
+                    }
+                },
+                menuContent = { menuState ->
+                    // 与主按钮行为对齐：显示选中态；selectionRequired 为 false 时再点已选项可取消选择
+                    val checked = selected == option.value
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = option.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = ParseTextStyles.buttonLabel,
+                            )
+                        },
+                        leadingIcon = {
+                            if (checked) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check_rounded_24),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        },
+                        onClick = {
+                            when {
+                                !checked -> {
+                                    haptics.select()
+                                    onSelected(option.value)
+                                }
+
+                                !selectionRequired -> {
+                                    haptics.select()
+                                    onSelected(null)
+                                }
+                            }
+                            menuState.dismiss()
+                        },
+                        enabled = option.enabled,
+                    )
+                },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ExpressiveActionButton(
+    text: String,
+    iconRes: Int,
+    loading: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tonal: Boolean = false,
+    height: Dp = 48.dp,
+) {
+    val haptics = rememberAppHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val corner by animateDpAsState(
+        targetValue = if (pressed) 16.dp else 24.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
+    val scaleX by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
+    val scaleY by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
+    val buttonModifier = modifier
+        .height(height)
+        .graphicsLayer {
+            this.scaleX = scaleX
+            this.scaleY = scaleY
+        }
+    val loadingContainerColor = if (tonal) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        AppAccents.fill
+    }
+    val loadingContentColor = if (tonal) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        AppAccents.onFill
+    }
+
+    val clickWithHaptics: () -> Unit = {
+        haptics.confirm()
+        onClick()
+    }
+
+    val content: @Composable () -> Unit = {
+        if (loading) {
+            LoadingIndicator(
+                modifier = Modifier.size(actionButtonLoadingIndicatorSize),
+                color = loadingContentColor,
+            )
+        } else {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = ParseTextStyles.buttonLabel,
+            )
+        }
+    }
+
+    if (tonal) {
+        FilledTonalButton(
+            onClick = clickWithHaptics,
+            enabled = enabled && !loading,
+            modifier = buttonModifier,
+            shape = RoundedCornerShape(corner),
+            interactionSource = interactionSource,
+            contentPadding = PaddingValues(horizontal = 14.dp),
+            colors = if (loading) {
+                ButtonDefaults.filledTonalButtonColors(
+                    disabledContainerColor = loadingContainerColor,
+                    disabledContentColor = loadingContentColor,
+                )
+            } else {
+                ButtonDefaults.filledTonalButtonColors()
+            },
+        ) {
+            content()
+        }
+    } else {
+        Button(
+            onClick = clickWithHaptics,
+            enabled = enabled && !loading,
+            modifier = buttonModifier,
+            shape = RoundedCornerShape(corner),
+            interactionSource = interactionSource,
+            contentPadding = PaddingValues(horizontal = 14.dp),
+            colors = if (loading) {
+                AppAccents.filledButtonColors().copy(
+                    disabledContainerColor = loadingContainerColor,
+                    disabledContentColor = loadingContentColor,
+                )
+            } else {
+                AppAccents.filledButtonColors()
+            },
+        ) {
+            content()
+        }
+    }
+}
+
+/**
+ * 解析页的下载按钮。点击后立刻转为加载动画，表示正在逐个加入下载任务；多个条目时向左展开显示
+ * 添加进度。全部加入前不响应点击，避免重复添加。
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QuickActionFab(
+    enabled: Boolean,
+    submission: DownloadSubmissionProgress?,
+    bottomPadding: Dp,
+    onDownload: () -> Unit,
+) {
+    val haptics = rememberAppHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.88f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
+    val totalCount = submission?.totalCount
+    // 显示正在添加第几项：首项加入前即为第 1 项，最后一项加入后按钮随即收起。
+    val progressText = if (submission != null && totalCount != null && totalCount > 1) {
+        stringResource(
+            R.string.parse_download_adding_progress,
+            (submission.addedCount + 1).coerceAtMost(totalCount),
+            totalCount,
+        )
+    } else {
+        null
+    }
+    // 收起动画播放时进度已清空，沿用最后一次的文案，让文字随按钮一起收起而不是先消失。
+    val lastProgressText = remember { arrayOf("") }
+    if (progressText != null) lastProgressText[0] = progressText
+    val addingDescription = progressText ?: stringResource(R.string.parse_download_adding)
+
+    ExtendedFloatingActionButton(
+        text = {
+            Text(
+                text = lastProgressText[0],
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                maxLines = 1,
+            )
+        },
+        icon = {
+            Crossfade(
+                targetState = submission != null,
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                label = "parseDownloadFabIcon",
+            ) { adding ->
+                if (adding) {
+                    LoadingIndicator(
+                        modifier = Modifier
+                            .size(actionButtonLoadingIndicatorSize)
+                            // 展开后的文字不参与无障碍朗读，进度由加载动画播报。
+                            .semantics { contentDescription = addingDescription },
+                        color = AppAccents.onFloatingActionContainer,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_save_alt_24),
+                        contentDescription = stringResource(R.string.parse_download),
+                        modifier = Modifier.graphicsLayer(alpha = if (enabled) 1f else 0.42f),
+                    )
+                }
+            }
+        },
+        onClick = {
+            if (!enabled) return@ExtendedFloatingActionButton
+            haptics.confirm()
+            onDownload()
+        },
+        expanded = progressText != null,
+        modifier = Modifier
+            .padding(
+                end = FloatingControlsDefaults.EdgePadding,
+                bottom = bottomPadding,
+            )
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+        shape = FloatingActionButtonDefaults.extendedFabShape,
+        containerColor = AppAccents.floatingActionContainer,
+        contentColor = AppAccents.onFloatingActionContainer,
+        interactionSource = interactionSource,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> CompactSelectionField(
+    label: String,
+    value: String,
+    enabled: Boolean,
+    options: List<DropdownOption<T>>,
+    onOptionSelected: (DropdownOption<T>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberAppHaptics()
+    var expanded by remember { mutableStateOf(false) }
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (enabled) 1f else 0.42f,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
+    val containerColor by animateColorAsState(
+        targetValue = if (expanded) {
+            AppSurfaces.insetActiveContainerColor
+        } else {
+            AppSurfaces.insetContainerColor
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (expanded) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            Color.Transparent
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
+    val valueTransitionSpec = tween<Float>(
+        durationMillis = optionsValueAnimationDurationMillis,
+        easing = FastOutSlowInEasing,
+    )
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { if (enabled && options.isNotEmpty()) expanded = it },
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(compactSelectionHeight)
+                .menuAnchor(androidx.compose.material3.ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+            shape = RoundedCornerShape(16.dp),
+            color = containerColor,
+            border = if (expanded) BorderStroke(1.dp, borderColor) else null,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(alpha = contentAlpha)
+                    .padding(start = 12.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = label,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = ParseTextStyles.controlLabel,
+                    )
+                    AnimatedContent(
+                        targetState = value,
+                        modifier = Modifier.fillMaxWidth(),
+                        transitionSpec = {
+                            fadeIn(animationSpec = valueTransitionSpec) togetherWith
+                                fadeOut(animationSpec = valueTransitionSpec)
+                        },
+                        label = "CompactSelectionFieldValue",
+                    ) { animatedValue ->
+                        Text(
+                            text = animatedValue,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = ParseTextStyles.controlValue,
+                        )
+                    }
+                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_expand_more_24),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = option.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = ParseTextStyles.body,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        haptics.select()
+                        onOptionSelected(option)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 解析页的一级卡片：与「我」页、设置页的列表卡片同底色、同圆角、无投影。
+ *
+ * 卡片高度变化统一在这里动画。卡片内的切换、展开动画会逐帧改变内容尺寸，若卡片级动画只能看到
+ * 这些中间值，每帧都会被重新指定目标，导致卡片边缘与下方卡片明显滞后、并裁切内容。放进
+ * LookaheadScope 后，所有尺寸动画都直接以最终布局为目标，再配合共用的 [parseLayoutSizeSpec]
+ * 与内容同步移动；没有自带动画的内容变化（如异步加载出的选项）也由这里平滑过渡。
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ParseCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.largeIncreased,
+        colors = CardDefaults.cardColors(containerColor = AppSurfaces.cardContainerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        LookaheadScope {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(animationSpec = parseLayoutSizeSpec),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MessageCard(
+    message: String,
+    containerColor: Color,
+    contentColor: Color,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = containerColor,
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_info_24),
+                contentDescription = null,
+                tint = contentColor,
+            )
+            Text(
+                text = message,
+                modifier = Modifier.padding(start = 12.dp),
+                color = contentColor,
+                style = ParseTextStyles.body,
+            )
+        }
+    }
+}
+
+/** 带缩略图的图像选项：左侧预览对应图片，选中时在预览上叠加勾选标记。 */
+@Composable
+private fun ImageOptionChip(
+    text: String,
+    imageUrl: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val haptics = rememberAppHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    // 按缩略图的实际像素请求服务端缩放后的小图，避免为几十 dp 的预览拉取原图。
+    val thumbnailRequest = remember(context, density, imageUrl) {
+        val thumbnailUrl = with(density) {
+            BiliImageUrls.thumbnail(
+                url = imageUrl,
+                widthPx = imageOptionThumbnailWidth.roundToPx(),
+                heightPx = imageOptionThumbnailHeight.roundToPx(),
+            )
+        }
+        ImageRequest.Builder(context)
+            .data(thumbnailUrl)
+            .crossfade(true)
+            .build()
+    }
+    var thumbnailFailed by remember(thumbnailRequest) { mutableStateOf(false) }
+    val selectedProgress by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
+    val chipColors = MaterialTheme.colorScheme
+    val containerColor = lerp(
+        chipColors.primaryContainer.copy(alpha = 0f),
+        chipColors.primaryContainer,
+        selectedProgress,
+    )
+    val contentColor = lerp(
+        chipColors.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.48f),
+        chipColors.onPrimaryContainer,
+        selectedProgress,
+    )
+    val borderColor = lerp(
+        chipColors.outlineVariant,
+        chipColors.primary.copy(alpha = 0.48f),
+        selectedProgress,
+    )
+    val checkScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.72f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
+
+    Surface(
+        modifier = Modifier
+            .height(imageOptionChipHeight)
+            // 选中状态进入语义树，读屏才会按复选框播报「已选中」。
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Checkbox,
+                onClick = {
+                    haptics.select()
+                    onClick()
+                },
+            ),
+        shape = RoundedCornerShape(imageOptionChipCornerRadius),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = imageOptionChipThumbnailInset, end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(imageOptionThumbnailWidth, imageOptionThumbnailHeight)
+                    .graphicsLayer { alpha = if (enabled) 1f else 0.48f }
+                    .clip(RoundedCornerShape(imageOptionThumbnailCornerRadius))
+                    .background(AppSurfaces.insetContainerColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = thumbnailRequest,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onSuccess = { thumbnailFailed = false },
+                    onError = { thumbnailFailed = true },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (thumbnailFailed) {
+                    // 与勾选标记同处中心，选中时让位给勾号。
+                    Icon(
+                        painter = painterResource(R.drawable.ic_hide_image_24),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .graphicsLayer { alpha = 1f - selectedProgress },
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = selectedProgress }
+                        .background(Color.Black.copy(alpha = imageOptionSelectedScrimAlpha)),
+                )
+                Icon(
+                    painter = painterResource(R.drawable.ic_check_24),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier
+                        .size(22.dp)
+                        .graphicsLayer {
+                            alpha = selectedProgress
+                            scaleX = checkScale
+                            scaleY = checkScale
+                        },
+                )
+            }
+            Text(
+                text = text,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = ParseTextStyles.buttonLabel.copy(fontWeight = FontWeight.Normal),
+            )
+        }
+    }
+}
+
+/**
+ * 选项分区：标题与各项内容以 [optionsSectionItemSpacing] 纵向排列。
+ *
+ * 不用 Arrangement.spacedBy：显隐动画作为 spacedBy 的子项时，它上方的间距不参与动画，会在展开的
+ * 第一帧整段出现、在收起结束移除节点时整段消失，下方内容随之跳动。需要显隐的内容改用
+ * [OptionsSectionScope.AnimatedItem]，由它把间距放进动画内部，这里不再为它插入间距。
+ */
+@Composable
+private fun OptionsSection(
+    title: String,
+    content: @Composable OptionsSectionScope.() -> Unit,
+) {
+    Layout(
+        content = {
+            Text(
+                text = title,
+                color = MaterialTheme.colorScheme.primary,
+                style = ParseTextStyles.sectionLabel,
+            )
+            OptionsSectionScope.content()
+        },
+    ) { measurables, constraints ->
+        val spacing = optionsSectionItemSpacing.roundToPx()
+        val itemConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val placeables = measurables.map { it.measure(itemConstraints) }
+        val tops = IntArray(placeables.size)
+        var height = 0
+        placeables.forEachIndexed { index, placeable ->
+            val spacingIncluded = measurables[index].layoutId == OptionsSectionScope.AnimatedItemLayoutId
+            if (index > 0 && !spacingIncluded) height += spacing
+            tops[index] = height
+            height += placeable.height
+        }
+        layout(
+            width = constraints.constrainWidth(placeables.maxOf { it.width }),
+            height = constraints.constrainHeight(height),
+        ) {
+            placeables.forEachIndexed { index, placeable -> placeable.placeRelative(0, tops[index]) }
+        }
+    }
+}
+
+/** [OptionsSection] 的内容作用域。 */
+@LayoutScopeMarker
+private object OptionsSectionScope {
+    /** 标记 [AnimatedItem]：它与上方内容的间距已放在动画内部。 */
+    object AnimatedItemLayoutId
+
+    /** 分区内随 [visible] 展开、收起的内容；与上方内容的间距随内容一起展开、收起。 */
+    @Composable
+    fun AnimatedItem(
+        visible: Boolean,
+        content: @Composable () -> Unit,
+    ) {
+        AnimatedOptionsVisibility(
+            visible = visible,
+            modifier = Modifier.layoutId(AnimatedItemLayoutId),
+        ) {
+            Box(modifier = Modifier.padding(top = optionsSectionItemSpacing)) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun TwoColumnChecks(content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        maxItemsInEachRow = 2,
+        content = content,
+    )
+}
+
+@Composable
+private fun CheckOption(
+    text: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = checkOptionMinHeight,
+    textStartPadding: Dp = 4.dp,
+) {
+    val haptics = rememberAppHaptics()
+    val toggle: (Boolean) -> Unit = { next ->
+        haptics.toggle(next)
+        onCheckedChange(next)
+    }
+    Row(
+        modifier = modifier
+            .heightIn(min = minHeight)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled) { toggle(!checked) }
+            .padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = toggle,
+            enabled = enabled,
+            colors = AppAccents.checkboxColors(),
+        )
+        Text(
+            text = text,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = textStartPadding),
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f)
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = ParseTextStyles.compactBody,
+        )
+    }
+}
+
+@Composable
+private fun StreamFormatHint() {
+    val context = LocalContext.current
+    val linkColor = MaterialTheme.colorScheme.primary
+    val hintPrefix = stringResource(R.string.parse_stream_format_hint_prefix)
+    val guideTitle = stringResource(R.string.stream_format_guide_title)
+    val hintText = buildAnnotatedString {
+        append(hintPrefix)
+        withLink(
+            LinkAnnotation.Clickable(
+                tag = "stream-format-guide",
+                styles = TextLinkStyles(
+                    style = SpanStyle(
+                        color = linkColor,
+                        textDecoration = TextDecoration.Underline,
+                    ),
+                ),
+                linkInteractionListener = {
+                    context.startActivity(
+                        Intent(context, StreamFormatGuideActivity::class.java),
+                    )
+                },
+            ),
+        ) {
+            append(guideTitle)
+        }
+    }
+
+    Text(
+        text = hintText,
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = ParseTextStyles.supporting,
+    )
+}
+
+@Composable
+internal fun HelperText(
+    text: String,
+    icon: Painter? = null,
+) {
+    val supportingStyle = ParseTextStyles.supporting
+    val contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (icon != null) {
+            // 与首行文字垂直居中对齐，避免多行文案时图标偏移到整段中部
+            Box(
+                modifier = Modifier.height(with(LocalDensity.current) { supportingStyle.lineHeight.toDp() }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = icon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+        Text(
+            text = text,
+            color = contentColor,
+            style = supportingStyle,
+        )
+    }
+}
+
+@Composable
+private fun SectionDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp)
+            .height(1.dp)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+    )
+}
+
+@Composable
+private fun mediaTypeOptions(): List<DropdownOption<MediaType?>> {
+    return listOf(
+        DropdownOption(stringResource(R.string.parse_media_type_auto), null),
+        DropdownOption(stringResource(R.string.parse_media_type_video), MediaType.Video),
+        DropdownOption(stringResource(R.string.parse_media_type_bangumi), MediaType.Bangumi),
+        DropdownOption(stringResource(R.string.parse_media_type_lesson), MediaType.Lesson),
+        DropdownOption(stringResource(R.string.parse_media_type_music), MediaType.Music),
+        DropdownOption(stringResource(R.string.parse_media_type_music_list), MediaType.MusicList),
+        DropdownOption(stringResource(R.string.parse_media_type_watch_later), MediaType.WatchLater),
+        DropdownOption(stringResource(R.string.parse_media_type_favorite), MediaType.Favorite),
+        DropdownOption(stringResource(R.string.parse_media_type_opus), MediaType.Opus),
+        DropdownOption(stringResource(R.string.parse_media_type_opus_list), MediaType.OpusList),
+        DropdownOption(stringResource(R.string.parse_media_type_user_video), MediaType.UserVideo),
+        DropdownOption(stringResource(R.string.parse_media_type_user_opus), MediaType.UserOpus),
+        DropdownOption(stringResource(R.string.parse_media_type_user_audio), MediaType.UserAudio),
+    )
+}
+
+@Composable
+private fun resolutionModeOptions(): List<DropdownOption<QualityMode>> {
+    return listOf(
+        DropdownOption(stringResource(R.string.parse_resolution_mode_highest), QualityMode.Highest),
+        DropdownOption(stringResource(R.string.parse_resolution_mode_lowest), QualityMode.Lowest),
+        DropdownOption(stringResource(R.string.parse_resolution_mode_fixed), QualityMode.Fixed),
+    )
+}
+
+@Composable
+private fun bitrateModeOptions(): List<DropdownOption<QualityMode>> {
+    return listOf(
+        DropdownOption(stringResource(R.string.parse_bitrate_mode_highest), QualityMode.Highest),
+        DropdownOption(stringResource(R.string.parse_bitrate_mode_lowest), QualityMode.Lowest),
+        DropdownOption(stringResource(R.string.parse_bitrate_mode_fixed), QualityMode.Fixed),
+    )
+}
+
+private fun resolveHighlightedIndex(state: ParseUiState, info: MediaInfo): Int {
+    return if (isRowClickEnabled(state, info)) {
+        state.previewItemIndex ?: state.selectedItemIndex
+    } else {
+        -1
+    }
+}
+
+private fun isRowClickEnabled(state: ParseUiState, info: MediaInfo): Boolean {
+    return info.type != MediaType.Video || (state.collectionMode && info.collection)
+}
+
+private data class StatDisplay(
+    val iconRes: Int,
+    val value: Long,
+)
+
+internal data class ParseResultCardDisplay(
+    val title: String,
+    val description: String,
+    val coverUrl: String,
+    val stat: MediaStat,
+    val upper: MediaUpper?,
+    val metadata: ParseMetadataDisplay,
+)
+
+enum class ParseResultCopyTarget {
+    Title,
+    Description,
+    CoverUrl,
+    UpperName,
+    PublicId,
+    DetailValue,
+}
+
+private data class DropdownOption<T>(
+    val label: String,
+    val value: T,
+)
+
+private data class SegmentedOption<T>(
+    val label: String,
+    val iconRes: Int?,
+    val value: T,
+    val enabled: Boolean,
+    val disabledReason: String? = null,
+)
+
+internal fun resolveParseResultCardDisplay(
+    context: android.content.Context,
+    state: ParseUiState,
+    info: MediaInfo,
+    selectedItem: MediaItem?,
+): ParseResultCardDisplay {
+    val isCollectionVideo = state.collectionMode && info.type == MediaType.Video && info.collection
+    val previewItem = state.previewItemIndex?.let { index -> state.items.getOrNull(index) }
+
+    if (isCollectionVideo && previewItem != null) {
+        val title = previewItem.title.trim().ifBlank {
+            info.nfo.showTitle?.trim().orEmpty()
+        }
+        val description = previewItem.description.trim().ifBlank {
+            info.nfo.intro?.trim().orEmpty()
+        }
+        val coverUrl = previewItem.coverUrl.ifBlank {
+            info.nfo.thumbs.firstOrNull { it.id == "cover" }?.url
+                ?: info.nfo.thumbs.firstOrNull { it.id == "ugc" }?.url
+                ?: info.nfo.thumbs.firstOrNull()?.url
+                ?: ""
+        }
+        val stat = previewItem.stat ?: info.nfo.stat
+        return ParseResultCardDisplay(
+            title = title,
+            description = description,
+            coverUrl = coverUrl,
+            stat = stat,
+            upper = previewItem.resolvedUpper(info),
+            metadata = buildParseMetadataDisplay(
+                context = context,
+                info = info,
+                subjectItem = previewItem,
+                collectionOverview = false,
+            ),
+        )
+    }
+
+    if (isCollectionVideo) {
+        val title = info.nfo.showTitle?.trim().ifNullOrBlank {
+            selectedItem?.title?.trim().orEmpty()
+        }
+        val description = info.nfo.intro?.trim().ifNullOrBlank {
+            selectedItem?.description?.trim().orEmpty()
+        }
+        val coverUrl = info.nfo.thumbs.firstOrNull { it.id == "ugc" }?.url
+            ?: info.nfo.thumbs.firstOrNull()?.url
+            ?: selectedItem?.coverUrl.orEmpty()
+        return ParseResultCardDisplay(
+            title = title,
+            description = description,
+            coverUrl = coverUrl,
+            stat = selectedItem?.stat ?: state.selectedItemStat ?: info.nfo.stat,
+            upper = info.nfo.upper,
+            metadata = buildParseMetadataDisplay(
+                context = context,
+                info = info,
+                subjectItem = null,
+                collectionOverview = true,
+            ),
+        )
+    }
+
+    if (info.type == MediaType.Video) {
+        val title = resolveNonCollectionVideoTitle(state, info, selectedItem)
+        val description = selectedItem?.description?.trim().ifNullOrBlank {
+            info.nfo.intro?.trim().orEmpty()
+        }
+        val coverUrl = selectedItem?.coverUrl?.ifBlank { null }
+            ?: info.nfo.thumbs.firstOrNull()?.url
+            ?: ""
+        return ParseResultCardDisplay(
+            title = title,
+            description = description,
+            coverUrl = coverUrl,
+            stat = selectedItem?.stat ?: state.selectedItemStat ?: info.nfo.stat,
+            upper = selectedItem?.resolvedUpper(info) ?: info.nfo.upper,
+            metadata = buildParseMetadataDisplay(
+                context = context,
+                info = info,
+                subjectItem = selectedItem,
+                collectionOverview = false,
+            ),
+        )
+    }
+
+    // 非合集的列表类型（收藏夹、稍后再看、番剧等）：行点击预览的条目优先于当前项展示
+    val displayItem = previewItem ?: selectedItem
+    val title = displayItem?.title?.trim().ifNullOrBlank {
+        info.nfo.showTitle?.trim().orEmpty()
+    }
+    val fallbackDescription = when (info.type) {
+        MediaType.Favorite,
+        MediaType.WatchLater,
+        -> ""
+        else -> info.nfo.intro?.trim().orEmpty()
+    }
+    val description = displayItem?.description?.trim().ifNullOrBlank {
+        fallbackDescription
+    }
+    val coverUrl = displayItem?.coverUrl?.ifBlank { null }
+        ?: info.nfo.thumbs.firstOrNull()?.url
+        ?: ""
+    // selectedItemStat 只描述当前项，预览其他条目时不能拿来兜底
+    val fallbackStat = if (previewItem == null) state.selectedItemStat else null
+    val stat = when (info.type) {
+        MediaType.Favorite,
+        MediaType.WatchLater,
+        -> displayItem?.stat ?: fallbackStat ?: MediaStat()
+        else -> displayItem?.stat ?: fallbackStat ?: info.nfo.stat
+    }
+    return ParseResultCardDisplay(
+        title = title,
+        description = description,
+        coverUrl = coverUrl,
+        stat = stat,
+        upper = displayItem?.resolvedUpper(info) ?: info.nfo.upper,
+        metadata = buildParseMetadataDisplay(
+            context = context,
+            info = info,
+            subjectItem = displayItem,
+            collectionOverview = false,
+        ),
+    )
+}
+
+private fun resolveNonCollectionVideoTitle(
+    state: ParseUiState,
+    info: MediaInfo,
+    selectedItem: MediaItem?,
+): String {
+    val sectionTitle = state.sections
+        ?.tabs
+        ?.firstOrNull { it.id == state.selectedSectionId }
+        ?.name
+        ?.trim()
+        .orEmpty()
+    if (sectionTitle.isNotBlank()) return sectionTitle
+
+    val baseTitle = info.nfo.showTitle?.trim().orEmpty()
+    if (!info.collection && baseTitle.isNotBlank()) return baseTitle
+
+    if (info.collection && state.items.size == 1) {
+        val singleTitle = selectedItem?.title?.trim().orEmpty()
+        if (singleTitle.isNotBlank()) return singleTitle
+    }
+
+    return if (baseTitle.isNotBlank()) {
+        baseTitle
+    } else {
+        selectedItem?.title?.trim().orEmpty()
+    }
+}
+
+private fun String?.ifNullOrBlank(fallback: () -> String): String {
+    return this?.takeIf { it.isNotBlank() } ?: fallback()
+}
+
+private fun Modifier.semanticsRoleRadio(): Modifier {
+    return semantics { role = Role.RadioButton }
+}

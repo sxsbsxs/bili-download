@@ -1,4 +1,6 @@
 #include "mp4_inspector.h"
+#include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstdint>
 #include <fcntl.h>
@@ -243,6 +245,16 @@ bool validateTrack(int fd, const Box& trak, const std::vector<MdatRange>& mdats,
         }
     }
 
+    // stsz stores one 32-bit size per sample when constantSize is zero.
+    // Reading each entry with pread() creates millions of tiny syscalls for long
+    // videos. Stream the table through a small reusable block instead.
+    std::array<unsigned char, 64 * 1024> sampleSizeBuffer{};
+    uint64_t sampleSizeBlockStart = std::numeric_limits<uint64_t>::max();
+    size_t sampleSizeBlockCount = 0;
+    std::array<unsigned char, 64 * 1024> chunkOffsetBuffer{};
+    uint64_t chunkOffsetBlockStart = std::numeric_limits<uint64_t>::max();
+    size_t chunkOffsetBlockCount = 0;
+
     uint64_t sampleIndex = 0;
     size_t mappingIndex = 0;
     for (uint32_t chunk = 1; chunk <= chunkCount; ++chunk) {
@@ -253,21 +265,51 @@ bool validateTrack(int fd, const Box& trak, const std::vector<MdatRange>& mdats,
         if (sampleIndex + samplesInChunk > sampleCount) {
             *error = "stsc describes more samples than stsz"; return false;
         }
-        unsigned char offsetBytes[8] = {};
-        if (!readExact(fd, chunkEntries + static_cast<uint64_t>(chunk - 1) * offsetWidth,
-                       offsetBytes, offsetWidth)) {
-            *error = "cannot read chunk offset"; return false;
+        const uint64_t chunkIndex = static_cast<uint64_t>(chunk - 1);
+        if (chunkIndex < chunkOffsetBlockStart ||
+            chunkIndex >= chunkOffsetBlockStart + chunkOffsetBlockCount) {
+            chunkOffsetBlockStart = chunkIndex;
+            const uint64_t remainingChunks = static_cast<uint64_t>(chunkCount) - chunkIndex;
+            const size_t bytesToRead = static_cast<size_t>(
+                std::min<uint64_t>(
+                    chunkOffsetBuffer.size(),
+                    remainingChunks * static_cast<uint64_t>(offsetWidth)));
+            if (!readExact(
+                    fd,
+                    chunkEntries + chunkOffsetBlockStart * offsetWidth,
+                    chunkOffsetBuffer.data(),
+                    bytesToRead)) {
+                *error = "cannot read chunk offset table"; return false;
+            }
+            chunkOffsetBlockCount = bytesToRead / offsetWidth;
         }
-        const uint64_t chunkOffset = offsetWidth == 4 ? readU32(offsetBytes) : readU64(offsetBytes);
+        const size_t offsetEntry = static_cast<size_t>(
+            chunkIndex - chunkOffsetBlockStart) * offsetWidth;
+        const uint64_t chunkOffset = offsetWidth == 4
+            ? readU32(chunkOffsetBuffer.data() + offsetEntry)
+            : readU64(chunkOffsetBuffer.data() + offsetEntry);
         uint64_t chunkBytes = 0;
         for (uint32_t n = 0; n < samplesInChunk; ++n) {
             uint32_t size = constantSize;
             if (constantSize == 0) {
-                unsigned char sizeBytes[4] = {};
-                if (!readExact(fd, stsz->payload + 12 + sampleIndex * 4ULL, sizeBytes, 4)) {
-                    *error = "cannot read sample size"; return false;
+                if (sampleIndex < sampleSizeBlockStart ||
+                    sampleIndex >= sampleSizeBlockStart + sampleSizeBlockCount) {
+                    sampleSizeBlockStart = sampleIndex;
+                    const uint64_t remainingSamples = static_cast<uint64_t>(sampleCount) - sampleIndex;
+                    const size_t bytesToRead = static_cast<size_t>(
+                        std::min<uint64_t>(sampleSizeBuffer.size(), remainingSamples * 4ULL));
+                    if (!readExact(
+                            fd,
+                            stsz->payload + 12 + sampleSizeBlockStart * 4ULL,
+                            sampleSizeBuffer.data(),
+                            bytesToRead)) {
+                        *error = "cannot read sample size table"; return false;
+                    }
+                    sampleSizeBlockCount = bytesToRead / 4;
                 }
-                size = readU32(sizeBytes);
+                const size_t entryOffset = static_cast<size_t>(
+                    sampleIndex - sampleSizeBlockStart) * 4;
+                size = readU32(sampleSizeBuffer.data() + entryOffset);
             }
             if (size == 0 || chunkBytes > std::numeric_limits<uint64_t>::max() - size) {
                 *error = "zero-sized sample or size overflow"; return false;

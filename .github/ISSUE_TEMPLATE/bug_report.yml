@@ -1,0 +1,68 @@
+name: Bug report
+description: Report a reproducible BiliDl problem
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include Cookie headers, access tokens, QR login payloads, or private account information.
+  - type: input
+    id: version
+    attributes:
+      label: App version or commit
+      placeholder: "Commit SHA or version shown in Settings"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: "Device model, Android version"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Parse or video information
+        - Login or account authorization
+        - Playback
+        - Download or resume
+        - Downloaded files or local playback
+        - Danmaku or subtitles
+        - Search or home feed
+        - Settings or UI
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a public video link only if it is safe to share.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and logs
+      description: Redact cookies, tokens, account IDs, and signed CDN query parameters.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues for the same problem.
+          required: true
+        - label: I removed credentials and private account data from the report.
+          required: true

@@ -165,11 +165,14 @@ object NativeMediaConverter {
                 val inputTrack = extractor.sampleTrackIndex
                 val outputTrack = outputTrackByInput.getOrNull(inputTrack) ?: -1
                 if (outputTrack >= 0) {
-                    val flags = extractor.sampleFlags
-                    if (flags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED != 0) {
+                    val sampleFlags = extractor.sampleFlags
+                    if (sampleFlags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED != 0) {
                         throw IOException("源文件包含 DRM 加密轨道，不能无损封装")
                     }
-                    bufferInfo.set(0, sampleSize, extractor.sampleTime.coerceAtLeast(0L), flags)
+                    val codecFlags =
+                        (if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0) or
+                            (if (sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) MediaCodec.BUFFER_FLAG_PARTIAL_FRAME else 0)
+                    bufferInfo.set(0, sampleSize, extractor.sampleTime.coerceAtLeast(0L), codecFlags)
                     muxer.writeSampleData(outputTrack, buffer, bufferInfo)
                     sampleCount++
                     bytesWritten += sampleSize

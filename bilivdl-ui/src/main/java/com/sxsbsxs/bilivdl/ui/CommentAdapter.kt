@@ -1,12 +1,17 @@
 package com.sxsbsxs.bilivdl.ui
 
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
+import android.view.Menu
+import android.widget.PopupMenu
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.load.model.LazyHeaders
 import com.sxsbsxs.bilivdl.ui.databinding.ItemCommentBinding
 
 class CommentAdapter(
@@ -82,14 +87,33 @@ class CommentAdapter(
 
         fun bind(comment: BiliVdlComment) {
             binding.commentUser.text = comment.user
+            binding.commentMeta.text = comment.timeText
+            binding.commentMeta.visibility = if (comment.timeText.isBlank()) View.GONE else View.VISIBLE
+            binding.commentUpper.visibility = if (comment.isUploader) View.VISIBLE else View.GONE
             binding.commentText.text = comment.text
+            binding.root.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                onReplies(comment)
+            }
             Glide.with(binding.root).clear(binding.commentAvatar)
             val avatarUrl = comment.avatarUrl?.trim().orEmpty()
             if (avatarUrl.isBlank()) {
                 binding.commentAvatar.setImageResource(R.drawable.ic_account_placeholder)
             } else {
+                val normalizedAvatar = when {
+                    avatarUrl.startsWith("//") -> "https:" + avatarUrl
+                    avatarUrl.startsWith("http://", true) -> "https://" + avatarUrl.substringAfter("://")
+                    else -> avatarUrl
+                }
+                val avatarRequest = GlideUrl(
+                    normalizedAvatar,
+                    LazyHeaders.Builder()
+                        .addHeader("Referer", "https://www.bilibili.com/")
+                        .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36")
+                        .build()
+                )
                 Glide.with(binding.root)
-                    .load(avatarUrl)
+                    .load(avatarRequest)
                     .circleCrop()
                     .placeholder(R.drawable.ic_account_placeholder)
                     .error(R.drawable.ic_account_placeholder)
@@ -103,24 +127,43 @@ class CommentAdapter(
             } else {
                 "评论者头像"
             }
-            binding.commentAvatar.setOnClickListener { openProfile() }
+            binding.commentAvatar.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                openProfile()
+            }
             binding.commentAvatar.isClickable = canOpenProfile
             binding.commentAvatar.isFocusable = canOpenProfile
-            binding.commentUser.setOnClickListener { openProfile() }
+            binding.commentUser.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                openProfile()
+            }
             binding.commentUser.isClickable = canOpenProfile
             binding.commentUser.isFocusable = canOpenProfile
-            binding.commentReport.visibility = if (comment.ownedByMe) View.GONE else View.VISIBLE
-            binding.commentReport.setCompoundDrawablesWithIntrinsicBounds(
-                tintedIcon(R.drawable.ic_flag, R.color.content_secondary), null, null, null
-            )
-            binding.commentReport.compoundDrawablePadding = dp(4)
-            binding.commentReport.setOnClickListener { onReport(comment) }
-            binding.commentDelete.visibility = if (comment.ownedByMe) View.VISIBLE else View.GONE
-            binding.commentDelete.setCompoundDrawablesWithIntrinsicBounds(
-                tintedIcon(R.drawable.ic_trash, R.color.status_error), null, null, null
-            )
-            binding.commentDelete.compoundDrawablePadding = dp(4)
-            binding.commentDelete.setOnClickListener { if (comment.ownedByMe) onDelete(comment) }
+            val showCommentMenu = {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                PopupMenu(binding.root.context, binding.commentMore).apply {
+                    menu.add(
+                        Menu.NONE,
+                        1,
+                        1,
+                        if (comment.ownedByMe) "删除评论" else "举报评论"
+                    )
+                    setOnMenuItemClickListener { item ->
+                        if (item.itemId == 1) {
+                            if (comment.ownedByMe) onDelete(comment) else onReport(comment)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    show()
+                }
+            }
+            binding.commentMore.setOnClickListener { showCommentMenu() }
+            binding.root.setOnLongClickListener {
+                showCommentMenu()
+                true
+            }
             binding.commentLikes.text = (if (comment.liked) "已赞 " else "") + comment.likes
             binding.commentLikes.setCompoundDrawablesWithIntrinsicBounds(
                 tintedIcon(
@@ -149,8 +192,14 @@ class CommentAdapter(
                 tintedIcon(R.drawable.ic_action_danmaku, R.color.content_secondary), null, null, null
             )
             binding.commentReplies.compoundDrawablePadding = dp(5)
-            binding.commentReplies.setOnClickListener { onReplies(comment) }
-            binding.commentLikes.setOnClickListener { onLike(comment) }
+            binding.commentReplies.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                onReplies(comment)
+            }
+            binding.commentLikes.setOnClickListener {
+                binding.root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                onLike(comment)
+            }
         }
 
         private fun tintedIcon(resource: Int, color: Int) =

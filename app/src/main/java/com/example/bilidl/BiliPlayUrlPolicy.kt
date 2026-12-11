@@ -49,6 +49,9 @@ internal object BiliPlayUrlPolicy {
         put("fnval", "4048")
         put("fnver", "0")
         put("fourk", "1")
+        if (!hasSessionCookie) {
+            put("try_look", "1")
+        }
     }
 
     /** Used only by the WBI fallback, not by BVD's public DASH enumeration request. */
@@ -77,6 +80,10 @@ internal object BiliGuestCookiePolicy {
         }
         return values.values.takeIf { it.isNotEmpty() }?.joinToString("; ")
     }
+
+    fun buvidHeader(cookieHeader: String?): String? =
+        SecureCookieStore.cookieValue(cookieHeader.orEmpty(), "buvid3")
+            .takeIf { it.isNotBlank() }
 
     /** Current app cookies win on duplicate names; guest identifiers fill gaps. */
     fun merge(guestCookie: String?, currentCookie: String?): String? {

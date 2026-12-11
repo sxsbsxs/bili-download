@@ -4,11 +4,11 @@
         <item name="colorPrimary">@color/brand</item>
         <item name="colorOnPrimary">@color/action_primary_text</item>
         <item name="colorPrimaryContainer">@color/brand_tint</item>
-        <item name="colorOnPrimaryContainer">@color/brand_dark</item>
-        <item name="colorSecondary">@color/brand_dark</item>
+        <item name="colorOnPrimaryContainer">@color/content_primary</item>
+        <item name="colorSecondary">@color/content_primary</item>
         <item name="colorOnSecondary">@color/action_primary_text</item>
-        <item name="colorSecondaryContainer">@color/brand_tint</item>
-        <item name="colorOnSecondaryContainer">@color/brand_dark</item>
+        <item name="colorSecondaryContainer">@color/surface_raised</item>
+        <item name="colorOnSecondaryContainer">@color/content_primary</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/content_primary</item>
         <item name="colorSurfaceVariant">@color/surface_raised</item>
@@ -24,8 +24,8 @@
         <item name="android:statusBarColor">@color/app_background</item>
         <item name="android:navigationBarColor">@color/surface</item>
         <item name="android:navigationBarDividerColor">@color/outline_subtle</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_status_bar</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_navigation_bar</item>
         <item name="android:windowBackground">@color/app_background</item>
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:fontFamily">sans</item>

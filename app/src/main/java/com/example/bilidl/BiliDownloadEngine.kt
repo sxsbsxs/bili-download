@@ -121,7 +121,8 @@ object BiliDownloadEngine {
             partName,
             video.bvid.orEmpty(),
             video.uploader,
-            pageNumber
+            pageNumber,
+            aid = video.aid.toString()
         ).let { defaultName ->
             BiliDownloadFileNamePolicy.normalizeOverride(fileNameOverride).ifBlank { defaultName }
         }
@@ -132,7 +133,8 @@ object BiliDownloadEngine {
             partName,
             video.bvid.orEmpty(),
             video.uploader,
-            pageNumber
+            pageNumber,
+            aid = video.aid.toString()
         ).let { defaultName ->
             BiliDownloadFileNamePolicy.normalizeOverride(fileNameOverride).ifBlank { defaultName }
         }
@@ -143,7 +145,8 @@ object BiliDownloadEngine {
             partName,
             video.bvid.orEmpty(),
             video.uploader,
-            pageNumber
+            pageNumber,
+            aid = video.aid.toString()
         ).let { defaultName ->
             BiliDownloadFileNamePolicy.normalizeOverride(fileNameOverride).ifBlank { defaultName }
         }
@@ -1089,7 +1092,7 @@ object BiliDownloadEngine {
             throw IOException("媒体关键帧声明超过 64 MiB 安全缓冲上限，已停止以避免内存耗尽")
         }
         val capacity = maxOf(4 * 1024 * 1024, declaredSize)
-        return java.nio.ByteBuffer.allocate(capacity)
+        return java.nio.ByteBuffer.allocateDirect(capacity)
     }
 
     private fun readNextSample(
@@ -1104,7 +1107,11 @@ object BiliDownloadEngine {
         val size = extractor.readSampleData(buffer, 0)
         if (size < 0) return false
 
-        info.set(0, size, presentationTimeUs, extractor.sampleFlags)
+        val sampleFlags = extractor.sampleFlags
+        val codecFlags =
+            (if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0) or
+                (if (sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) MediaCodec.BUFFER_FLAG_PARTIAL_FRAME else 0)
+        info.set(0, size, presentationTimeUs, codecFlags)
         buffer.position(0)
         buffer.limit(size)
         return true
@@ -1365,7 +1372,7 @@ object BiliDownloadEngine {
         var lastPercent = -1
         source.inputStream().buffered().use { input ->
             output.buffered().use { destination ->
-                val buffer = ByteArray(256 * 1024)
+                val buffer = ByteArray(1024 * 1024)
                 while (true) {
                     if (isCancelled()) throw CancellationException("下载已暂停")
                     val count = input.read(buffer)

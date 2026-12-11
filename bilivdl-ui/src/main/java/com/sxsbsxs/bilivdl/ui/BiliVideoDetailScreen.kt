@@ -1,0 +1,492 @@
+package com.sxsbsxs.bilivdl.ui
+
+import android.view.View
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.recyclerview.widget.RecyclerView
+import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
+import kotlinx.coroutines.launch
+import com.sxsbsxs.bilivdl.ui.Spacing
+
+
+@Composable
+fun BiliVideoDetailScreen(
+    video: BiliVdlVideo,
+    playerSurface: View,
+    playbackStatus: View,
+    commentsList: RecyclerView,
+    relatedSection: View,
+    comments: List<BiliVdlComment>,
+    commentsInput: String,
+    commentsStatus: String,
+    commentsCount: Long,
+    commentsHasMore: Boolean,
+    commentsLoading: Boolean,
+    loggedIn: Boolean,
+    qualityLabel: String,
+    speedLabel: String,
+    danmakuVisible: Boolean,
+    commentsSortLabel: String,
+    onBack: () -> Unit,
+    onUploader: () -> Unit,
+    onFollow: () -> Unit,
+    onLike: () -> Unit,
+    onDislike: () -> Unit,
+    onCoin: () -> Unit,
+    onFavorite: () -> Unit,
+    onTriple: () -> Unit,
+    onShare: () -> Unit,
+    onQuality: () -> Unit,
+    onSpeed: () -> Unit,
+    onDownload: () -> Unit,
+    onParts: () -> Unit,
+    onSelectPage: (Int) -> Unit,
+    onDanmaku: () -> Unit,
+    onDanmakuSettings: () -> Unit,
+    onMore: () -> Unit,
+    onSendDanmaku: () -> Unit,
+    onCommentsInput: (String) -> Unit,
+    onSendComment: () -> Unit,
+    onCommentsSort: () -> Unit,
+    onCommentLike: (BiliVdlComment) -> Unit,
+    onCommentReply: (BiliVdlComment) -> Unit,
+    onCommentUser: (BiliVdlComment) -> Unit,
+    onCommentMore: (BiliVdlComment) -> Unit,
+    onLoadMoreComments: () -> Unit
+) {
+    val pagerState = rememberPagerState(pageCount = { 2 })
+    val pagerScope = rememberCoroutineScope()
+    val commentsTab = pagerState.currentPage == 1
+    var descriptionExpanded by remember { mutableStateOf(false) }
+    val commentsListState = rememberLazyListState()
+    LaunchedEffect(commentsTab, comments.size, commentsHasMore, commentsLoading) {
+        if (commentsTab) {
+            snapshotFlow { commentsListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+                .collect { lastVisibleIndex ->
+                    if (commentsHasMore && !commentsLoading && comments.isNotEmpty() && lastVisibleIndex >= comments.size - 8) {
+                        onLoadMoreComments()
+                    }
+                }
+        }
+    }
+    BiliVdlTheme {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
+                AndroidView(factory = { playerSurface }, modifier = Modifier.fillMaxSize())
+                Box(
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth().height(52.dp)
+                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.78f), Color.Black.copy(alpha = 0f))))
+                ) {
+                    Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Default.ArrowBack, "返回", tint = Color.White)
+                        }
+                        IconButton(onClick = onBack) {
+                            BiliVdlIcon(R.drawable.bt_ic_home_24, "主页", tint = Color.White)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Surface(
+                            onClick = onQuality,
+                            color = Color.Black.copy(alpha = 0.54f),
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+                        ) {
+                            Text(qualityLabel.ifBlank { "画质" }, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                        }
+                    }
+                }
+                Surface(
+                    onClick = onDanmaku,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 78.dp),
+                    color = Color.Black.copy(alpha = 0.58f),
+                    contentColor = Color.White,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f))
+                ) {
+                    Row(Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        BiliVdlIcon(R.drawable.bt_ic_danmaku_24, null, modifier = Modifier.size(17.dp), tint = if (danmakuVisible) MaterialTheme.colorScheme.primary else Color.White)
+                        Text("弹幕", color = Color.White, fontSize = 11.sp)
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().height(52.dp).background(Color.White).padding(start = 14.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 70.dp)) {
+                    pagerScope.launch { pagerState.animateScrollToPage(0) }
+                }
+                Spacer(Modifier.width(14.dp))
+                PlayerTab(if (commentsCount >= 0L) "评论" + commentsCount.toString() else "评论", commentsTab, Modifier.widthIn(min = 76.dp)) {
+                    pagerScope.launch { pagerState.animateScrollToPage(1) }
+                }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onMore) {
+                    Icon(Icons.Default.MoreVert, "更多操作", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+            if (page == 0) {
+                Column(
+                    Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(video.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        IconButton(onClick = { descriptionExpanded = !descriptionExpanded }, modifier = Modifier.size(36.dp)) {
+                            Icon(if (descriptionExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (descriptionExpanded) "收起简介" else "展开简介", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    if (descriptionExpanded) {
+                        Text(video.description.ifBlank { "暂无简介" }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
+                        if (video.tags.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 2.dp)) {
+                                video.tags.take(4).forEach { tag ->
+                                    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraSmall) {
+                                        Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (video.viewCountText.isNotBlank()) PlayerMetaStat(Icons.Default.PlayArrow, video.viewCountText, Modifier.weight(1f))
+                        if (video.danmakuCountText.isNotBlank()) PlayerMetaStat(Icons.Default.ChatBubbleOutline, video.danmakuCountText, Modifier.weight(1f))
+                        if (video.publishTimeText.isNotBlank()) PlayerMetaStat(Icons.Default.CalendarToday, video.publishTimeText, Modifier.weight(1f))
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        tonalElevation = 1.dp
+                    ) {
+                        BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onTriple = onTriple, onShare = onShare)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onSpeed, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
+                            BiliVdlIcon(R.drawable.bt_ic_graphic_eq_24, null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(5.dp))
+                            Text(speedLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
+                        }
+                        TextButton(onClick = onDanmakuSettings, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
+                            BiliVdlIcon(R.drawable.bt_ic_tune_24, null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(5.dp))
+                            Text("弹幕设置", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
+                        }
+                        TextButton(onClick = onSendDanmaku, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
+                            BiliVdlIcon(R.drawable.bt_ic_share_24, null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(5.dp))
+                            Text("发送弹幕", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onDownload,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text("下载")
+                    }
+                    if (video.pages.size > 1) {
+                        BiliMiaoPartStrip(pages = video.pages, currentPage = video.currentPage, onSelectPage = onSelectPage, onMoreClick = onParts)
+                    } else if (video.pageCount > 1) {
+                        TextButton(onClick = onParts, modifier = Modifier.heightIn(min = 44.dp)) {
+                            Text("选择分P · 共 \${video.pageCount} P", color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text("相关推荐", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    AndroidView(factory = { relatedSection }, modifier = Modifier.fillMaxWidth().wrapContentHeight())
+                    Spacer(Modifier.height(18.dp))
+                }
+            } else {
+                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 1.dp) {
+                    Row(Modifier.fillMaxWidth().height(42.dp).padding(horizontal = Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = onCommentsSort) {
+                            BiliVdlIcon(R.drawable.bt_ic_filter_list_24, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(commentsSortLabel, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                        }
+                    }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    LazyColumn(state = commentsListState, modifier = Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(vertical = Spacing.sm)) {
+                        items(comments, key = { it.id }) { comment ->
+                            BiliMiaoReplyItem(
+                                comment = comment,
+                                onAvatarClick = { onCommentUser(comment) },
+                                onLikeClick = { if (loggedIn) onCommentLike(comment) },
+                                onReplyClick = { onCommentReply(comment) },
+                                onMoreClick = { onCommentMore(comment) }
+                            )
+                        }
+                        if (comments.isEmpty()) {
+                            item {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 42.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    if (commentsLoading) {
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
+                                    } else {
+                                        Icon(Icons.Default.Forum, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
+                                    }
+                                    Text(
+                                        when {
+                                            commentsLoading -> "正在加载评论…"
+                                            commentsStatus.contains("失败") -> commentsStatus
+                                            else -> "还没有评论，来发表第一条吧"
+                                        },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 13.sp,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                        if (commentsLoading && comments.isNotEmpty()) {
+                            item {
+                                Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
+                                }
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 1.dp) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                            BasicTextField(
+                                value = commentsInput,
+                                onValueChange = onCommentsInput,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 13.dp),
+                                enabled = loggedIn,
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                                keyboardActions = KeyboardActions(onSend = { if (loggedIn && commentsInput.isNotBlank()) onSendComment() }),
+                                decorationBox = { innerTextField ->
+                                    Box(contentAlignment = Alignment.CenterStart) {
+                                        if (commentsInput.isBlank()) Text(if (loggedIn) "发一条友善的评论…" else "登录后参与评论", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                                        innerTextField()
+                                    }
+                                }
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        FilledIconButton(
+                            onClick = onSendComment,
+                            enabled = loggedIn && commentsInput.isNotBlank(),
+                            modifier = Modifier.size(44.dp),
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White, disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ) {
+                            Icon(Icons.Default.Send, "发送评论")
+                        }
+                    }
+                    }
+                }
+            }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerMetaStat(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier.heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+        Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun PlayerControlButton(
+    label: String,
+    iconRes: Int,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    primary: Boolean = false,
+    onClick: () -> Unit
+) {
+    val haptics = rememberAppHaptics()
+    val foreground = if (primary) Color.White else if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    Surface(
+        onClick = { haptics.tap(); onClick() },
+        modifier = modifier.heightIn(min = 44.dp),
+        shape = MaterialTheme.shapes.small,
+        color = if (primary) MaterialTheme.colorScheme.primary else Color.White,
+        border = if (primary) null else BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.72f) else MaterialTheme.colorScheme.outlineVariant
+        ),
+        tonalElevation = 0.dp
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BiliVdlIcon(iconRes, null, modifier = Modifier.size(17.dp), tint = foreground)
+            Spacer(Modifier.width(5.dp))
+            Text(
+                label,
+                color = foreground,
+                fontSize = 12.sp,
+                fontWeight = if (selected || primary) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color.White,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.82f)),
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .animateContentSize(animationSpec = tween(durationMillis = 240))
+                .padding(horizontal = 15.dp, vertical = 14.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier.fillMaxHeight()
+            .heightIn(min = 48.dp)
+            .biliPressFeedback(interactionSource, MaterialTheme.shapes.extraSmall)
+            .clickable(interactionSource = interactionSource, indication = ripple(bounded = true, color = MaterialTheme.colorScheme.primary), onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        val labelColor by animateColorAsState(
+            targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            animationSpec = tween(durationMillis = 180),
+            label = "PlayerTabLabel"
+        )
+        val indicatorColor by animateColorAsState(
+            targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            animationSpec = tween(durationMillis = 180),
+            label = "PlayerTabIndicator"
+        )
+        Text(
+            label, color = labelColor,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            fontSize = 14.sp,
+            modifier = Modifier.weight(1f).wrapContentHeight(Alignment.CenterVertically)
+        )
+        val indicatorWidth by animateDpAsState(
+            targetValue = if (selected) 34.dp else 18.dp,
+            animationSpec = tween(durationMillis = 220),
+            label = "PlayerTabIndicatorWidth"
+        )
+        Box(
+            Modifier.width(indicatorWidth).height(3.dp).background(
+                indicatorColor,
+                MaterialTheme.shapes.extraSmall
+            )
+        )
+    }
+}
+
+@Composable
+private fun PlayerAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberAppHaptics()
+    val iconTint by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(durationMillis = 180),
+        label = "PlayerActionTint"
+    )
+    Column(
+        modifier.heightIn(min = 52.dp)
+            .biliPressFeedback(interactionSource, MaterialTheme.shapes.small)
+            .clickable(interactionSource = interactionSource, indication = ripple(bounded = true, color = MaterialTheme.colorScheme.primary)) { haptics.tap(); onClick() }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(icon, null, tint = iconTint, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
+
+@Preview(showBackground = true)
+@Composable
+private fun PlayerActionPreview() {
+    BiliVdlTheme {
+        PlayerAction(
+            icon = Icons.Default.Favorite,
+            label = "点赞",
+            selected = true,
+            onClick = {}
+        )
+    }
+}

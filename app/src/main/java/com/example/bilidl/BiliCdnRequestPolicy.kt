@@ -10,8 +10,8 @@ import java.net.URL
  * Session data is only sent when the user explicitly authorized the app.
  */
 internal object BiliCdnRequestPolicy {
-    const val MOBILE_ORIGIN = "https://m.bilibili.com"
-    const val MOBILE_REFERER = "https://m.bilibili.com/"
+    const val BILIBILI_ORIGIN = "https://www.bilibili.com"
+    const val BILIBILI_REFERER = "https://www.bilibili.com/"
     const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Edg/124.0.0.0"
@@ -29,8 +29,8 @@ internal object BiliCdnRequestPolicy {
         connection.setRequestProperty("User-Agent", USER_AGENT)
         connection.setRequestProperty("Accept", "*/*")
         connection.setRequestProperty("Accept-Language", "zh-CN,zh-Hans;q=0.9")
-        connection.setRequestProperty("Origin", MOBILE_ORIGIN)
-        connection.setRequestProperty("Referer", MOBILE_REFERER)
+        connection.setRequestProperty("Origin", BILIBILI_ORIGIN)
+        connection.setRequestProperty("Referer", BILIBILI_REFERER)
         // Range validation and byte offsets require the representation bytes.
         connection.setRequestProperty("Accept-Encoding", "identity")
         connection.setRequestProperty("Connection", "keep-alive")
@@ -58,7 +58,7 @@ internal object BiliCdnRequestPolicy {
             }?.let { return it }
 
             val connection = runCatching {
-                (URL(MOBILE_REFERER).openConnection() as HttpURLConnection).apply {
+                (URL(BILIBILI_REFERER).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = VISITOR_COOKIE_TIMEOUT_MS
                     readTimeout = VISITOR_COOKIE_TIMEOUT_MS
@@ -66,7 +66,7 @@ internal object BiliCdnRequestPolicy {
                     setRequestProperty("User-Agent", USER_AGENT)
                     setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                     setRequestProperty("Accept-Language", "zh-CN,zh-Hans;q=0.9")
-                    setRequestProperty("Referer", MOBILE_REFERER)
+                    setRequestProperty("Referer", BILIBILI_REFERER)
                 }
             }.getOrNull() ?: return null
 

@@ -10,11 +10,8 @@ import com.example.bilidl.common.content.BiliSubtitleCue
 import com.example.bilidl.common.content.BiliSubtitleTrack
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
-import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -399,7 +396,9 @@ data class BiliComment(
     val replyCount: Long,
     val createTime: Long,
     val likedByMe: Boolean,
-    val userMid: Long = 0L
+    val userMid: Long = 0L,
+    val floor: Long = 0L,
+    val location: String = ""
 )
 
 data class BiliFavoriteFolder(
@@ -420,17 +419,20 @@ data class BiliCommentPage(
     val comments: List<BiliComment>,
     val totalCount: Long,
     val nextPage: Int,
-    val hasMore: Boolean
+    val hasMore: Boolean,
+    val nextCursor: String? = null
 )
 
 class BiliRepository(
     private val visitorIdProvider: () -> String = { BiliSpaceVisitorIdentity.getOrCreate() },
     private val cookieProvider: () -> String? = { null }
 ) {
+    private val httpTransport = BiliHttpTransport.shared
     private val userAgent =
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     private var mixinKeyCache: String? = null
     private var mixinKeyExpiresAt = 0L
+    private val guestPlaybackFallbackMarker = "_bilidl_guest_playback_fallback"
     @Volatile private var cookieUpdater: ((String) -> Unit)? = null
 
     fun setCookieUpdater(updater: ((String) -> Unit)?) {
@@ -1218,10 +1220,10 @@ class BiliRepository(
         val coverUrl = data.optString("pic").takeIf { it.startsWith("http") }
         val stat = data.optJSONObject("stat")
         val play = getPlayInfo(actualBvid, aid, cid, null)
-        val hasSessionCookie = SecureCookieStore.cookieValue(
-            cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
-        ).isNotBlank()
-        val qualities = parseQualities(play, hasSessionCookie = hasSessionCookie)
+        val qualities = parseQualities(
+            play,
+            hasSessionCookie = hasActivePlaybackSession(play)
+        )
         val reqUser = data.optJSONObject("req_user")
         val relationState = if (!cookieProvider().isNullOrBlank()) {
             runCatching { getVideoRelationState(aid) }.getOrNull()
@@ -1280,9 +1282,7 @@ class BiliRepository(
             selected.optInt("duration"), coverUrl, null,
             parseQualities(
                 play,
-                hasSessionCookie = SecureCookieStore.cookieValue(
-                    cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
-                ).isNotBlank()
+                hasSessionCookie = hasActivePlaybackSession(play)
             )
         )
     }
@@ -1294,10 +1294,10 @@ class BiliRepository(
      */
     fun getDownloadStreamOptions(
         video: BiliVideo,
-        @Suppress("UNUSED_PARAMETER") requestedQuality: Int
+        requestedQuality: Int
     ): BiliDownloadStreamOptions {
-        // Match BVD: omit qn to enumerate every actual video/audio track for this CID.
-        val data = checkedData(getPlayInfo(video.bvid, video.aid, video.cid, null))
+        val playInfo = getPlayInfo(video.bvid, video.aid, video.cid, requestedQuality)
+        val data = checkedData(playInfo)
         val dash = data.optJSONObject("dash")
         if (dash == null) {
             val direct = data.optJSONArray("durl")
@@ -1327,9 +1327,7 @@ class BiliRepository(
         }
         val videos = dash.optJSONArray("video") ?: JSONArray()
         val audios = dash.optJSONArray("audio") ?: JSONArray()
-        val hasSessionCookie = SecureCookieStore.cookieValue(
-            cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
-        ).isNotBlank()
+        val hasSessionCookie = hasActivePlaybackSession(playInfo)
         val maxQualityId = BiliAvailableQualityPolicy.maxQualityId(hasSessionCookie)
         val videoChoices = (0 until videos.length()).mapNotNull { index ->
             val item = videos.optJSONObject(index) ?: return@mapNotNull null
@@ -1963,21 +1961,14 @@ class BiliRepository(
         includeAudio: Boolean = true,
         audioOnly: Boolean = false
     ): BiliPlaySource {
-        // When a concrete track has been selected, re-query without qn so Bilibili
-        // returns the full candidate set again. CDN URLs expire; stored tasks keep
-        // only track identity and resolve fresh URLs for each retry.
-        val root = getPlayInfo(
-            video.bvid, video.aid, video.cid,
-            requestedQuality.takeIf { videoChoice == null && audioChoice == null }
-        )
+        val qualityToRequest = if (audioOnly) null else videoChoice?.id ?: requestedQuality
+        val root = getPlayInfo(video.bvid, video.aid, video.cid, qualityToRequest)
         val data = checkedData(root)
         val dash = data.optJSONObject("dash")
         if (dash != null) {
             val videos = dash.optJSONArray("video") ?: JSONArray()
             val audios = dash.optJSONArray("audio") ?: JSONArray()
-            val hasSessionCookie = SecureCookieStore.cookieValue(
-                cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
-            ).isNotBlank()
+            val hasSessionCookie = hasActivePlaybackSession(root)
             val maxQualityId = BiliAvailableQualityPolicy.maxQualityId(hasSessionCookie)
             val videoCandidates = (0 until videos.length()).mapNotNull { index ->
                 val item = videos.optJSONObject(index) ?: return@mapNotNull null
@@ -2011,7 +2002,11 @@ class BiliRepository(
                             bandwidth = it.optLong("bandwidth"),
                             codecId = it.optLong("codecid")
                         ).sameCodecAs(videoChoice)
-                } ?: throw IOException("所选视频流已变化，请重新打开下载选项并选择规格")
+                } ?: if (root.optBoolean(guestPlaybackFallbackMarker)) {
+                    videoCandidates.getOrNull(selectedIndex)
+                } else {
+                    throw IOException("所选视频流已变化，请重新打开下载选项并选择规格")
+                }
             }
             val audioCandidates = (0 until audios.length()).mapNotNull { index ->
                 val item = audios.optJSONObject(index) ?: return@mapNotNull null
@@ -2034,7 +2029,11 @@ class BiliRepository(
                             bandwidth = it.optLong("bandwidth"),
                             codecId = it.optLong("codecid")
                         ).sameCodecAs(audioChoice)
-                } ?: throw IOException("所选音频流已变化，请重新打开下载选项并选择规格")
+                } ?: if (root.optBoolean(guestPlaybackFallbackMarker)) {
+                    compatibleAudio.maxByOrNull { it.optLong("bandwidth") }
+                } else {
+                    throw IOException("所选音频流已变化，请重新打开下载选项并选择规格")
+                }
             }
             if (includeAudio && audioCandidates.isNotEmpty() && compatibleAudio.isEmpty()) {
                 val codecs = audioCandidates.map { it.optString("codecs").ifBlank { "未知编码" } }
@@ -2277,11 +2276,24 @@ class BiliRepository(
             "https://api.bilibili.com/x/web-interface/archive/like",
             mapOf(
                 "aid" to aid.toString(),
-                "like" to if (liked) "1" else "2",
+                "like" to if (liked) "1" else "0",
                 "csrf" to csrf
             )
         )
         ensureMutationSuccess(root, if (liked) "点赞失败" else "取消点赞失败")
+    }
+
+    fun setVideoDislike(aid: Long) {
+        val csrf = requireCsrf()
+        val root = requestFormJson(
+            "https://api.bilibili.com/x/web-interface/archive/like",
+            mapOf(
+                "aid" to aid.toString(),
+                "like" to "2",
+                "csrf" to csrf
+            )
+        )
+        ensureMutationSuccess(root, "不喜欢反馈失败")
     }
 
     fun tripleLike(aid: Long) {
@@ -2384,26 +2396,82 @@ class BiliRepository(
         return result.distinctBy { it.text }.take(360)
     }
 
-    fun getVideoComments(aid: Long, page: Int = 1, pageSize: Int = 20, sort: Int = 2): BiliCommentPage {
+    fun getVideoComments(
+        aid: Long,
+        page: Int = 1,
+        pageSize: Int = 20,
+        sort: Int = 2,
+        cursor: String? = null
+    ): BiliCommentPage {
+        require(aid > 0L) { "视频 aid 无效" }
         val currentPage = page.coerceAtLeast(1)
-        val size = pageSize.coerceIn(1, 50)
-        val root = requestSignedBiliJson(
-            path = "x/v2/reply/main",
-            parameters = listOf(
-                "oid" to aid.toString(),
-                "plat" to "2",
-                "sort" to (if (sort == 0) "0" else "2"),
-                "pn" to currentPage.toString(),
-                "ps" to size.toString(),
-                "type" to "1"
+        runCatching {
+            BiliMiaoCommentGrpc.main(
+                aid = aid,
+                sort = sort,
+                cursor = cursor,
+                rawCookie = cookieProvider(),
+                buvid = visitorIdProvider()
             )
+        }.getOrNull()?.let { return it }
+
+        val size = pageSize.coerceIn(1, 20)
+        val mode = BiliCommentEndpoints.modeForSort(sort)
+        val parameters = mutableListOf(
+            "oid" to aid.toString(),
+            "plat" to "1",
+            "web_location" to "1315875",
+            "mode" to mode.toString(),
+            "ps" to size.toString(),
+            "type" to "1"
         )
-        val data = checkedData(root)
+        parameters.add(
+            "pagination_str" to JSONObject().put("offset", cursor.orEmpty()).toString()
+        )
+
+        // Comment reads are public data. A stale cookie must never invalidate or
+        // erase the user's saved account session just because this endpoint refuses it.
+        val data = try {
+            checkedData(
+                requestSignedBiliJson(
+                    path = "x/v2/reply/wbi/main",
+                    parameters = parameters
+                )
+            )
+        } catch (sessionError: Exception) {
+            if (!isPublicReadAuthorizationRejection(sessionError)) throw sessionError
+            try {
+                checkedData(
+                    requestSignedBiliJson(
+                        path = "x/v2/reply/wbi/main",
+                        parameters = parameters,
+                        cookieOverride = null
+                    )
+                )
+            } catch (anonymousWbiError: Exception) {
+                if (!isPublicReadAuthorizationRejection(anonymousWbiError)) throw anonymousWbiError
+                try {
+                    checkedData(
+                        requestJson(
+                            url = BiliCommentEndpoints.main(aid, currentPage, size, sort),
+                            cookieOverride = null,
+                            referer = "https://www.bilibili.com/video/av$aid",
+                            requestOrigin = "https://www.bilibili.com",
+                            includeBiliAppHeaders = false
+                        )
+                    )
+                } catch (anonymousLegacyError: Exception) {
+                    if (!isPublicReadAuthorizationRejection(anonymousLegacyError)) throw anonymousLegacyError
+                    throw publicCommentReadDenied("评论", anonymousLegacyError)
+                }
+            }
+        }
         val replies = data.optJSONArray("replies") ?: JSONArray()
         val comments = (0 until replies.length()).mapNotNull { index ->
             val item = replies.optJSONObject(index) ?: return@mapNotNull null
             val content = item.optJSONObject("content")
             val member = item.optJSONObject("member")
+            val control = item.optJSONObject("reply_control")
             val message = content?.optString("message").orEmpty().trim()
             val id = item.optLong("rpid")
             if (id <= 0L || message.isBlank()) return@mapNotNull null
@@ -2416,15 +2484,40 @@ class BiliRepository(
                 replyCount = item.optLong("rcount"),
                 createTime = item.optLong("ctime"),
                 likedByMe = item.optInt("action") == 1,
-                userMid = member?.optLong("mid") ?: 0L
+                userMid = member?.optLong("mid") ?: 0L,
+                floor = item.optLong("floor"),
+                location = control?.optString("location").orEmpty()
             )
         }
-        val total = data.optJSONObject("page")?.optLong("count") ?: comments.size.toLong()
+        val cursorInfo = data.optJSONObject("cursor")
+        val paginationReply = cursorInfo?.opt("pagination_reply")
+        val nextCursor = when (paginationReply) {
+            is JSONObject -> paginationReply.optString("next_offset")
+            is String -> runCatching {
+                JSONObject(paginationReply).optString("next_offset")
+            }.getOrDefault("")
+            else -> ""
+        }.takeIf { it.isNotBlank() && it != "null" }
+        val pageInfo = data.optJSONObject("page")
+        val total = cursorInfo?.optLong("all_count", -1L)
+            ?.takeIf { it >= 0L }
+            ?: pageInfo?.optLong("count", -1L)?.takeIf { it >= 0L }
+            ?: -1L
+        val hasMore = if (cursorInfo != null) {
+            !cursorInfo.optBoolean("is_end", false) &&
+                !nextCursor.isNullOrBlank() &&
+                comments.isNotEmpty()
+        } else if (total >= 0L) {
+            currentPage.toLong() * size < total && comments.isNotEmpty()
+        } else {
+            replies.length() >= size
+        }
         return BiliCommentPage(
             comments = comments,
             totalCount = total,
             nextPage = currentPage + 1,
-            hasMore = currentPage * size < total && comments.isNotEmpty()
+            hasMore = hasMore,
+            nextCursor = nextCursor
         )
     }
 
@@ -2456,29 +2549,61 @@ class BiliRepository(
         aid: Long,
         rootId: Long,
         page: Int = 1,
-        pageSize: Int = 20
+        pageSize: Int = 20,
+        cursor: String? = null
     ): BiliCommentPage {
+        require(aid > 0L) { "视频 aid 无效" }
         require(rootId > 0L) { "根评论 ID 无效" }
         val currentPage = page.coerceAtLeast(1)
-        val size = pageSize.coerceIn(1, 50)
-        val root = requestSignedBiliJson(
-            path = "x/v2/reply/main",
-            parameters = listOf(
-                "oid" to aid.toString(),
-                "plat" to "2",
-                "root" to rootId.toString(),
-                "sort" to "0",
-                "type" to "1",
-                "pn" to currentPage.toString(),
-                "ps" to size.toString()
+        runCatching {
+            BiliMiaoCommentGrpc.replies(
+                aid = aid,
+                rootId = rootId,
+                page = currentPage,
+                cursor = cursor,
+                rawCookie = cookieProvider(),
+                buvid = visitorIdProvider()
             )
+        }.getOrNull()?.let { return it }
+        val size = pageSize.coerceIn(1, 20)
+        val parameters = listOf(
+            "oid" to aid.toString(),
+            "plat" to "2",
+            "root" to rootId.toString(),
+            "type" to "1",
+            "pn" to currentPage.toString(),
+            "ps" to size.toString()
         )
-        val data = checkedData(root)
+        val data = try {
+            checkedData(
+                requestSignedBiliJson(
+                    path = "x/v2/reply/reply",
+                    parameters = parameters
+                )
+            )
+        } catch (sessionError: Exception) {
+            if (!isPublicReadAuthorizationRejection(sessionError)) throw sessionError
+            try {
+                checkedData(
+                    requestJson(
+                        url = BiliCommentEndpoints.replies(aid, rootId, currentPage, size),
+                        cookieOverride = null,
+                        referer = "https://www.bilibili.com/video/av$aid",
+                        requestOrigin = "https://www.bilibili.com",
+                        includeBiliAppHeaders = false
+                    )
+                )
+            } catch (anonymousSessionError: Exception) {
+                if (!isPublicReadAuthorizationRejection(anonymousSessionError)) throw anonymousSessionError
+                throw publicCommentReadDenied("评论回复", anonymousSessionError)
+            }
+        }
         val replies = data.optJSONArray("replies") ?: JSONArray()
         val comments = (0 until replies.length()).mapNotNull { index ->
             val item = replies.optJSONObject(index) ?: return@mapNotNull null
             val content = item.optJSONObject("content")
             val member = item.optJSONObject("member")
+            val control = item.optJSONObject("reply_control")
             val message = content?.optString("message").orEmpty().trim()
             val id = item.optLong("rpid")
             if (id <= 0L || message.isBlank()) return@mapNotNull null
@@ -2491,7 +2616,9 @@ class BiliRepository(
                 replyCount = item.optLong("rcount"),
                 createTime = item.optLong("ctime"),
                 likedByMe = item.optInt("action") == 1,
-                userMid = member?.optLong("mid") ?: 0L
+                userMid = member?.optLong("mid") ?: 0L,
+                floor = item.optLong("floor"),
+                location = control?.optString("location").orEmpty()
             )
         }
         val total = data.optJSONObject("page")?.optLong("count") ?: comments.size.toLong()
@@ -2500,6 +2627,29 @@ class BiliRepository(
             totalCount = total,
             nextPage = currentPage + 1,
             hasMore = currentPage * size < total && comments.isNotEmpty()
+        )
+    }
+
+    private fun isPublicReadAuthorizationRejection(error: Throwable): Boolean {
+        val visited = HashSet<Throwable>()
+        var current: Throwable? = error
+        while (current != null && visited.add(current)) {
+            if (current is BiliSessionExpiredException) return true
+            if (current is BiliHttpException && current.statusCode in setOf(401, 403)) return true
+            current = current.cause
+        }
+        return false
+    }
+
+    private fun publicCommentReadDenied(kind: String, error: Throwable): IOException {
+        val status = generateSequence(error) { it.cause }
+            .filterIsInstance<BiliHttpException>()
+            .firstOrNull()
+            ?.statusCode
+        val reason = status?.let { "HTTP $it" } ?: "-101"
+        return IOException(
+            "B站当前拒绝免登录读取$kind（$reason）。这不代表本机保存的登录会话已失效；应用未清除登录凭据。原始信息：${error.message.orEmpty()}",
+            error
         )
     }
 
@@ -2562,9 +2712,9 @@ class BiliRepository(
 
     fun getRelatedVideos(aid: Long): List<BiliSearchVideo> {
         val root = requestJson("https://api.bilibili.com/x/web-interface/archive/related?aid=" + aid)
-        val data = checkedData(root)
-        val array = data.optJSONArray("list") ?: data.optJSONArray("archives") ?: JSONArray()
-        return parseVideoItems(array)
+        // archive/related returns data as a JSON array, unlike most Bilibili APIs
+        // whose data field is an object. Do not route this response through checkedData().
+        return parseVideoItems(checkedArrayData(root))
     }
 
     private fun getCurrentMid(): Long {
@@ -2604,6 +2754,22 @@ class BiliRepository(
         parameters: List<Pair<String, String>>,
         cookieOverride: String? = cookieProvider()
     ): JSONObject {
+        // The top-level endpoint explicitly requires WBI (w_rid) signing.
+        // Android-HD app signing is only used by the legacy nested-reply endpoint;
+        // mixing the two signatures makes /reply/wbi/main return HTTP 403.
+        if (path == "x/v2/reply/wbi/main") {
+            val query = signWbi(parameters.toMap())
+            val aid = parameters.firstOrNull { it.first == "oid" }?.second
+            val referer = aid?.let { "https://www.bilibili.com/video/av$it" }
+                ?: "https://www.bilibili.com/"
+            return requestJson(
+                url = "https://api.bilibili.com/$path?$query",
+                cookieOverride = cookieOverride,
+                referer = referer,
+                includeBiliAppHeaders = false
+            )
+        }
+
         val query = BiliSpaceAppSigner.signedQuery(
             parameters,
             System.currentTimeMillis() / 1000L
@@ -2636,84 +2802,57 @@ class BiliRepository(
             formParameters,
             System.currentTimeMillis() / 1000L
         )
-        val url = "https://api.bilibili.com/$path?$urlQuery"
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 15_000
-            readTimeout = 25_000
-            doOutput = true
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", spaceAppUserAgent)
-            setRequestProperty("Referer", "https://www.bilibili.com/")
-            setRequestProperty("buvid", visitorIdProvider())
-            setRequestProperty("env", "prod")
-            setRequestProperty("app-key", "android_hd")
-            cookieValue(cookie, "DedeUserID")?.let {
-                setRequestProperty("x-bili-mid", it)
-            }
-            setRequestProperty("Accept", "application/json, text/plain, */*")
-            setRequestProperty("Accept-Encoding", "identity")
-            setRequestProperty(
-                "Content-Type",
-                "application/x-www-form-urlencoded; charset=UTF-8"
-            )
-            setRequestProperty("Cookie", cookie)
+        val headers = linkedMapOf(
+            "User-Agent" to spaceAppUserAgent,
+            "Referer" to "https://www.bilibili.com/",
+            "buvid" to visitorIdProvider(),
+            "env" to "prod",
+            "app-key" to "android_hd",
+            "Accept" to "application/json, text/plain, */*",
+            "Accept-Encoding" to "identity",
+            "Content-Type" to "application/x-www-form-urlencoded; charset=UTF-8",
+            "Cookie" to cookie
+        )
+        cookieValue(cookie, "DedeUserID")?.let { headers["x-bili-mid"] = it }
+        val response = httpTransport.execute(
+            url = "https://api.bilibili.com/$path?$urlQuery",
+            method = "POST",
+            headers = headers,
+            body = bodyQuery.toByteArray(Charsets.UTF_8)
+        )
+        val responseText = response.bodyText()
+        if (response.statusCode !in 200..299) {
+            throw BiliHttpException(response.statusCode, "B站评论互动请求", responseText.take(160))
         }
-        try {
-            connection.outputStream.use {
-                it.write(bodyQuery.toByteArray(Charsets.UTF_8))
-            }
-            val status = connection.responseCode
-            val stream = if (status in 200..299) connection.inputStream
-                else connection.errorStream ?: throw BiliHttpException(status, "B站评论互动请求")
-            val body = stream.use {
-                BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText()
-            }
-            if (status !in 200..299) {
-                throw BiliHttpException(status, "B站评论互动请求", body.take(160))
-            }
-            return JSONObject(body)
-        } finally {
-            connection.disconnect()
-        }
+        return JSONObject(responseText)
     }
 
     private fun requestFormJson(url: String, form: Map<String, String>): JSONObject {
-        // Web like/coin endpoints check buvid3 in addition to SESSDATA + bili_jct.
-        // QR-login cookies do not always include visitor identifiers, so bootstrap
-        // them before every mutation path (danmaku, like, coin, favorite, etc.).
+        // Web mutations require visitor cookies in addition to SESSDATA + bili_jct.
         val cookie = mutationCookieHeader()
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 15_000
-            readTimeout = 25_000
-            doOutput = true
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", userAgent)
-            val archiveId = form["aid"] ?: form["oid"] ?: form["rid"]
-            val referer = archiveId?.takeIf { it.toLongOrNull() != null }
-                ?.let { "https://www.bilibili.com/video/av$it" }
-                ?: "https://www.bilibili.com/"
-            setRequestProperty("Referer", referer)
-            setRequestProperty("Origin", "https://www.bilibili.com")
-            setRequestProperty("Accept", "application/json, text/plain, */*")
-            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-            setRequestProperty("Cookie", cookie)
+        val archiveId = form["aid"] ?: form["oid"] ?: form["rid"]
+        val referer = archiveId?.takeIf { it.toLongOrNull() != null }
+            ?.let { "https://www.bilibili.com/video/av$it" }
+            ?: "https://www.bilibili.com/"
+        val body = form.entries.joinToString("&") { encode(it.key) + "=" + encode(it.value) }
+        val response = httpTransport.execute(
+            url = url,
+            method = "POST",
+            headers = mapOf(
+                "User-Agent" to userAgent,
+                "Referer" to referer,
+                "Origin" to "https://www.bilibili.com",
+                "Accept" to "application/json, text/plain, */*",
+                "Content-Type" to "application/x-www-form-urlencoded; charset=UTF-8",
+                "Cookie" to cookie
+            ),
+            body = body.toByteArray(Charsets.UTF_8)
+        )
+        val responseText = response.bodyText()
+        if (response.statusCode !in 200..299) {
+            throw BiliHttpException(response.statusCode, "B站互动请求", responseText.take(160))
         }
-        try {
-            val body = form.entries.joinToString("&") { encode(it.key) + "=" + encode(it.value) }
-            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            val status = connection.responseCode
-            val stream = if (status in 200..299) connection.inputStream
-                else connection.errorStream ?: throw BiliHttpException(status, "B站互动请求")
-            val response = stream.use {
-                BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText()
-            }
-            if (status !in 200..299) throw BiliHttpException(status, "B站互动请求", response.take(160))
-            return JSONObject(response)
-        } finally {
-            connection.disconnect()
-        }
+        return JSONObject(responseText)
     }
 
     private fun normalizeSubtitleUrl(value: String): String = when {
@@ -2725,75 +2864,53 @@ class BiliRepository(
     }
 
     private fun requestText(url: String, cookieOverride: String? = cookieProvider()): String {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15_000
-            readTimeout = 25_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", userAgent)
-            setRequestProperty("Referer", "https://www.bilibili.com/")
-            setRequestProperty("Origin", "https://www.bilibili.com")
-            setRequestProperty("Accept", "application/json, text/plain, */*")
-            setRequestProperty("Accept-Encoding", "identity")
-            cookieHeader(cookieOverride)?.let { setRequestProperty("Cookie", it) }
-        }
-        try {
-            val status = connection.responseCode
-            if (status !in 200..299) {
-                val detail = runCatching {
-                    connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                }.getOrNull().orEmpty().take(160)
-                throw BiliHttpException(status, "B站字幕请求", detail)
+        val response = httpTransport.execute(
+            url = url,
+            headers = buildMap {
+                put("User-Agent", userAgent)
+                put("Referer", "https://www.bilibili.com/")
+                put("Origin", "https://www.bilibili.com")
+                put("Accept", "application/json, text/plain, */*")
+                put("Accept-Encoding", "identity")
+                cookieHeader(cookieOverride)?.let { put("Cookie", it) }
             }
-            val stream = connection.inputStream
-            val decoded = if (connection.contentEncoding.equals("gzip", ignoreCase = true)) {
-                java.util.zip.GZIPInputStream(stream)
-            } else stream
-            return decoded.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        } finally {
-            connection.disconnect()
+        )
+        if (response.statusCode !in 200..299) {
+            throw BiliHttpException(
+                response.statusCode,
+                "B站字幕请求",
+                response.bodyText().take(160)
+            )
         }
+        val decoded = if (response.contentEncoding.equals("gzip", ignoreCase = true)) {
+            java.util.zip.GZIPInputStream(response.body.inputStream()).use { it.readBytes() }
+        } else {
+            response.body
+        }
+        return String(decoded, Charsets.UTF_8)
     }
 
     private fun requestBytes(url: String, cookieOverride: String? = cookieProvider()): ByteArray {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15_000
-            readTimeout = 30_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", userAgent)
-            setRequestProperty("Referer", "https://www.bilibili.com/")
-            setRequestProperty("Origin", "https://www.bilibili.com")
-            setRequestProperty("Accept", "application/octet-stream, */*")
-            setRequestProperty("Accept-Encoding", "identity")
-            cookieHeader(cookieOverride)?.let { setRequestProperty("Cookie", it) }
+        val response = httpTransport.execute(
+            url = url,
+            headers = buildMap {
+                put("User-Agent", userAgent)
+                put("Referer", "https://www.bilibili.com/")
+                put("Origin", "https://www.bilibili.com")
+                put("Accept", "application/octet-stream, */*")
+                put("Accept-Encoding", "identity")
+                cookieHeader(cookieOverride)?.let { put("Cookie", it) }
+            },
+            maxBytes = BiliHttpTransport.DANMAKU_MAX_RESPONSE_BYTES
+        )
+        if (response.statusCode !in 200..299) {
+            throw BiliHttpException(
+                response.statusCode,
+                "B站弹幕请求",
+                response.bodyText().take(160)
+            )
         }
-        try {
-            val status = connection.responseCode
-            if (status !in 200..299) {
-                val detail = runCatching {
-                    connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                }.getOrNull().orEmpty().take(160)
-                throw BiliHttpException(status, "B站弹幕请求", detail)
-            }
-            val output = ByteArrayOutputStream()
-            connection.inputStream.use { input ->
-                val buffer = ByteArray(64 * 1024)
-                var total = 0
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    total += count
-                    if (total > 12 * 1024 * 1024) {
-                        throw IOException("弹幕分段超过 12 MiB 安全上限")
-                    }
-                    output.write(buffer, 0, count)
-                }
-            }
-            return output.toByteArray()
-        } finally {
-            connection.disconnect()
-        }
+        return response.body
     }
 
     private fun getPlayInfo(bvid: String?, aid: Long, cid: Long, quality: Int?): JSONObject {
@@ -2802,111 +2919,229 @@ class BiliRepository(
             storedCookie.orEmpty(), "SESSDATA"
         ).isNotBlank()
         val playbackCookie = resolvePlaybackCookie(storedCookie)
-        val playbackReferer = BiliPlayUrlPolicy.PLAYBACK_REFERER
+        val playbackBuvid = BiliGuestCookiePolicy.buvidHeader(playbackCookie)
+        val targetQuality = BiliPlayUrlRequestPolicy.effectiveRequestedQuality(
+            quality, hasSessionCookie
+        )
 
-        // Match BVD's actual /x/player/playurl request: BVID + CID, qn omitted
-        // while enumerating, fnval=4048, browser UA, mobile Origin/Referer and
-        // visitor cookies. In particular, do not add try_look or Android app
-        // headers to this public DASH request.
         val publicParameters = BiliPlayUrlPolicy.publicPlayUrlParameters(
             aid = aid,
             cid = cid,
-            quality = quality,
+            quality = targetQuality,
             bvid = bvid,
             hasSessionCookie = hasSessionCookie
         )
         val publicQuery = publicParameters.entries.joinToString("&") {
             encode(it.key) + "=" + encode(it.value)
         }
-        fun requestPublicPlayInfo(): Result<JSONObject> = runCatching {
+        val publicAttempt = runCatching {
             requestJson(
                 "https://api.bilibili.com/x/player/playurl?$publicQuery",
                 cookieOverride = playbackCookie,
-                referer = playbackReferer,
+                referer = BiliPlayUrlPolicy.PLAYBACK_REFERER,
                 requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT,
+                requestBuvidHeader = playbackBuvid,
                 requestOrigin = BiliPlayUrlPolicy.PLAYBACK_ORIGIN,
                 includeBiliAppHeaders = false
             )
         }
-
-        val publicAttempt = requestPublicPlayInfo()
         val publicResponse = publicAttempt.getOrNull()
         val publicQuality = publicResponse
             ?.takeIf(::hasPlayablePlayInfo)
             ?.let(::highestPlayableQuality) ?: 0
-        val targetQuality = quality?.takeIf { it > 0 }
-            ?.let {
-                if (hasSessionCookie) it
-                else it.coerceAtMost(BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID)
-            }
-            ?: if (hasSessionCookie) 0 else BiliAvailableQualityPolicy.ANONYMOUS_MAX_QUALITY_ID
 
         if (publicResponse != null &&
             hasPlayablePlayInfo(publicResponse) &&
-            (targetQuality <= 0 || publicQuality >= targetQuality)
+            (targetQuality == null || publicQuality >= targetQuality)
         ) {
             return publicResponse
         }
 
-        // Keep WBI strictly as a fallback for cases where the BVD-compatible
-        // public playurl route cannot return the requested playable rendition.
-        val parameters = BiliPlayUrlRequestPolicy.createParameters(
-            bvid = bvid,
+        var bestResponse = publicResponse?.takeIf(::hasPlayablePlayInfo)
+        var bestQuality = publicQuality
+        var sawExpiredSession =
+            publicResponse?.optInt("code") == -101 ||
+                publicAttempt.exceptionOrNull()?.let(::isPublicReadAuthorizationRejection) == true
+        var signedFailure = publicAttempt.exceptionOrNull()?.message
+            ?: publicResponse?.let(::describePlayUrlFailure)
+            ?: "公开播放接口没有返回响应"
+
+        val fallbackQualities = targetQuality?.let(BiliPlayUrlRequestPolicy::qualityFallbacks)
+            ?: listOf(0)
+        for (fallbackQuality in fallbackQualities) {
+            val parameters = BiliPlayUrlRequestPolicy.createParameters(
+                bvid = bvid,
+                aid = aid,
+                cid = cid,
+                quality = fallbackQuality,
+                hasSessionCookie = hasSessionCookie
+            )
+            val signedAttempt = runCatching {
+                val signedQuery = signWbi(parameters)
+                requestJson(
+                    "https://api.bilibili.com/x/player/wbi/playurl?$signedQuery",
+                    cookieOverride = playbackCookie,
+                    referer = BiliPlayUrlPolicy.PLAYBACK_REFERER,
+                    requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT,
+                    requestBuvidHeader = playbackBuvid,
+                    requestOrigin = BiliPlayUrlPolicy.PLAYBACK_ORIGIN,
+                    includeBiliAppHeaders = false
+                )
+            }
+            val signedResponse = signedAttempt.getOrNull()
+            if (signedResponse?.optInt("code") == -101 ||
+                signedAttempt.exceptionOrNull()?.let(::isPublicReadAuthorizationRejection) == true
+            ) {
+                sawExpiredSession = true
+            }
+            if (signedResponse != null && hasPlayablePlayInfo(signedResponse)) {
+                val signedQuality = highestPlayableQuality(signedResponse)
+                if (signedQuality > bestQuality) {
+                    bestResponse = signedResponse
+                    bestQuality = signedQuality
+                }
+                if (targetQuality == null || signedQuality >= targetQuality) {
+                    return signedResponse
+                }
+                if (fallbackQuality <= bestQuality) break
+            } else {
+                signedFailure = signedAttempt.exceptionOrNull()?.message
+                    ?: signedResponse?.let(::describePlayUrlFailure)
+                    ?: "WBI 备用接口没有返回响应"
+            }
+        }
+
+        bestResponse?.let { return it }
+        if (hasSessionCookie && sawExpiredSession) {
+            return getGuestPlayInfo(
+                bvid = bvid,
+                aid = aid,
+                cid = cid,
+                quality = quality,
+                previousFailure = signedFailure
+            )
+        }
+        throw IOException(
+            "B站播放地址获取失败。公开接口：" + signedFailure +
+                "；WBI 备用接口没有返回可播放的视频流"
+        )
+    }
+
+    /**
+     * A stale SESSDATA must not block public playback. Retry the read-only player
+     * endpoints with visitor cookies only, preserve the saved account cookie, and
+     * mark the response so quality filtering reflects guest entitlement.
+     */
+    private fun getGuestPlayInfo(
+        bvid: String?,
+        aid: Long,
+        cid: Long,
+        quality: Int?,
+        previousFailure: String
+    ): JSONObject {
+        val guestCookie = resolvePlaybackCookie(null)
+        val guestBuvid = BiliGuestCookiePolicy.buvidHeader(guestCookie)
+        val targetQuality = BiliPlayUrlRequestPolicy.effectiveRequestedQuality(
+            quality, hasSessionCookie = false
+        )
+        val publicParameters = BiliPlayUrlPolicy.publicPlayUrlParameters(
             aid = aid,
             cid = cid,
-            quality = quality ?: 0,
-            hasSessionCookie = hasSessionCookie
-        ).apply {
-            put("fourk", "1")
-            put("web_location", "1315873")
+            quality = targetQuality,
+            bvid = bvid,
+            hasSessionCookie = false
+        )
+        val publicQuery = publicParameters.entries.joinToString("&") {
+            encode(it.key) + "=" + encode(it.value)
         }
-        val signedAttempt = runCatching {
-            val signedQuery = signWbi(parameters)
+        val publicAttempt = runCatching {
             requestJson(
-                "https://api.bilibili.com/x/player/wbi/playurl?$signedQuery",
-                cookieOverride = playbackCookie,
-                referer = playbackReferer,
+                "https://api.bilibili.com/x/player/playurl?$publicQuery",
+                cookieOverride = guestCookie,
+                referer = BiliPlayUrlPolicy.PLAYBACK_REFERER,
                 requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT,
+                requestBuvidHeader = guestBuvid,
                 requestOrigin = BiliPlayUrlPolicy.PLAYBACK_ORIGIN,
                 includeBiliAppHeaders = false
             )
         }
-        val signedResponse = signedAttempt.getOrNull()
-        if (signedResponse != null && hasPlayablePlayInfo(signedResponse)) {
-            val signedQuality = highestPlayableQuality(signedResponse)
-            if (publicResponse == null ||
-                !hasPlayablePlayInfo(publicResponse) ||
-                signedQuality >= publicQuality
-            ) {
-                return signedResponse
-            }
-            return publicResponse
+        val publicResponse = publicAttempt.getOrNull()
+        val publicQuality = publicResponse
+            ?.takeIf(::hasPlayablePlayInfo)
+            ?.let(::highestPlayableQuality) ?: 0
+        if (publicResponse != null &&
+            hasPlayablePlayInfo(publicResponse) &&
+            (targetQuality == null || publicQuality >= targetQuality)
+        ) {
+            return publicResponse.put(guestPlaybackFallbackMarker, true)
         }
 
-        val signedFailure = signedAttempt.exceptionOrNull()?.message
-            ?: signedResponse?.let(::describePlayUrlFailure)
-            ?: "WBI 播放接口没有返回响应"
-        if (publicResponse != null && hasPlayablePlayInfo(publicResponse)) {
-            return publicResponse
-        }
-        val publicFailure = publicAttempt.exceptionOrNull()?.message
+        var bestResponse = publicResponse?.takeIf(::hasPlayablePlayInfo)
+        var bestQuality = publicQuality
+        var guestFailure = publicAttempt.exceptionOrNull()?.message
             ?: publicResponse?.let(::describePlayUrlFailure)
-            ?: "公开播放接口没有返回响应"
+            ?: "游客态公开播放接口没有返回响应"
+        val fallbackQualities = targetQuality?.let(BiliPlayUrlRequestPolicy::qualityFallbacks)
+            ?: listOf(0)
+        for (fallbackQuality in fallbackQualities) {
+            val parameters = BiliPlayUrlRequestPolicy.createParameters(
+                bvid = bvid,
+                aid = aid,
+                cid = cid,
+                quality = fallbackQuality,
+                hasSessionCookie = false
+            )
+            val signedAttempt = runCatching {
+                val signedQuery = signWbi(parameters)
+                requestJson(
+                    "https://api.bilibili.com/x/player/wbi/playurl?$signedQuery",
+                    cookieOverride = guestCookie,
+                    referer = BiliPlayUrlPolicy.PLAYBACK_REFERER,
+                    requestUserAgent = BiliPlayUrlPolicy.PLAYER_USER_AGENT,
+                    requestBuvidHeader = guestBuvid,
+                    requestOrigin = BiliPlayUrlPolicy.PLAYBACK_ORIGIN,
+                    includeBiliAppHeaders = false
+                )
+            }
+            val signedResponse = signedAttempt.getOrNull()
+            if (signedResponse != null && hasPlayablePlayInfo(signedResponse)) {
+                val signedQuality = highestPlayableQuality(signedResponse)
+                if (signedQuality > bestQuality) {
+                    bestResponse = signedResponse
+                    bestQuality = signedQuality
+                }
+                if (targetQuality == null || signedQuality >= targetQuality) {
+                    return signedResponse.put(guestPlaybackFallbackMarker, true)
+                }
+                if (fallbackQuality <= bestQuality) break
+            } else {
+                guestFailure = signedAttempt.exceptionOrNull()?.message
+                    ?: signedResponse?.let(::describePlayUrlFailure)
+                    ?: "游客态 WBI 备用接口没有返回响应"
+            }
+        }
+
+        bestResponse?.let { return it.put(guestPlaybackFallbackMarker, true) }
         throw IOException(
-            "B站播放地址获取失败。BVD 公开接口：" + publicFailure +
-                "；WBI 备用接口：" + signedFailure
+            "B站拒绝了已保存的登录 Cookie（-101）。应用保留了本机登录凭据，并已切换免登录播放地址请求；" +
+                "但游客态仍未返回可播放流。原账号态接口详情：$previousFailure；游客态接口详情：$guestFailure"
         )
     }
 
+    private fun hasActivePlaybackSession(playInfo: JSONObject): Boolean =
+        !playInfo.optBoolean(guestPlaybackFallbackMarker) &&
+            SecureCookieStore.cookieValue(
+                cookieHeader(cookieProvider()).orEmpty(), "SESSDATA"
+            ).isNotBlank()
     private fun resolvePlaybackCookie(storedCookie: String?): String? {
-        if (SecureCookieStore.cookieValue(storedCookie.orEmpty(), "SESSDATA").isNotBlank()) {
-            return storedCookie
+        if (BiliGuestCookiePolicy.buvidHeader(storedCookie).isNullOrBlank()) {
+            val guestCookie = BiliGuestCookieCache.getOrLoad(::fetchDefaultVisitorCookie)
+            return BiliGuestCookiePolicy.merge(guestCookie, storedCookie)
         }
-        val guestCookie = BiliGuestCookieCache.getOrLoad(::fetchDefaultVisitorCookie)
-        return BiliGuestCookiePolicy.merge(guestCookie, storedCookie)
+        return storedCookie
     }
 
-    /** BVD obtains visitor Set-Cookie values from m.bilibili.com when no account cookie exists. */
+    /** Fill missing visitor identity cookies from the Bilibili web player. */
     private fun fetchDefaultVisitorCookie(): String? {
         val connection = (URL(BiliPlayUrlPolicy.PLAYBACK_REFERER).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -3128,8 +3363,20 @@ class BiliRepository(
         return root.optJSONObject(key) ?: throw IOException("B站返回内容不完整")
     }
 
+    private fun checkedArrayData(root: JSONObject, key: String = "data"): JSONArray {
+        val code = root.optInt("code", 0)
+        if (code != 0) {
+            val message = root.optString("message").ifBlank { "未知错误" }
+            val formatted = formatBiliApiError(code, message, "B站接口错误")
+            if (code == -101) throw BiliSessionExpiredException(formatted)
+            throw IOException(formatted)
+        }
+        return root.optJSONArray(key) ?: throw IOException("B站返回的相关推荐列表格式异常")
+    }
+
     private fun resolveRedirect(input: String): String {
-        if (!input.contains("b23.tv", ignoreCase = true)) return input
+        val host = Uri.parse(input).host?.lowercase(Locale.ROOT)
+        if (host !in setOf("b23.tv", "www.b23.tv", "bili2233.cn", "www.bili2233.cn")) return input
         val connection = (URL(input).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = true
             connectTimeout = 15_000
@@ -3193,46 +3440,32 @@ class BiliRepository(
         requestOrigin: String? = null,
         includeBiliAppHeaders: Boolean = true
     ): JSONObject {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15_000
-            readTimeout = 25_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", requestUserAgent)
-            setRequestProperty("Referer", referer)
-            if (requestOrigin != null) {
-                setRequestProperty("Origin", requestOrigin)
-            } else if (!url.contains("bilibili.com", ignoreCase = true)) {
-                setRequestProperty("Origin", "https://www.bilibili.com")
-            }
-            setRequestProperty("Accept", "application/json, text/plain, */*")
-            setRequestProperty("Accept-Language", "zh-CN,zh-Hans;q=0.9")
-            setRequestProperty("Accept-Encoding", "identity")
-            if (url.contains("bilibili.com", ignoreCase = true) && includeBiliAppHeaders) {
-                setRequestProperty("env", "prod")
-                setRequestProperty("app-key", "android_hd")
-                cookieValue(cookieOverride, "DedeUserID")?.let {
-                    setRequestProperty("x-bili-mid", it)
-                }
-            }
-            requestBuvidHeader?.takeIf { it.isNotBlank() }
-                ?.let { setRequestProperty("buvid", it) }
-            cookieHeader(cookieOverride)?.let { setRequestProperty("Cookie", it) }
+        val headers = linkedMapOf(
+            "User-Agent" to requestUserAgent,
+            "Referer" to referer,
+            "Accept" to "application/json, text/plain, */*",
+            "Accept-Language" to "zh-CN,zh-Hans;q=0.9",
+            "Accept-Encoding" to "identity"
+        )
+        if (requestOrigin != null) {
+            headers["Origin"] = requestOrigin
+        } else if (!url.contains("bilibili.com", ignoreCase = true)) {
+            headers["Origin"] = "https://www.bilibili.com"
         }
-        try {
-            val status = connection.responseCode
-            val stream: InputStream = if (status in 200..299) connection.inputStream
-                else connection.errorStream ?: throw BiliHttpException(status, "B站接口请求")
-            val body = stream.use {
-                BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText()
-            }
-            if (status !in 200..299) {
-                throw BiliHttpException(status, "B站接口请求", body.take(160))
-            }
-            return JSONObject(body)
-        } finally {
-            connection.disconnect()
+        if (url.contains("bilibili.com", ignoreCase = true) && includeBiliAppHeaders) {
+            headers["env"] = "prod"
+            headers["app-key"] = "android_hd"
+            cookieValue(cookieOverride, "DedeUserID")?.let { headers["x-bili-mid"] = it }
         }
+        requestBuvidHeader?.takeIf { it.isNotBlank() }?.let { headers["buvid"] = it }
+        cookieHeader(cookieOverride)?.let { headers["Cookie"] = it }
+
+        val response = httpTransport.execute(url = url, headers = headers)
+        val body = response.bodyText()
+        if (response.statusCode !in 200..299) {
+            throw BiliHttpException(response.statusCode, "B站接口请求", body.take(160))
+        }
+        return JSONObject(body)
     }
 
     private fun cookieHeader(rawCookie: String?): String? =

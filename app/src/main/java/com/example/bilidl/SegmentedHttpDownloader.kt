@@ -9,8 +9,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.io.File
@@ -18,6 +16,9 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicIntegerArray
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -75,8 +76,9 @@ private object NativePositionalFileWriterFactory : PositionalFileWriterFactory {
 }
 
 internal object SegmentedHttpDownloader {
-    private const val CHUNK_SIZE = 16L * 1024L * 1024L
-    private const val BUFFER_SIZE = 256 * 1024
+    private const val CHUNK_SIZE = 4L * 1024L * 1024L
+    private const val BUFFER_SIZE = 64 * 1024
+    private const val MAX_RANGE_CONNECTIONS = 256
     private const val MAX_RANGE_ATTEMPTS = 3
     private const val MAX_SEQUENTIAL_ATTEMPTS = 3
 
@@ -87,15 +89,25 @@ internal object SegmentedHttpDownloader {
         val resourceKey: String
     )
 
-    private const val SOURCE_SAMPLE_BYTES = 64 * 1024
+    private data class RangeLease(
+        val chunkIndex: Int,
+        val start: Long,
+        @Volatile var end: Long
+    ) {
+        @Volatile var currentOffset: Long = start
+        @Volatile var connected: Boolean = false
+        @Volatile var attemptStartedAtNanos: Long = System.nanoTime()
+        val transferredBytes = AtomicLong(0L)
+    }
+
+    private const val SOURCE_SAMPLE_BYTES = 32 * 1024
     private const val COMPLETE_MARKER_VERSION = "bili-transfer-v2"
-    private const val SOURCE_PROBE_TIMEOUT_MS = 3_000
-    private const val MAX_SOURCE_PROBES = 6
-    private const val CHECKPOINT_SYNC_BATCH = 4
+    private const val SOURCE_PROBE_TIMEOUT_MS = 1_500
+    private const val MAX_SOURCE_PROBES = 3
 
     /**
-     * BVD-style bounded CDN sampling: probe every candidate in parallel with at
-     * most 64 KiB per URL, then try the fastest verified sample first. Every
+     * Low-overhead CDN sampling: probe up to three candidates in parallel with at
+     * most 32 KiB per URL and a short timeout, then try the fastest verified sample first. Every
      * original URL remains in the fallback list if a sample is blocked/unsupported.
      */
     private suspend fun rankCandidatesBySpeed(
@@ -392,7 +404,7 @@ internal object SegmentedHttpDownloader {
             val status = connection.responseCode
             if (status == HttpURLConnection.HTTP_OK) return null
             if (status != HttpURLConnection.HTTP_PARTIAL) {
-                throw BiliHttpException(status, "CDN 探测")
+                throw BiliHttpException(status, "CDN 探测", readHttpErrorDetail(connection))
             }
             val contentRange = connection.getHeaderField("Content-Range").orEmpty()
             val match = Regex("""bytes\s+(\d+)-(\d+)/(\d+)""", RegexOption.IGNORE_CASE)
@@ -497,6 +509,19 @@ internal object SegmentedHttpDownloader {
         )
         val total = probe.totalBytes
         val inFlightBytes = AtomicLong(0L)
+        val lastStatsPublishNanos = AtomicLong(0L)
+        fun publishTransferStats(currentBytes: Long, force: Boolean = false) {
+            val now = System.nanoTime()
+            val previous = lastStatsPublishNanos.get()
+            if (force || (now - previous >= 150_000_000L &&
+                    lastStatsPublishNanos.compareAndSet(previous, now))
+            ) {
+                if (force) lastStatsPublishNanos.set(now)
+                onProgress(((currentBytes.coerceAtLeast(0L) * 100L) / total)
+                    .toInt().coerceIn(0, 99))
+                onTransferStats(currentBytes.coerceAtLeast(0L), total)
+            }
+        }
         val lock = Any()
         val resumedPercent = ((completedBytes.get() * 100L) / total)
             .toInt()
@@ -505,62 +530,126 @@ internal object SegmentedHttpDownloader {
         onTransferStats(completedBytes.get(), total)
 
         writerFactory.open(target).use { writer ->
-            val effectiveConcurrency = concurrency.coerceIn(1, 16)
-            val semaphore = Semaphore(effectiveConcurrency)
+            val effectiveConcurrency = concurrency.coerceIn(1, MAX_RANGE_CONNECTIONS)
             val pendingIndices = completed.indices.filterNot { completed[it] }
+            val pendingRanges = ConcurrentLinkedQueue<RangeLease>()
+            val outstandingParts = AtomicIntegerArray(chunkCount)
+            pendingIndices.forEach { index ->
+                outstandingParts.set(index, 1)
+                val rangeStart = index.toLong() * CHUNK_SIZE
+                val rangeEnd = minOf(total - 1L, rangeStart + CHUNK_SIZE - 1L)
+                pendingRanges.add(RangeLease(index, rangeStart, rangeEnd))
+            }
+            val activeRanges = mutableListOf<RangeLease>()
+            val activeRangesLock = Any()
+            val concurrencyController = AdaptiveRangeConcurrency(effectiveConcurrency)
             var completedSinceSync = 0
             var transferFailure: Throwable? = null
 
-            suspend fun transferRange(index: Int) {
-                semaphore.withPermit {
-                    if (isCancelled()) throw CancellationException("下载已暂停")
-                    val start = index.toLong() * CHUNK_SIZE
-                    val end = minOf(total - 1L, start + CHUNK_SIZE - 1L)
-                    downloadRangeWithRetry(
-                        url = url,
-                        cookie = cookie,
-                        probe = probe,
-                        writer = writer,
-                        start = start,
-                        end = end,
-                        isCancelled = isCancelled,
-                        completedBytes = completedBytes,
-                        inFlightBytes = inFlightBytes,
-                        totalBytes = total,
-                        onProgress = onProgress,
-                        onTransferStats = onTransferStats
-                    )
+            // Gopeed-style tail stealing: when a worker becomes free, split half
+            // of a slow connection's remaining range and enqueue that suffix.
+            fun stealSlowRange(): Boolean = synchronized(activeRangesLock) {
+                var victim: RangeLease? = null
+                var longestRemainingSeconds = 3.0
+                for (candidate in activeRanges) {
+                    val remaining = candidate.end - candidate.currentOffset + 1L
+                    if (!candidate.connected || remaining < 1024L * 1024L) continue
+                    val elapsedNanos = (System.nanoTime() - candidate.attemptStartedAtNanos)
+                        .coerceAtLeast(1L)
+                    val transferred = candidate.transferredBytes.get()
+                    val bytesPerSecond = transferred.toDouble() * 1_000_000_000.0 /
+                        elapsedNanos.toDouble()
+                    val remainingSeconds = if (bytesPerSecond > 0.0) {
+                        remaining.toDouble() / bytesPerSecond
+                    } else {
+                        4.0
+                    }
+                    if (remainingSeconds > longestRemainingSeconds) {
+                        longestRemainingSeconds = remainingSeconds
+                        victim = candidate
+                    }
+                }
+                val slowRange = victim ?: return@synchronized false
+                val remaining = slowRange.end - slowRange.currentOffset + 1L
+                val tailBytes = remaining / 2L
+                if (tailBytes < 512L * 1024L ||
+                    remaining - tailBytes < 512L * 1024L
+                ) return@synchronized false
+
+                val stolenStart = slowRange.currentOffset + remaining - tailBytes
+                val stolenEnd = slowRange.end
+                if (stolenStart <= slowRange.currentOffset || stolenStart > stolenEnd) {
+                    return@synchronized false
+                }
+                slowRange.end = stolenStart - 1L
+                outstandingParts.incrementAndGet(slowRange.chunkIndex)
+                pendingRanges.add(RangeLease(slowRange.chunkIndex, stolenStart, stolenEnd))
+                true
+            }
+
+            suspend fun transferRange(lease: RangeLease) {
+                if (isCancelled()) throw CancellationException("下载已暂停")
+                downloadRangeWithRetry(
+                    url = url,
+                    cookie = cookie,
+                    probe = probe,
+                    writer = writer,
+                    lease = lease,
+                    activeRangesLock = activeRangesLock,
+                    onConnected = { concurrencyController.onSuccess() },
+                    isCancelled = isCancelled,
+                    completedBytes = completedBytes,
+                    inFlightBytes = inFlightBytes,
+                    publishTransferStats = ::publishTransferStats,
+                    onRateLimited = { concurrencyController.onThrottle() }
+                )
+                if (outstandingParts.decrementAndGet(lease.chunkIndex) == 0) {
                     synchronized(lock) {
-                        completed[index] = true
+                        completed[lease.chunkIndex] = true
                         completedSinceSync++
-                        // Sync and persist in small batches rather than forcing the
-                        // storage device after every 16 MiB range. The map is only
-                        // advanced after the corresponding bytes have been synced.
-                        if (completedSinceSync >= CHECKPOINT_SYNC_BATCH) {
-                            if (!writer.sync()) {
-                                throw IOException("分段写入同步失败")
-                            }
-                            mapFile.writeText(
-                                completed.joinToString("") { if (it) "1" else "0" }
-                            )
-                            completedSinceSync = 0
-                        }
                     }
                 }
             }
 
             try {
-                if (effectiveConcurrency == 1) {
-                    // Keep deterministic checkpoint order for the single-connection mode.
-                    for (index in pendingIndices) {
-                        currentCoroutineContext().ensureActive()
-                        transferRange(index)
+                val workerCount = minOf(
+                    effectiveConcurrency.toLong(),
+                    maxOf(2L, pendingIndices.size.toLong() * 8L)
+                ).toInt()
+                (0 until workerCount).map { workerId ->
+                    async(Dispatchers.IO) {
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            if (workerId >= concurrencyController.currentLimit()) {
+                                val noWorkLeft = synchronized(activeRangesLock) {
+                                    activeRanges.isEmpty() && pendingRanges.isEmpty()
+                                }
+                                if (noWorkLeft) break
+                                delay(50)
+                                continue
+                            }
+                            val lease = synchronized(activeRangesLock) {
+                                pendingRanges.poll()?.also { activeRanges.add(it) }
+                            }
+                            if (lease == null) {
+                                val noWorkLeft = synchronized(activeRangesLock) {
+                                    activeRanges.isEmpty() && pendingRanges.isEmpty()
+                                }
+                                if (noWorkLeft) break
+                                if (!stealSlowRange()) delay(25)
+                                continue
+                            }
+                            try {
+                                transferRange(lease)
+                            } finally {
+                                synchronized(activeRangesLock) {
+                                    activeRanges.remove(lease)
+                                }
+                            }
+                            stealSlowRange()
+                        }
                     }
-                } else {
-                    pendingIndices.map { index ->
-                        async(Dispatchers.IO) { transferRange(index) }
-                    }.awaitAll()
-                }
+                }.awaitAll()
 
                 // Commit all remaining completed ranges before reporting 100%.
                 synchronized(lock) {
@@ -607,39 +696,58 @@ internal object SegmentedHttpDownloader {
         cookie: String?,
         probe: Probe,
         writer: PositionalFileWriter,
-        start: Long,
-        end: Long,
+        lease: RangeLease,
+        activeRangesLock: Any,
+        onConnected: () -> Unit,
         isCancelled: () -> Boolean,
         completedBytes: AtomicLong,
         inFlightBytes: AtomicLong,
-        totalBytes: Long,
-        onProgress: (Int) -> Unit,
-        onTransferStats: (Long, Long) -> Unit
+        publishTransferStats: (Long, Boolean) -> Unit,
+        onRateLimited: () -> Unit
     ): Long {
-        val expected = end - start + 1L
         var lastError: Exception? = null
 
         for (attempt in 0 until MAX_RANGE_ATTEMPTS) {
             val attemptBytes = AtomicLong(0L)
             try {
+                // A failed request restarts this lease from its first byte. A stolen
+                // suffix is a separate lease and never overlaps this retry.
+                val requestEnd = synchronized(activeRangesLock) {
+                    lease.currentOffset = lease.start
+                    lease.connected = false
+                    lease.transferredBytes.set(0L)
+                    lease.attemptStartedAtNanos = System.nanoTime()
+                    lease.end
+                }
                 val received = downloadRange(
-                    url, cookie, probe, writer, start, end, isCancelled
+                    url = url,
+                    cookie = cookie,
+                    probe = probe,
+                    writer = writer,
+                    lease = lease,
+                    requestEnd = requestEnd,
+                    activeRangesLock = activeRangesLock,
+                    onConnected = onConnected,
+                    isCancelled = isCancelled
                 ) { bytes ->
                     attemptBytes.addAndGet(bytes)
                     inFlightBytes.addAndGet(bytes)
                     val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
-                    onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
-                    onTransferStats(current, totalBytes)
+                    publishTransferStats(current, false)
                 }
-                if (received != expected) {
-                    throw RetryableDownloadException("分段长度不匹配：$received / $expected")
+                val expectedAfterStealing = synchronized(activeRangesLock) {
+                    lease.end - lease.start + 1L
+                }
+                if (received != expectedAfterStealing) {
+                    throw RetryableDownloadException(
+                        "分段长度不匹配：$received / $expectedAfterStealing"
+                    )
                 }
 
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 completedBytes.addAndGet(received)
                 val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
-                onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
-                onTransferStats(current, totalBytes)
+                publishTransferStats(current, true)
                 return received
             } catch (cancelled: CancellationException) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
@@ -647,9 +755,11 @@ internal object SegmentedHttpDownloader {
             } catch (error: Exception) {
                 inFlightBytes.addAndGet(-attemptBytes.get())
                 val current = (completedBytes.get() + inFlightBytes.get()).coerceAtLeast(0L)
-                onProgress(((current * 100L) / totalBytes).toInt().coerceIn(0, 99))
-                onTransferStats(current, totalBytes)
+                publishTransferStats(current, true)
                 lastError = error
+                lease.connected = false
+                val status = BiliDownloadRetryPolicy.httpStatus(error)
+                if (status == 429 || status == 503 || status == 509) onRateLimited()
                 if (!BiliDownloadRetryPolicy.shouldRetry(error, attempt, MAX_RANGE_ATTEMPTS)) {
                     throw error
                 }
@@ -664,13 +774,16 @@ internal object SegmentedHttpDownloader {
         cookie: String?,
         probe: Probe,
         writer: PositionalFileWriter,
-        start: Long,
-        end: Long,
+        lease: RangeLease,
+        requestEnd: Long,
+        activeRangesLock: Any,
+        onConnected: () -> Unit,
         isCancelled: () -> Boolean,
         onBytes: (Long) -> Unit
     ): Long = withContext(Dispatchers.IO) {
+        val start = lease.start
         val connection = openConnection(url, cookie).apply {
-            setRequestProperty("Range", "bytes=$start-$end")
+            setRequestProperty("Range", "bytes=$start-$requestEnd")
             val validator = DownloadTransportPolicy.ifRangeValidator(
                 probe.etag,
                 probe.lastModified
@@ -680,7 +793,7 @@ internal object SegmentedHttpDownloader {
         try {
             val status = connection.responseCode
             if (status != HttpURLConnection.HTTP_PARTIAL) {
-                throw BiliHttpException(status, "CDN 分段请求")
+                throw BiliHttpException(status, "CDN 分段请求", readHttpErrorDetail(connection))
             }
             val range = connection.getHeaderField("Content-Range").orEmpty()
             val match = Regex("""bytes\s+(\d+)-(\d+)/(\d+)""", RegexOption.IGNORE_CASE)
@@ -688,7 +801,7 @@ internal object SegmentedHttpDownloader {
             val actualStart = match.groupValues[1].toLong()
             val actualEnd = match.groupValues[2].toLong()
             val actualTotal = match.groupValues[3].toLong()
-            if (actualStart != start || actualEnd != end || actualTotal != probe.totalBytes) {
+            if (actualStart != start || actualEnd != requestEnd || actualTotal != probe.totalBytes) {
                 throw IOException("CDN 返回了不匹配的分段范围")
             }
             if (!DownloadTransportPolicy.responseMatchesValidator(
@@ -700,15 +813,25 @@ internal object SegmentedHttpDownloader {
             ) {
                 throw IOException("CDN 文件版本在下载期间发生变化，已停止合并不同版本的数据")
             }
+            // Expand the worker window as soon as the CDN accepts a validated
+            // range connection; do not wait for the entire chunk to finish.
+            lease.connected = true
+            onConnected()
 
             var offset = start
-            var remaining = end - start + 1L
             var received = 0L
             val buffer = ByteArray(BUFFER_SIZE)
             connection.inputStream.use { input ->
-                while (remaining > 0L) {
+                while (true) {
                     if (isCancelled()) throw CancellationException("下载已取消")
-                    val count = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                    val currentEnd = synchronized(activeRangesLock) { lease.end }
+                    val remaining = currentEnd - offset + 1L
+                    if (remaining <= 0L) break
+                    val count = input.read(
+                        buffer,
+                        0,
+                        minOf(buffer.size.toLong(), remaining).toInt()
+                    )
                     if (count < 0) throw RetryableDownloadException("分段连接提前结束")
                     if (count == 0) continue
                     val block = if (count == buffer.size) buffer else buffer.copyOf(count)
@@ -717,8 +840,11 @@ internal object SegmentedHttpDownloader {
                         throw IOException("本地分段写入失败（$written）")
                     }
                     offset += count
-                    remaining -= count
                     received += count
+                    synchronized(activeRangesLock) {
+                        lease.currentOffset = offset
+                    }
+                    lease.transferredBytes.addAndGet(count.toLong())
                     onBytes(count.toLong())
                 }
             }
@@ -799,7 +925,7 @@ internal object SegmentedHttpDownloader {
             // A 206 response is only a partial representation and must never be
             // published as a complete video, even if Content-Length matches its body.
             if (status != HttpURLConnection.HTTP_OK) {
-                throw BiliHttpException(status, "完整文件下载请求")
+                throw BiliHttpException(status, "完整文件下载请求", readHttpErrorDetail(connection))
             }
             val total = connection.contentLengthLong
             target.parentFile?.mkdirs()
@@ -913,7 +1039,7 @@ internal object SegmentedHttpDownloader {
         try {
             val status = connection.responseCode
             if (status != HttpURLConnection.HTTP_OK) {
-                throw BiliHttpException(status, "完整文件重新下载请求")
+                throw BiliHttpException(status, "完整文件重新下载请求", readHttpErrorDetail(connection))
             }
             val total = connection.contentLengthLong
             val existingLength = target.takeIf { it.isFile }?.length() ?: 0L
@@ -1014,6 +1140,22 @@ internal object SegmentedHttpDownloader {
     private fun releaseConnection(connection: HttpURLConnection) {
         runCatching { connection.errorStream?.close() }
         runCatching { connection.inputStream.close() }
+    }
+
+    /** Read a short CDN error response so an HTTP 403 is actionable in task details. */
+    private fun readHttpErrorDetail(connection: HttpURLConnection): String {
+        val body = runCatching {
+            connection.errorStream?.use { stream ->
+                val buffer = ByteArray(512)
+                val count = stream.read(buffer)
+                if (count > 0) String(buffer, 0, count, Charsets.UTF_8) else ""
+            }.orEmpty()
+        }.getOrDefault("")
+        val normalized = body.replace(Regex("\\s+"), " ").trim()
+        if (normalized.isNotBlank()) return normalized.take(240)
+        val contentType = connection.getHeaderField("Content-Type").orEmpty()
+        val server = connection.getHeaderField("Server").orEmpty()
+        return listOf(contentType, server).filter(String::isNotBlank).joinToString(" · ").take(120)
     }
 
     private fun openConnection(url: String, cookie: String?): HttpURLConnection {

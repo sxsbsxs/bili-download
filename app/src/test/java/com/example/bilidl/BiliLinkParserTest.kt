@@ -30,6 +30,14 @@ class BiliLinkParserTest {
     }
 
     @Test
+    fun acceptsBili2233ShortLinkForRedirectResolution() {
+        assertEquals(
+            "https://bili2233.cn/8zrZ2sV",
+            BiliLinkParser.normalize("复制打开 https://bili2233.cn/8zrZ2sV")
+        )
+    }
+
+    @Test
     fun convertsBangumiEpisode() {
         assertEquals(
             "https://www.bilibili.com/bangumi/play/ep12345",

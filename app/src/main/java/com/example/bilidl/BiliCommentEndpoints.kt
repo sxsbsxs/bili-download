@@ -4,11 +4,14 @@ package com.example.bilidl
  * Bilibili comment endpoints kept separate because top-level comments and
  * nested replies use different pagination contracts.
  *
- * Top-level comments use the documented page-number endpoint. Nested replies
- * use /reply/reply and are also page-number paginated.
+ * Legacy page-number URL helpers are retained for compatibility tests.
+ * Production top-level comments use the WBI cursor endpoint in BiliRepository.
  */
 internal object BiliCommentEndpoints {
     private const val BASE = "https://api.bilibili.com/x/v2/reply"
+
+    /** UI sort 0 = time, 2 = hot; WBI main-list mode values are 2/3. */
+    fun modeForSort(sort: Int): Int = if (sort == 0) 2 else 3
 
     fun main(aid: Long, page: Int, pageSize: Int, sort: Int): String {
         require(aid > 0L) { "视频 aid 无效" }

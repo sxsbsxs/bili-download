@@ -14,9 +14,13 @@ import com.example.bilidl.data.local.entity.DownloadResourceEntity
 import com.example.bilidl.data.local.entity.DownloadTaskEntity
 import com.example.bilidl.data.local.entity.DownloadTaskStatus
 import com.example.bilidl.data.repository.BiliDownloadTaskRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class BiliDownloadWorker(
@@ -152,7 +156,33 @@ class BiliDownloadWorker(
             var lastPersistedStage = restoredStage
             var progressCheckpointValidated = restoredProgress == 0
             val progressLock = Any()
-            val saved = BiliDownloadEngine.download(
+            data class PendingProgress(
+                val progress: Int,
+                val stage: String,
+                val detail: String,
+                val allowRegression: Boolean
+            )
+            // The engine exposes a synchronous progress callback. Queue durable Room
+            // updates in order instead of blocking its transfer thread.
+            val progressUpdates = Channel<PendingProgress>(Channel.UNLIMITED)
+            val progressWriterScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val progressWriterJob = progressWriterScope.launch {
+                for (update in progressUpdates) {
+                    runCatching {
+                        taskRepository.reportProgress(
+                            taskId = taskId,
+                            progress = update.progress,
+                            stage = update.stage,
+                            detail = update.detail,
+                            allowRegression = update.allowRegression
+                        )
+                    }.onFailure {
+                        android.util.Log.w("BiliDownloadWorker", "Unable to persist progress for $taskId", it)
+                    }
+                }
+            }
+            val saved = try {
+                BiliDownloadEngine.download(
                 applicationContext,
                 video,
                 quality,
@@ -218,20 +248,26 @@ class BiliDownloadWorker(
                                 stage != lastPersistedStage ||
                                 visibleProgress >= 100)
                         ) {
-                            runBlocking(Dispatchers.IO) {
-                                taskRepository.reportProgress(
-                                    taskId = taskId,
+                            val queued = progressUpdates.trySend(
+                                PendingProgress(
                                     progress = visibleProgress,
                                     stage = stage,
                                     detail = detail,
                                     allowRegression = validatesSavedProgress
                                 )
+                            ).isSuccess
+                            if (queued) {
+                                lastPersistedPercent = visibleProgress
+                                lastPersistedStage = stage
                             }
-                            lastPersistedPercent = visibleProgress
-                            lastPersistedStage = stage
                         }
                     }
                 }
+            }
+            } finally {
+                progressUpdates.close()
+                withContext(NonCancellable) { progressWriterJob.join() }
+                progressWriterScope.cancel()
             }
             if (taskId.isNotBlank()) {
                 val sidecarEntities = saved.additionalResources.mapIndexed { index, resource ->
@@ -281,7 +317,17 @@ class BiliDownloadWorker(
                 }
             }
             throw error
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
+            // Regex/initializer/linkage failures extend Error rather than Exception.
+            // Persist recoverable linkage failures so the task never remains stuck on
+            // the generic “正在恢复下载任务” state, but never swallow VM-fatal errors.
+            if (error is VirtualMachineError || error is ThreadDeath) throw error
+            val failureMessage = describeDownloadFailure(error)
+            android.util.Log.e(
+                "BiliDownloadWorker",
+                "Download task $taskId failed on attempt $runAttemptCount",
+                error
+            )
             val refreshPlaybackAddress = autoRefreshExpiredUrls &&
                 BiliDownloadRetryPolicy.shouldRefreshPlaybackAddress(error)
             val shouldRetry = runAttemptCount < maxRetries &&
@@ -291,22 +337,51 @@ class BiliDownloadWorker(
                     taskRepository.markQueued(
                         taskId,
                         if (refreshPlaybackAddress) {
-                            "CDN 地址已失效，正在重新获取播放地址后重试"
+                            "CDN 地址失效：$failureMessage；正在重新获取播放地址后重试"
                         } else {
-                            "网络暂时不可用，等待自动重试"
+                            "本次下载失败：$failureMessage；等待自动重试"
                         },
                         countAttempt = true,
+                        errorMessage = failureMessage,
                         preserveStage = true
                     )
                 }
                 Result.retry()
             } else {
                 if (taskId.isNotBlank()) {
-                    taskRepository.markFailed(taskId, error.message ?: "下载失败")
+                    taskRepository.markFailed(taskId, failureMessage)
                 }
-                Result.failure(workDataOf(KEY_ERROR to (error.message ?: "下载失败")))
+                Result.failure(workDataOf(KEY_ERROR to failureMessage))
             }
         }
+    }
+
+    private fun describeDownloadFailure(error: Throwable): String {
+        val chain = generateSequence(error) { it.cause }.take(8).toList()
+        val types = chain.map { it.javaClass.simpleName.ifBlank { it.javaClass.name } }
+            .distinct()
+            .joinToString(" → ")
+        val details = mutableListOf("异常链：$types")
+        val patternError = chain.filterIsInstance<java.util.regex.PatternSyntaxException>().firstOrNull()
+        if (patternError != null) {
+            details += "根本原因：PatternSyntaxException"
+            details += "正则错误：${patternError.description}"
+            details += "错误正则：${patternError.pattern}"
+            details += "错误位置：${patternError.index}"
+        } else {
+            val root = chain.lastOrNull()
+            val message = root?.message?.trim()?.takeIf(String::isNotBlank)
+                ?: chain.firstNotNullOfOrNull { it.message?.trim()?.takeIf(String::isNotBlank) }
+                ?: "异常未提供详细文本"
+            details += "根本原因：${root?.javaClass?.simpleName ?: "Exception"}"
+            details += "详细信息：$message"
+        }
+        // Keep the failed class name (for example d5.L) and every distinct cause message.
+        chain.mapNotNull { it.message?.trim()?.takeIf(String::isNotBlank) }
+            .distinct()
+            .filterNot { message -> details.any { it.endsWith(message) } }
+            .forEach { details += "调用上下文：$it" }
+        return details.joinToString("\n").take(2400)
     }
 
     private fun foregroundInfo(
@@ -321,7 +396,7 @@ class BiliDownloadWorker(
         }
         val isComplete = progress != null && progress >= 100
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_download)
+            .setSmallIcon(com.sxsbsxs.bilidl.R.drawable.ic_stat_download)
             .setContentTitle(if (isComplete) "BiliDl 下载完成" else "BiliDl 正在下载")
             .setContentText(detail.ifBlank { inputData.getString(KEY_TITLE).orEmpty() })
             .setOngoing(!isComplete)

@@ -5,6 +5,8 @@ package com.sxsbsxs.bilivdl.ui
  * repository, account and WorkManager implementations.
  */
 interface BiliVdlUiHost {
+    /** Navigate between the three retained top-level tabs with a horizontal swipe. */
+    fun navigateTabBySwipe(delta: Int)
     fun loadPopular(page: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
     fun searchVideos(query: String, page: Int, category: String, order: String, duration: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
     fun loadSearchHistory(callback: (List<String>) -> Unit)
@@ -35,6 +37,8 @@ interface BiliVdlUiHost {
     fun shareDownloadedTask(taskId: String)
     fun clearCompletedDownloads()
     fun retryFailedDownloads()
+    fun reparseDownload(taskId: String)
+    fun openDownloadDetails(taskId: String)
     fun clearDownloadHistory()
     fun loadAccount(callback: (BiliVdlAccount) -> Unit)
     fun loadSettings(callback: (BiliVdlSettings) -> Unit)

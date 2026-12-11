@@ -5,6 +5,12 @@ import org.junit.Test
 
 class BiliCommentEndpointsTest {
     @Test
+    fun mainSortMapsTimeAndHotToCurrentWbiModes() {
+        assertEquals(2, BiliCommentEndpoints.modeForSort(0))
+        assertEquals(3, BiliCommentEndpoints.modeForSort(2))
+    }
+
+    @Test
     fun mainCommentsUsePageNumberEndpoint() {
         assertEquals(
             "https://api.bilibili.com/x/v2/reply?type=1&oid=123456&pn=2&ps=20&sort=2",

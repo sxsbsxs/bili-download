@@ -92,6 +92,19 @@ class BiliDurlParserTest {
     }
 
     @Test
+    fun rejectsMalformedHttpUrlsAndUrlsContainingCredentials() {
+        val result = BiliDurlParser.normalize(
+            listOf(
+                BiliDirectSegment(listOf("https://", "https://?x=1"), 10L, 10L, 1),
+                BiliDirectSegment(listOf("https://user:pass@cdn.example/video"), 10L, 10L, 2),
+                BiliDirectSegment(listOf("https://cdn.example/video"), 10L, 10L, 3)
+            )
+        )
+        assertEquals(1, result.size)
+        assertEquals(listOf("https://cdn.example/video"), result.single().urls)
+    }
+
+    @Test
     fun ignoresSegmentsWithoutValidHttpCandidates() {
         val result = BiliDurlParser.normalize(
             listOf(

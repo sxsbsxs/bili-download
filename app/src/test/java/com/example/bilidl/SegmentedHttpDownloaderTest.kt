@@ -1,6 +1,7 @@
 package com.example.bilidl
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +20,7 @@ import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 class SegmentedHttpDownloaderTest {
@@ -58,6 +60,107 @@ class SegmentedHttpDownloaderTest {
             assertEquals(requestCountAfterDownload + 1, server.requests.size)
             assertEquals("bytes=0-0", server.ranges.last())
             assertArrayEquals(bytes, target.readBytes())
+        }
+    }
+
+    @Test
+    fun exitsIdleWorkersWhenLargeConnectionPresetHasOnlyOneSmallRange() = runBlocking {
+        val bytes = payload(256 * 1024)
+        LocalRangeServer(payload = bytes, etag = "\"small-high-concurrency\"").use { server ->
+            val target = File(temporaryFolder.root, "small-high-concurrency.bin")
+            withTimeout(10_000) {
+                SegmentedHttpDownloader.download(
+                    urls = listOf(server.url),
+                    target = target,
+                    cookie = null,
+                    concurrency = 256,
+                    isCancelled = { false },
+                    onProgress = { _ -> },
+                    writerFactory = TestFileWriterFactory
+                )
+            }
+            assertArrayEquals(bytes, target.readBytes())
+        }
+    }
+
+    @Test
+    fun stealsTheTailOfASlowRangeWithoutCorruptingTheOutput() = runBlocking {
+        val bytes = payload(CHUNK_SIZE * 2)
+        val slowRange = "bytes=$CHUNK_SIZE-${CHUNK_SIZE * 2 - 1}"
+        LocalRangeServer(
+            payload = bytes,
+            etag = "\"tail-steal\"",
+            delayedRange = slowRange,
+            slowRangeDelayMs = 3_500
+        ).use { server ->
+            val target = File(temporaryFolder.root, "tail-steal.bin")
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 2,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = TestFileWriterFactory
+            )
+
+            assertArrayEquals(bytes, target.readBytes())
+            assertTrue(
+                "Expected a second worker to request a suffix of the slow range: ${server.ranges}",
+                server.ranges.any { it.startsWith("bytes=${CHUNK_SIZE + CHUNK_SIZE / 2}-") }
+            )
+        }
+    }
+
+    @Test
+    fun syncsAllCompletedRangesOnceAfterSuccessfulTransfer() = runBlocking {
+        // Four full 4 MiB ranges verify the durable batch-sync path.
+        val bytes = payload(CHUNK_SIZE * 4)
+        val writerFactory = CountingFileWriterFactory()
+        LocalRangeServer(payload = bytes, etag = "\"sync-once\"").use { server ->
+            val target = File(temporaryFolder.root, "sync-once.bin")
+            SegmentedHttpDownloader.download(
+                urls = listOf(server.url),
+                target = target,
+                cookie = null,
+                concurrency = 4,
+                isCancelled = { false },
+                onProgress = { _ -> },
+                writerFactory = writerFactory
+            )
+            assertEquals(CHUNK_SIZE.toLong() * 4L, target.length())
+            assertEquals(1, writerFactory.syncCount.get())
+        }
+    }
+
+    @Test
+    fun syncsCompletedRangesAndPersistsCheckpointWhenPaused() = runBlocking {
+        val bytes = payload(CHUNK_SIZE * 2)
+        val writerFactory = CountingFileWriterFactory()
+        val paused = AtomicBoolean(false)
+        LocalRangeServer(payload = bytes, etag = "\"pause-sync\"").use { server ->
+            val target = File(temporaryFolder.root, "pause-sync.bin")
+            val failure = runCatching {
+                SegmentedHttpDownloader.download(
+                    urls = listOf(server.url),
+                    target = target,
+                    cookie = null,
+                    concurrency = 1,
+                    isCancelled = {
+                        // Cancel as soon as the local server has received the second
+                        // media-range request. This is deterministic and does not rely
+                        // on throttled transfer-stat callbacks or network timing.
+                        server.ranges.count { it != "bytes=0-0" } >= 2
+                    },
+                    onProgress = { _ -> },
+                    writerFactory = writerFactory
+                )
+            }.exceptionOrNull()
+
+            assertTrue("Expected the transfer to pause", failure != null)
+            assertEquals(1, writerFactory.syncCount.get())
+            assertEquals("10", File(target.absolutePath + ".ranges").readText())
+            assertEquals(CHUNK_SIZE.toLong() * 2L, target.length())
         }
     }
 
@@ -428,7 +531,7 @@ class SegmentedHttpDownloaderTest {
 
             assertArrayEquals(bytes, target.readBytes())
             assertTrue(server.referers.isNotEmpty())
-            assertTrue(server.referers.all { it == BiliCdnRequestPolicy.MOBILE_REFERER })
+            assertTrue(server.referers.all { it == BiliCdnRequestPolicy.BILIBILI_REFERER })
         }
     }
 
@@ -488,7 +591,7 @@ class SegmentedHttpDownloaderTest {
         ByteArray(size, byteAt)
 
     private companion object {
-        const val CHUNK_SIZE = 16 * 1024 * 1024
+        const val CHUNK_SIZE = 4 * 1024 * 1024
     }
 }
 
@@ -515,6 +618,32 @@ private object TestFileWriterFactory : PositionalFileWriterFactory {
     }
 }
 
+private class CountingFileWriterFactory : PositionalFileWriterFactory {
+    val syncCount = AtomicInteger(0)
+
+    override fun open(target: File): PositionalFileWriter {
+        val channel = RandomAccessFile(target, "rw").channel
+        return object : PositionalFileWriter {
+            override fun writeAt(offset: Long, bytes: ByteArray): Int {
+                val buffer = ByteBuffer.wrap(bytes)
+                var position = offset
+                while (buffer.hasRemaining()) {
+                    position += channel.write(buffer, position)
+                }
+                return bytes.size
+            }
+
+            override fun sync(): Boolean {
+                syncCount.incrementAndGet()
+                channel.force(true)
+                return true
+            }
+
+            override fun close() = channel.close()
+        }
+    }
+}
+
 /**
  * Tiny local HTTP server used to exercise the real HttpURLConnection range
  * path without touching Bilibili's CDN or requiring native-library loading.
@@ -527,7 +656,9 @@ private class LocalRangeServer(
     private val statusCode: Int? = null,
     private val truncateFirstDataRange: String? = null,
     private val rejectSingleByteProbe: Boolean = false,
-    private val rejectRangeRequests: Boolean = false
+    private val rejectRangeRequests: Boolean = false,
+    private val delayedRange: String? = null,
+    private val slowRangeDelayMs: Long = 0L
 ) : Closeable {
     private val server = ServerSocket(0)
     private val running = AtomicBoolean(true)
@@ -547,6 +678,7 @@ private class LocalRangeServer(
     val ranges = CopyOnWriteArrayList<String>()
     val requests = CopyOnWriteArrayList<String>()
     val referers = CopyOnWriteArrayList<String>()
+    val completedDataResponses = AtomicInteger(0)
     private val truncated = AtomicBoolean(false)
 
     fun replacePayload(value: ByteArray) {
@@ -644,6 +776,9 @@ private class LocalRangeServer(
             }
             output.write(response.toByteArray(Charsets.ISO_8859_1))
             output.flush()
+            if (range == delayedRange && slowRangeDelayMs > 0L) {
+                Thread.sleep(slowRangeDelayMs)
+            }
 
             val shouldTruncate = truncateFirstDataRange != null &&
                 range == truncateFirstDataRange &&
@@ -656,6 +791,7 @@ private class LocalRangeServer(
             } else {
                 output.write(body)
                 output.flush()
+                if (body.size > 1) completedDataResponses.incrementAndGet()
             }
         }
     }

@@ -12,8 +12,8 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:label="BiliDl"
-        android:icon="@mipmap/bilidl_icon"
-        android:roundIcon="@mipmap/bilidl_icon"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.BiliVdl">
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -28,15 +28,15 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
-        <activity android:name=".BiliWebLoginActivity" android:exported="false" />
-        <activity android:name=".SearchActivity" android:exported="false" />
-        <activity android:name=".AccountCenterActivity" android:exported="false" />
-        <activity android:name=".LocalPlaybackActivity" android:exported="false" android:supportsPictureInPicture="true" />
-        <activity android:name=".MediaInfoActivity" android:exported="false" />
-        <activity android:name=".MediaConversionActivity" android:exported="false" />
-        <activity android:name=".LocalResourceCenterActivity" android:exported="false" />
+        <activity android:name="com.example.bilidl.BiliWebLoginActivity" android:exported="false" />
+        <activity android:name="com.example.bilidl.SearchActivity" android:exported="false" />
+        <activity android:name="com.example.bilidl.AccountCenterActivity" android:exported="false" />
+        <activity android:name="com.example.bilidl.LocalPlaybackActivity" android:exported="false" android:supportsPictureInPicture="true" />
+        <activity android:name="com.example.bilidl.MediaInfoActivity" android:exported="false" />
+        <activity android:name="com.example.bilidl.MediaConversionActivity" android:exported="false" />
+        <activity android:name="com.example.bilidl.LocalResourceCenterActivity" android:exported="false" />
         <activity
-            android:name=".MainActivity"
+            android:name="com.example.bilidl.MainActivity"
             android:launchMode="singleTop"
             android:exported="true">
             <intent-filter>

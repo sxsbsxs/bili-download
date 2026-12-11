@@ -31,14 +31,62 @@ class BiliDownloadFileNamePolicyTest {
     }
 
     @Test
-    fun blankTemplateUsesTheKindSpecificDefault() {
+    fun blankTemplateUsesAvNumberAndVideoTitleByDefault() {
         val name = BiliDownloadFileNamePolicy.render(
             " ",
-            BiliDownloadFileNamePolicy.DEFAULT_AUDIO_TEMPLATE,
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
             "Sample",
-            "P2"
+            "P2",
+            aid = "123456"
         )
-        assertEquals("Audio-Sample-P2", name)
+        assertEquals("AV123456-Sample", name)
+    }
+
+    @Test
+    fun defaultAvFilenameAddsPageNumberOnlyForMultipartVideos() {
+        val singlePart = BiliDownloadFileNamePolicy.render(
+            " ",
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            "Sample",
+            "",
+            aid = "123456"
+        )
+        val secondPart = BiliDownloadFileNamePolicy.render(
+            " ",
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            "Sample",
+            "",
+            page = "2",
+            aid = "123456"
+        )
+        assertEquals("AV123456-Sample", singlePart)
+        assertEquals("AV123456-Sample-2", secondPart)
+    }
+
+    @Test
+    fun supportsAvNumberTokenInCustomTemplates() {
+        val name = BiliDownloadFileNamePolicy.render(
+            "AV{AV号}-{视频标题}",
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            "标题",
+            "",
+            aid = "98765"
+        )
+        assertEquals("AV98765-标题", name)
+    }
+
+    @Test
+    fun acceptsPlainChineseFilenameTokens() {
+        val name = BiliDownloadFileNamePolicy.render(
+            "{视频标题}-{分P标题}-{UP主名称}-{视频编号}-{分P序号}",
+            BiliDownloadFileNamePolicy.DEFAULT_MIXED_TEMPLATE,
+            "视频标题",
+            "第二集",
+            bvid = "BV1xx411c7mD",
+            upName = "UP 主",
+            page = "2"
+        )
+        assertEquals("视频标题-第二集-UP 主-BV1xx411c7mD-2", name)
     }
 
     @Test
@@ -85,6 +133,6 @@ class BiliDownloadFileNamePolicyTest {
             "命名模板中的变量括号不完整",
             BiliDownloadFileNamePolicy.validateTemplate("{VideoName}-{PartName")
         )
-        assertEquals(null, BiliDownloadFileNamePolicy.validateTemplate("{VideoName}-{BVID}"))
+        assertEquals(null, BiliDownloadFileNamePolicy.validateTemplate("{VideoName}-{BVID}-{AID}"))
     }
 }

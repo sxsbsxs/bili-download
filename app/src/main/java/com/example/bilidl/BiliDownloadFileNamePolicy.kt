@@ -12,6 +12,13 @@ internal object BiliDownloadFileNamePolicy {
     const val BVID_TOKEN = "{BVID}"
     const val UP_NAME_TOKEN = "{UPName}"
     const val PAGE_TOKEN = "{Page}"
+    const val AID_TOKEN = "{AID}"
+    private const val VIDEO_NAME_TOKEN_ZH = "{视频标题}"
+    private const val PART_NAME_TOKEN_ZH = "{分P标题}"
+    private const val BVID_TOKEN_ZH = "{视频编号}"
+    private const val UP_NAME_TOKEN_ZH = "{UP主名称}"
+    private const val PAGE_TOKEN_ZH = "{分P序号}"
+    private const val AID_TOKEN_ZH = "{AV号}"
 
     const val KEY_VIDEO_TEMPLATE = "file_name_template_video"
     const val KEY_AUDIO_TEMPLATE = "file_name_template_audio"
@@ -21,15 +28,15 @@ internal object BiliDownloadFileNamePolicy {
     const val DUPLICATE_APPEND_SUFFIX = 0
     const val DUPLICATE_KEEP_NAME = 1
 
-    const val DEFAULT_VIDEO_TEMPLATE = "Video-$VIDEO_NAME_TOKEN-$PART_NAME_TOKEN"
-    const val DEFAULT_AUDIO_TEMPLATE = "Audio-$VIDEO_NAME_TOKEN-$PART_NAME_TOKEN"
-    const val DEFAULT_MIXED_TEMPLATE = "$VIDEO_NAME_TOKEN-$PART_NAME_TOKEN"
+    const val DEFAULT_VIDEO_TEMPLATE = "AV{AID}-{VideoName}-{Page}"
+    const val DEFAULT_AUDIO_TEMPLATE = "AV{AID}-{VideoName}-音频-{Page}"
+    const val DEFAULT_MIXED_TEMPLATE = "AV{AID}-{VideoName}-{Page}"
 
     const val TEMPLATE_HINT =
-        "可用变量：{VideoName}、{PartName}、{BVID}、{UPName}、{Page}"
+        "默认格式：AV号-视频标题。也可插入：{AV号}、{视频标题}、{分P标题}、{UP主名称}、{视频编号}、{分P序号}。例如：AV{AV号}-{视频标题}"
 
     private const val MAX_BASE_NAME_BYTES = 200
-    private val tokenPattern = Regex("""\{([^{}]+)}""")
+    private val tokenPattern = Regex("""\{([^{}]+)\}""")
     private val illegalChars = Regex("""[\\/:*?"<>|\u0000-\u001F]""")
     private val whitespace = Regex("""\s+""")
     private val duplicateUnderscores = Regex("""_+""")
@@ -40,7 +47,14 @@ internal object BiliDownloadFileNamePolicy {
         PART_NAME_TOKEN.removeSurrounding("{", "}"),
         BVID_TOKEN.removeSurrounding("{", "}"),
         UP_NAME_TOKEN.removeSurrounding("{", "}"),
-        PAGE_TOKEN.removeSurrounding("{", "}")
+        PAGE_TOKEN.removeSurrounding("{", "}"),
+        AID_TOKEN.removeSurrounding("{", "}"),
+        VIDEO_NAME_TOKEN_ZH.removeSurrounding("{", "}"),
+        PART_NAME_TOKEN_ZH.removeSurrounding("{", "}"),
+        BVID_TOKEN_ZH.removeSurrounding("{", "}"),
+        UP_NAME_TOKEN_ZH.removeSurrounding("{", "}"),
+        PAGE_TOKEN_ZH.removeSurrounding("{", "}"),
+        AID_TOKEN_ZH.removeSurrounding("{", "}")
     )
 
     fun validateTemplate(template: String): String? {
@@ -63,7 +77,8 @@ internal object BiliDownloadFileNamePolicy {
         partName: String,
         bvid: String = "",
         upName: String = "",
-        page: String = ""
+        page: String = "",
+        aid: String = ""
     ): String {
         val requested = template.orEmpty().trim()
         val selected = requested
@@ -75,6 +90,13 @@ internal object BiliDownloadFileNamePolicy {
             .replace(BVID_TOKEN, bvid)
             .replace(UP_NAME_TOKEN, upName)
             .replace(PAGE_TOKEN, page)
+            .replace(AID_TOKEN, aid)
+            .replace(VIDEO_NAME_TOKEN_ZH, videoName)
+            .replace(PART_NAME_TOKEN_ZH, partName)
+            .replace(BVID_TOKEN_ZH, bvid)
+            .replace(UP_NAME_TOKEN_ZH, upName)
+            .replace(PAGE_TOKEN_ZH, page)
+            .replace(AID_TOKEN_ZH, aid)
         return sanitizeBaseName(rendered).ifBlank {
             sanitizeBaseName(videoName).ifBlank { "BiliDl media" }
         }
