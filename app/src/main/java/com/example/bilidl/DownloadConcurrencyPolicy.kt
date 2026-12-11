@@ -8,9 +8,10 @@ package com.example.bilidl
  */
 internal object DownloadConcurrencyPolicy {
     const val DEFAULT_INDEX = 7
+    const val MAX_INDEX = 9
 
     private val connections = intArrayOf(1, 2, 3, 5, 8, 16, 32, 64, 128, 256)
 
     fun connectionsForIndex(index: Int): Int =
-        connections[index.coerceIn(0, connections.lastIndex)]
+        connections[index.coerceIn(0, MAX_INDEX)]
 }
