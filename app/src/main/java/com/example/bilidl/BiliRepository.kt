@@ -3375,7 +3375,8 @@ class BiliRepository(
     }
 
     private fun resolveRedirect(input: String): String {
-        if (!input.contains("b23.tv", ignoreCase = true)) return input
+        val host = Uri.parse(input).host?.lowercase(Locale.ROOT)
+        if (host !in setOf("b23.tv", "www.b23.tv", "bili2233.cn", "www.bili2233.cn")) return input
         val connection = (URL(input).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = true
             connectTimeout = 15_000
