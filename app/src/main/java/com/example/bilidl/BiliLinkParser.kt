@@ -14,7 +14,7 @@ sealed class BiliLinkTarget {
  */
 object BiliLinkParser {
     private val acceptedUrl = Regex(
-        """https?://(?:(?:www|m|space)\.)?bilibili\.com/[^\s<>"']+|https?://b23\.tv/[^\s<>"']+""",
+        """https?://(?:(?:www|m|space)\.)?bilibili\.com/[^\s<>"']+|https?://b23\.tv/[^\s<>"']+|https?://(?:www\.)?bili2233\.cn/[^\s<>"']+""",
         RegexOption.IGNORE_CASE
     )
     private val anyUrl = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
