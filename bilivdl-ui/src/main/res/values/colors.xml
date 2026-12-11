@@ -18,6 +18,10 @@
     <color name="outline_subtle">#F0E3E8</color>
     <color name="outline_control">#E2D5DA</color>
     <color name="ripple_neutral">#16000000</color>
+    <color name="download_filter_bg">#FFF2F5</color>
+    <color name="download_filter_text">#252A33</color>
+    <color name="download_filter_stroke">#F0E3E8</color>
+    <color name="nav_item_tint">#7A7D87</color>
     <color name="skeleton_fill">#F7EFF2</color>
     <color name="skeleton_line">#F0E3E8</color>
     <color name="status_success">#176B4D</color>

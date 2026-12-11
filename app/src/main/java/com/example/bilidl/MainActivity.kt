@@ -505,7 +505,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     private fun buildVideoDetailPage(video: BiliVideo, searchItem: BiliSearchVideo?): View {
-        val page = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        val page = FrameLayout(this).apply { setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface)) }
         val content = layoutInflater.inflate(
             com.sxsbsxs.bilivdl.ui.R.layout.activity_video_player,
             page,
@@ -2367,7 +2367,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         var replyPageVisible = true
         var replyRequestToken = 0
         val replyPage = FrameLayout(this).apply {
-            setBackgroundColor(android.graphics.Color.WHITE)
+            setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
             isClickable = true
             isFocusable = true
             elevation = dp(8).toFloat()
@@ -2382,7 +2382,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         activeReplyPageClose = { closeReplyPage() }
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(android.graphics.Color.WHITE)
+            setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
             setPadding(dp(16), dp(8), dp(16), dp(16))
         }
         val replyHeader = LinearLayout(this).apply {
@@ -4023,7 +4023,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = shape(Color.WHITE, 12, BiliVdlUiKit.color(
+            background = shape(BiliVdlUiKit.color(
+                this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface
+            ), 12, BiliVdlUiKit.color(
                 this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
             ))
         }
@@ -5773,10 +5775,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         background = shape(
             BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
             20,
-            BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+            null
         )
+        elevation = dp(3).toFloat()
         setPadding(dp(16), dp(16), dp(16), dp(16))
-        elevation = 0f
     }
 
     private fun sideMargins(top: Int = 16) = LinearLayout.LayoutParams(match, wrap).apply {
@@ -8196,7 +8198,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         // QR authorization is the only sign-in route; the session is stored internally after approval.
         qrPanel = card()
         val qrBox = FrameLayout(this).apply {
-            background = shape(Color.WHITE, 16, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
+            background = shape(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 16, BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         qrIv = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
@@ -8205,7 +8207,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             textSize = 14f
             setTextColor(sub)
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#F5FFFFFF"))
+            setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
             setOnClickListener { refreshQr() }
         }
         qrBox.addView(qrIv, FrameLayout.LayoutParams(match, match))

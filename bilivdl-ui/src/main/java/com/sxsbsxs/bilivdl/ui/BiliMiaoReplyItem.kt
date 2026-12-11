@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,7 +102,7 @@ internal fun BiliMiaoReplyItem(
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = BiliVdlPalette.Ink,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.clickable(enabled = comment.userMid > 0L, onClick = onAvatarClick)
                     )
                     if (comment.isUploader) {
@@ -112,9 +111,9 @@ internal fun BiliMiaoReplyItem(
                             maxLines = 1,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(BiliVdlPalette.Brand)
+                                .background(MaterialTheme.colorScheme.primary)
                                 .padding(vertical = 2.dp, horizontal = 4.dp),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             fontSize = 10.sp,
                             lineHeight = 10.sp,
                             fontWeight = FontWeight.SemiBold
@@ -122,20 +121,20 @@ internal fun BiliMiaoReplyItem(
                     }
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Default.MoreHoriz, contentDescription = "更多评论操作", tint = BiliVdlPalette.Muted)
+                        Icon(Icons.Default.MoreHoriz, contentDescription = "更多评论操作", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (menuExpanded) {
                         ModalBottomSheet(
                             onDismissRequest = { menuExpanded = false },
-                            containerColor = Color.White,
-                            contentColor = BiliVdlPalette.Ink,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                             tonalElevation = 0.dp,
-                            dragHandle = { BottomSheetDefaults.DragHandle(color = BiliVdlPalette.Line) }
+                            dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outlineVariant) }
                         ) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 20.dp)) {
                                 Text(
                                     "评论操作",
-                                    color = BiliVdlPalette.Ink,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
@@ -150,12 +149,12 @@ internal fun BiliMiaoReplyItem(
                                     Icon(
                                         if (comment.ownedByMe) Icons.Default.DeleteOutline else Icons.Default.Flag,
                                         contentDescription = null,
-                                        tint = if (comment.ownedByMe) BiliVdlPalette.Error else BiliVdlPalette.Ink
+                                        tint = if (comment.ownedByMe) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         if (comment.ownedByMe) "删除评论" else "举报评论",
                                         modifier = Modifier.padding(start = 12.dp),
-                                        color = if (comment.ownedByMe) BiliVdlPalette.Error else BiliVdlPalette.Ink,
+                                        color = if (comment.ownedByMe) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                                         fontSize = 14.sp
                                     )
                                 }
@@ -173,7 +172,7 @@ internal fun BiliMiaoReplyItem(
                             Text(
                                 text = comment.timeText,
                                 maxLines = 1,
-                                color = BiliVdlPalette.Muted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.labelMedium
                             )
@@ -182,7 +181,7 @@ internal fun BiliMiaoReplyItem(
                             Text(
                                 text = "#${comment.floor}",
                                 maxLines = 1,
-                                color = BiliVdlPalette.Muted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
@@ -190,7 +189,7 @@ internal fun BiliMiaoReplyItem(
                             Text(
                                 text = comment.location,
                                 maxLines = 1,
-                                color = BiliVdlPalette.Muted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.labelMedium
                             )
@@ -200,7 +199,7 @@ internal fun BiliMiaoReplyItem(
                 SelectionContainer {
                     Text(
                         text = comment.text,
-                        color = BiliVdlPalette.Ink,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodyMedium,
                         lineHeight = 22.sp,
                         modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
@@ -225,13 +224,13 @@ internal fun BiliMiaoReplyItem(
                         Icon(
                             if (comment.liked) Icons.Default.ThumbUp else Icons.Default.ThumbUpOffAlt,
                             contentDescription = if (comment.liked) "取消点赞" else "点赞评论",
-                            tint = if (comment.liked) BiliVdlPalette.Brand else BiliVdlPalette.Muted,
+                            tint = if (comment.liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(end = 4.dp).size(14.dp)
                         )
                         Text(
                             text = comment.likes.coerceAtLeast(0).toString(),
                             style = MaterialTheme.typography.labelMedium,
-                            color = BiliVdlPalette.Muted
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Row(
@@ -261,7 +260,7 @@ internal fun BiliMiaoReplyItem(
             }
         }
         HorizontalDivider(
-            color = BiliVdlPalette.Line,
+            color = MaterialTheme.colorScheme.outlineVariant,
             thickness = 0.5.dp,
             modifier = Modifier.padding(start = 66.dp)
         )

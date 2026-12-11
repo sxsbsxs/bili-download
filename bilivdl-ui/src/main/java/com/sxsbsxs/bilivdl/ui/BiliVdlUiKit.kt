@@ -133,9 +133,9 @@ internal fun BiliComposeCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 4.dp
     ) {
         Column(content = content)
     }
@@ -149,9 +149,9 @@ internal fun BiliComposeViewSurface(
 ) {
     Surface(
         modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 4.dp
     ) {
         AndroidView(
             factory = { view.apply { clipToOutline = true } },
@@ -166,12 +166,12 @@ internal fun BiliComposeRecyclerSurface(
     recyclerView: RecyclerView,
     modifier: Modifier = Modifier
 ) {
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val containerColor = MaterialTheme.colorScheme.surface
     Surface(
         modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         color = containerColor,
-        tonalElevation = 1.dp
+        shadowElevation = 4.dp
     ) {
         AndroidView(
             factory = { recyclerView.apply { setBackgroundColor(containerColor.toArgb()) } },
@@ -247,7 +247,11 @@ object BiliVdlUiKit {
             ViewGroup.LayoutParams.MATCH_PARENT,
             dp(context, 60)
         )
-        setBackgroundColor(color(context, if (dark) R.color.black else R.color.surface))
+        if (dark) {
+            setBackgroundColor(color(context, R.color.black))
+        } else {
+            setBackgroundResource(R.drawable.bg_page_hero)
+        }
         val foregroundColor = color(context, if (dark) R.color.white else R.color.content_primary)
         setTitleTextColor(foregroundColor)
         if (!dark) setTitleTextAppearance(context, R.style.BiliVdlToolbarTitle)
@@ -331,9 +335,8 @@ object BiliVdlUiKit {
     fun surfaceCard(context: Context, radiusDp: Int = 18): MaterialCardView =
         MaterialCardView(context).apply {
             radius = dp(context, radiusDp.coerceIn(0, 24)).toFloat()
-            cardElevation = 0f
+            cardElevation = dp(context, 3).toFloat()
             setCardBackgroundColor(color(context, R.color.surface))
-            strokeWidth = dp(context, 1)
-            setStrokeColor(color(context, R.color.outline_subtle))
+            strokeWidth = 0
         }
 }

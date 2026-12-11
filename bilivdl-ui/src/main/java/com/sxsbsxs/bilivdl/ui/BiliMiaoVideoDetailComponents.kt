@@ -150,12 +150,12 @@ private fun BiliMiaoVideoStatButton(
             imageVector = icon,
             contentDescription = label,
             modifier = Modifier.size(21.dp),
-            tint = if (selected) Color(0xFFFB7299) else Color(0xFF555B65)
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(3.dp))
         Text(
             text = count,
-            color = if (selected) Color(0xFFFB7299) else Color(0xFF737984),
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 10.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
@@ -194,21 +194,21 @@ internal fun BiliMiaoUploaderRow(
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleSmall,
-                color = Color(0xFFFB7299),
+                color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "UP主",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF858B95)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Surface(
             onClick = onFollow,
-            shape = RoundedCornerShape(8.dp),
-            color = Color(0xFFFB7299),
-            contentColor = Color.White
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
         ) {
             Text(
                 "+ 关注",
@@ -299,7 +299,7 @@ internal fun BiliMiaoPartStrip(
             )
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onMoreClick, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("全部 ${pages.size} P", color = Color(0xFFFB7299))
+                Text("全部 ${pages.size} P", color = MaterialTheme.colorScheme.primary)
             }
         }
         LazyRow(
@@ -311,9 +311,9 @@ internal fun BiliMiaoPartStrip(
                 val selected = page.pageNumber == currentPage
                 Surface(
                     modifier = Modifier.heightIn(min = 56.dp),
-                    shape = RoundedCornerShape(9.dp),
-                    color = if (selected) Color.White else MaterialTheme.colorScheme.surfaceVariant,
-                    border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFB7299)) else null,
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant,
+                    border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
                     onClick = { onSelectPage(page.pageNumber) }
                 ) {
                     Column(
@@ -322,7 +322,7 @@ internal fun BiliMiaoPartStrip(
                     ) {
                         Text(
                             "P${page.pageNumber}",
-                            color = if (selected) Color(0xFFFB7299) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                         )
