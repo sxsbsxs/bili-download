@@ -33,6 +33,7 @@ import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import java.util.Locale
 
 /** Built-in Media3 playback with shared speed, seek and PiP controls. */
+@androidx.annotation.OptIn(UnstableApi::class)
 class LocalPlaybackActivity : ComponentActivity() {
 
     private var mediaPlayer: ExoPlayer? = null
@@ -117,7 +118,6 @@ class LocalPlaybackActivity : ComponentActivity() {
         )
     }
 
-    @OptIn(UnstableApi::class)
     private fun buildVideoPlayer(title: String, uri: Uri): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
