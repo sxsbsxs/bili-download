@@ -68,7 +68,13 @@ private fun BiliTheme(content: @Composable () -> Unit) = BiliVdlTheme(content)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class)
 @Composable
-internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>, version: Int) {
+internal fun BiliHomeScreen(
+    host: BiliVdlUiHost,
+    expanded: MutableState<Boolean>,
+    version: Int,
+    pendingSharedLink: String?,
+    onSharedLinkConsumed: () -> Unit
+) {
     var videos by remember { mutableStateOf<List<BiliVdlVideo>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
@@ -129,6 +135,14 @@ internal fun BiliHomeScreen(host: BiliVdlUiHost, expanded: MutableState<Boolean>
             }.onFailure { error = it.message ?: "搜索失败"; hasMore = false }
             loading = false
         } }
+    }
+    LaunchedEffect(pendingSharedLink) {
+        val shared = pendingSharedLink?.trim().orEmpty()
+        if (shared.isNotEmpty()) {
+            query = shared
+            search()
+            onSharedLinkConsumed()
+        }
     }
     fun loadMore() {
         if (loading || !hasMore || videos.isEmpty()) return
