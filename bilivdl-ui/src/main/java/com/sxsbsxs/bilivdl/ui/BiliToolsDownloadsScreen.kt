@@ -3,7 +3,6 @@ package com.sxsbsxs.bilivdl.ui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -36,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import com.happycola233.bilitools.data.model.DownloadGroup
@@ -151,14 +151,14 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
     val completedCount = tasks.count { it.status.equals("completed", true) }
     val failedCount = tasks.count { it.status.equals("failed", true) }
 
-    Column(Modifier.fillMaxSize().background(BiliVdlPalette.Canvas)) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
-            Modifier.fillMaxWidth().background(Color.White)
-                .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 10.dp),
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                .padding(start = Spacing.lg, end = Spacing.sm, top = Spacing.sm, bottom = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("下载", style = MaterialTheme.typography.headlineSmall, color = BiliVdlPalette.Ink, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text("下载", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             }
             if (selectionMode) {
                 TextButtonCompat(
@@ -181,22 +181,23 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
             }
         }
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)
                 .animateContentSize(),
-            shape = RoundedCornerShape(18.dp),
-            color = Color.White,
-            border = BorderStroke(1.dp, BiliVdlPalette.Line)
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            tonalElevation = 1.dp
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.md),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                DownloadStatusMetric("进行中", runningCount, BiliVdlPalette.Brand)
-                Box(Modifier.width(1.dp).height(30.dp).background(BiliVdlPalette.Line))
-                DownloadStatusMetric("已完成", completedCount, BiliVdlPalette.Success)
-                Box(Modifier.width(1.dp).height(30.dp).background(BiliVdlPalette.Line))
-                DownloadStatusMetric("失败", failedCount, BiliVdlPalette.Error)
+                DownloadStatusMetric("进行中", runningCount, MaterialTheme.colorScheme.primary)
+                Box(Modifier.width(1.dp).height(30.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                DownloadStatusMetric("已完成", completedCount, MaterialTheme.colorScheme.tertiary)
+                Box(Modifier.width(1.dp).height(30.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                DownloadStatusMetric("失败", failedCount, MaterialTheme.colorScheme.error)
             }
         }
         if (loading && tasks.isEmpty()) {
@@ -212,9 +213,9 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.Download, null, tint = BiliVdlPalette.Subtle, modifier = Modifier.size(44.dp))
-                    Text("暂无下载任务", color = BiliVdlPalette.Ink, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    Text("解析视频后，下载任务会显示在这里", color = BiliVdlPalette.Muted, style = MaterialTheme.typography.bodySmall)
+                    Icon(Icons.Default.Download, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(44.dp))
+                    Text("暂无下载任务", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Text("解析视频后，下载任务会显示在这里", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
             }
         } else {
@@ -225,8 +226,8 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 expandedGroupIds = expandedGroupIds,
                 collapsedSections = collapsedSections,
                 swipedGroupId = swipedGroupId,
-                contentTopPadding = 4.dp,
-                listBottomPadding = 20.dp,
+                contentTopPadding = Spacing.xs,
+                listBottomPadding = Spacing.lg,
                 onToggleSection = { type ->
                     collapsedSections = if (type in collapsedSections) collapsedSections - type else collapsedSections + type
                 },
@@ -286,7 +287,7 @@ private fun DownloadStatusMetric(label: String, value: Int, accent: Color) {
         Text(
             value.toString(),
             style = MaterialTheme.typography.titleLarge,
-            color = BiliVdlPalette.Ink,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
         )
         Text(label, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
@@ -305,5 +306,17 @@ private fun stableBiliTaskId(value: String): Long {
 private fun TextButtonCompat(label: String, onClick: () -> Unit) {
     androidx.compose.material3.TextButton(onClick = onClick) {
         Text(label, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+
+@Preview(showBackground = true)
+@Composable
+private fun DownloadStatusMetricPreview() {
+    BiliVdlTheme {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+            DownloadStatusMetric("进行中", 2, MaterialTheme.colorScheme.primary)
+            DownloadStatusMetric("已完成", 8, MaterialTheme.colorScheme.tertiary)
+        }
     }
 }

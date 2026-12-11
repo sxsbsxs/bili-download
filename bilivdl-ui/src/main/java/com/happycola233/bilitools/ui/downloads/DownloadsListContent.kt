@@ -12,6 +12,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sxsbsxs.bilivdl.ui.R
+import com.sxsbsxs.bilivdl.ui.Spacing
 import com.happycola233.bilitools.core.formatEstimatedTime
 import com.happycola233.bilitools.data.model.DownloadGroup
 import com.happycola233.bilitools.data.model.DownloadItem
@@ -150,6 +152,7 @@ internal fun DownloadsListContent(
 
     LazyColumn(
         state = listState,
+        verticalArrangement = Arrangement.spacedBy(Spacing.list),
         contentPadding = PaddingValues(
             top = contentTopPadding,
             bottom = listBottomPadding,

@@ -10,6 +10,21 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -39,6 +54,141 @@ fun Modifier.biliTabSwipe(onSwipe: (Int) -> Unit): Modifier = pointerInput(Unit)
         },
         onDragCancel = { horizontalDistance = 0f }
     )
+}
+
+/**
+ * Compose-first primitives for newly migrated screens. The View factories below
+ * remain compatibility bridges for existing Fragment/XML callers and should not
+ * be used by new Composables.
+ */
+@Composable
+internal fun BiliComposeToolbar(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "返回")
+            }
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            actions()
+        }
+    }
+}
+
+@Composable
+internal fun BiliComposePrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        enabled = enabled,
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+internal fun BiliComposeOutlinedButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        enabled = enabled,
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+internal fun BiliComposeCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp
+    ) {
+        Column(content = content)
+    }
+}
+
+/** Hosts a legacy View subtree in an M3 card while the screen is migrated incrementally. */
+@Composable
+internal fun BiliComposeViewSurface(
+    view: View,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp
+    ) {
+        AndroidView(
+            factory = { view.apply { clipToOutline = true } },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/** Wraps a legacy RecyclerView in the same themed M3 surface as Compose cards. */
+@Composable
+internal fun BiliComposeRecyclerSurface(
+    recyclerView: RecyclerView,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = containerColor,
+        tonalElevation = 1.dp
+    ) {
+        AndroidView(
+            factory = { recyclerView.apply { setBackgroundColor(containerColor.toArgb()) } },
+            update = { it.setBackgroundColor(containerColor.toArgb()) },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BiliComposeCardPreview() {
+    BiliVdlTheme {
+        BiliComposeCard(modifier = Modifier.padding(Spacing.md)) {
+            Text("BiliDl", modifier = Modifier.padding(Spacing.md), style = MaterialTheme.typography.titleMedium)
+        }
+    }
 }
 
 object BiliVdlUiKit {

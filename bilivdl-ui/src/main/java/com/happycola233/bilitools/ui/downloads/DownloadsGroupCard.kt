@@ -162,7 +162,7 @@ internal fun DownloadsGroupCard(
         modifier = modifier.fillMaxWidth().padding(
             start = selectionMotion.cardInset,
             end = selectionMotion.cardInset,
-            bottom = 8.dp,
+            bottom = 0.dp,
         ),
     ) { swipeModifier ->
         Column(swipeModifier.fillMaxWidth()) {
