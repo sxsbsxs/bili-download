@@ -106,7 +106,7 @@ import kotlinx.coroutines.withContext
  * 登录页： showQrCode(bitmap, session.url, session.key) / setQrStatus(msg,isError) / showQrExpired()
  *          loginSuccess(name,avatar,vip) / loginFailed(msg) / logoutDone()
  * 设置：   值保存在 SharedPreferences("ui")，键：quality(Int 0..4 =自动/1080/720/480/360)
- *          concurrent(Int 0..5 =1/2/3/5/8/16) wifi_only danmaku audio_only notify(Boolean)
+ *          concurrent(Int 0..9 =1/2/3/5/8/16/32/64/128/256) wifi_only danmaku audio_only notify(Boolean)
  *          变化时会回调 onSettingChanged(key, value)
  */
 @UnstableApi
@@ -3841,14 +3841,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         var selectedConcurrencyIndex = prefs.getInt(
             "concurrent",
             DownloadConcurrencyPolicy.DEFAULT_INDEX
-        ).coerceIn(0, 5)
+        ).coerceIn(0, DownloadConcurrencyPolicy.connectionsCount - 1)
         val concurrencyGroup = com.google.android.material.chip.ChipGroup(this).apply {
             isSingleSelection = true
             isSelectionRequired = true
             chipSpacingHorizontal = dp(8)
             chipSpacingVertical = dp(4)
         }
-        val concurrencyChips = listOf(1, 2, 3, 5, 8, 16).mapIndexed { index, connections ->
+        val concurrencyChips = listOf(1, 2, 3, 5, 8, 16, 32, 64, 128, 256).mapIndexed { index, connections ->
             com.google.android.material.chip.Chip(this).apply {
                 id = View.generateViewId()
                 text = "$connections 连接"
@@ -5560,7 +5560,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
 
     private val qualityOptions = arrayOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
-    private val concurrentOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（推荐）", "16 连接（高并发）")
+    private val concurrentOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接", "16 连接", "32 连接", "64 连接（默认）", "128 连接", "256 连接（最高）")
 
     // ---------------- 状态 ----------------
     private lateinit var prefs: SharedPreferences
