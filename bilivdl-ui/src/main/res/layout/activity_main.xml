@@ -10,18 +10,14 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/outline_subtle" />
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
         android:layout_width="match_parent"
         android:layout_height="72dp"
         android:visibility="visible"
         android:alpha="1"
-        android:background="@color/surface"
-        android:elevation="4dp"
+        android:background="@drawable/bg_bottom_nav"
+        android:elevation="12dp"
         app:itemIconSize="24dp"
         app:itemBackground="@android:color/transparent"
         app:itemTextAppearanceActive="@style/BiliVdlNavigationLabelActive"
