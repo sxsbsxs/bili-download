@@ -7105,15 +7105,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
      */
     private fun handleIncomingShareIntent(source: Intent?) {
         val sharedText = when (source?.action) {
-            Intent.ACTION_SEND -> source.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            Intent.ACTION_SEND -> (
+                source.getCharSequenceExtra(Intent.EXTRA_TEXT)
+                    ?: source.getCharSequenceExtra(Intent.EXTRA_HTML_TEXT)
+                    ?: source.clipData?.getItemAt(0)?.coerceToText(this)
+                )?.toString()
             Intent.ACTION_VIEW -> source.dataString
             else -> null
         }?.trim().orEmpty()
         if (sharedText.isBlank() || BiliLinkParser.parseTarget(sharedText) == null) return
 
-        input.setText(sharedText)
-        input.setSelection(input.text.length)
-        runHomeSearch()
+        // Route the shared text into the visible Compose search field. The legacy
+        // EditText below is intentionally invisible and must not receive shares.
+        selectTab(0)
+        supportFragmentManager.executePendingTransactions()
+        (supportFragmentManager.findFragmentByTag("bilivdl-home") as? HomeFragment)
+            ?.submitSharedLink(sharedText)
     }
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
