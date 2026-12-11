@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.happycola233.bilitools.data.model.DownloadGroup
 import com.happycola233.bilitools.data.model.DownloadItem
 import com.happycola233.bilitools.data.model.DownloadMediaParams
@@ -65,18 +68,48 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
     var collapsedSections by remember { mutableStateOf<Set<DownloadSectionType>>(emptySet()) }
     var swipedGroupId by remember { mutableStateOf<Long?>(null) }
     var refreshInFlight by remember { mutableStateOf(false) }
+    var loadError by remember { mutableStateOf(false) }
+    var refreshRequestId by remember { mutableStateOf(0) }
     val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    val refreshScope = rememberCoroutineScope()
 
     fun refresh(showLoading: Boolean = true) {
         if (refreshInFlight) return
+        val requestId = refreshRequestId + 1
+        refreshRequestId = requestId
         refreshInFlight = true
+        loadError = false
         if (showLoading && tasks.isEmpty()) loading = true
-        host.loadDownloadTasks { value ->
-            main.post {
-                tasks = value
-                loading = false
-                refreshInFlight = false
+        try {
+            host.loadDownloadTasks { value ->
+                main.post {
+                    // Ignore a late response from a request that already timed out
+                    // and was superseded by a newer refresh.
+                    if (requestId == refreshRequestId) {
+                        tasks = value
+                        loading = false
+                        refreshInFlight = false
+                        loadError = false
+                    }
+                }
             }
+            // A missing callback must never leave the page in a permanent spinner
+            // state. The next polling cycle can retry without requiring app restart.
+            refreshScope.launch {
+                delay(8_000)
+                if (requestId == refreshRequestId && refreshInFlight) {
+                    refreshInFlight = false
+                    loading = false
+                    loadError = true
+                }
+            }
+        } catch (error: Throwable) {
+            if (requestId == refreshRequestId) {
+                refreshInFlight = false
+                loading = false
+                loadError = true
+            }
+            android.util.Log.e("BiliDlDownloads", "Unable to refresh download tasks", error)
         }
     }
 
@@ -172,7 +205,7 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                     Icon(Icons.Default.Close, "退出选择", tint = MaterialTheme.colorScheme.onSurface)
                 }
             } else {
-                IconButton(onClick = { refresh() }, enabled = !loading) {
+                IconButton(onClick = { refresh() }, enabled = !refreshInFlight) {
                     Icon(Icons.Default.Refresh, "刷新下载", tint = MaterialTheme.colorScheme.onSurface)
                 }
                 IconButton(onClick = { selectionMode = true }) {
@@ -206,6 +239,18 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.material3.CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            }
+        } else if (loadError && groups.isEmpty()) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxSize().padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Default.Refresh, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
+                    Text("下载记录暂时无法加载", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+                    Text("读取超时或暂时发生错误。可以重试，不需要退出应用。", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = { refresh() }) { Text("重新加载") }
+                }
             }
         } else if (groups.isEmpty()) {
             androidx.compose.foundation.layout.Box(
