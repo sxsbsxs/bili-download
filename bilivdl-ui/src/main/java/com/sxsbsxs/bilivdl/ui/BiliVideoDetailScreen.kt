@@ -242,7 +242,7 @@ fun BiliVideoDetailScreen(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Text("相关推荐", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    BiliComposeViewSurface(view = relatedSection, modifier = Modifier.fillMaxWidth().wrapContentHeight())
+                    AndroidView(factory = { relatedSection }, modifier = Modifier.fillMaxWidth().wrapContentHeight())
                     Spacer(Modifier.height(18.dp))
                 }
             } else {
@@ -363,7 +363,7 @@ private fun PlayerControlButton(
     Surface(
         onClick = { haptics.tap(); onClick() },
         modifier = modifier.heightIn(min = 44.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         color = if (primary) MaterialTheme.colorScheme.primary else Color.White,
         border = if (primary) null else BorderStroke(
             1.dp,
@@ -443,7 +443,7 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
         Box(
             Modifier.width(indicatorWidth).height(3.dp).background(
                 indicatorColor,
-                RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+                MaterialTheme.shapes.extraSmall
             )
         )
     }
