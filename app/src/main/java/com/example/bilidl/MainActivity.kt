@@ -6048,7 +6048,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         // identifier is still a search query: BVD returns related results for
         // those identifiers, so do not short-circuit the search to one video.
         val isExplicitVideoUrl = Regex(
-            """(?i)(https?://|www\.|bilibili\.com/|b23\.tv/)"""
+            """(?i)(https?://|www\.|bilibili\.com/|b23\.tv/|bili2233\.cn/)"""
         ).containsMatchIn(query)
         val normalized = if (isExplicitVideoUrl) {
             (BiliLinkParser.parseTarget(query) as? BiliLinkTarget.Video)?.url
