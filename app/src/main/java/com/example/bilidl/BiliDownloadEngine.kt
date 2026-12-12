@@ -82,6 +82,7 @@ object BiliDownloadEngine {
         // 下载页任务行要自己画「已传/总量 · 速度 · 圆环」，因此除了人读文案还要数字。
         onTransferStats: (downloadedBytes: Long, totalBytes: Long, speedBytesPerSec: Long) -> Unit =
             { _, _, _ -> },
+        onDiagnostics: (connections: Int, chunks: Int, host: String) -> Unit = { _, _, _ -> },
         progress: (Int, String) -> Unit
     ): SavedDownload = withContext(Dispatchers.IO) {
         val repository = BiliRepository { cookie }
@@ -201,7 +202,8 @@ object BiliDownloadEngine {
                             if (rate > 0L) audioRate.set(rate)
                             onTransferStats(bytes, total, rate)
                             reportAudioProgress()
-                        }
+                        },
+                        onDiagnostics = onDiagnostics
                     ) { value ->
                         audioPercent.set(value)
                         reportAudioProgress()
@@ -314,7 +316,8 @@ object BiliDownloadEngine {
                                         videoTotal.set(total)
                                         if (rate > 0L) videoRate.set(rate)
                                         reportParallelProgress()
-                                    }
+                                    },
+                                    onDiagnostics = onDiagnostics
                                 ) { value ->
                                     videoPercent.set(value)
                                     videoCheckpointReported.set(true)
@@ -367,7 +370,8 @@ object BiliDownloadEngine {
                                 if (rate > 0L) videoRate.set(rate)
                                 onTransferStats(bytes, total, rate)
                                 reportVideoProgress()
-                            }
+                            },
+                            onDiagnostics = onDiagnostics
                         ) { value ->
                             videoPercent.set(value)
                             reportVideoProgress()
@@ -517,7 +521,8 @@ object BiliDownloadEngine {
                             if (rate > 0L) mediaRate.set(rate)
                             onTransferStats(bytes, total, rate)
                             reportMediaProgress()
-                        }
+                        },
+                        onDiagnostics = onDiagnostics
                     ) { value ->
                         mediaPercent.set(value)
                         reportMediaProgress()
@@ -913,6 +918,7 @@ object BiliDownloadEngine {
         isCancelled: () -> Boolean,
         onTransfer: (downloadedBytes: Long, totalBytes: Long, speedBytesPerSec: Long) -> Unit =
             { _, _, _ -> },
+        onDiagnostics: (connections: Int, chunks: Int, host: String) -> Unit = { _, _, _ -> },
         onProgress: (Int) -> Unit
     ) {
         val speedMeter = DownloadSpeedMeter()
@@ -929,7 +935,8 @@ object BiliDownloadEngine {
             onTransferStats = { transferredBytes, totalBytes ->
                 speedMeter.sampleRate(transferredBytes)?.let { lastRate = it }
                 onTransfer(transferredBytes, totalBytes, lastRate)
-            }
+            },
+            onDiagnostics = onDiagnostics
         )
     }
 

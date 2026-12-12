@@ -196,7 +196,9 @@ internal object SegmentedHttpDownloader {
         onTransferStats: (Long, Long) -> Unit = { _, _ -> },
         writerFactory: PositionalFileWriterFactory = NativePositionalFileWriterFactory,
         sourceMode: BiliDownloadSourceMode = BiliDownloadSourceMode.AUTO_PROBE,
-        customHost: String = ""
+        customHost: String = "",
+        // 详情面板的诊断行：实际并发、分段数、命中的 CDN 域名。
+        onDiagnostics: (connections: Int, chunks: Int, host: String) -> Unit = { _, _, _ -> }
     ) = withContext(Dispatchers.IO) {
         if (isCancelled()) throw CancellationException("下载已暂停")
         val originalUrls = urls.distinct()
@@ -235,7 +237,7 @@ internal object SegmentedHttpDownloader {
             try {
                 val validatedProbe = downloadOne(
                     url, target, cookie, concurrency, isCancelled,
-                    onProgress, onTransferStats, writerFactory
+                    onProgress, onTransferStats, writerFactory, onDiagnostics
                 )
                 // Only validator-backed range transfers can be safely reused after
                 // a mux/publish retry. A plain GET without a stable validator is not
@@ -341,7 +343,8 @@ internal object SegmentedHttpDownloader {
         isCancelled: () -> Boolean,
         onProgress: (Int) -> Unit,
         onTransferStats: (Long, Long) -> Unit,
-        writerFactory: PositionalFileWriterFactory
+        writerFactory: PositionalFileWriterFactory,
+        onDiagnostics: (connections: Int, chunks: Int, host: String) -> Unit
     ): Probe? {
         val probe = probeWithRetry(url, cookie)
         if (
@@ -356,7 +359,7 @@ internal object SegmentedHttpDownloader {
         try {
             downloadRanges(
                 url, target, cookie, probe, concurrency, isCancelled,
-                onProgress, onTransferStats, writerFactory
+                onProgress, onTransferStats, writerFactory, onDiagnostics
             )
             return probe
         } catch (error: BiliHttpException) {
@@ -442,7 +445,8 @@ internal object SegmentedHttpDownloader {
         isCancelled: () -> Boolean,
         onProgress: (Int) -> Unit,
         onTransferStats: (Long, Long) -> Unit,
-        writerFactory: PositionalFileWriterFactory
+        writerFactory: PositionalFileWriterFactory,
+        onDiagnostics: (connections: Int, chunks: Int, host: String) -> Unit
     ) = coroutineScope {
         target.parentFile?.mkdirs()
         val mapFile = File(target.absolutePath + ".ranges")
@@ -533,6 +537,11 @@ internal object SegmentedHttpDownloader {
 
         writerFactory.open(target).use { writer ->
             val effectiveConcurrency = concurrency.coerceIn(1, MAX_RANGE_CONNECTIONS)
+            onDiagnostics(
+                effectiveConcurrency,
+                chunkCount,
+                runCatching { URL(url).host.orEmpty() }.getOrDefault("")
+            )
             val pendingIndices = completed.indices.filterNot { completed[it] }
             val pendingRanges = ConcurrentLinkedQueue<RangeLease>()
             val outstandingParts = AtomicIntegerArray(chunkCount)

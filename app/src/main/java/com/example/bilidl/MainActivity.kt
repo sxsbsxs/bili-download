@@ -6533,6 +6533,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         val seconds = ((totalBytes - downloadedBytes) / speed).coerceAtLeast(1L)
                         addView(detailsRow("剩余", formatRemainingTime(seconds)))
                     }
+                    (transfer?.connections ?: 0).takeIf { it > 0 }?.let { connections ->
+                        addView(detailsRow(
+                            "连接",
+                            "$connections 条 · ${transfer?.chunks ?: 0} 段"
+                        ))
+                    }
+                    transfer?.host?.takeIf { it.isNotBlank() }?.let {
+                        addView(detailsRow("节点", it))
+                    }
 
                     // 并行下载时 detail 里是「视频 … | 音频 …」，拆成两行比一整句好读。
                     val streams = stageText.split("|").map { it.trim() }.filter { it.isNotEmpty() }

@@ -209,6 +209,9 @@ class BiliDownloadWorker(
                         totalBytes,
                         speedBytesPerSec
                     )
+                },
+                onDiagnostics = { connections, chunks, host ->
+                    DownloadLiveTransferStats.updateDiagnostics(taskId, connections, chunks, host)
                 }
             ) { percent, detail ->
                 synchronized(progressLock) {
