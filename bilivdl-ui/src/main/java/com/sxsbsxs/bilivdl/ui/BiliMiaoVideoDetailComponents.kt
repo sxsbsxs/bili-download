@@ -1,7 +1,9 @@
 package com.sxsbsxs.bilivdl.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -79,7 +81,9 @@ internal fun BiliMiaoVideoStatRow(
             label = "点赞",
             selected = video.userLiked,
             modifier = Modifier.weight(1f),
-            onClick = onLike
+            onClick = onLike,
+            // B 站没有独立的三连按钮，长按点赞触发一键三连。
+            onLongClick = onTriple
         )
         BiliMiaoVideoStatButton(
             icon = Icons.Default.ThumbDown,
@@ -106,14 +110,6 @@ internal fun BiliMiaoVideoStatRow(
             onClick = onFavorite
         )
         BiliMiaoVideoStatButton(
-            icon = Icons.Default.Favorite,
-            count = "三连",
-            label = "三连",
-            selected = video.userLiked && video.userCoin >= 2 && video.userFavorited,
-            modifier = Modifier.weight(1f),
-            onClick = onTriple
-        )
-        BiliMiaoVideoStatButton(
             icon = Icons.Default.Share,
             count = "分享",
             label = "分享",
@@ -124,6 +120,7 @@ internal fun BiliMiaoVideoStatRow(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BiliMiaoVideoStatButton(
     icon: ImageVector,
@@ -131,7 +128,8 @@ private fun BiliMiaoVideoStatButton(
     label: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
 ) {
     val haptics = rememberAppHaptics()
     // B 站的操作栏是「图标 + 数字」横排，不是图标在上、文字在下的按钮。
@@ -139,7 +137,10 @@ private fun BiliMiaoVideoStatButton(
         modifier = modifier
             .heightIn(min = 46.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable { haptics.tap(); onClick() },
+            .combinedClickable(
+                onClick = { haptics.tap(); onClick() },
+                onLongClick = onLongClick?.let { action -> { haptics.tap(); action() } }
+            ),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {

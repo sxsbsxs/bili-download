@@ -50,6 +50,7 @@ data class BiliVdlComment(
     val ownedByMe: Boolean = false,
     val timeText: String = "",
     val isUploader: Boolean = false,
+    val isPinned: Boolean = false,
     val floor: Long = 0L,
     val location: String = ""
 )

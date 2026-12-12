@@ -978,6 +978,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         ownedByMe = currentUserMid > 0L && item.userMid == currentUserMid,
                         timeText = if (item.createTime > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(item.createTime * 1000L, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else "",
                         isUploader = currentVideo.ownerMid > 0L && item.userMid == currentVideo.ownerMid,
+                        isPinned = item.isPinned,
                         floor = item.floor,
                         location = item.location
                     )
@@ -2269,7 +2270,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 ownedByMe = currentUserMid > 0L && comment.userMid == currentUserMid,
                 timeText = if (comment.createTime > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(comment.createTime * 1000L, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else "",
                 floor = comment.floor,
-                location = comment.location
+                location = comment.location,
+                isPinned = comment.isPinned
             )
         }
         detailCommentsAdapter?.submit(mapped)

@@ -105,6 +105,20 @@ internal fun BiliMiaoReplyItem(
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.clickable(enabled = comment.userMid > 0L, onClick = onAvatarClick)
                     )
+                    if (comment.isPinned) {
+                        // B 站的置顶标识：主色描边的小标签。
+                        Text(
+                            text = "置顶",
+                            maxLines = 1,
+                            modifier = Modifier
+                                .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp))
+                                .padding(horizontal = 4.dp, vertical = 1.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 10.sp,
+                            lineHeight = 10.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                     if (comment.isUploader) {
                         Text(
                             text = "UP主",

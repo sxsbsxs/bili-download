@@ -398,7 +398,8 @@ data class BiliComment(
     val likedByMe: Boolean,
     val userMid: Long = 0L,
     val floor: Long = 0L,
-    val location: String = ""
+    val location: String = "",
+    val isPinned: Boolean = false
 )
 
 data class BiliFavoriteFolder(
@@ -2466,16 +2467,16 @@ class BiliRepository(
                 }
             }
         }
-        val replies = data.optJSONArray("replies") ?: JSONArray()
-        val comments = (0 until replies.length()).mapNotNull { index ->
-            val item = replies.optJSONObject(index) ?: return@mapNotNull null
+        // 置顶评论在 top_replies 里，replies 中可能再出现一次，按 id 去重后放在最前。
+        fun parseReply(item: JSONObject?, isPinned: Boolean): BiliComment? {
+            if (item == null) return null
             val content = item.optJSONObject("content")
             val member = item.optJSONObject("member")
             val control = item.optJSONObject("reply_control")
             val message = content?.optString("message").orEmpty().trim()
             val id = item.optLong("rpid")
-            if (id <= 0L || message.isBlank()) return@mapNotNull null
-            BiliComment(
+            if (id <= 0L || message.isBlank()) return null
+            return BiliComment(
                 id = id,
                 userName = member?.optString("uname").orEmpty().ifBlank { "B站用户" },
                 avatarUrl = member?.optString("avatar")?.takeIf { it.startsWith("http") },
@@ -2486,8 +2487,22 @@ class BiliRepository(
                 likedByMe = item.optInt("action") == 1,
                 userMid = member?.optLong("mid") ?: 0L,
                 floor = item.optLong("floor"),
-                location = control?.optString("location").orEmpty()
+                location = control?.optString("location").orEmpty(),
+                isPinned = isPinned || item.optBoolean("is_top") || item.optInt("is_top") == 1
             )
+        }
+        val topReplies = data.optJSONArray("top_replies") ?: JSONArray()
+        val replies = data.optJSONArray("replies") ?: JSONArray()
+        val comments = buildList {
+            for (index in 0 until topReplies.length()) {
+                parseReply(topReplies.optJSONObject(index), true)?.let { add(it) }
+            }
+            val pinnedIds = mapTo(HashSet()) { it.id }
+            for (index in 0 until replies.length()) {
+                val item = parseReply(replies.optJSONObject(index), false) ?: continue
+                if (item.id in pinnedIds) continue
+                add(item)
+            }
         }
         val cursorInfo = data.optJSONObject("cursor")
         val paginationReply = cursorInfo?.opt("pagination_reply")
@@ -2598,16 +2613,16 @@ class BiliRepository(
                 throw publicCommentReadDenied("评论回复", anonymousSessionError)
             }
         }
-        val replies = data.optJSONArray("replies") ?: JSONArray()
-        val comments = (0 until replies.length()).mapNotNull { index ->
-            val item = replies.optJSONObject(index) ?: return@mapNotNull null
+        // 置顶评论在 top_replies 里，replies 中可能再出现一次，按 id 去重后放在最前。
+        fun parseReply(item: JSONObject?, isPinned: Boolean): BiliComment? {
+            if (item == null) return null
             val content = item.optJSONObject("content")
             val member = item.optJSONObject("member")
             val control = item.optJSONObject("reply_control")
             val message = content?.optString("message").orEmpty().trim()
             val id = item.optLong("rpid")
-            if (id <= 0L || message.isBlank()) return@mapNotNull null
-            BiliComment(
+            if (id <= 0L || message.isBlank()) return null
+            return BiliComment(
                 id = id,
                 userName = member?.optString("uname").orEmpty().ifBlank { "B站用户" },
                 avatarUrl = member?.optString("avatar")?.takeIf { it.startsWith("http") },
@@ -2618,8 +2633,22 @@ class BiliRepository(
                 likedByMe = item.optInt("action") == 1,
                 userMid = member?.optLong("mid") ?: 0L,
                 floor = item.optLong("floor"),
-                location = control?.optString("location").orEmpty()
+                location = control?.optString("location").orEmpty(),
+                isPinned = isPinned || item.optBoolean("is_top") || item.optInt("is_top") == 1
             )
+        }
+        val topReplies = data.optJSONArray("top_replies") ?: JSONArray()
+        val replies = data.optJSONArray("replies") ?: JSONArray()
+        val comments = buildList {
+            for (index in 0 until topReplies.length()) {
+                parseReply(topReplies.optJSONObject(index), true)?.let { add(it) }
+            }
+            val pinnedIds = mapTo(HashSet()) { it.id }
+            for (index in 0 until replies.length()) {
+                val item = parseReply(replies.optJSONObject(index), false) ?: continue
+                if (item.id in pinnedIds) continue
+                add(item)
+            }
         }
         val total = data.optJSONObject("page")?.optLong("count") ?: comments.size.toLong()
         return BiliCommentPage(
