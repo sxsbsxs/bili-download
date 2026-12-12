@@ -55,9 +55,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -331,8 +335,8 @@ internal fun BiliHomeScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     itemsIndexed(
                         videos,
@@ -345,7 +349,7 @@ internal fun BiliHomeScreen(
                             "$identity#$index"
                         }
                     ) { _, video ->
-                        SearchResultCard(video) { host.openVideo(video) }
+                        SearchResultCard(video, query) { host.openVideo(video) }
                     }
                 }
             } else {
@@ -463,15 +467,15 @@ private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SearchResultCard(video: BiliVdlVideo, onClick: () -> Unit) {
+private fun SearchResultCard(video: BiliVdlVideo, keyword: String, onClick: () -> Unit) {
     val haptics = rememberAppHaptics()
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
             .clickable { haptics.tap(); onClick() },
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
         Box(
-            Modifier.width(128.dp).aspectRatio(16f / 10f).clip(RoundedCornerShape(6.dp))
+            Modifier.width(120.dp).aspectRatio(16f / 10f).clip(RoundedCornerShape(6.dp))
         ) {
             AsyncImage(
                 model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
@@ -489,7 +493,7 @@ private fun SearchResultCard(video: BiliVdlVideo, onClick: () -> Unit) {
                 ) {
                     Text(
                         video.duration,
-                        Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
                         color = Color.White,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium
@@ -500,50 +504,73 @@ private fun SearchResultCard(video: BiliVdlVideo, onClick: () -> Unit) {
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                video.title,
+                highlightKeyword(video.title, keyword, Pink),
                 color = Ink,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            // B 站搜索结果会带两行简介，比只有标题的一行卡片更有信息量。
+            if (video.description.isNotBlank()) {
+                Text(
+                    highlightKeyword(video.description.trim(), keyword, Pink),
+                    color = Muted,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(
                     model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
                     contentDescription = "UP主头像",
-                    modifier = Modifier.size(18.dp).clip(CircleShape),
+                    modifier = Modifier.size(16.dp).clip(CircleShape),
                     placeholder = painterResource(GuestAvatar),
                     error = painterResource(GuestAvatar)
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(5.dp))
                 Text(
                     video.author.ifBlank { "未知 UP 主" },
                     Modifier.weight(1f),
                     color = Muted,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (video.play.isNotBlank()) {
-                    Text(video.play, color = Muted, fontSize = 12.sp, maxLines = 1)
+                    Icon(
+                        Icons.Default.PlayArrow,
+                        contentDescription = "播放量",
+                        tint = Muted,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Text(video.play, color = Muted, fontSize = 11.sp, maxLines = 1)
                 }
             }
-            val meta = buildList {
-                if (video.kindLabel.isNotBlank()) add(video.kindLabel)
-                if (video.publishTime > 0L) {
-                    add(java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(video.publishTime * 1000L)))
-                }
+        }
+    }
+}
+
+/** 命中关键词的片段用主色标出，和 B 站搜索结果一致。 */
+private fun highlightKeyword(text: String, keyword: String, color: Color): AnnotatedString {
+    val key = keyword.trim()
+    if (key.isEmpty() || text.isEmpty()) return AnnotatedString(text)
+    return buildAnnotatedString {
+        var start = 0
+        while (start <= text.length) {
+            val index = text.indexOf(key, start, ignoreCase = true)
+            if (index < 0) {
+                append(text.substring(start))
+                break
             }
-            if (meta.isNotEmpty()) {
-                Text(
-                    meta.joinToString(" · "),
-                    color = Muted,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            append(text.substring(start, index))
+            withStyle(SpanStyle(color = color, fontWeight = FontWeight.Medium)) {
+                append(text.substring(index, index + key.length))
             }
+            start = index + key.length
         }
     }
 }
@@ -551,8 +578,8 @@ private fun SearchResultCard(video: BiliVdlVideo, onClick: () -> Unit) {
 @Composable
 private fun HomeCategoryTabs(selected: String, onSelected: (String) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(22.dp)
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         homeCategories.forEach { item ->
             val active = item.key == selected
@@ -563,12 +590,12 @@ private fun HomeCategoryTabs(selected: String, onSelected: (String) -> Unit) {
                 Text(
                     item.label,
                     color = if (active) Ink else Muted,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                 )
                 Spacer(Modifier.height(5.dp))
                 Box(
-                    Modifier.width(18.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
+                    Modifier.width(16.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
                         .background(if (active) Pink else Color.Transparent)
                 )
             }
