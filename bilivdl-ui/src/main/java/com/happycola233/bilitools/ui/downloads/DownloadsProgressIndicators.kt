@@ -7,11 +7,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -19,20 +17,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Ported from happycola233/BiliTools（GPL-3.0）的 DownloadsProgressIndicators.kt：
- * 组进度使用 Material 3 Expressive 的波浪圆环（外圈底轨 + 起伏的进度弧），
- * 单个任务使用同款波浪线性进度，替代原先普通的 Circular/LinearProgressIndicator。
+ * 下载进度指示器的统一实现。
  *
- * 与上游的差异：上游用 Transition.Crossfade + MaterialTheme.motionScheme 做交接，
- * 这里沿用本项目已有的 Crossfade + tween，避免引入额外的实验性 API。
+ * 参考 happycola233/BiliTools（GPL-3.0）的 DownloadsProgressIndicators.kt 的形态：
+ * 圆环是「外圈底轨 + 一段进度弧」，线性进度条同样带底轨。
+ * 这里用 Material 3 稳定版 API 实现，不依赖 Expressive 的波浪进度（本项目锁定的
+ * material3 版本还没有那套 API，CI 上会直接 Unresolved reference）。
  */
 
-/** 确定进度：运动中按原生规则起伏（接近起点与终点时收平），暂停后收平。 */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun determinateAmplitude(moving: Boolean): (progress: Float) -> Float =
-    if (moving) WavyProgressIndicatorDefaults.indicatorAmplitude else { _ -> 0f }
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DownloadsGroupProgressIndicator(
     presentation: DownloadsGroupPresentation,
@@ -52,24 +44,22 @@ internal fun DownloadsGroupProgressIndicator(
         label = "downloadsGroupProgressMode",
     ) { unknown ->
         if (unknown) {
-            CircularWavyProgressIndicator(
+            CircularProgressIndicator(
                 modifier = Modifier.fillMaxSize(),
                 color = color,
                 trackColor = trackColor,
             )
         } else {
-            CircularWavyProgressIndicator(
+            CircularProgressIndicator(
                 progress = { animatedProgress },
                 modifier = Modifier.fillMaxSize(),
                 color = color,
                 trackColor = trackColor,
-                amplitude = determinateAmplitude(moving = presentation.executing),
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DownloadsTaskProgressIndicator(
     progress: Float,
@@ -89,19 +79,17 @@ internal fun DownloadsTaskProgressIndicator(
         label = "downloadsTaskProgressMode",
     ) { unknown ->
         if (unknown) {
-            LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         } else {
-            LinearWavyProgressIndicator(
+            LinearProgressIndicator(
                 progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth(),
-                amplitude = determinateAmplitude(moving = transferring),
             )
         }
     }
 }
 
 /** 任务行首的圆环：只表达比例，不承担操作，因此比组头部的圆环更小。 */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DownloadsTaskCircularIndicator(
     progress: Float,
@@ -121,18 +109,17 @@ internal fun DownloadsTaskCircularIndicator(
         label = "downloadsTaskCircularMode",
     ) { unknown ->
         if (unknown) {
-            CircularWavyProgressIndicator(
+            CircularProgressIndicator(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
             )
         } else {
-            CircularWavyProgressIndicator(
+            CircularProgressIndicator(
                 progress = { animatedProgress },
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                amplitude = determinateAmplitude(moving = transferring),
             )
         }
     }
