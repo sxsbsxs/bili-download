@@ -110,6 +110,7 @@ internal fun BiliHomeScreen(
     var category by remember { mutableStateOf("all") }
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
+    val userGridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val main = remember { Handler(Looper.getMainLooper()) }
     fun popular(reset: Boolean = true) {
@@ -167,6 +168,7 @@ internal fun BiliHomeScreen(
         category = key
         if (searchMode) {
             scope.launch { listState.scrollToItem(0) }
+            scope.launch { userGridState.scrollToItem(0) }
             search()
         }
     }
@@ -192,10 +194,18 @@ internal fun BiliHomeScreen(
                 }
             }
     }
-    LaunchedEffect(listState, videos.size, hasMore, loading, searchMode) {
+    LaunchedEffect(listState, videos.size, hasMore, loading, searchMode, category) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .collect { lastVisible ->
-                if (searchMode && videos.isNotEmpty() && hasMore && !loading && lastVisible >= videos.size - 4) {
+                if (searchMode && category != "bili_user" && videos.isNotEmpty() && hasMore && !loading && lastVisible >= videos.size - 4) {
+                    loadMore()
+                }
+            }
+    }
+    LaunchedEffect(userGridState, videos.size, hasMore, loading, searchMode, category) {
+        snapshotFlow { userGridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .collect { lastVisible ->
+                if (searchMode && category == "bili_user" && videos.isNotEmpty() && hasMore && !loading && lastVisible >= videos.size - 4) {
                     loadMore()
                 }
             }
@@ -210,7 +220,7 @@ internal fun BiliHomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (searchMode) "搜索结果" else "推荐",
+                    if (!searchMode) "推荐" else if (category == "bili_user") "用户" else "搜索结果",
                     Modifier.weight(1f),
                     fontSize = 23.sp,
                     lineHeight = 28.sp,
@@ -330,10 +340,57 @@ internal fun BiliHomeScreen(
                             Icon(Icons.Default.VideoLibrary, null, tint = Pink, modifier = Modifier.size(30.dp))
                         }
                         Spacer(Modifier.height(2.dp))
-                        Text(if (searchMode) "没有找到相关视频" else "暂时没有推荐内容", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text(if (searchMode) "试试更短的关键词，或检查视频链接" else "稍后刷新再试", color = Muted, fontSize = 12.sp)
+                        Text(
+                            when {
+                                !searchMode -> "暂时没有推荐内容"
+                                category == "bili_user" -> "没有找到相关用户"
+                                else -> "没有找到相关视频"
+                            },
+                            color = Ink,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            when {
+                                !searchMode -> "稍后刷新再试"
+                                category == "bili_user" -> "换个昵称或关键词试试"
+                                else -> "试试更短的关键词，或检查视频链接"
+                            },
+                            color = Muted,
+                            fontSize = 12.sp
+                        )
                         TextButton(onClick = { if (searchMode) search() else popular() }) {
                             Text("刷新", color = Pink, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            } else if (searchMode && category == "bili_user") {
+                LazyVerticalGrid(
+                    state = userGridState,
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    itemsIndexed(
+                        videos,
+                        key = { index, video -> "user:${video.authorMid}:$index" }
+                    ) { _, video ->
+                        UserSearchGridCard(video) { host.openVideo(video) }
+                    }
+                    if (loading && videos.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "loading-more-users") {
+                            Box(
+                                Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = Pink,
+                                    strokeWidth = 2.dp
+                                )
+                            }
                         }
                     }
                 }
@@ -348,6 +405,7 @@ internal fun BiliHomeScreen(
                         videos,
                         key = { index, video ->
                             val identity = when {
+                                video.kindLabel == "UP主" -> "user:${video.authorMid}"
                                 video.aid > 0L -> "aid:${video.aid}"
                                 video.bvid.isNotBlank() -> "bvid:${video.bvid}"
                                 else -> "video"
@@ -355,7 +413,11 @@ internal fun BiliHomeScreen(
                             "$identity#$index"
                         }
                     ) { _, video ->
-                        SearchResultCard(video) { host.openVideo(video) }
+                        if (video.kindLabel == "UP主") {
+                            UserSearchResultCard(video) { host.openVideo(video) }
+                        } else {
+                            SearchResultCard(video) { host.openVideo(video) }
+                        }
                     }
                 }
             } else {
@@ -586,6 +648,125 @@ private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
                     maxLines = 1
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun UserSearchResultCard(video: BiliVdlVideo, onClick: () -> Unit) {
+    val haptics = rememberAppHaptics()
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable { haptics.tap(); onClick() },
+        shape = RoundedCornerShape(16.dp),
+        color = CardBg
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AsyncImage(
+                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
+                contentDescription = video.title + " 的头像",
+                modifier = Modifier.size(54.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+                placeholder = painterResource(GuestAvatar),
+                error = painterResource(GuestAvatar)
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        video.title.ifBlank { "B站用户" },
+                        color = Ink,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(4.dp)
+                    ) {
+                        Text(
+                            "UP主",
+                            Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                            color = Pink,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    video.play.ifBlank { "B站用户" },
+                    color = Muted,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "进入个人主页",
+                    color = Pink,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = Muted,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun UserSearchGridCard(video: BiliVdlVideo, onClick: () -> Unit) {
+    val haptics = rememberAppHaptics()
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable { haptics.tap(); onClick() },
+        shape = RoundedCornerShape(18.dp),
+        color = CardBg
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            AsyncImage(
+                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
+                contentDescription = video.title + " 的头像",
+                modifier = Modifier.size(68.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+                placeholder = painterResource(GuestAvatar),
+                error = painterResource(GuestAvatar)
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                video.title.ifBlank { "B站用户" },
+                color = Ink,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                video.play.ifBlank { "UP主" },
+                color = Muted,
+                fontSize = 10.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(9.dp))
+            Text(
+                "个人主页 ›",
+                color = Pink,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }

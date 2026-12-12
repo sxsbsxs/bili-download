@@ -1,5 +1,6 @@
 package com.sxsbsxs.bilivdl.ui
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
@@ -36,7 +37,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         super.onViewCreated(view, savedInstanceState)
         val b = FragmentUserSpaceBinding.bind(view)
         binding = b
-        adapter = VideoAdapter(host::openVideo, host::openUserSpace)
+        adapter = VideoAdapter(host::openVideo, host::openUserSpace, compact = true)
         b.userSpaceVideos.layoutManager = GridLayoutManager(requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext()))
         b.userSpaceVideos.adapter = adapter
         b.userSpaceVideos.setHasFixedSize(false)
@@ -136,9 +137,9 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
             .distinct()
         b.userSpaceBadges.text = badges.joinToString("  ·  ")
         b.userSpaceBadges.visibility = if (badges.isEmpty()) View.GONE else View.VISIBLE
-        b.userSpaceFollowers.text = "粉丝\n${formatCount(profile.followerCount)}"
-        b.userSpaceFollowing.text = "关注\n${formatCount(profile.followingCount)}"
-        b.userSpaceVideoCount.text = "投稿\n—"
+        b.userSpaceFollowers.text = "粉丝 ${formatCount(profile.followerCount)}"
+        b.userSpaceFollowing.text = "关注 ${formatCount(profile.followingCount)}"
+        b.userSpaceVideoCount.text = "投稿 —"
         renderFollowButton()
         Glide.with(this)
             .load(profile.avatarUrl)
@@ -160,6 +161,13 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
             profile.isFollowed -> "已关注"
             else -> "关注"
         }
+        val context = b.root.context
+        b.userSpaceFollowButton.backgroundTintList = ColorStateList.valueOf(
+            context.getColor(if (profile.isFollowed) R.color.surface_raised else R.color.brand)
+        )
+        b.userSpaceFollowButton.setTextColor(
+            context.getColor(if (profile.isFollowed) R.color.content_secondary else R.color.white)
+        )
         b.userSpaceFollowButton.alpha = if (followPending) 0.65f else 1f
     }
 
@@ -246,7 +254,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                         cursor.isNotBlank() &&
                         duplicatePageStreak < MAX_DUPLICATE_PAGE_STREAK
                     adapter.submitList(videos.toList())
-                    b.userSpaceVideoCount.text = "投稿\n${formatCount(result.totalCount)}"
+                    b.userSpaceVideoCount.text = "投稿 ${formatCount(result.totalCount)}"
                     when {
                         videos.isEmpty() -> showStatus("这个用户还没有公开投稿")
                         hasMore -> showStatus(

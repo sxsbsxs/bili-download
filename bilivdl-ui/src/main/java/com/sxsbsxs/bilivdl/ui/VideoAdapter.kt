@@ -16,7 +16,8 @@ import com.sxsbsxs.bilivdl.ui.databinding.ItemVideoSkeletonBinding
 /** Shared poster card adapter for home recommendations and inline search results. */
 class VideoAdapter(
     private val onClick: (BiliVdlVideo) -> Unit,
-    private val onUserClick: (Long) -> Unit = {}
+    private val onUserClick: (Long) -> Unit = {},
+    private val compact: Boolean = false
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private val items = mutableListOf<BiliVdlVideo>()
     private var skeletonCount = 0
@@ -128,6 +129,13 @@ class VideoAdapter(
     inner class Holder(val binding: ItemVideoBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(video: BiliVdlVideo) {
             BiliVdlUiKit.updatePosterFrameHeight(itemView, binding.videoCoverFrame)
+            binding.videoAuthorRow.visibility = if (compact) android.view.View.GONE else android.view.View.VISIBLE
+            if (compact) {
+                binding.root.cardElevation = 0f
+                binding.root.radius = 0f
+                binding.root.strokeWidth = 0
+                binding.root.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+            }
             binding.videoTitle.text = video.title
             binding.videoAuthor.text = video.author
             binding.videoAuthor.contentDescription = "查看 " + video.author + " 的主页"
