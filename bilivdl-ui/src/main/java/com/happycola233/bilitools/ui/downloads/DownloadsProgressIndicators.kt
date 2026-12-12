@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -93,6 +94,44 @@ internal fun DownloadsTaskProgressIndicator(
             LinearWavyProgressIndicator(
                 progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth(),
+                amplitude = determinateAmplitude(moving = transferring),
+            )
+        }
+    }
+}
+
+/** 任务行首的圆环：只表达比例，不承担操作，因此比组头部的圆环更小。 */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun DownloadsTaskCircularIndicator(
+    progress: Float,
+    indeterminate: Boolean,
+    transferring: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = spring(stiffness = if (transferring) 550f else 700f),
+        label = "downloadsTaskCircularProgress",
+    )
+    Crossfade(
+        targetState = indeterminate,
+        modifier = modifier,
+        animationSpec = tween(durationMillis = 150),
+        label = "downloadsTaskCircularMode",
+    ) { unknown ->
+        if (unknown) {
+            CircularWavyProgressIndicator(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+        } else {
+            CircularWavyProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 amplitude = determinateAmplitude(moving = transferring),
             )
         }

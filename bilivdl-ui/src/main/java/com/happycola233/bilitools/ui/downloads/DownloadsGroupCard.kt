@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -63,7 +64,6 @@ import com.happycola233.bilitools.core.localizedStatusDetail
 import com.happycola233.bilitools.data.model.DownloadGroup
 import com.happycola233.bilitools.data.model.DownloadItem
 import com.happycola233.bilitools.data.model.DownloadMediaParams
-import com.happycola233.bilitools.data.model.DownloadMessageCode
 import com.happycola233.bilitools.data.model.DownloadProgressRules
 import com.happycola233.bilitools.data.model.DownloadStatus
 import com.happycola233.bilitools.data.model.DownloadTaskType
@@ -390,16 +390,18 @@ private fun DownloadTaskSegment(
                             modifier = Modifier.padding(top = 3.dp),
                         )
                     } else {
-                        Text(
-                            text = buildTaskDetailText(context, item, transferEstimate.speedBytesPerSec),
-                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = TaskDetailLineHeight),
-                            color = if (item.status == DownloadStatus.Cancelled || isMissing) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
+                        buildTaskStatusNote(context, item)?.let { note ->
+                            Text(
+                                text = note,
+                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = TaskDetailLineHeight),
+                                color = if (item.status == DownloadStatus.Cancelled || isMissing) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
                     }
                 }
 
@@ -436,26 +438,61 @@ private fun DownloadTaskSegment(
             }
 
             if (showProgress) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 8.dp, end = 8.dp),
-                ) {
-                    DownloadsTaskProgressIndicator(
-                        progress = DownloadProgressRules.normalizeTaskProgress(item.status, item.progress) / 100f,
-                        indeterminate = item.status == DownloadStatus.Pending ||
-                            item.status == DownloadStatus.Merging ||
-                            (item.status == DownloadStatus.Running && item.progressIndeterminate),
-                        transferring = item.status == DownloadStatus.Running,
-                        modifier = Modifier.weight(1f),
-                    )
-
-                    buildTaskProgressText(context, item)?.let { progressText ->
+                val normalized = DownloadProgressRules.normalizeTaskProgress(item.status, item.progress)
+                val indeterminate = item.status == DownloadStatus.Pending ||
+                    item.status == DownloadStatus.Merging ||
+                    (item.status == DownloadStatus.Running && item.progressIndeterminate)
+                val transferring = item.status == DownloadStatus.Running
+                val ratio = normalized / 100f
+                Column(modifier = Modifier.padding(top = 8.dp, end = 8.dp)) {
+                    // 一行只保留「已传 / 总量 · 速度 · 圆环」，码率、封装等参数在任务详情里看。
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = progressText,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(start = 8.dp),
+                            text = buildDownloadSizeText(context, item)
+                                ?: taskHeadlineText(context, item.status),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
+                        if (transferEstimate.speedBytesPerSec > 0L) {
+                            Text(
+                                text = context.getString(
+                                    R.string.download_speed_format,
+                                    context.formatDownloadBytes(transferEstimate.speedBytesPerSec),
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        DownloadsTaskCircularIndicator(
+                            progress = ratio,
+                            indeterminate = indeterminate,
+                            transferring = transferring,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 6.dp),
+                    ) {
+                        DownloadsTaskProgressIndicator(
+                            progress = ratio,
+                            indeterminate = indeterminate,
+                            transferring = transferring,
+                            modifier = Modifier.weight(1f),
+                        )
+
+                        buildTaskProgressText(context, item)?.let { progressText ->
+                            Text(
+                                text = progressText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -569,56 +606,27 @@ private enum class TaskAction {
 }
 
 /**
- * 任务的状态说明。进度百分比只在进度条末端出现一次；传输中由波浪进度条表达「正在下载」，
- * 这里先给已传输量再给速度，暂停、排队等非传输状态才写出状态词。
+ * 进度行上方可能出现的补充说明：只保留会改变用户判断的信息（CDN 切换、重试原因、封装阶段），
+ * 码率、音视频流等参数交给任务详情，不在列表里重复。
  */
-private fun buildTaskDetailText(
-    context: Context,
-    item: DownloadItem,
-    speedBytesPerSec: Long,
-): String {
-    val sizeText = buildDownloadSizeText(context, item)?.keepSizeUnitsTogether()
-    val statusParts = when (item.status) {
-        DownloadStatus.Running -> {
-            val speedText = if (speedBytesPerSec > 0L) {
-                context.getString(R.string.download_speed_format, context.formatDownloadBytes(speedBytesPerSec))
-            } else {
-                null
-            }
-            val statusDetail = item.localizedStatusDetail(context)?.takeIf { it.isNotBlank() }
-            listOfNotNull(
-                statusDetail ?: context.getString(R.string.downloads_section_downloading).takeIf { sizeText == null },
-                sizeText,
-                speedText,
-            )
-        }
+private fun buildTaskStatusNote(context: Context, item: DownloadItem): String? = when (item.status) {
+    DownloadStatus.Running,
+    DownloadStatus.Merging -> item.localizedStatusDetail(context)?.takeIf { it.isNotBlank() }
 
-        DownloadStatus.Pending -> listOfNotNull(
-            item.localizedStatusDetail(context)?.trim()?.takeIf {
-                it.startsWith("本次下载失败：") || it.startsWith("CDN 地址失效：")
-            } ?: context.getString(R.string.download_status_pending),
-            sizeText,
-        )
-        DownloadStatus.Paused -> listOfNotNull(context.getString(R.string.downloads_group_paused), sizeText)
-        DownloadStatus.Merging -> listOf(
-            item.localizedStatusDetail(context)?.takeIf { it.isNotBlank() }
-                ?: context.getString(R.string.download_detail_merging),
-        )
-        DownloadStatus.Failed -> listOfNotNull(context.getString(R.string.download_status_failed), sizeText)
-        DownloadStatus.Unavailable -> listOf(context.getString(R.string.download_status_unavailable))
-        DownloadStatus.Success -> if (item.outputMissing) {
-            listOfNotNull(context.getString(R.string.download_status_missing), sizeText)
-        } else {
-            listOfNotNull(
-                context.getString(R.string.download_status_success),
-                item.localizedEmbedWarning(context, excludedCodes = setOf(DownloadMessageCode.EmbedSubtitlesUnavailable)),
-                sizeText,
-            )
-        }
-
-        DownloadStatus.Cancelled -> listOfNotNull(context.getString(R.string.download_status_cancelled), sizeText)
+    DownloadStatus.Pending -> item.localizedStatusDetail(context)?.trim()?.takeIf {
+        it.startsWith("本次下载失败：") || it.startsWith("CDN 地址失效：")
     }
-    return listOfNotNull(statusParts.joinToString(" · "), buildTaskParamsText(context, item)).joinToString("\n")
+
+    else -> null
+}
+
+/** 非音视频任务（字幕、封面、弹幕）没有字节总量，退回到状态词。 */
+private fun taskHeadlineText(context: Context, status: DownloadStatus): String = when (status) {
+    DownloadStatus.Running -> context.getString(R.string.downloads_section_downloading)
+    DownloadStatus.Pending -> context.getString(R.string.download_status_pending)
+    DownloadStatus.Paused -> context.getString(R.string.downloads_group_paused)
+    DownloadStatus.Merging -> context.getString(R.string.download_detail_merging)
+    else -> ""
 }
 
 private fun buildTaskParamsText(context: Context, item: DownloadItem): String? =
