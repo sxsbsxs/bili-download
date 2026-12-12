@@ -553,7 +553,7 @@ private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
         )
         Spacer(Modifier.height(5.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (video.authorAvatarUrl.isNotBlank()) {
+            if (!video.authorAvatarUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
                     contentDescription = "UP主头像",
