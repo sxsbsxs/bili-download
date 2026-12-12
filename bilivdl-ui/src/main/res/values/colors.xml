@@ -1,30 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Bilibili identity: vivid pink is reserved for active and brand moments. -->
+    <!-- Bilibili identity: neutral grey canvas, white cards, pink only for active states. -->
     <color name="brand">#FB7299</color>
     <color name="brand_dark">#C74470</color>
-    <color name="brand_tint">#FFF0F4</color>
-    <color name="app_background">#FFF7F9</color>
+    <color name="brand_tint">#FFECF1</color>
+    <color name="app_background">#F6F7F8</color>
     <color name="surface">#FFFFFF</color>
-    <color name="surface_raised">#FFF2F5</color>
-    <color name="content_primary">#17191F</color>
-    <color name="content_secondary">#7A7D87</color>
-    <color name="icon_primary">#252A33</color>
-    <color name="icon_secondary">#7A7D87</color>
+    <color name="surface_raised">#F1F2F3</color>
+    <color name="content_primary">#18191C</color>
+    <color name="content_secondary">#9499A0</color>
+    <color name="icon_primary">#18191C</color>
+    <color name="icon_secondary">#9499A0</color>
     <color name="action_primary_bg">#FB7299</color>
     <color name="action_primary_text">#FFFFFF</color>
     <color name="action_secondary_bg">#FFFFFF</color>
-    <color name="action_secondary_text">#252A33</color>
-    <color name="outline_subtle">#F0E3E8</color>
-    <color name="outline_control">#E2D5DA</color>
+    <color name="action_secondary_text">#18191C</color>
+    <color name="outline_subtle">#E3E5E7</color>
+    <color name="outline_control">#C9CCD0</color>
     <color name="ripple_neutral">#16000000</color>
-    <color name="skeleton_fill">#F7EFF2</color>
-    <color name="skeleton_line">#F0E3E8</color>
-    <color name="status_success">#176B4D</color>
-    <color name="status_warning">#80500C</color>
-    <color name="status_error">#A52F45</color>
-    <color name="status_error_tint">#F4F5F7</color>
-    <color name="status_error_outline">#D5D9E0</color>
+    <color name="skeleton_fill">#F1F2F3</color>
+    <color name="skeleton_line">#E3E5E7</color>
+    <color name="status_success">#2E7D5B</color>
+    <color name="status_warning">#8A6A31</color>
+    <color name="status_error">#D5485B</color>
+    <color name="status_error_tint">#FDECEE</color>
+    <color name="status_error_outline">#EFC4CA</color>
     <color name="background_dark">@color/app_background</color>
     <color name="surface_dark">@color/surface</color>
     <color name="surface_elevated">@color/surface_raised</color>
@@ -33,4 +33,5 @@
     <color name="stroke_dark">@color/outline_subtle</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
+    <color name="nav_item_tint">#9499A0</color>
 </resources>

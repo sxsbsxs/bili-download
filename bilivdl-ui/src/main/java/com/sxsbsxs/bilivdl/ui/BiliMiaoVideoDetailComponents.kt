@@ -327,7 +327,7 @@ internal fun BiliMiaoPartStrip(
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                         )
                         Text(
-                            page.part.ifBlank { "第\${page.pageNumber}P" },
+                            page.part.ifBlank { "第${page.pageNumber}P" },
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,

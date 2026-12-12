@@ -118,9 +118,6 @@ fun BiliVideoDetailScreen(
                         IconButton(onClick = onBack) {
                             Icon(Icons.Default.ArrowBack, "返回", tint = Color.White)
                         }
-                        IconButton(onClick = onBack) {
-                            BiliVdlIcon(R.drawable.bt_ic_home_24, "主页", tint = Color.White)
-                        }
                         Spacer(Modifier.weight(1f))
                         Surface(
                             onClick = onQuality,
@@ -217,7 +214,7 @@ fun BiliVideoDetailScreen(
                             Text("弹幕设置", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
                         }
                         TextButton(onClick = onSendDanmaku, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
-                            BiliVdlIcon(R.drawable.bt_ic_share_24, null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            BiliVdlIcon(R.drawable.bt_ic_danmaku_24, null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(5.dp))
                             Text("发送弹幕", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
                         }
@@ -237,7 +234,7 @@ fun BiliVideoDetailScreen(
                         BiliMiaoPartStrip(pages = video.pages, currentPage = video.currentPage, onSelectPage = onSelectPage, onMoreClick = onParts)
                     } else if (video.pageCount > 1) {
                         TextButton(onClick = onParts, modifier = Modifier.heightIn(min = 44.dp)) {
-                            Text("选择分P · 共 \${video.pageCount} P", color = MaterialTheme.colorScheme.primary)
+                            Text("选择分P · 共 ${video.pageCount} P", color = MaterialTheme.colorScheme.primary)
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

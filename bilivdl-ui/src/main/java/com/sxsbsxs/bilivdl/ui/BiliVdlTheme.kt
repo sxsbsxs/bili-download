@@ -15,28 +15,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Brand and semantic colors not represented by Material color roles. */
+/**
+ * Color tokens follow Bilibili's own visual language: neutral grey canvas,
+ * white content cards, and brand pink reserved for active/emphasis only.
+ * Neutrals must stay desaturated — tinting the canvas pink makes every cover
+ * image and every secondary label look muddy.
+ */
 internal object BiliVdlPalette {
     val Brand = Color(0xFFFB7299)
     val BrandPressed = Color(0xFFE85F89)
-    val BrandSoft = Color(0xFFFFF0F4)
+    val BrandSoft = Color(0xFFFFECF1)
     // Legacy aliases retained for older Fragment/Compose surfaces during staged migration.
-    val Ink = Color(0xFF1A1A1F)
-    val Muted = Color(0xFF7A7D87)
-    val Subtle = Color(0xFF9EA0A8)
-    val Canvas = Color(0xFFFFF7F9)
+    val Ink = Color(0xFF18191C)
+    val Muted = Color(0xFF9499A0)
+    val Subtle = Color(0xFFC9CCD0)
+    val Canvas = Color(0xFFF6F7F8)
     val Surface = Color(0xFFFFFFFF)
-    val SurfaceSoft = Color(0xFFFFFAFC)
-    val NeutralSurface = Color(0xFFF7EFF2)
-    val Line = Color(0xFFF0E3E8)
-    val Outline = Color(0xFFE2D5DA)
-    val OutlineStrong = Color(0xFFCCB9C1)
-    val Success = Color(0xFF16845B)
-    val SuccessSoft = Color(0xFFEDF8F2)
-    val Warning = Color(0xFF946200)
-    val WarningSoft = Color(0xFFFFF7E8)
+    val SurfaceSoft = Color(0xFFF6F7F8)
+    val NeutralSurface = Color(0xFFF1F2F3)
+    val Line = Color(0xFFE3E5E7)
+    val Outline = Color(0xFFE3E5E7)
+    val OutlineStrong = Color(0xFFC9CCD0)
+    val Success = Color(0xFF2E7D5B)
+    val SuccessSoft = Color(0xFFE9F6EF)
+    val Warning = Color(0xFF8A6A31)
+    val WarningSoft = Color(0xFFFFF5E5)
     val Error = Color(0xFFD5485B)
-    val ErrorSoft = Color(0xFFFFF0F1)
+    val ErrorSoft = Color(0xFFFDECEE)
     val Player = Color(0xFF000000)
 }
 
@@ -51,42 +56,46 @@ internal object Spacing {
     val xl = 32.dp
 }
 
+/**
+ * Only three radius steps are allowed on mobile:
+ * small controls (6dp), cards (10dp), and large panels/dialogs (14dp).
+ */
 private val BiliVdlShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(18.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(14.dp),
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
 private val BiliVdlLightColors = lightColorScheme(
     primary = BiliVdlPalette.Brand,
     onPrimary = Color.White,
     primaryContainer = BiliVdlPalette.BrandSoft,
-    onPrimaryContainer = Color(0xFF3A1724),
-    secondary = Color(0xFF45464F),
+    onPrimaryContainer = Color(0xFF4A1028),
+    secondary = Color(0xFF61666D),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFECECF1),
-    onSecondaryContainer = Color(0xFF191A20),
-    tertiary = Color(0xFF16845B),
+    secondaryContainer = Color(0xFFF1F2F3),
+    onSecondaryContainer = Color(0xFF18191C),
+    tertiary = BiliVdlPalette.Success,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFDCF5E8),
-    onTertiaryContainer = Color(0xFF062D1D),
-    background = Color(0xFFFFF7F9),
-    onBackground = Color(0xFF1A1A1F),
+    tertiaryContainer = BiliVdlPalette.SuccessSoft,
+    onTertiaryContainer = Color(0xFF06301F),
+    background = BiliVdlPalette.Canvas,
+    onBackground = BiliVdlPalette.Ink,
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1A1A1F),
-    surfaceVariant = Color(0xFFF7EFF2),
-    onSurfaceVariant = Color(0xFF7A7D87),
-    surfaceDim = Color(0xFFF1E4E9),
+    onSurface = BiliVdlPalette.Ink,
+    surfaceVariant = Color(0xFFF1F2F3),
+    onSurfaceVariant = BiliVdlPalette.Muted,
+    surfaceDim = Color(0xFFE3E5E7),
     surfaceBright = Color(0xFFFFFFFF),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFFFBFC),
-    surfaceContainer = Color(0xFFFFF4F7),
-    surfaceContainerHigh = Color(0xFFFCEBEF),
-    surfaceContainerHighest = Color(0xFFF7E1E8),
-    outline = Color(0xFFE2D5DA),
-    outlineVariant = Color(0xFFF0E3E8),
+    surfaceContainerLow = Color(0xFFF6F7F8),
+    surfaceContainer = Color(0xFFF1F2F3),
+    surfaceContainerHigh = Color(0xFFEBECEE),
+    surfaceContainerHighest = Color(0xFFE3E5E7),
+    outline = BiliVdlPalette.OutlineStrong,
+    outlineVariant = BiliVdlPalette.Line,
     error = BiliVdlPalette.Error,
     onError = Color.White,
     errorContainer = BiliVdlPalette.ErrorSoft,
@@ -99,31 +108,31 @@ private val BiliVdlLightColors = lightColorScheme(
 private val BiliVdlDarkColors = darkColorScheme(
     primary = Color(0xFFFF8EAF),
     onPrimary = Color(0xFF4A1028),
-    primaryContainer = Color(0xFF70233F),
+    primaryContainer = Color(0xFF5C1B33),
     onPrimaryContainer = Color(0xFFFFD9E3),
-    secondary = Color(0xFFC7C6D0),
-    onSecondary = Color(0xFF2D2D35),
-    secondaryContainer = Color(0xFF44434C),
-    onSecondaryContainer = Color(0xFFE4E1EC),
-    tertiary = Color(0xFF83D6AC),
+    secondary = Color(0xFFB9BCC2),
+    onSecondary = Color(0xFF2B2D31),
+    secondaryContainer = Color(0xFF2A2B2F),
+    onSecondaryContainer = Color(0xFFE3E5E7),
+    tertiary = Color(0xFF7FD3AC),
     onTertiary = Color(0xFF003923),
     tertiaryContainer = Color(0xFF005234),
     onTertiaryContainer = Color(0xFF9FF3C5),
-    background = Color(0xFF0F0F13),
-    onBackground = Color(0xFFECE7EB),
-    surface = Color(0xFF18181D),
-    onSurface = Color(0xFFECE7EB),
-    surfaceVariant = Color(0xFF26262E),
-    onSurfaceVariant = Color(0xFFC4C1CA),
-    surfaceDim = Color(0xFF0F0F13),
-    surfaceBright = Color(0xFF3A3A42),
-    surfaceContainerLowest = Color(0xFF0B0B0E),
-    surfaceContainerLow = Color(0xFF1C1C22),
-    surfaceContainer = Color(0xFF222229),
-    surfaceContainerHigh = Color(0xFF2A2A33),
-    surfaceContainerHighest = Color(0xFF34343F),
-    outline = Color(0xFF55545F),
-    outlineVariant = Color(0xFF3A3A45),
+    background = Color(0xFF121214),
+    onBackground = Color(0xFFE3E5E7),
+    surface = Color(0xFF1A1A1D),
+    onSurface = Color(0xFFE3E5E7),
+    surfaceVariant = Color(0xFF242529),
+    onSurfaceVariant = Color(0xFF9BA0A6),
+    surfaceDim = Color(0xFF121214),
+    surfaceBright = Color(0xFF3A3A40),
+    surfaceContainerLowest = Color(0xFF141416),
+    surfaceContainerLow = Color(0xFF1A1A1D),
+    surfaceContainer = Color(0xFF202024),
+    surfaceContainerHigh = Color(0xFF26262B),
+    surfaceContainerHighest = Color(0xFF303036),
+    outline = Color(0xFF3F4046),
+    outlineVariant = Color(0xFF2A2A2F),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
@@ -135,14 +144,14 @@ private val BiliVdlDarkColors = darkColorScheme(
 
 private val BiliVdlTypography: Typography = Typography().let { base ->
     base.copy(
-        headlineSmall = base.headlineSmall.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.35).sp),
-        titleLarge = base.titleLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.2).sp),
+        headlineSmall = base.headlineSmall.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.2).sp),
+        titleLarge = base.titleLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.1).sp),
         titleMedium = base.titleMedium.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
-        titleSmall = base.titleSmall.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
-        bodyLarge = base.bodyLarge.copy(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, lineHeight = 23.sp, fontWeight = FontWeight.Normal),
-        bodyMedium = base.bodyMedium.copy(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+        titleSmall = base.titleSmall.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 21.sp),
+        bodyLarge = base.bodyLarge.copy(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+        bodyMedium = base.bodyMedium.copy(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal),
         bodySmall = base.bodySmall.copy(fontFamily = FontFamily.SansSerif, fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
-        labelLarge = base.labelLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
+        labelLarge = base.labelLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 13.sp),
         labelMedium = base.labelMedium.copy(fontFamily = FontFamily.SansSerif, fontSize = 11.sp, lineHeight = 16.sp)
     )
 }

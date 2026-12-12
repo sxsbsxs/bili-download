@@ -26,7 +26,7 @@
         <item name="android:navigationBarDividerColor">@color/outline_subtle</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:windowBackground">@color/surface</item>
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:windowActionModeOverlay">true</item>
