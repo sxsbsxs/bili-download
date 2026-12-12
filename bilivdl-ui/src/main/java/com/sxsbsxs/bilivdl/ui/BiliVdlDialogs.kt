@@ -15,6 +15,7 @@ import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -30,10 +31,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 /** Shared BiliTools-style dialog surface, outline and dim amount. */
 internal object BiliVdlDialogDefaults {
     val containerColor: Color
-        @Composable get() = Color.White
+        @Composable get() = MaterialTheme.colorScheme.surface
 
     val outlineColor: Color
-        @Composable get() = BiliVdlPalette.Line
+        @Composable get() = MaterialTheme.colorScheme.outlineVariant
 
     const val scrimAlpha = 0.32f
 }
@@ -110,13 +111,18 @@ internal fun BiliVdlDatePickerDialog(
 fun Context.biliVdlAlertDialogBuilder(): MaterialAlertDialogBuilder {
     val themedContext = ContextThemeWrapper(this, R.style.ThemeOverlay_BiliVdl_AlertDialog)
     val density = resources.displayMetrics.density
+    val context = this
     val background = MaterialShapeDrawable(
         ShapeAppearanceModel.builder()
             .setAllCornerSizes(20f * density)
             .build()
     ).apply {
-        fillColor = ColorStateList.valueOf(android.graphics.Color.WHITE)
-        strokeColor = ColorStateList.valueOf(android.graphics.Color.rgb(231, 232, 236))
+        fillColor = ColorStateList.valueOf(
+            androidx.core.content.ContextCompat.getColor(context, R.color.surface)
+        )
+        strokeColor = ColorStateList.valueOf(
+            androidx.core.content.ContextCompat.getColor(context, R.color.outline_subtle)
+        )
         strokeWidth = density
     }
     return MaterialAlertDialogBuilder(themedContext).also {

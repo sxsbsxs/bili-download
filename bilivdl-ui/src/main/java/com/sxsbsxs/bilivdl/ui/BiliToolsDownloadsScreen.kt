@@ -1,8 +1,9 @@
 package com.sxsbsxs.bilivdl.ui
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -36,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -47,6 +49,7 @@ import com.happycola233.bilitools.data.model.DownloadMediaParams
 import com.happycola233.bilitools.data.model.DownloadStatus
 import com.happycola233.bilitools.data.model.DownloadTaskType
 import com.happycola233.bilitools.ui.downloads.DownloadSectionType
+import com.happycola233.bilitools.ui.theme.AppSurfaces
 import com.happycola233.bilitools.ui.downloads.DownloadsListContent
 
 /**
@@ -137,6 +140,11 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 "cancelled" -> DownloadStatus.Cancelled
                 else -> DownloadStatus.Pending
             }
+            val speedBytesPerSec = if (status == DownloadStatus.Running) {
+                parseDownloadSpeedBytesPerSec(task.detail)
+            } else {
+                0L
+            }
             val taskItem = DownloadItem(
                 id = groupId,
                 groupId = groupId,
@@ -149,7 +157,7 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 progressIndeterminate = false,
                 downloadedBytes = 0L,
                 totalBytes = 0L,
-                speedBytesPerSec = 0L,
+                speedBytesPerSec = speedBytesPerSec,
                 etaSeconds = null,
                 localUri = task.savedUri,
                 outputMissing = status == DownloadStatus.Success && task.savedUri.isNullOrBlank(),
@@ -184,14 +192,15 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
     val completedCount = tasks.count { it.status.equals("completed", true) }
     val failedCount = tasks.count { it.status.equals("failed", true) }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().background(AppSurfaces.pageContainerColor)) {
         Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-                .padding(start = Spacing.lg, end = Spacing.sm, top = Spacing.sm, bottom = Spacing.sm),
+            Modifier.fillMaxWidth()
+                .padding(start = Spacing.lg, end = Spacing.sm, top = Spacing.lg, bottom = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("下载", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text("管理你的离线视频与下载任务", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (selectionMode) {
                 TextButtonCompat(
@@ -216,10 +225,9 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)
                 .animateContentSize(),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            tonalElevation = 1.dp
+            shape = RoundedCornerShape(20.dp),
+            color = AppSurfaces.cardContainerColor,
+            shadowElevation = 0.dp
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.md),
@@ -246,7 +254,13 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Default.Refresh, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
+                    Box(
+                        Modifier.size(64.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Refresh, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+                    }
                     Text("下载记录暂时无法加载", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
                     Text("读取超时或暂时发生错误。可以重试，不需要退出应用。", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     Button(onClick = { refresh() }) { Text("重新加载") }
@@ -257,8 +271,14 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 Modifier.fillMaxSize().padding(24.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.Download, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(44.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        Modifier.size(64.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Download, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+                    }
                     Text("暂无下载任务", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     Text("解析视频后，下载任务会显示在这里", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
@@ -338,6 +358,29 @@ private fun DownloadStatusMetric(label: String, value: Int, accent: Color) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
     }
 }
+
+private val downloadSpeedPattern = Regex(
+    """(\d+(?:\.\d+)?)\s*(B|KiB|MiB|GiB|TiB|KB|MB|GB|TB)/s""",
+    RegexOption.IGNORE_CASE
+)
+
+private fun parseDownloadSpeedBytesPerSec(detail: String): Long =
+    downloadSpeedPattern.findAll(detail).sumOf { match ->
+        val value = match.groupValues[1].toDoubleOrNull() ?: 0.0
+        val factor = when (match.groupValues[2].uppercase()) {
+            "B" -> 1.0
+            "KIB" -> 1024.0
+            "MIB" -> 1024.0 * 1024.0
+            "GIB" -> 1024.0 * 1024.0 * 1024.0
+            "TIB" -> 1024.0 * 1024.0 * 1024.0 * 1024.0
+            "KB" -> 1000.0
+            "MB" -> 1000.0 * 1000.0
+            "GB" -> 1000.0 * 1000.0 * 1000.0
+            "TB" -> 1000.0 * 1000.0 * 1000.0 * 1000.0
+            else -> 0.0
+        }
+        (value * factor).toLong()
+    }
 
 private fun stableBiliTaskId(value: String): Long {
     var hash = 1469598103934665603L

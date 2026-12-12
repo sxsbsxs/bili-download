@@ -237,6 +237,7 @@ internal fun DownloadsGroupCard(
                     group.tasks.forEach { task ->
                         DownloadTaskSegment(
                             item = task,
+                            showProgressRow = group.tasks.size > 1,
                             onPauseResume = { onTaskPauseResume(task) },
                             onRetry = { onTaskRetry(task) },
                             onClick = { bounds -> onTaskClick(task, bounds) },
@@ -317,6 +318,7 @@ private class TaskRowCoordinatesHolder {
 @Composable
 private fun DownloadTaskSegment(
     item: DownloadItem,
+    showProgressRow: Boolean,
     onPauseResume: () -> Unit,
     onRetry: () -> Unit,
     onClick: (Rect) -> Unit,
@@ -435,7 +437,7 @@ private fun DownloadTaskSegment(
                 }
             }
 
-            if (showProgress) {
+            if (showProgressRow && showProgress) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 8.dp, end = 8.dp),
@@ -585,9 +587,16 @@ private fun buildTaskDetailText(
             } else {
                 null
             }
-            val statusDetail = item.localizedStatusDetail(context)?.takeIf { it.isNotBlank() }
+            // The live detail repeats the per-stream percentages and speed; keep it
+            // only while no numeric speed has been parsed from it.
+            val statusDetail = if (speedBytesPerSec > 0L) {
+                null
+            } else {
+                item.localizedStatusDetail(context)?.takeIf { it.isNotBlank() }
+            }
             listOfNotNull(
-                statusDetail ?: context.getString(R.string.downloads_section_downloading).takeIf { sizeText == null },
+                statusDetail ?: context.getString(R.string.downloads_section_downloading)
+                    .takeIf { sizeText == null && speedText == null },
                 sizeText,
                 speedText,
             )

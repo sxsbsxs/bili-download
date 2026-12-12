@@ -12,19 +12,20 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,10 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
@@ -60,6 +58,8 @@ import coil.compose.AsyncImage
 import com.sxsbsxs.bilivdl.ui.R
 import com.sxsbsxs.bilivdl.ui.biliImageRequest
 import com.happycola233.bilitools.data.model.DownloadGroup
+import com.happycola233.bilitools.data.model.DownloadProgressRules
+import com.happycola233.bilitools.data.model.DownloadStatus
 import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 
 @Composable
@@ -99,8 +99,27 @@ internal fun DownloadsGroupHeader(
         expanded -> R.string.downloads_group_collapse_tasks
         else -> R.string.downloads_group_view_tasks
     })
-    val supportingText = presentation.headerSupportingText(context, group)
+    val supportingText = if (group.tasks.size == 1) {
+        group.subtitle?.takeIf { it.isNotBlank() }
+            ?: presentation.headerSupportingText(context, group)
+    } else {
+        presentation.headerSupportingText(context, group)
+    }
     val transferEstimate = rememberDownloadTransferEstimate(group.tasks, presentation.speedBytesPerSec, presentation.etaSeconds)
+    val showProgress = !presentation.completed && group.tasks.any {
+        it.status == DownloadStatus.Pending ||
+            it.status == DownloadStatus.Running ||
+            it.status == DownloadStatus.Paused ||
+            it.status == DownloadStatus.Merging
+    }
+    val singleTask = group.tasks.singleOrNull()
+    val headerProgress = singleTask?.let {
+        DownloadProgressRules.normalizeTaskProgress(it.status, it.progress) / 100f
+    } ?: presentation.progressFraction
+    val headerProgressUnknown = singleTask?.let {
+        it.status == DownloadStatus.Pending ||
+            (it.status == DownloadStatus.Running && it.progressIndeterminate)
+    } ?: presentation.progressUnknown
     val footerStatusText = presentation.footerStatusText(context, group, transferEstimate, MaterialTheme.colorScheme.error)
     val checkboxSize = 40.dp
     val checkboxEndSpacing = 6.dp
@@ -213,6 +232,45 @@ internal fun DownloadsGroupHeader(
                     }
                 }
             }
+            if (showProgress) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = footerStartPadding, top = 10.dp, end = 4.dp),
+                ) {
+                    if (headerProgressUnknown) {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            progress = { headerProgress },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        )
+                    }
+                    Text(
+                        text = if (headerProgressUnknown) {
+                            stringResource(R.string.downloads_group_preparing)
+                        } else {
+                            "${(headerProgress * 100).toInt()}%"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
+            }
             if (presentation.completed) {
                 // 「已完成」分区已表达结果，只补充跳过或文件丢失信息。
                 if (footerStatusText.isNotEmpty()) {
@@ -245,7 +303,15 @@ internal fun DownloadsGroupHeader(
                         modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = expandAction },
                     ) {
                         Text(
-                            pluralStringResource(R.plurals.downloads_group_task_count, group.tasks.size, group.tasks.size),
+                            if (group.tasks.size == 1) {
+                                stringResource(R.string.downloads_group_more)
+                            } else {
+                                pluralStringResource(
+                                    R.plurals.downloads_group_task_count,
+                                    group.tasks.size,
+                                    group.tasks.size,
+                                )
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                         )
@@ -295,13 +361,8 @@ private fun DownloadsGroupProgressAction(
     val progressSemantics = Modifier.semantics {
         contentDescription = actionLabel
         stateDescription = completionDescription
-        progressBarRangeInfo = if (presentation.progressUnknown) ProgressBarRangeInfo.Indeterminate
-            else ProgressBarRangeInfo(presentation.progressFraction, 0f..1f)
     }
     if (presentation.action == DownloadsGroupAction.Retry) {
-        // 只剩失败项可处理时不再画进度环：已完成弧、失败底轨与重试图标挤在一个小环里难以辨认。
-        // 换成与进度环同尺寸的淡错误色实心按钮；用半透明错误色而非 errorContainer，
-        // 深色下不会成为一块浓重的暗红色。完成比例由标题下的「x / y 项已完成」给出。
         Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
             FilledTonalIconButton(
                 onClick = onClick,
@@ -331,26 +392,16 @@ private fun DownloadsGroupProgressAction(
         shape = CircleShape,
         colors = IconButtonDefaults.iconButtonColors(contentColor = actionColor),
         interactionSource = interactionSource,
-        // 外圈与中心共用一个圆形触控面和涟漪裁切，不叠加实心内按钮或另一种按压形状。
-        modifier = Modifier.size(56.dp).then(progressSemantics),
+        modifier = Modifier.size(48.dp).then(progressSemantics),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            // 失败项由卡片底部的错误色文案说明，进度环保持统一配色，不再混入第三种颜色。
-            DownloadsGroupProgressIndicator(
-                presentation = presentation,
-                color = actionColor,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.clearAndSetSemantics { },
-            )
-            Icon(
-                painterResource(when (presentation.action) {
-                    DownloadsGroupAction.Pause -> R.drawable.ic_pause_24
-                    DownloadsGroupAction.Resume, DownloadsGroupAction.Retry -> R.drawable.ic_play_arrow_24
-                    DownloadsGroupAction.Expand -> R.drawable.ic_expand_more_24
-                }),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale },
-            )
-        }
+        Icon(
+            painterResource(when (presentation.action) {
+                DownloadsGroupAction.Pause -> R.drawable.ic_pause_24
+                DownloadsGroupAction.Resume, DownloadsGroupAction.Retry -> R.drawable.ic_play_arrow_24
+                DownloadsGroupAction.Expand -> R.drawable.ic_expand_more_24
+            }),
+            contentDescription = null,
+            modifier = Modifier.size(24.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+        )
     }
 }

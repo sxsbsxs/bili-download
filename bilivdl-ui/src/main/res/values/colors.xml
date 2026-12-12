@@ -3,23 +3,23 @@
     <!-- Bilibili identity: vivid pink is reserved for active and brand moments. -->
     <color name="brand">#FB7299</color>
     <color name="brand_dark">#C74470</color>
-    <color name="brand_tint">#FFF1F5</color>
-    <color name="app_background">#FFFFFF</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="surface_raised">#F2F3F5</color>
-    <color name="content_primary">#17191F</color>
-    <color name="content_secondary">#747985</color>
-    <color name="icon_primary">#252A33</color>
-    <color name="icon_secondary">#747985</color>
+    <color name="brand_tint">#FFF0F4</color>
+    <color name="app_background">#F7F3F8</color>
+    <color name="surface">#FDFAFE</color>
+    <color name="surface_raised">#F0EBF2</color>
+    <color name="content_primary">#1B1A1F</color>
+    <color name="content_secondary">#5E5A63</color>
+    <color name="icon_primary">#26242A</color>
+    <color name="icon_secondary">#5E5A63</color>
     <color name="action_primary_bg">#FB7299</color>
     <color name="action_primary_text">#FFFFFF</color>
-    <color name="action_secondary_bg">#FFFFFF</color>
+    <color name="action_secondary_bg">#FDFAFE</color>
     <color name="action_secondary_text">#252A33</color>
-    <color name="outline_subtle">#E7E8EC</color>
-    <color name="outline_control">#C7CBD2</color>
+    <color name="outline_subtle">#E4DFE7</color>
+    <color name="outline_control">#C9C3CD</color>
     <color name="ripple_neutral">#16000000</color>
-    <color name="skeleton_fill">#F2F3F5</color>
-    <color name="skeleton_line">#E7E8EC</color>
+    <color name="skeleton_fill">#EDE8EF</color>
+    <color name="skeleton_line">#E4DFE7</color>
     <color name="status_success">#176B4D</color>
     <color name="status_warning">#80500C</color>
     <color name="status_error">#A52F45</color>
@@ -31,6 +31,8 @@
     <color name="text_primary">@color/content_primary</color>
     <color name="text_secondary">@color/content_secondary</color>
     <color name="stroke_dark">@color/outline_subtle</color>
+    <color name="page_container">#F7F3F8</color>
+    <color name="nav_item_active">#EFEAEF</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
 </resources>

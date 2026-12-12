@@ -25,7 +25,11 @@ internal object AppSurfaces {
     val pageContainerColor: Color
         @Composable
         get() = with(MaterialTheme.colorScheme) {
-            if (usesPureBlackSurfaces()) surface else surfaceContainer
+            when {
+                usesPureBlackSurfaces() -> surface
+                usesDarkSurfaces() -> background
+                else -> surfaceContainer
+            }
         }
 
     val cardContainerColor: Color

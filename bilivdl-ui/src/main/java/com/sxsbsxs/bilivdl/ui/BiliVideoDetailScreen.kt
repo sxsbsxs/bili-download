@@ -89,6 +89,7 @@ fun BiliVideoDetailScreen(
     onCommentReply: (BiliVdlComment) -> Unit,
     onCommentUser: (BiliVdlComment) -> Unit,
     onCommentMore: (BiliVdlComment) -> Unit,
+    onCommentLink: (String) -> Unit,
     onLoadMoreComments: () -> Unit
 ) {
     val pagerState = rememberPagerState(pageCount = { 2 })
@@ -147,7 +148,7 @@ fun BiliVideoDetailScreen(
                 }
             }
             Row(
-                Modifier.fillMaxWidth().height(52.dp).background(Color.White).padding(start = 14.dp, end = 8.dp),
+                Modifier.fillMaxWidth().height(52.dp).background(MaterialTheme.colorScheme.surface).padding(start = 14.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 70.dp)) {
@@ -169,7 +170,7 @@ fun BiliVideoDetailScreen(
             ) { page ->
             if (page == 0) {
                 Column(
-                    Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
@@ -265,7 +266,8 @@ fun BiliVideoDetailScreen(
                                 onAvatarClick = { onCommentUser(comment) },
                                 onLikeClick = { if (loggedIn) onCommentLike(comment) },
                                 onReplyClick = { onCommentReply(comment) },
-                                onMoreClick = { onCommentMore(comment) }
+                                onMoreClick = { onCommentMore(comment) },
+                                onLinkClick = onCommentLink
                             )
                         }
                         if (comments.isEmpty()) {
@@ -364,7 +366,7 @@ private fun PlayerControlButton(
         onClick = { haptics.tap(); onClick() },
         modifier = modifier.heightIn(min = 44.dp),
         shape = MaterialTheme.shapes.small,
-        color = if (primary) MaterialTheme.colorScheme.primary else Color.White,
+        color = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
         border = if (primary) null else BorderStroke(
             1.dp,
             if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.72f) else MaterialTheme.colorScheme.outlineVariant
@@ -394,7 +396,7 @@ private fun PlayerControlButton(
 private fun PlayerSection(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.medium,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.82f)),
         shadowElevation = 0.dp

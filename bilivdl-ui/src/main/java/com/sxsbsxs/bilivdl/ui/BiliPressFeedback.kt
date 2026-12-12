@@ -35,7 +35,7 @@ internal fun Modifier.biliPressFeedback(
         animationSpec = tween(durationMillis = 95),
         label = "BiliPressFeedbackOpacity"
     )
-    val color = BiliVdlPalette.Ink
+    val color = MaterialTheme.colorScheme.onSurface
     return drawWithCache {
         val expansion = outset.toPx()
         val outline = shape.createOutline(

@@ -34,13 +34,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.LinkInteractionListener
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -64,10 +71,16 @@ internal fun BiliMiaoReplyItem(
     onAvatarClick: () -> Unit,
     onLikeClick: () -> Unit,
     onReplyClick: () -> Unit,
-    onMoreClick: () -> Unit
+    onMoreClick: () -> Unit,
+    onLinkClick: (String) -> Unit = {}
 ) {
     val haptics = rememberAppHaptics()
     val rowInteraction = remember { MutableInteractionSource() }
+    val linkColor = MaterialTheme.colorScheme.primary
+    val currentOnLinkClick = rememberUpdatedState(onLinkClick)
+    val linkedComment = remember(comment.text, linkColor) {
+        commentLinkText(comment.text, linkColor) { currentOnLinkClick.value(it) }
+    }
     var menuExpanded by remember(comment.id) { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth()) {
@@ -103,7 +116,7 @@ internal fun BiliMiaoReplyItem(
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = BiliVdlPalette.Ink,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.clickable(enabled = comment.userMid > 0L, onClick = onAvatarClick)
                     )
                     if (comment.isUploader) {
@@ -112,9 +125,9 @@ internal fun BiliMiaoReplyItem(
                             maxLines = 1,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(BiliVdlPalette.Brand)
+                                .background(MaterialTheme.colorScheme.primary)
                                 .padding(vertical = 2.dp, horizontal = 4.dp),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             fontSize = 10.sp,
                             lineHeight = 10.sp,
                             fontWeight = FontWeight.SemiBold
@@ -122,20 +135,20 @@ internal fun BiliMiaoReplyItem(
                     }
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Default.MoreHoriz, contentDescription = "更多评论操作", tint = BiliVdlPalette.Muted)
+                        Icon(Icons.Default.MoreHoriz, contentDescription = "更多评论操作", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (menuExpanded) {
                         ModalBottomSheet(
                             onDismissRequest = { menuExpanded = false },
-                            containerColor = Color.White,
-                            contentColor = BiliVdlPalette.Ink,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                             tonalElevation = 0.dp,
-                            dragHandle = { BottomSheetDefaults.DragHandle(color = BiliVdlPalette.Line) }
+                            dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outlineVariant) }
                         ) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 20.dp)) {
                                 Text(
                                     "评论操作",
-                                    color = BiliVdlPalette.Ink,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
@@ -150,12 +163,12 @@ internal fun BiliMiaoReplyItem(
                                     Icon(
                                         if (comment.ownedByMe) Icons.Default.DeleteOutline else Icons.Default.Flag,
                                         contentDescription = null,
-                                        tint = if (comment.ownedByMe) BiliVdlPalette.Error else BiliVdlPalette.Ink
+                                        tint = if (comment.ownedByMe) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         if (comment.ownedByMe) "删除评论" else "举报评论",
                                         modifier = Modifier.padding(start = 12.dp),
-                                        color = if (comment.ownedByMe) BiliVdlPalette.Error else BiliVdlPalette.Ink,
+                                        color = if (comment.ownedByMe) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                                         fontSize = 14.sp
                                     )
                                 }
@@ -173,7 +186,7 @@ internal fun BiliMiaoReplyItem(
                             Text(
                                 text = comment.timeText,
                                 maxLines = 1,
-                                color = BiliVdlPalette.Muted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.labelMedium
                             )
@@ -182,7 +195,7 @@ internal fun BiliMiaoReplyItem(
                             Text(
                                 text = "#${comment.floor}",
                                 maxLines = 1,
-                                color = BiliVdlPalette.Muted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
@@ -190,7 +203,7 @@ internal fun BiliMiaoReplyItem(
                             Text(
                                 text = comment.location,
                                 maxLines = 1,
-                                color = BiliVdlPalette.Muted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.labelMedium
                             )
@@ -199,8 +212,8 @@ internal fun BiliMiaoReplyItem(
                 }
                 SelectionContainer {
                     Text(
-                        text = comment.text,
-                        color = BiliVdlPalette.Ink,
+                        text = linkedComment,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodyMedium,
                         lineHeight = 22.sp,
                         modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
@@ -225,13 +238,13 @@ internal fun BiliMiaoReplyItem(
                         Icon(
                             if (comment.liked) Icons.Default.ThumbUp else Icons.Default.ThumbUpOffAlt,
                             contentDescription = if (comment.liked) "取消点赞" else "点赞评论",
-                            tint = if (comment.liked) BiliVdlPalette.Brand else BiliVdlPalette.Muted,
+                            tint = if (comment.liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(end = 4.dp).size(14.dp)
                         )
                         Text(
                             text = comment.likes.coerceAtLeast(0).toString(),
                             style = MaterialTheme.typography.labelMedium,
-                            color = BiliVdlPalette.Muted
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Row(
@@ -261,9 +274,65 @@ internal fun BiliMiaoReplyItem(
             }
         }
         HorizontalDivider(
-            color = BiliVdlPalette.Line,
+            color = MaterialTheme.colorScheme.outlineVariant,
             thickness = 0.5.dp,
             modifier = Modifier.padding(start = 66.dp)
         )
     }
+}
+
+private val commentLinkPattern = Regex(
+    """(?i)(https?://[^\s<>"']+|(?:www\.|m\.)?(?:bilibili\.com|b23\.tv)/[^\s<>"']+|(?<![0-9A-Za-z])BV[0-9A-Za-z]{10}(?![0-9A-Za-z])|(?<![0-9A-Za-z])av\d+(?![0-9A-Za-z]))"""
+)
+
+private val commentLinkTrailingChars = charArrayOf(
+    '.', ',', ';', ':', '!', '?', ')', ']', '}', '>', '，', '。', '；',
+    '：', '！', '？', '）', '】', '》', '"', '\''
+)
+
+private fun commentLinkText(
+    text: String,
+    linkColor: androidx.compose.ui.graphics.Color,
+    onLinkClick: (String) -> Unit
+) = buildAnnotatedString {
+    val linkStyles = TextLinkStyles(
+        style = SpanStyle(color = linkColor, textDecoration = TextDecoration.None)
+    )
+    var cursor = 0
+    commentLinkPattern.findAll(text).forEach { match ->
+        val raw = match.value
+        val visible = raw.trimEnd(*commentLinkTrailingChars)
+        if (visible.isNotEmpty()) {
+            append(text.substring(cursor, match.range.first))
+            val target = commentLinkTarget(visible)
+            withLink(
+                LinkAnnotation.Clickable(
+                    tag = target,
+                    styles = linkStyles,
+                    linkInteractionListener = object : LinkInteractionListener {
+                        override fun onClick(link: LinkAnnotation) {
+                            onLinkClick(target)
+                        }
+                    }
+                )
+            ) {
+                append(visible)
+            }
+            val visibleEnd = match.range.first + visible.length
+            if (visibleEnd <= match.range.last) {
+                append(text.substring(visibleEnd, match.range.last + 1))
+            }
+            cursor = match.range.last + 1
+        }
+    }
+    if (cursor < text.length) append(text.substring(cursor))
+}
+
+private fun commentLinkTarget(raw: String): String = when {
+    raw.startsWith("BV", ignoreCase = true) ->
+        "https://www.bilibili.com/video/$raw"
+    raw.startsWith("av", ignoreCase = true) && raw.drop(2).all(Char::isDigit) ->
+        "https://www.bilibili.com/video/av${raw.drop(2)}"
+    raw.startsWith("http", ignoreCase = true) -> raw
+    else -> "https://$raw"
 }
