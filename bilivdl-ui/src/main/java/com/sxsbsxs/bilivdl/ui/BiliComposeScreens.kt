@@ -53,7 +53,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -206,67 +205,49 @@ internal fun BiliHomeScreen(
             }
     }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Soft brand wash keeps the search on the home surface while giving the
-        // feed below a clear focal point.
+        // Compact header: no logo block, no oversized title. The search field is
+        // the primary action; the feed starts immediately below it.
         Column(
             Modifier.fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                             MaterialTheme.colorScheme.background
                         )
                     )
                 )
-                .padding(horizontal = 16.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
         ) {
-            Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (searchMode) "搜索结果" else "推荐",
+                    Modifier.weight(1f),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink
+                )
                 if (searchMode) {
-                    IconButton(onClick = { exitSearch() }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "返回首页", tint = Ink)
+                    TextButton(
+                        onClick = { exitSearch() },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                    ) {
+                        Text("取消", color = Pink, fontSize = 13.sp)
                     }
-                    Spacer(Modifier.width(2.dp))
-                } else {
-                    Surface(modifier = Modifier.size(36.dp), shape = CircleShape, color = Pink) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            BiliVdlIcon(
-                                R.drawable.bt_ic_play_arrow_24,
-                                null,
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(10.dp))
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (searchMode) "搜索结果" else "BiliDl",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Ink
-                    )
-                    Text(
-                        if (searchMode) "在 B 站寻找你想看的内容" else "发现 B 站热门视频",
-                        fontSize = 11.sp,
-                        color = Muted
-                    )
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             Row(
-                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp))
-                    .background(CardBg)
-                    .border(1.dp, Line, RoundedCornerShape(23.dp))
-                    .padding(start = 14.dp, end = 6.dp),
+                Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(21.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(start = 14.dp, end = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(18.dp))
+                BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(17.dp))
                 BasicTextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                    modifier = Modifier.weight(1f).padding(horizontal = 9.dp),
                     singleLine = true,
                     textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 14.sp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -281,49 +262,25 @@ internal fun BiliHomeScreen(
                     }
                 )
                 if (query.isNotBlank()) {
-                    IconButton(onClick = { query = "" }, modifier = Modifier.size(30.dp)) {
-                        Icon(Icons.Default.Close, "清空搜索", tint = Muted, modifier = Modifier.size(17.dp))
+                    IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Default.Close, "清空搜索", tint = Muted, modifier = Modifier.size(16.dp))
                     }
                 }
-                Surface(onClick = { search() }, shape = CircleShape, color = Pink, modifier = Modifier.size(34.dp)) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        BiliVdlIcon(
-                            R.drawable.bt_ic_search_24,
-                            "开始搜索",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                Surface(onClick = { search() }, shape = CircleShape, color = Pink) {
+                    Text(
+                        "搜索",
+                        Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
             if (searchMode) {
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    homeCategories.forEach { item ->
-                        val selected = category == item.key
-                        Surface(
-                            onClick = { selectCategory(item.key) },
-                            shape = CircleShape,
-                            color = if (selected) Pink else CardBg,
-                            border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, Line)
-                        ) {
-                            Text(
-                                item.label,
-                                Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                                color = if (selected) Color.White else Muted,
-                                fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                            )
-                        }
-                    }
-                }
+                Spacer(Modifier.height(8.dp))
+                HomeCategoryTabs(selected = category, onSelected = { selectCategory(it) })
             }
-            Spacer(Modifier.height(12.dp))
         }
-        HorizontalDivider(color = Line)
         val pullRefreshState = rememberPullRefreshState(
             refreshing = loading,
             onRefresh = { if (searchMode) search() else popular() }
@@ -373,262 +330,81 @@ internal fun BiliHomeScreen(
                         }
                     }
                 }
-            } else {
-                if (searchMode) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        itemsIndexed(
-                            videos,
-                            key = { index, video ->
-                                val identity = when {
-                                    video.aid > 0L -> "aid:${video.aid}"
-                                    video.bvid.isNotBlank() -> "bvid:${video.bvid}"
-                                    else -> "video"
-                                }
-                                "$identity#$index"
+            } else if (searchMode) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    itemsIndexed(
+                        videos,
+                        key = { index, video ->
+                            val identity = when {
+                                video.aid > 0L -> "aid:${video.aid}"
+                                video.bvid.isNotBlank() -> "bvid:${video.bvid}"
+                                else -> "video"
                             }
-                        ) { _, video ->
-                            val cardShape = RoundedCornerShape(16.dp)
-                            val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
-                            val haptics = rememberAppHaptics()
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .shadow(5.dp, cardShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.10f))
-                                    .clip(cardShape)
-                                    .background(CardBg)
-                                    .biliPressFeedback(cardInteraction, cardShape)
-                                    .clickable(
-                                        interactionSource = cardInteraction,
-                                        indication = ripple(bounded = true, color = Pink)
-                                    ) {
-                                        haptics.tap()
-                                        host.openVideo(video)
-                                    },
-                                verticalAlignment = Alignment.CenterVertically
+                            "$identity#$index"
+                        }
+                    ) { _, video ->
+                        SearchResultCard(video) { host.openVideo(video) }
+                    }
+                }
+            } else {
+                val hero = videos.firstOrNull()
+                LazyVerticalGrid(
+                    state = gridState,
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    if (hero != null) {
+                        item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+                            HomeHeroCard(hero) { host.openVideo(hero) }
+                        }
+                    }
+                    item(key = "feed-header", span = { GridItemSpan(maxLineSpan) }) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "热门推荐",
+                                Modifier.weight(1f),
+                                color = Ink,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Surface(
+                                onClick = { popular() },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer
                             ) {
-                                Box(
-                                    Modifier.padding(start = 9.dp)
-                                        .width(128.dp)
-                                        .aspectRatio(16f / 9f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                ) {
-                                    AsyncImage(
-                                        model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
-                                        contentDescription = video.title,
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop,
-                                        placeholder = painterResource(R.drawable.ic_video_placeholder),
-                                        error = painterResource(R.drawable.ic_video_placeholder)
-                                    )
-                                    if (video.duration.isNotBlank()) {
-                                        Surface(
-                                            modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),
-                                            color = Color.Black.copy(alpha = 0.76f),
-                                            shape = RoundedCornerShape(4.dp)
-                                        ) {
-                                            Text(
-                                                video.duration,
-                                                Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                                                color = Color.White,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        }
-                                    }
-                                }
-                                Column(
-                                    Modifier.weight(1f).padding(horizontal = 11.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.primaryContainer,
-                                            shape = RoundedCornerShape(6.dp)
-                                        ) {
-                                            Text(
-                                                video.kindLabel.ifBlank { "视频" },
-                                                Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                color = Pink,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        video.title,
-                                        color = Ink,
-                                        fontSize = 13.sp,
-                                        lineHeight = 18.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        AsyncImage(
-                                            model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
-                                            contentDescription = "UP主头像",
-                                            modifier = Modifier.size(16.dp).clip(CircleShape),
-                                            placeholder = painterResource(GuestAvatar),
-                                            error = painterResource(GuestAvatar)
-                                        )
-                                        Spacer(Modifier.width(5.dp))
-                                        Text(
-                                            video.author.ifBlank { "未知 UP 主" },
-                                            Modifier.weight(1f),
-                                            color = Muted,
-                                            fontSize = 11.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    val meta = buildList {
-                                        if (video.kindLabel == "视频" && video.play.isNotBlank()) add("播放 ${video.play}")
-                                        if (video.kindLabel == "视频" && video.danmaku.isNotBlank() && video.danmaku != "0") add("弹幕 ${video.danmaku}")
-                                        if (video.publishTime > 0L) add(java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(video.publishTime * 1000L)))
-                                    }
-                                    if (meta.isNotEmpty()) {
-                                        Text(
-                                            meta.joinToString(" · "),
-                                            color = Muted,
-                                            fontSize = 10.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
+                                Text(
+                                    "换一换",
+                                    Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    color = Pink,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
                             }
                         }
                     }
-                } else {
-                    LazyVerticalGrid(
-                        state = gridState,
-                        columns = GridCells.Adaptive(150.dp),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        itemsIndexed(
-                            videos,
-                            key = { index, video ->
-                                val identity = when {
-                                    video.aid > 0L -> "aid:${video.aid}"
-                                    video.bvid.isNotBlank() -> "bvid:${video.bvid}"
-                                    else -> "video"
-                                }
-                                "$identity#$index"
-                            },
-                            span = { _, _ -> GridItemSpan(1) }
-                        ) { _, video ->
-                            val cardShape = RoundedCornerShape(16.dp)
-                            val cardInteraction = remember(video.aid, video.bvid) { MutableInteractionSource() }
-                            val haptics = rememberAppHaptics()
-                            val cardModifier = Modifier.fillMaxWidth()
-                                .shadow(6.dp, cardShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.10f))
-                                .clip(cardShape)
-                                .background(CardBg)
-                                .biliPressFeedback(cardInteraction, cardShape)
-                                .clickable(
-                                    interactionSource = cardInteraction,
-                                    indication = ripple(bounded = true, color = Pink)
-                                ) {
-                                    haptics.tap()
-                                    host.openVideo(video)
-                                }
-
-                            Column(cardModifier) {
-                                Box(
-                                    Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                                ) {
-                                    AsyncImage(
-                                        model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
-                                        contentDescription = video.title,
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop,
-                                        placeholder = painterResource(R.drawable.ic_video_placeholder),
-                                        error = painterResource(R.drawable.ic_video_placeholder)
-                                    )
-                                    Box(
-                                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(46.dp)
-                                            .background(
-                                                Brush.verticalGradient(
-                                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.5f))
-                                                )
-                                            )
-                                    )
-                                    if (video.duration.isNotBlank()) {
-                                        Surface(
-                                            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
-                                            color = Color.Black.copy(alpha = 0.62f),
-                                            shape = RoundedCornerShape(5.dp)
-                                        ) {
-                                            Text(
-                                                video.duration,
-                                                Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                                                color = Color.White,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        }
-                                    }
-                                }
-                                Column(
-                                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp)
-                                ) {
-                                    Text(
-                                        video.title,
-                                        Modifier.fillMaxWidth(),
-                                        color = Ink,
-                                        fontSize = 14.sp,
-                                        lineHeight = 19.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 2,
-                                        minLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(top = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        AsyncImage(
-                                            model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
-                                            contentDescription = "UP主头像",
-                                            modifier = Modifier.size(17.dp).clip(CircleShape),
-                                            placeholder = painterResource(GuestAvatar),
-                                            error = painterResource(GuestAvatar)
-                                        )
-                                        Spacer(Modifier.width(5.dp))
-                                        Text(
-                                            video.author,
-                                            Modifier.weight(1f),
-                                            color = Muted,
-                                            fontSize = 11.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        if (video.kindLabel == "视频" && video.play.isNotBlank()) {
-                                            Icon(
-                                                Icons.Default.PlayArrow,
-                                                contentDescription = "播放量",
-                                                tint = Muted,
-                                                modifier = Modifier.size(12.dp)
-                                            )
-                                            Text(
-                                                video.play,
-                                                Modifier.padding(start = 1.dp),
-                                                color = Muted,
-                                                fontSize = 10.sp,
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-                                }
+                    itemsIndexed(
+                        videos.drop(1),
+                        key = { index, video ->
+                            val identity = when {
+                                video.aid > 0L -> "aid:${video.aid}"
+                                video.bvid.isNotBlank() -> "bvid:${video.bvid}"
+                                else -> "video"
                             }
+                            "$identity#$index"
                         }
+                    ) { _, video ->
+                        HomeVideoCard(video) { host.openVideo(video) }
                     }
                 }
             }
@@ -639,6 +415,298 @@ internal fun BiliHomeScreen(
                 backgroundColor = CardBg,
                 contentColor = Pink
             )
+        }
+    }
+}
+
+@Composable
+private fun HomeHeroCard(video: BiliVdlVideo, onClick: () -> Unit) {
+    val haptics = rememberAppHaptics()
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
+            .clickable { haptics.tap(); onClick() }
+    ) {
+        AsyncImage(
+            model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
+            contentDescription = video.title,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            placeholder = painterResource(R.drawable.ic_video_placeholder),
+            error = painterResource(R.drawable.ic_video_placeholder)
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))
+                )
+            )
+        )
+        Surface(
+            modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
+            color = Color.Black.copy(alpha = 0.42f),
+            shape = RoundedCornerShape(6.dp)
+        ) {
+            Text(
+                "热门",
+                Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                color = Color.White,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        if (video.duration.isNotBlank()) {
+            Surface(
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
+                color = Color.Black.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(5.dp)
+            ) {
+                Text(
+                    video.duration,
+                    Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp)) {
+            Text(
+                video.title,
+                color = Color.White,
+                fontSize = 17.sp,
+                lineHeight = 23.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(
+                    model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
+                    contentDescription = "UP主头像",
+                    modifier = Modifier.size(18.dp).clip(CircleShape),
+                    placeholder = painterResource(GuestAvatar),
+                    error = painterResource(GuestAvatar)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    video.author.ifBlank { "未知 UP 主" },
+                    color = Color.White.copy(alpha = 0.88f),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (video.play.isNotBlank()) {
+                    Spacer(Modifier.width(10.dp))
+                    Icon(
+                        Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.8f),
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Text(
+                        video.play,
+                        Modifier.padding(start = 1.dp),
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 10.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
+    val haptics = rememberAppHaptics()
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .clickable { haptics.tap(); onClick() }
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp))) {
+            AsyncImage(
+                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
+                contentDescription = video.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                placeholder = painterResource(R.drawable.ic_video_placeholder),
+                error = painterResource(R.drawable.ic_video_placeholder)
+            )
+            if (video.duration.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp),
+                    color = Color.Black.copy(alpha = 0.66f),
+                    shape = RoundedCornerShape(4.dp)
+                ) {
+                    Text(
+                        video.duration,
+                        Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            video.title,
+            color = Ink,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(5.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(
+                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
+                contentDescription = "UP主头像",
+                modifier = Modifier.size(16.dp).clip(CircleShape),
+                placeholder = painterResource(GuestAvatar),
+                error = painterResource(GuestAvatar)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                video.author.ifBlank { "未知 UP 主" },
+                Modifier.weight(1f),
+                color = Muted,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (video.play.isNotBlank()) {
+                Icon(
+                    Icons.Default.PlayArrow,
+                    contentDescription = "播放量",
+                    tint = Muted,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    video.play,
+                    Modifier.padding(start = 1.dp),
+                    color = Muted,
+                    fontSize = 10.sp,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResultCard(video: BiliVdlVideo, onClick: () -> Unit) {
+    val haptics = rememberAppHaptics()
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .clickable { haptics.tap(); onClick() },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.width(128.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))
+        ) {
+            AsyncImage(
+                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
+                contentDescription = video.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                placeholder = painterResource(R.drawable.ic_video_placeholder),
+                error = painterResource(R.drawable.ic_video_placeholder)
+            )
+            if (video.duration.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),
+                    color = Color.Black.copy(alpha = 0.7f),
+                    shape = RoundedCornerShape(4.dp)
+                ) {
+                    Text(
+                        video.duration,
+                        Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        color = Color.White,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                video.title,
+                color = Ink,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(
+                    model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
+                    contentDescription = "UP主头像",
+                    modifier = Modifier.size(15.dp).clip(CircleShape),
+                    placeholder = painterResource(GuestAvatar),
+                    error = painterResource(GuestAvatar)
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    video.author.ifBlank { "未知 UP 主" },
+                    Modifier.weight(1f),
+                    color = Muted,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (video.play.isNotBlank()) {
+                    Text(video.play, color = Muted, fontSize = 10.sp, maxLines = 1)
+                }
+            }
+            val meta = buildList {
+                if (video.kindLabel.isNotBlank()) add(video.kindLabel)
+                if (video.publishTime > 0L) {
+                    add(java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(video.publishTime * 1000L)))
+                }
+            }
+            if (meta.isNotEmpty()) {
+                Text(
+                    meta.joinToString(" · "),
+                    color = Muted,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeCategoryTabs(selected: String, onSelected: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(22.dp)
+    ) {
+        homeCategories.forEach { item ->
+            val active = item.key == selected
+            Column(
+                Modifier.clickable { onSelected(item.key) }.padding(top = 2.dp, bottom = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    item.label,
+                    color = if (active) Ink else Muted,
+                    fontSize = 14.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                )
+                Spacer(Modifier.height(5.dp))
+                Box(
+                    Modifier.width(18.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
+                        .background(if (active) Pink else Color.Transparent)
+                )
+            }
         }
     }
 }
@@ -662,7 +730,7 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                             MaterialTheme.colorScheme.background
                         )
                     )
@@ -670,65 +738,59 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
                 .padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
             Text("我的", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Pink,
-                shadowElevation = 10.dp
+                shape = RoundedCornerShape(20.dp),
+                color = CardBg,
+                shadowElevation = 1.dp,
+                onClick = { if (account.loggedIn) host.openAccountCenter() else host.requestLogin() }
             ) {
-                Box(Modifier.fillMaxWidth()) {
-                    Box(
-                        Modifier.align(Alignment.TopEnd)
-                            .offset(x = 42.dp, y = (-34).dp)
-                            .size(126.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.10f))
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AsyncImage(
+                        model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl),
+                        contentDescription = "账号头像",
+                        modifier = Modifier.size(58.dp).clip(CircleShape)
+                            .border(2.dp, MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                        placeholder = painterResource(GuestAvatar),
+                        error = painterResource(GuestAvatar)
                     )
-                    Box(
-                        Modifier.align(Alignment.BottomStart)
-                            .offset(x = (-22).dp, y = 30.dp)
-                            .size(92.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                    )
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AsyncImage(
-                            model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, account.avatarUrl),
-                            contentDescription = "账号头像",
-                            modifier = Modifier.size(64.dp).clip(CircleShape)
-                                .border(2.dp, Color.White.copy(alpha = 0.85f), CircleShape),
-                            placeholder = painterResource(GuestAvatar),
-                            error = painterResource(GuestAvatar)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            account.name.ifBlank { "未登录" },
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            if (account.loggedIn) "Bilibili 账号已登录" else "登录后同步账号与收藏",
+                            color = Muted,
+                            fontSize = 12.sp
+                        )
+                    }
+                    if (account.loggedIn) {
+                        IconButton(onClick = { host.loadAccount { main.post { account = it } } }) {
+                            BiliVdlIcon(R.drawable.bt_ic_refresh_24, "刷新账号", tint = Muted, modifier = Modifier.size(20.dp))
+                        }
+                        IconButton(onClick = { host.requestLogout(); account = BiliVdlAccount("未登录", "", false) }) {
+                            BiliVdlIcon(R.drawable.bt_ic_logout_24, "退出登录", tint = Muted, modifier = Modifier.size(20.dp))
+                        }
+                    } else {
+                        Surface(shape = CircleShape, color = Pink) {
                             Text(
-                                account.name.ifBlank { "未登录" },
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
+                                "登录",
+                                Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
                                 color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                if (account.loggedIn) "Bilibili 账号已登录" else "登录后同步账号与收藏",
-                                color = Color.White.copy(alpha = 0.85f),
-                                fontSize = 12.sp
-                            )
-                        }
-                        IconButton(onClick = { if (account.loggedIn) host.openAccountCenter() else host.requestLogin() }) {
-                            BiliVdlIcon(R.drawable.bt_ic_account_circle_24, "登录或账号中心", tint = Color.White, modifier = Modifier.size(22.dp))
-                        }
-                        if (account.loggedIn) IconButton(onClick = { host.loadAccount { main.post { account = it } } }) {
-                            BiliVdlIcon(R.drawable.bt_ic_refresh_24, "刷新账号", tint = Color.White, modifier = Modifier.size(22.dp))
-                        }
-                        if (account.loggedIn) IconButton(onClick = { host.requestLogout(); account = BiliVdlAccount("未登录", "", false) }) {
-                            BiliVdlIcon(R.drawable.bt_ic_logout_24, "退出登录", tint = Color.White, modifier = Modifier.size(22.dp))
                         }
                     }
                 }
@@ -868,33 +930,15 @@ private fun BiliSettingsSection(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            Modifier.padding(start = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier.width(3.dp).height(14.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Pink)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                title,
-                color = Ink,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-        Surface(
-            modifier = Modifier.fillMaxWidth()
-                .shadow(4.dp, RoundedCornerShape(20.dp), clip = false, ambientColor = Color.Black.copy(alpha = 0.05f), spotColor = Color.Black.copy(alpha = 0.08f)),
-            shape = RoundedCornerShape(20.dp),
-            color = CardBg
-        ) {
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp)) {
+        Text(
+            title,
+            Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 7.dp),
+            color = Muted,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Surface(Modifier.fillMaxWidth(), color = CardBg) {
             Column(content = content)
         }
     }
@@ -1072,35 +1116,29 @@ private fun HomeSkeletonGrid() {
         label = "homeSkeletonAlpha"
     )
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(150.dp),
+        columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         userScrollEnabled = false
     ) {
         items(6) {
-            Column(Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)) {
+            Column {
                 Box(
-                    Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = shimmer))
                 )
-                Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
-                    Box(
-                        Modifier.fillMaxWidth(0.94f).height(12.dp).clip(RoundedCornerShape(6.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = shimmer))
-                    )
-                    Spacer(Modifier.height(7.dp))
-                    Box(
-                        Modifier.fillMaxWidth(0.62f).height(12.dp).clip(RoundedCornerShape(6.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = shimmer))
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Box(
-                        Modifier.fillMaxWidth(0.45f).height(10.dp).clip(RoundedCornerShape(5.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = shimmer))
-                    )
-                }
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    Modifier.fillMaxWidth(0.94f).height(12.dp).clip(RoundedCornerShape(6.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = shimmer))
+                )
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    Modifier.fillMaxWidth(0.62f).height(10.dp).clip(RoundedCornerShape(5.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = shimmer))
+                )
             }
         }
     }
