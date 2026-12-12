@@ -1056,6 +1056,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         }
                     }
                 },
+                onCommentLink = { raw ->
+                    val target = raw.trim().let {
+                        if (it.startsWith("http", ignoreCase = true)) it else "https://$it"
+                    }
+                    val normalized = normalizeBiliInput(target)
+                    if (normalized != null &&
+                        (target.contains("bilibili.com/video/", ignoreCase = true) ||
+                            target.contains("b23.tv", ignoreCase = true))
+                    ) {
+                        onParseClicked(normalized)
+                    } else {
+                        openExternalPage(target)
+                    }
+                },
                 onLoadMoreComments = {
                     if (!commentsLoading && commentsHasMore) loadVideoComments(parsedVideo ?: video, false)
                 }

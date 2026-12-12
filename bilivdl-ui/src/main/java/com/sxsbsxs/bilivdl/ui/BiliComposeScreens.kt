@@ -203,15 +203,18 @@ internal fun BiliHomeScreen(
     Column(Modifier.fillMaxSize().background(AppSurfaces.pageContainerColor)) {
         Column(
             Modifier.fillMaxWidth()
-                .padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 6.dp)
+                .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 4.dp)
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().height(42.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     if (searchMode) "搜索结果" else "推荐",
                     Modifier.weight(1f),
-                    fontSize = 30.sp,
-                    lineHeight = 36.sp,
-                    letterSpacing = (-0.6).sp,
+                    fontSize = 23.sp,
+                    lineHeight = 28.sp,
+                    letterSpacing = (-0.4).sp,
                     fontWeight = FontWeight.Bold,
                     color = Ink
                 )
@@ -222,23 +225,35 @@ internal fun BiliHomeScreen(
                     ) {
                         Text("取消", color = Pink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
+                } else {
+                    IconButton(
+                        onClick = { popular() },
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = "刷新推荐",
+                            tint = Muted,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            val searchShape = RoundedCornerShape(23.dp)
+            Spacer(Modifier.height(6.dp))
+            val searchShape = RoundedCornerShape(21.dp)
             Row(
-                Modifier.fillMaxWidth().height(46.dp)
+                Modifier.fillMaxWidth().height(42.dp)
                     .clip(searchShape)
                     .background(CardBg)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, searchShape)
-                    .padding(start = 14.dp, end = 5.dp),
+                    .padding(start = 14.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(18.dp))
+                BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(17.dp))
                 BasicTextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.weight(1f).padding(horizontal = 9.dp),
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     singleLine = true,
                     textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 14.sp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -253,23 +268,23 @@ internal fun BiliHomeScreen(
                     }
                 )
                 if (query.isNotBlank()) {
-                    IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Close, "清空搜索", tint = Muted, modifier = Modifier.size(16.dp))
+                    IconButton(onClick = { query = "" }, modifier = Modifier.size(26.dp)) {
+                        Icon(Icons.Default.Close, "清空搜索", tint = Muted, modifier = Modifier.size(15.dp))
                     }
                 }
-                Surface(onClick = { search() }, shape = RoundedCornerShape(17.dp), color = Pink) {
-                    Box(Modifier.height(34.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                Surface(onClick = { search() }, shape = RoundedCornerShape(16.dp), color = Pink) {
+                    Box(Modifier.height(32.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
                         Text(
                             "搜索",
                             color = Color.White,
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
             }
             if (searchMode) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 HomeCategoryTabs(selected = category, onSelected = { selectCategory(it) })
             }
         }
@@ -344,49 +359,16 @@ internal fun BiliHomeScreen(
                     }
                 }
             } else {
-                val hero = videos.firstOrNull()
                 LazyVerticalGrid(
                     state = gridState,
                     columns = GridCells.Fixed(2),
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 28.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (hero != null) {
-                        item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-                            HomeHeroCard(hero) { host.openVideo(hero) }
-                        }
-                    }
-                    item(key = "feed-header", span = { GridItemSpan(maxLineSpan) }) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "热门推荐",
-                                Modifier.weight(1f),
-                                color = Ink,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Surface(
-                                onClick = { popular() },
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    "换一换",
-                                    Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    color = Pink,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
-                    }
                     itemsIndexed(
-                        videos.drop(1),
+                        videos,
                         key = { index, video ->
                             val identity = when {
                                 video.aid > 0L -> "aid:${video.aid}"
@@ -397,6 +379,20 @@ internal fun BiliHomeScreen(
                         }
                     ) { _, video ->
                         HomeVideoCard(video) { host.openVideo(video) }
+                    }
+                    if (loading && videos.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "loading-more") {
+                            Box(
+                                Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = Pink,
+                                    strokeWidth = 2.dp
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -514,10 +510,13 @@ private fun HomeHeroCard(video: BiliVdlVideo, onClick: () -> Unit) {
 private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
     val haptics = rememberAppHaptics()
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .clickable { haptics.tap(); onClick() }
+        Modifier.fillMaxWidth().clickable { haptics.tap(); onClick() }
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        ) {
             AsyncImage(
                 model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
                 contentDescription = video.title,
@@ -528,40 +527,42 @@ private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
             )
             if (video.duration.isNotBlank()) {
                 Surface(
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp),
-                    color = Color.Black.copy(alpha = 0.66f),
-                    shape = RoundedCornerShape(4.dp)
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),
+                    color = Color.Black.copy(alpha = 0.62f),
+                    shape = RoundedCornerShape(3.dp)
                 ) {
                     Text(
                         video.duration,
-                        Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                        Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
                         color = Color.White,
-                        fontSize = 10.sp,
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             video.title,
             color = Ink,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(5.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
-                contentDescription = "UP主头像",
-                modifier = Modifier.size(16.dp).clip(CircleShape),
-                placeholder = painterResource(GuestAvatar),
-                error = painterResource(GuestAvatar)
-            )
-            Spacer(Modifier.width(5.dp))
+            if (video.authorAvatarUrl.isNotBlank()) {
+                AsyncImage(
+                    model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
+                    contentDescription = "UP主头像",
+                    modifier = Modifier.size(15.dp).clip(CircleShape),
+                    placeholder = painterResource(GuestAvatar),
+                    error = painterResource(GuestAvatar)
+                )
+                Spacer(Modifier.width(5.dp))
+            }
             Text(
                 video.author.ifBlank { "未知 UP 主" },
                 Modifier.weight(1f),
@@ -575,7 +576,7 @@ private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
                     Icons.Default.PlayArrow,
                     contentDescription = "播放量",
                     tint = Muted,
-                    modifier = Modifier.size(12.dp)
+                    modifier = Modifier.size(11.dp)
                 )
                 Text(
                     video.play,
@@ -725,26 +726,20 @@ private fun HomeSkeletonGrid() {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 28.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         userScrollEnabled = false
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Box(
-                Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(20.dp)).background(fill)
-            )
-        }
-        items(4) {
+        items(6) {
             Column {
                 Box(
                     Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(14.dp)).background(fill)
+                        .clip(RoundedCornerShape(10.dp)).background(fill)
                 )
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(8.dp))
                 Box(
-                    Modifier.fillMaxWidth(0.94f).height(13.dp)
+                    Modifier.fillMaxWidth(0.94f).height(14.dp)
                         .clip(RoundedCornerShape(7.dp)).background(fill)
                 )
                 Spacer(Modifier.height(6.dp))
@@ -765,7 +760,7 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     var customHostValue by remember { mutableStateOf("") }
     val main = remember { Handler(Looper.getMainLooper()) }
     val qualities = listOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
-    val connections = listOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（推荐）", "16 连接")
+    val connections = listOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接", "16 连接", "32 连接", "64 连接（推荐）", "128 连接", "256 连接（最高）")
     LaunchedEffect(version) {
         host.loadAccount { main.post { account = it } }
         host.loadSettings { main.post { settings = it } }
@@ -877,7 +872,7 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             BiliChoiceRow("优先画质", qualities.getOrElse(current.qualityIndex) { qualities[0] }, qualities) {
                 host.updateSetting("quality", it); settings = current.copy(qualityIndex = it)
             }
-            BiliChoiceRow("并发连接", connections.getOrElse(current.concurrencyIndex) { connections[4] }, connections) {
+            BiliChoiceRow("并发连接", connections.getOrElse(current.concurrencyIndex) { connections[7] }, connections) {
                 host.updateSetting("concurrent", it); settings = current.copy(concurrencyIndex = it)
             }
             BiliSwitchRow("仅 Wi-Fi 下载", "使用移动数据时暂停自动下载", current.wifiOnly) {

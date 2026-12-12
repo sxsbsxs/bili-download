@@ -89,6 +89,7 @@ fun BiliVideoDetailScreen(
     onCommentReply: (BiliVdlComment) -> Unit,
     onCommentUser: (BiliVdlComment) -> Unit,
     onCommentMore: (BiliVdlComment) -> Unit,
+    onCommentLink: (String) -> Unit,
     onLoadMoreComments: () -> Unit
 ) {
     val pagerState = rememberPagerState(pageCount = { 2 })
@@ -265,7 +266,8 @@ fun BiliVideoDetailScreen(
                                 onAvatarClick = { onCommentUser(comment) },
                                 onLikeClick = { if (loggedIn) onCommentLike(comment) },
                                 onReplyClick = { onCommentReply(comment) },
-                                onMoreClick = { onCommentMore(comment) }
+                                onMoreClick = { onCommentMore(comment) },
+                                onLinkClick = onCommentLink
                             )
                         }
                         if (comments.isEmpty()) {

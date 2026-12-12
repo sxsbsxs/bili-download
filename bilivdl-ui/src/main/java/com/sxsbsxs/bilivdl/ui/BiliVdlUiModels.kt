@@ -129,5 +129,5 @@ data class BiliVdlSettings(
     val defaultDownloadSubtitles: Boolean = false,
     val mp4OutputExtension: String = "mp4",
     val flvOutputExtension: String = "flv",
-    val concurrencyIndex: Int = 4
+    val concurrencyIndex: Int = 7
 )

@@ -546,34 +546,51 @@ internal object SegmentedHttpDownloader {
             var completedSinceSync = 0
             var transferFailure: Throwable? = null
 
-            // Gopeed-style tail stealing: when a worker becomes free, split half
-            // of a slow connection's remaining range and enqueue that suffix.
-            fun stealSlowRange(): Boolean = synchronized(activeRangesLock) {
+            // Tail stealing: when workers go idle, split the largest remaining
+            // ranges so the final megabytes still use the full connection window.
+            // During the main transfer we only steal from ranges that are clearly
+            // slow, avoiding needless requests while the queue is still full.
+            fun stealRangeTail(): Boolean = synchronized(activeRangesLock) {
+                val pendingIsEmpty = pendingRanges.isEmpty()
+                val idleWorkers = concurrencyController.currentLimit() - activeRanges.size
+                val underutilized = pendingIsEmpty && idleWorkers > 0
+                val minimumPartBytes = if (underutilized) 256L * 1024L else 512L * 1024L
+
                 var victim: RangeLease? = null
-                var longestRemainingSeconds = 3.0
-                for (candidate in activeRanges) {
-                    val remaining = candidate.end - candidate.currentOffset + 1L
-                    if (!candidate.connected || remaining < 1024L * 1024L) continue
-                    val elapsedNanos = (System.nanoTime() - candidate.attemptStartedAtNanos)
-                        .coerceAtLeast(1L)
-                    val transferred = candidate.transferredBytes.get()
-                    val bytesPerSecond = transferred.toDouble() * 1_000_000_000.0 /
-                        elapsedNanos.toDouble()
-                    val remainingSeconds = if (bytesPerSecond > 0.0) {
-                        remaining.toDouble() / bytesPerSecond
-                    } else {
-                        4.0
-                    }
-                    if (remainingSeconds > longestRemainingSeconds) {
-                        longestRemainingSeconds = remainingSeconds
+                if (underutilized) {
+                    var largestRemaining = minimumPartBytes * 2L
+                    for (candidate in activeRanges) {
+                        val remaining = candidate.end - candidate.currentOffset + 1L
+                        if (!candidate.connected || remaining < largestRemaining) continue
+                        largestRemaining = remaining
                         victim = candidate
+                    }
+                } else {
+                    var longestRemainingSeconds = 3.0
+                    for (candidate in activeRanges) {
+                        val remaining = candidate.end - candidate.currentOffset + 1L
+                        if (!candidate.connected || remaining < 1024L * 1024L) continue
+                        val elapsedNanos = (System.nanoTime() - candidate.attemptStartedAtNanos)
+                            .coerceAtLeast(1L)
+                        val transferred = candidate.transferredBytes.get()
+                        val bytesPerSecond = transferred.toDouble() * 1_000_000_000.0 /
+                            elapsedNanos.toDouble()
+                        val remainingSeconds = if (bytesPerSecond > 0.0) {
+                            remaining.toDouble() / bytesPerSecond
+                        } else {
+                            4.0
+                        }
+                        if (remainingSeconds > longestRemainingSeconds) {
+                            longestRemainingSeconds = remainingSeconds
+                            victim = candidate
+                        }
                     }
                 }
                 val slowRange = victim ?: return@synchronized false
                 val remaining = slowRange.end - slowRange.currentOffset + 1L
                 val tailBytes = remaining / 2L
-                if (tailBytes < 512L * 1024L ||
-                    remaining - tailBytes < 512L * 1024L
+                if (tailBytes < minimumPartBytes ||
+                    remaining - tailBytes < minimumPartBytes
                 ) return@synchronized false
 
                 val stolenStart = slowRange.currentOffset + remaining - tailBytes
@@ -636,7 +653,7 @@ internal object SegmentedHttpDownloader {
                                     activeRanges.isEmpty() && pendingRanges.isEmpty()
                                 }
                                 if (noWorkLeft) break
-                                if (!stealSlowRange()) delay(25)
+                                if (!stealRangeTail()) delay(25)
                                 continue
                             }
                             try {
@@ -646,7 +663,7 @@ internal object SegmentedHttpDownloader {
                                     activeRanges.remove(lease)
                                 }
                             }
-                            stealSlowRange()
+                            stealRangeTail()
                         }
                     }
                 }.awaitAll()
