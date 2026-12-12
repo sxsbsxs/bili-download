@@ -13,7 +13,7 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="80dp"
         android:visibility="visible"
         android:alpha="1"
         android:background="@drawable/bg_bottom_nav"
