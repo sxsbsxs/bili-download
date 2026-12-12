@@ -1,10 +1,14 @@
 package com.sxsbsxs.bilivdl.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,12 +39,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -132,28 +148,86 @@ private fun BiliMiaoVideoStatButton(
     onLongClick: (() -> Unit)? = null
 ) {
     val haptics = rememberAppHaptics()
+    val holdProgress = remember { Animatable(0f) }
+    var holding by remember { mutableStateOf(false) }
+    var completed by remember { mutableStateOf(false) }
+
+    // 长按进度：按住约 0.6 秒环形进度填满，随后触发三连；松手立即回弹。
+    LaunchedEffect(holding) {
+        if (!holding) {
+            holdProgress.animateTo(0f, tween(durationMillis = 120))
+            return@LaunchedEffect
+        }
+        holdProgress.animateTo(1f, tween(durationMillis = 620, easing = LinearEasing))
+        completed = true
+        if (onLongClick != null) {
+            haptics.thresholdActivate()
+            onLongClick()
+        }
+        holding = false
+    }
+
+    val gesture = if (onLongClick != null) {
+        Modifier.pointerInput(Unit) {
+            detectTapGestures(onPress = {
+                completed = false
+                holding = true
+                val released = tryAwaitRelease()
+                holding = false
+                if (released && !completed) {
+                    haptics.tap()
+                    onClick()
+                }
+            })
+        }
+    } else {
+        Modifier.clickable { haptics.tap(); onClick() }
+    }
+
     // B 站的操作栏是「图标 + 数字」横排，不是图标在上、文字在下的按钮。
     Row(
         modifier = modifier
             .heightIn(min = 46.dp)
             .clip(RoundedCornerShape(8.dp))
-            .combinedClickable(
-                onClick = { haptics.tap(); onClick() },
-                onLongClick = onLongClick?.let { action -> { haptics.tap(); action() } }
-            ),
+            .then(gesture),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            modifier = Modifier.size(19.dp),
-            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        val progress = holdProgress.value
+        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+            if (progress > 0.001f) {
+                val tint = MaterialTheme.colorScheme.primary
+                Canvas(Modifier.fillMaxSize()) {
+                    val stroke = 2.dp.toPx()
+                    drawCircle(
+                        color = tint.copy(alpha = 0.16f),
+                        radius = size.minDimension / 2 - stroke / 2,
+                        style = Stroke(stroke)
+                    )
+                    drawArc(
+                        color = tint,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress,
+                        useCenter = false,
+                        topLeft = Offset(stroke / 2, stroke / 2),
+                        size = Size(size.width - stroke, size.height - stroke),
+                        style = Stroke(stroke, cap = StrokeCap.Round)
+                    )
+                }
+            }
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(19.dp).scale(1f + 0.22f * progress),
+                tint = if (selected || progress > 0.001f) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Spacer(Modifier.width(3.dp))
         Text(
             text = count,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected || progress > 0.001f) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
