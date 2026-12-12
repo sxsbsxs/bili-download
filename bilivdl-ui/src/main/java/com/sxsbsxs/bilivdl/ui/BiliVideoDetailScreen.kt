@@ -72,7 +72,6 @@ fun BiliVideoDetailScreen(
     onDislike: () -> Unit,
     onCoin: () -> Unit,
     onFavorite: () -> Unit,
-    onTriple: () -> Unit,
     onShare: () -> Unit,
     onQuality: () -> Unit,
     onSpeed: () -> Unit,
@@ -210,7 +209,7 @@ fun BiliVideoDetailScreen(
                         shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surface
                     ) {
-                        BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onTriple = onTriple, onShare = onShare)
+                        BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onShare = onShare)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = onSpeed, modifier = Modifier.weight(1f).height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {

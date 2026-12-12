@@ -833,10 +833,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailFavoriteButton.setOnClickListener { showFavoriteFolderPicker(video) }
 
         content.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_triple
-        ).setOnClickListener { performTripleLike(video) }
-
-        content.findViewById<MaterialButton>(
             com.sxsbsxs.bilivdl.ui.R.id.video_share
         ).setOnClickListener { showVideoMoreActions(video) }
 
@@ -1007,7 +1003,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 onDislike = { performVideoDislike(parsedVideo ?: video) },
                 onCoin = { showCoinDialog(parsedVideo ?: video) },
                 onFavorite = { showFavoriteFolderPicker(parsedVideo ?: video) },
-                onTriple = { performTripleLike(parsedVideo ?: video) },
                 onShare = { showVideoMoreActions(parsedVideo ?: video) },
                 onQuality = { showAvailableQualities() },
                 onSpeed = { speedButton.performClick() },
@@ -1947,59 +1942,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     applyDetailToggleStyle(detailLikeButton, false)
                     toast("已反馈不喜欢")
                 }.onFailure { error -> handleInteractionFailure(error, "不喜欢反馈失败") }
-            }
-        }
-    }
-
-    private fun performTripleLike(video: BiliVideo) {
-        if (!requireInteractionLogin()) return
-        if (!mediaActionRequests.tryBegin(video.aid, "triple")) return
-        val tripleButton = detailPage?.findViewById<MaterialButton>(
-            com.sxsbsxs.bilivdl.ui.R.id.video_triple
-        )
-        val likeButton = detailLikeButton
-        tripleButton?.isEnabled = false
-        likeButton.isEnabled = false
-        backgroundExecutor.execute {
-            val repository = repositoryWithSavedCookie()
-            val triple = runCatching { repository.tripleLike(video.aid) }
-            // 一键三连接口在部分账号/风控下直接失败；退化成「点赞 + 投币」两步，
-            // 收藏需要选收藏夹，留给用户手动点。
-            val fallback = if (triple.isFailure) {
-                runCatching {
-                    repository.setVideoLike(video.aid, true)
-                    repository.setVideoCoin(video.aid, count = 1, alsoLike = false)
-                }
-            } else {
-                null
-            }
-            mediaActionRequests.finish(video.aid, "triple")
-            runOnUiThread {
-                if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) {
-                    return@runOnUiThread
-                }
-                tripleButton?.isEnabled = true
-                likeButton.isEnabled = true
-                val worked = triple.isSuccess || fallback?.isSuccess == true
-                if (worked) {
-                    val latest = parsedVideo ?: video
-                    val addLike = if (latest.userLiked) 0L else 1L
-                    parsedVideo = latest.copy(
-                        userLiked = true,
-                        likeCount = (latest.likeCount + addLike).coerceAtLeast(0L),
-                        userCoin = (latest.userCoin + 1).coerceAtMost(2),
-                        coinCount = (latest.coinCount + 1L).coerceAtLeast(0L)
-                    )
-                    refreshDetailCompose?.invoke()
-                    likeButton.text = "已点赞"
-                    applyDetailToggleStyle(likeButton, true)
-                    toast(if (triple.isSuccess) "一键三连成功" else "已点赞并投币，收藏请手动点一下")
-                } else {
-                    handleInteractionFailure(
-                        triple.exceptionOrNull() ?: fallback?.exceptionOrNull() ?: Exception(),
-                        "一键三连失败"
-                    )
-                }
             }
         }
     }

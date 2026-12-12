@@ -2297,15 +2297,6 @@ class BiliRepository(
         ensureMutationSuccess(root, "不喜欢反馈失败")
     }
 
-    fun tripleLike(aid: Long) {
-        val csrf = requireCsrf()
-        val root = requestFormJson(
-            "https://api.bilibili.com/x/web-interface/archive/like/triple",
-            mapOf("aid" to aid.toString(), "csrf" to csrf)
-        )
-        ensureMutationSuccess(root, "一键三连失败")
-    }
-
     fun addVideoCoin(aid: Long, count: Int = 1, alsoLike: Boolean = false) {
         val csrf = requireCsrf()
         val root = requestFormJson(

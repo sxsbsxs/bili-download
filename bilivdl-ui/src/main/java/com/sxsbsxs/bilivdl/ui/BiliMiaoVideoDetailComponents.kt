@@ -83,7 +83,6 @@ internal fun BiliMiaoVideoStatRow(
     onDislike: () -> Unit,
     onCoin: () -> Unit,
     onFavorite: () -> Unit,
-    onTriple: () -> Unit,
     onShare: () -> Unit,
 ) {
     Row(
@@ -97,9 +96,7 @@ internal fun BiliMiaoVideoStatRow(
             label = "点赞",
             selected = video.userLiked,
             modifier = Modifier.weight(1f),
-            onClick = onLike,
-            // B 站没有独立的三连按钮，长按点赞触发一键三连。
-            onLongClick = onTriple
+            onClick = onLike
         )
         BiliMiaoVideoStatButton(
             icon = Icons.Default.ThumbDown,
@@ -136,7 +133,6 @@ internal fun BiliMiaoVideoStatRow(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BiliMiaoVideoStatButton(
     icon: ImageVector,
@@ -145,88 +141,31 @@ private fun BiliMiaoVideoStatButton(
     selected: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null
 ) {
     val haptics = rememberAppHaptics()
-    val holdProgress = remember { Animatable(0f) }
-    var holding by remember { mutableStateOf(false) }
-    var completed by remember { mutableStateOf(false) }
-
-    // 长按进度：按住约 0.6 秒环形进度填满，随后触发三连；松手立即回弹。
-    LaunchedEffect(holding) {
-        if (!holding) {
-            holdProgress.animateTo(0f, tween(durationMillis = 120))
-            return@LaunchedEffect
-        }
-        holdProgress.animateTo(1f, tween(durationMillis = 620, easing = LinearEasing))
-        completed = true
-        if (onLongClick != null) {
-            haptics.thresholdActivate()
-            onLongClick()
-        }
-        holding = false
-    }
-
-    val gesture = if (onLongClick != null) {
-        Modifier.pointerInput(Unit) {
-            detectTapGestures(onPress = {
-                completed = false
-                holding = true
-                val released = tryAwaitRelease()
-                holding = false
-                if (released && !completed) {
-                    haptics.tap()
-                    onClick()
-                }
-            })
-        }
-    } else {
-        Modifier.clickable { haptics.tap(); onClick() }
-    }
-
     // B 站的操作栏是「图标 + 数字」横排，不是图标在上、文字在下的按钮。
     Row(
         modifier = modifier
             .heightIn(min = 46.dp)
             .clip(RoundedCornerShape(8.dp))
-            .then(gesture),
+            .clickable {
+                haptics.tap()
+                onClick()
+            },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val progress = holdProgress.value
-        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
-            if (progress > 0.001f) {
-                val tint = MaterialTheme.colorScheme.primary
-                Canvas(Modifier.fillMaxSize()) {
-                    val stroke = 2.dp.toPx()
-                    drawCircle(
-                        color = tint.copy(alpha = 0.16f),
-                        radius = size.minDimension / 2 - stroke / 2,
-                        style = Stroke(stroke)
-                    )
-                    drawArc(
-                        color = tint,
-                        startAngle = -90f,
-                        sweepAngle = 360f * progress,
-                        useCenter = false,
-                        topLeft = Offset(stroke / 2, stroke / 2),
-                        size = Size(size.width - stroke, size.height - stroke),
-                        style = Stroke(stroke, cap = StrokeCap.Round)
-                    )
-                }
-            }
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                modifier = Modifier.size(19.dp).scale(1f + 0.22f * progress),
-                tint = if (selected || progress > 0.001f) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(19.dp),
+            tint = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.width(3.dp))
         Text(
             text = count,
-            color = if (selected || progress > 0.001f) MaterialTheme.colorScheme.primary
+            color = if (selected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,

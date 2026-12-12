@@ -99,18 +99,6 @@
                     app:iconTint="@color/icon_primary"
                     app:iconSize="22dp" />
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/video_triple"
-                    style="@style/BiliVdlButtonTextNeutral"
-                    android:layout_width="0dp"
-                    android:layout_height="48dp"
-                    android:layout_weight="1"
-                    android:minWidth="0dp"
-                    android:text=""
-                    android:contentDescription="一键三连"
-                    app:icon="@drawable/ic_action_triple"
-                    app:iconTint="@color/icon_primary"
-                    app:iconSize="22dp" />
-                <com.google.android.material.button.MaterialButton
                     android:id="@+id/video_share"
                     style="@style/BiliVdlButtonTextNeutral"
                     android:layout_width="0dp"
