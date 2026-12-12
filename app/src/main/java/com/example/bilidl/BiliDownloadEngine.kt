@@ -27,7 +27,7 @@ import java.net.URL
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicLong
 
 data class SavedResource(
     val uri: Uri,
@@ -79,6 +79,9 @@ object BiliDownloadEngine {
         fileNameOverride: String = "",
         outputExtension: String = "auto",
         isCancelled: () -> Boolean = { false },
+        // 下载页任务行要自己画「已传/总量 · 速度 · 圆环」，因此除了人读文案还要数字。
+        onTransferStats: (downloadedBytes: Long, totalBytes: Long, speedBytesPerSec: Long) -> Unit =
+            { _, _, _ -> },
         progress: (Int, String) -> Unit
     ): SavedDownload = withContext(Dispatchers.IO) {
         val repository = BiliRepository { cookie }
@@ -179,11 +182,11 @@ object BiliDownloadEngine {
                     if (source.audioUrls.isEmpty()) throw IOException("这个视频没有独立音频流")
                     progress(3, "正在下载音频流")
                     val audioPercent = AtomicInteger(0)
-                    val audioSpeed = AtomicReference("测速中")
+                    val audioRate = AtomicLong(0L)
                     fun reportAudioProgress() {
                         progress(
                             3 + audioPercent.get() * 78 / 100,
-                            "音频流 · ${audioSpeed.get()}"
+                            "音频流 · " + audioRateText(audioRate.get())
                         )
                     }
                     downloadStream(
@@ -194,8 +197,9 @@ object BiliDownloadEngine {
                         sourceMode,
                         customHost,
                         isCancelled,
-                        onSpeed = { speed ->
-                            audioSpeed.set(speed)
+                        onTransfer = { bytes, total, rate ->
+                            if (rate > 0L) audioRate.set(rate)
+                            onTransferStats(bytes, total, rate)
                             reportAudioProgress()
                         }
                     ) { value ->
@@ -254,8 +258,13 @@ object BiliDownloadEngine {
                     if (source.audioUrls.isNotEmpty()) {
                         val videoPercent = AtomicInteger(0)
                         val audioPercent = AtomicInteger(0)
-                        val videoSpeed = AtomicReference("测速中")
-                        val audioSpeed = AtomicReference("测速中")
+                        val videoRate = AtomicLong(0L)
+                        val audioRate = AtomicLong(0L)
+                        // 任务行显示的是这一条下载的总量，所以两条流的字节要合并后再上报。
+                        val videoBytes = AtomicLong(0L)
+                        val videoTotal = AtomicLong(0L)
+                        val audioBytes = AtomicLong(0L)
+                        val audioTotal = AtomicLong(0L)
                         // Each downloader reports its validated range checkpoint before
                         // any transfer-speed sample. Do not publish the combined DASH
                         // phase until both streams have supplied that first snapshot.
@@ -271,7 +280,8 @@ object BiliDownloadEngine {
                             val checkpointsReady =
                                 videoCheckpointReported.get() && audioCheckpointReported.get()
                             val detail = if (checkpointsReady) {
-                                "并行媒体流 · 视频 $videoValue% · ${videoSpeed.get()}  |  音频 $audioValue% · ${audioSpeed.get()}"
+                                "并行媒体流 · 视频 $videoValue% · ${audioRateText(videoRate.get())}  |  " +
+                                    "音频 $audioValue% · ${audioRateText(audioRate.get())}"
                             } else {
                                 "正在校验双流断点 · 视频 $videoValue%  |  音频 $audioValue%"
                             }
@@ -279,6 +289,13 @@ object BiliDownloadEngine {
                                 2 + combined * 90 / 100
                             } else {
                                 2
+                            }
+                            if (checkpointsReady) {
+                                onTransferStats(
+                                    videoBytes.get() + audioBytes.get(),
+                                    videoTotal.get() + audioTotal.get(),
+                                    videoRate.get() + audioRate.get()
+                                )
                             }
                             progress(publishedPercent, detail)
                         }
@@ -292,8 +309,10 @@ object BiliDownloadEngine {
                                     sourceMode,
                                     customHost,
                                     isCancelled,
-                                    onSpeed = { speed ->
-                                        videoSpeed.set(speed)
+                                    onTransfer = { bytes, total, rate ->
+                                        videoBytes.set(bytes)
+                                        videoTotal.set(total)
+                                        if (rate > 0L) videoRate.set(rate)
                                         reportParallelProgress()
                                     }
                                 ) { value ->
@@ -311,8 +330,10 @@ object BiliDownloadEngine {
                                     sourceMode,
                                     customHost,
                                     isCancelled,
-                                    onSpeed = { speed ->
-                                        audioSpeed.set(speed)
+                                    onTransfer = { bytes, total, rate ->
+                                        audioBytes.set(bytes)
+                                        audioTotal.set(total)
+                                        if (rate > 0L) audioRate.set(rate)
                                         reportParallelProgress()
                                     }
                                 ) { value ->
@@ -327,11 +348,11 @@ object BiliDownloadEngine {
                     } else {
                         progress(2, "正在下载视频流")
                         val videoPercent = AtomicInteger(0)
-                        val videoSpeed = AtomicReference("测速中")
+                        val videoRate = AtomicLong(0L)
                         fun reportVideoProgress() {
                             progress(
                                 2 + videoPercent.get() * 90 / 100,
-                                "视频流 · ${videoSpeed.get()}"
+                                "视频流 · " + audioRateText(videoRate.get())
                             )
                         }
                         downloadStream(
@@ -342,8 +363,9 @@ object BiliDownloadEngine {
                             sourceMode,
                             customHost,
                             isCancelled,
-                            onSpeed = { speed ->
-                                videoSpeed.set(speed)
+                            onTransfer = { bytes, total, rate ->
+                                if (rate > 0L) videoRate.set(rate)
+                                onTransferStats(bytes, total, rate)
                                 reportVideoProgress()
                             }
                         ) { value ->
@@ -475,12 +497,12 @@ object BiliDownloadEngine {
 
                     progress(2, if (audioOnly) "正在下载原始视频流以提取音频" else "正在下载视频")
                     val mediaPercent = AtomicInteger(0)
-                    val mediaSpeed = AtomicReference("测速中")
+                    val mediaRate = AtomicLong(0L)
                     fun reportMediaProgress() {
                         progress(
                             mediaPercent.get() * 78 / 100,
                             (if (audioOnly) "原始媒体流" else "视频流") +
-                                " · ${mediaSpeed.get()}"
+                                " · " + audioRateText(mediaRate.get())
                         )
                     }
                     downloadStream(
@@ -491,8 +513,9 @@ object BiliDownloadEngine {
                         sourceMode,
                         customHost,
                         isCancelled,
-                        onSpeed = { speed ->
-                            mediaSpeed.set(speed)
+                        onTransfer = { bytes, total, rate ->
+                            if (rate > 0L) mediaRate.set(rate)
+                            onTransferStats(bytes, total, rate)
                             reportMediaProgress()
                         }
                     ) { value ->
@@ -876,6 +899,10 @@ object BiliDownloadEngine {
         }
     }
 
+    /** 首个 750ms 采样窗口之前还没有速率，用文案占位而不是显示 0.0 MiB/s。 */
+    private fun audioRateText(bytesPerSecond: Long): String =
+        if (bytesPerSecond > 0L) DownloadSpeedMeter.formatRate(bytesPerSecond) else "测速中"
+
     private suspend fun downloadStream(
         candidates: List<String>,
         target: File,
@@ -884,10 +911,12 @@ object BiliDownloadEngine {
         sourceMode: BiliDownloadSourceMode,
         customHost: String,
         isCancelled: () -> Boolean,
-        onSpeed: (String) -> Unit = {},
+        onTransfer: (downloadedBytes: Long, totalBytes: Long, speedBytesPerSec: Long) -> Unit =
+            { _, _, _ -> },
         onProgress: (Int) -> Unit
     ) {
         val speedMeter = DownloadSpeedMeter()
+        var lastRate = 0L
         SegmentedHttpDownloader.download(
             urls = candidates,
             target = target,
@@ -897,8 +926,9 @@ object BiliDownloadEngine {
             customHost = customHost,
             isCancelled = isCancelled,
             onProgress = onProgress,
-            onTransferStats = { transferredBytes, _ ->
-                speedMeter.sample(transferredBytes)?.let(onSpeed)
+            onTransferStats = { transferredBytes, totalBytes ->
+                speedMeter.sampleRate(transferredBytes)?.let { lastRate = it }
+                onTransfer(transferredBytes, totalBytes, lastRate)
             }
         )
     }

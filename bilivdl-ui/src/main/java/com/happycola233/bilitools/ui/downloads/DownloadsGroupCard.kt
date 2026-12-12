@@ -606,19 +606,13 @@ private enum class TaskAction {
 }
 
 /**
- * 进度行上方可能出现的补充说明：只保留会改变用户判断的信息（CDN 切换、重试原因、封装阶段），
- * 码率、音视频流等参数交给任务详情，不在列表里重复。
+ * 进度行上方可能出现的补充说明：只保留会改变用户判断的信息（CDN 切换、重试原因），
+ * 码率、音视频流、封装进度等参数交给任务详情（点任务打开），不在列表里重复。
  */
-private fun buildTaskStatusNote(context: Context, item: DownloadItem): String? = when (item.status) {
-    DownloadStatus.Running,
-    DownloadStatus.Merging -> item.localizedStatusDetail(context)?.takeIf { it.isNotBlank() }
-
-    DownloadStatus.Pending -> item.localizedStatusDetail(context)?.trim()?.takeIf {
+private fun buildTaskStatusNote(context: Context, item: DownloadItem): String? =
+    item.localizedStatusDetail(context)?.trim()?.takeIf {
         it.startsWith("本次下载失败：") || it.startsWith("CDN 地址失效：")
     }
-
-    else -> null
-}
 
 /** 非音视频任务（字幕、封面、弹幕）没有字节总量，退回到状态词。 */
 private fun taskHeadlineText(context: Context, status: DownloadStatus): String = when (status) {

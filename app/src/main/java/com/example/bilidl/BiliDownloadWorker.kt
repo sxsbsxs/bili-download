@@ -201,7 +201,15 @@ class BiliDownloadWorker(
                 customHost = customHost,
                 fileNameOverride = fileNameOverride,
                 outputExtension = outputExtension,
-                isCancelled = { isStopped }
+                isCancelled = { isStopped },
+                onTransferStats = { downloadedBytes, totalBytes, speedBytesPerSec ->
+                    DownloadLiveTransferStats.update(
+                        taskId,
+                        downloadedBytes,
+                        totalBytes,
+                        speedBytesPerSec
+                    )
+                }
             ) { percent, detail ->
                 synchronized(progressLock) {
                     // The range engine reports each buffer write; update WorkManager

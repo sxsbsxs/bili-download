@@ -6281,6 +6281,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             val tasksFromRoom = records.map { record ->
                 val current = live[record.taskId]
                 val spec = specs[record.taskId]
+                val transfer = DownloadLiveTransferStats.snapshot(record.taskId)
                 val qualityId = spec?.qualityId ?: record.qualityId
                 val quality = spec?.video?.qualities?.firstOrNull { it.id == qualityId }?.label
                     ?: when (qualityId) {
@@ -6324,7 +6325,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     sizeText = current?.sizeText?.takeIf { it.isNotBlank() }
                         ?: record.outputSizeBytes?.let(BiliDownloadEngine::formatSize).orEmpty(),
                     savedUri = record.outputUri,
-                    mimeType = record.outputMimeType.orEmpty()
+                    mimeType = record.outputMimeType.orEmpty(),
+                    downloadedBytes = transfer?.downloadedBytes ?: 0L,
+                    totalBytes = transfer?.totalBytes ?: 0L,
+                    speedBytesPerSec = if (status == "downloading") {
+                        transfer?.speedBytesPerSec ?: 0L
+                    } else {
+                        0L
+                    },
+                    outputSizeBytes = record.outputSizeBytes ?: 0L
                 )
             }
             val roomIds = records.mapTo(hashSetOf()) { it.taskId }
@@ -6344,7 +6353,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     coverUrl = spec?.video?.coverUrl,
                     uploader = spec?.video?.uploader.orEmpty(),
                     durationSeconds = spec?.video?.durationSeconds ?: 0,
-                    sizeText = current.sizeText
+                    sizeText = current.sizeText,
+                    downloadedBytes = DownloadLiveTransferStats.snapshot(id)?.downloadedBytes ?: 0L,
+                    totalBytes = DownloadLiveTransferStats.snapshot(id)?.totalBytes ?: 0L,
+                    speedBytesPerSec = if (current.status == "downloading") {
+                        DownloadLiveTransferStats.snapshot(id)?.speedBytesPerSec ?: 0L
+                    } else {
+                        0L
+                    }
                 )
             }
             withContext(Dispatchers.Main) {

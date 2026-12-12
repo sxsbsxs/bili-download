@@ -75,7 +75,15 @@ data class BiliVdlDownloadTask(
     val durationSeconds: Int = 0,
     val sizeText: String = "",
     val savedUri: String? = null,
-    val mimeType: String = ""
+    val mimeType: String = "",
+    /** 本次传输已写入的字节数；未知时为 0。 */
+    val downloadedBytes: Long = 0L,
+    /** 视频流与音频流合计的传输总量；未知时为 0。 */
+    val totalBytes: Long = 0L,
+    /** 双流合并后的实时速度；暂停或未开始时为 0。 */
+    val speedBytesPerSec: Long = 0L,
+    /** 保存后的成品字节数，用于完成态显示。 */
+    val outputSizeBytes: Long = 0L
 )
 
 data class BiliVdlAccount(
