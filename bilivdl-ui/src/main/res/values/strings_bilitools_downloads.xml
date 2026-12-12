@@ -55,6 +55,7 @@
     <string name="downloads_group_collapse">收起文件</string>
     <string name="downloads_group_collapse_tasks">收起任务</string>
     <string name="downloads_group_cover_desc">视频封面</string>
+    <string name="downloads_group_more">更多</string>
     <string name="downloads_group_pause">暂停该组</string>
     <string name="downloads_group_paused">已暂停</string>
     <string name="downloads_group_preparing">正在准备</string>

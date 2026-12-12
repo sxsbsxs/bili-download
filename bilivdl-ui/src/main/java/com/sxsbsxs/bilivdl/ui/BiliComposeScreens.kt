@@ -666,8 +666,11 @@ private fun UserSearchResultCard(video: BiliVdlVideo, onClick: () -> Unit) {
         ) {
             AsyncImage(
                 model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
-                contentDescription = video.title + " 的头像",
-                modifier = Modifier.size(54.dp).clip(CircleShape),
+                contentDescription = video.title + " 的头像，点击打开个人主页",
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .clickable { haptics.tap(); onClick() },
                 contentScale = ContentScale.Crop,
                 placeholder = painterResource(GuestAvatar),
                 error = painterResource(GuestAvatar)
@@ -705,13 +708,6 @@ private fun UserSearchResultCard(video: BiliVdlVideo, onClick: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    "进入个人主页",
-                    color = Pink,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
             }
             Icon(
                 Icons.Default.ChevronRight,
@@ -737,8 +733,11 @@ private fun UserSearchGridCard(video: BiliVdlVideo, onClick: () -> Unit) {
         ) {
             AsyncImage(
                 model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
-                contentDescription = video.title + " 的头像",
-                modifier = Modifier.size(68.dp).clip(CircleShape),
+                contentDescription = video.title + " 的头像，点击打开个人主页",
+                modifier = Modifier
+                    .size(68.dp)
+                    .clip(CircleShape)
+                    .clickable { haptics.tap(); onClick() },
                 contentScale = ContentScale.Crop,
                 placeholder = painterResource(GuestAvatar),
                 error = painterResource(GuestAvatar)
@@ -759,13 +758,6 @@ private fun UserSearchGridCard(video: BiliVdlVideo, onClick: () -> Unit) {
                 fontSize = 10.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(9.dp))
-            Text(
-                "个人主页 ›",
-                color = Pink,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium
             )
         }
     }

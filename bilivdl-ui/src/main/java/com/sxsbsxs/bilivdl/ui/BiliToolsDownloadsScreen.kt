@@ -140,6 +140,11 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 "cancelled" -> DownloadStatus.Cancelled
                 else -> DownloadStatus.Pending
             }
+            val speedBytesPerSec = if (status == DownloadStatus.Running) {
+                parseDownloadSpeedBytesPerSec(task.detail)
+            } else {
+                0L
+            }
             val taskItem = DownloadItem(
                 id = groupId,
                 groupId = groupId,
@@ -152,7 +157,7 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 progressIndeterminate = false,
                 downloadedBytes = 0L,
                 totalBytes = 0L,
-                speedBytesPerSec = 0L,
+                speedBytesPerSec = speedBytesPerSec,
                 etaSeconds = null,
                 localUri = task.savedUri,
                 outputMissing = status == DownloadStatus.Success && task.savedUri.isNullOrBlank(),
@@ -353,6 +358,29 @@ private fun DownloadStatusMetric(label: String, value: Int, accent: Color) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
     }
 }
+
+private val downloadSpeedPattern = Regex(
+    """(\d+(?:\.\d+)?)\s*(B|KiB|MiB|GiB|TiB|KB|MB|GB|TB)/s""",
+    RegexOption.IGNORE_CASE
+)
+
+private fun parseDownloadSpeedBytesPerSec(detail: String): Long =
+    downloadSpeedPattern.findAll(detail).sumOf { match ->
+        val value = match.groupValues[1].toDoubleOrNull() ?: 0.0
+        val factor = when (match.groupValues[2].uppercase()) {
+            "B" -> 1.0
+            "KIB" -> 1024.0
+            "MIB" -> 1024.0 * 1024.0
+            "GIB" -> 1024.0 * 1024.0 * 1024.0
+            "TIB" -> 1024.0 * 1024.0 * 1024.0 * 1024.0
+            "KB" -> 1000.0
+            "MB" -> 1000.0 * 1000.0
+            "GB" -> 1000.0 * 1000.0 * 1000.0
+            "TB" -> 1000.0 * 1000.0 * 1000.0 * 1000.0
+            else -> 0.0
+        }
+        (value * factor).toLong()
+    }
 
 private fun stableBiliTaskId(value: String): Long {
     var hash = 1469598103934665603L

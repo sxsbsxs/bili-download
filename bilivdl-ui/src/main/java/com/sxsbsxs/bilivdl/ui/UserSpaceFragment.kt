@@ -98,10 +98,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         b.userSpaceProgress.visibility = View.VISIBLE
         b.userSpaceFollowButton.visibility = View.GONE
         b.userSpaceFollowButton.isEnabled = false
-        b.userSpaceStatus.text = "正在加载用户资料…"
-        b.userSpaceStatus.setOnClickListener(null)
-        b.userSpaceStatus.isClickable = false
-        b.userSpaceStatus.isFocusable = false
+        showStatus("正在加载用户资料…")
 
         host.loadUserSpace(userMid) { outcome ->
             if (token != requestToken || binding == null) return@loadUserSpace
@@ -221,11 +218,11 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         if (loading || !hasMore || targetPage <= 0) return
         loading = true
         b.userSpaceProgress.visibility = if (videos.isEmpty()) View.VISIBLE else View.GONE
-        b.userSpaceStatus.setOnClickListener(null)
-        b.userSpaceStatus.isClickable = false
-        b.userSpaceStatus.isFocusable = false
-        b.userSpaceStatus.text =
-            if (videos.isEmpty()) "正在加载投稿…" else "正在加载更多投稿…"
+        if (videos.isEmpty()) {
+            showStatus("正在加载投稿…")
+        } else {
+            hideStatus()
+        }
 
         host.loadUserSpaceVideos(userMid, cursor, targetPage) { outcome ->
             if (token != requestToken || binding == null) return@loadUserSpaceVideos
@@ -257,12 +254,9 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                     b.userSpaceVideoCount.text = "投稿 ${formatCount(result.totalCount)}"
                     when {
                         videos.isEmpty() -> showStatus("这个用户还没有公开投稿")
-                        hasMore -> showStatus(
-                            "已显示 ${videos.size} / ${formatCount(result.totalCount)} 条投稿 · 上滑或点此加载更多"
-                        ) { loadVideos(page + 1, token) }
                         result.hasMore && duplicatePageStreak >= MAX_DUPLICATE_PAGE_STREAK ->
                             showStatus("连续收到重复投稿，已暂停分页；可下拉刷新重试")
-                        else -> showStatus("已显示全部 ${videos.size} 条投稿")
+                        else -> hideStatus()
                     }
                     b.userSpaceRefresh.isRefreshing = false
                     if (hasMore) loadAnotherPageIfListCannotScroll(token)
@@ -298,12 +292,21 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
 
     private fun showStatus(message: String, retry: (() -> Unit)? = null) {
         val b = binding ?: return
+        b.userSpaceStatus.visibility = View.VISIBLE
         b.userSpaceStatus.text = message
         b.userSpaceStatus.isClickable = retry != null
         b.userSpaceStatus.isFocusable = retry != null
         b.userSpaceStatus.setOnClickListener(if (retry == null) null else View.OnClickListener {
             retry()
         })
+    }
+
+    private fun hideStatus() {
+        val b = binding ?: return
+        b.userSpaceStatus.visibility = View.GONE
+        b.userSpaceStatus.setOnClickListener(null)
+        b.userSpaceStatus.isClickable = false
+        b.userSpaceStatus.isFocusable = false
     }
 
     private fun formatCount(value: Long): String {

@@ -50,7 +50,7 @@ internal fun buildDownloadSizeText(context: Context, item: DownloadItem): String
             R.string.downloads_size_transferred,
             context.formatDownloadBytes(item.downloadedBytes),
         )
-        else -> context.getString(R.string.downloads_size_unknown)
+        else -> null
     }
 }
 
