@@ -2,7 +2,7 @@ name: Android build
 
 on:
   push:
-    branches: [main, feat/real-bilibili-download, feat/bilivdl-ui-adoption, ui/bilidl-bilibili-first-redesign, integration/port-bilivdl-ui, "work/**"]
+    branches: [main, feat/real-bilibili-download, feat/bilivdl-ui-adoption, ui/bilidl-bilibili-first-redesign, integration/port-bilivdl-ui, ui-preview-20261212, "work/**"]
   pull_request:
     branches: [main, integration/port-bilivdl-ui, "work/**"]
   workflow_dispatch:
