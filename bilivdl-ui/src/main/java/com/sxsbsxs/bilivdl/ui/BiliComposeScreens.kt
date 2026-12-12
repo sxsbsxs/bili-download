@@ -206,18 +206,19 @@ internal fun BiliHomeScreen(
         // Flat white header, no tinted gradient. Bilibili keeps the canvas
         // neutral and lets cover art carry all the colour.
         Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-            Row(
-                Modifier.fillMaxWidth().height(48.dp).padding(start = 16.dp, end = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    if (searchMode) "搜索结果" else "推荐",
-                    Modifier.weight(1f),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Ink
-                )
-                if (searchMode) {
+            // 首页不放大标题，搜索框直接顶到状态栏下方，和 B 站一样把首屏留给内容。
+            if (searchMode) {
+                Row(
+                    Modifier.fillMaxWidth().height(48.dp).padding(start = 16.dp, end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "搜索结果",
+                        Modifier.weight(1f),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Ink
+                    )
                     TextButton(
                         onClick = { exitSearch() },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
@@ -225,6 +226,8 @@ internal fun BiliHomeScreen(
                         Text("取消", color = Pink, fontSize = 13.sp)
                     }
                 }
+            } else {
+                Spacer(Modifier.height(8.dp))
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp)

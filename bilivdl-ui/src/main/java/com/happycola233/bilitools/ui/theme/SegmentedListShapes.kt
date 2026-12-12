@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
  */
 internal object SegmentedListShapes {
     val Gap: Dp = 2.dp
-    /** 与 `MaterialTheme.shapes.largeIncreased` 相同。 */
-    val OuterCorner: Dp = 20.dp
+    /** 与 `MaterialTheme.shapes.medium` 相同。 */
+    val OuterCorner: Dp = 10.dp
     /** 与 `MaterialTheme.shapes.extraSmall` 相同。 */
     val InnerCorner: Dp = 4.dp
     /** 单行设置项按下后收成胶囊。 */

@@ -3,7 +3,6 @@ package com.sxsbsxs.bilivdl.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
@@ -18,8 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -72,8 +69,8 @@ internal fun BiliMiaoVideoStatRow(
     onShare: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BiliMiaoVideoStatButton(
@@ -81,7 +78,7 @@ internal fun BiliMiaoVideoStatRow(
             count = video.likeCountText.ifBlank { "点赞" },
             label = "点赞",
             selected = video.userLiked,
-            modifier = Modifier.width(60.dp),
+            modifier = Modifier.weight(1f),
             onClick = onLike
         )
         BiliMiaoVideoStatButton(
@@ -89,7 +86,7 @@ internal fun BiliMiaoVideoStatRow(
             count = "不喜欢",
             label = "不喜欢",
             selected = false,
-            modifier = Modifier.width(60.dp),
+            modifier = Modifier.weight(1f),
             onClick = onDislike
         )
         BiliMiaoVideoStatButton(
@@ -97,7 +94,7 @@ internal fun BiliMiaoVideoStatRow(
             count = video.coinCountText.ifBlank { "投币" },
             label = "投币",
             selected = video.userCoin > 0,
-            modifier = Modifier.width(60.dp),
+            modifier = Modifier.weight(1f),
             onClick = onCoin
         )
         BiliMiaoVideoStatButton(
@@ -105,7 +102,7 @@ internal fun BiliMiaoVideoStatRow(
             count = video.favoriteCountText.ifBlank { "收藏" },
             label = "收藏",
             selected = video.userFavorited,
-            modifier = Modifier.width(60.dp),
+            modifier = Modifier.weight(1f),
             onClick = onFavorite
         )
         BiliMiaoVideoStatButton(
@@ -113,7 +110,7 @@ internal fun BiliMiaoVideoStatRow(
             count = "一键三连",
             label = "三连",
             selected = video.userLiked && video.userCoin >= 2 && video.userFavorited,
-            modifier = Modifier.width(60.dp),
+            modifier = Modifier.weight(1f),
             onClick = onTriple
         )
         BiliMiaoVideoStatButton(
@@ -121,7 +118,7 @@ internal fun BiliMiaoVideoStatRow(
             count = "分享",
             label = "分享",
             selected = false,
-            modifier = Modifier.width(60.dp),
+            modifier = Modifier.weight(1f),
             onClick = onShare
         )
     }
