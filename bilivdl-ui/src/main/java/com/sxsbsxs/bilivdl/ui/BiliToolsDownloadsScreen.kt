@@ -3,6 +3,7 @@ package com.sxsbsxs.bilivdl.ui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -37,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -49,6 +49,7 @@ import com.happycola233.bilitools.data.model.DownloadMediaParams
 import com.happycola233.bilitools.data.model.DownloadStatus
 import com.happycola233.bilitools.data.model.DownloadTaskType
 import com.happycola233.bilitools.ui.downloads.DownloadSectionType
+import com.happycola233.bilitools.ui.theme.AppSurfaces
 import com.happycola233.bilitools.ui.downloads.DownloadsListContent
 
 /**
@@ -186,18 +187,10 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
     val completedCount = tasks.count { it.status.equals("completed", true) }
     val failedCount = tasks.count { it.status.equals("failed", true) }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().background(AppSurfaces.pageContainerColor)) {
         Row(
             Modifier.fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                            MaterialTheme.colorScheme.background
-                        )
-                    )
-                )
-                .padding(start = Spacing.lg, end = Spacing.sm, top = Spacing.md, bottom = Spacing.sm),
+                .padding(start = Spacing.lg, end = Spacing.sm, top = Spacing.lg, bottom = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -227,9 +220,9 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)
                 .animateContentSize(),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 4.dp
+            shape = RoundedCornerShape(20.dp),
+            color = AppSurfaces.cardContainerColor,
+            shadowElevation = 0.dp
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.md),
