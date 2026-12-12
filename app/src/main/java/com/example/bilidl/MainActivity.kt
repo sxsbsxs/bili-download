@@ -2516,7 +2516,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         gravity = Gravity.CENTER_VERTICAL
                     }
                     val likeButton = chip(
-                        (if (reply.likedByMe) "已赞 " else "点赞 ") + formatCount(reply.likeCount),
+                        formatCount(reply.likeCount),
                         reply.likedByMe
                     )
                     likeButton.setOnClickListener {
@@ -3256,7 +3256,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         content.addView(summary, LinearLayout.LayoutParams(match, wrap))
 
         val selectAll = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
-            text = "全选当前已加载的视频"
+            text = "全选"
             textSize = 14f
             setTextColor(ink)
             minHeight = dp(48)
@@ -3298,9 +3298,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             .create()
 
         fun updateSelectionSummary() {
-            summary.text = "已加载 ${videos.size} 项" +
-                (if (totalCount > 0L) " / $totalCount" else "") +
-                "    ·    已选 ${selectedIds.size} 项"
+            summary.text = "已选 ${selectedIds.size} 项" +
+                (if (totalCount > 0L) " / $totalCount" else "")
             addButton.text = "加入下载（${selectedIds.size}）"
             updatingSelection = true
             selectAll.isChecked = videos.isNotEmpty() && videos.all { it.bvid in selectedIds }
@@ -6682,6 +6681,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             wifiOnly = prefs.getBoolean("wifi_only", true),
             concurrencyIndex = prefs.getInt("concurrent", DownloadConcurrencyPolicy.DEFAULT_INDEX)
                 .coerceIn(0, concurrentOptions.lastIndex),
+            autoCheckUpdate = prefs.getBoolean("auto_check_update", true),
             downloadPath = prefs.getString("download_tree_label", "Download/BiliDl")
                 ?.takeIf { it.isNotBlank() } ?: "Download/BiliDl",
             batchQualityMismatchIndex = prefs.getInt("batch_quality_mismatch", 0)
@@ -6762,6 +6762,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     .apply()
             }
             "wifi_only" -> {
+                val enabled = value as? Boolean ?: return
+                prefs.edit().putBoolean(key, enabled).apply()
+            }
+            "auto_check_update" -> {
                 val enabled = value as? Boolean ?: return
                 prefs.edit().putBoolean(key, enabled).apply()
             }
@@ -6917,12 +6921,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
     }
 
-    private fun checkLatestGitHubRelease() {
-        val checking = showMaterialProgress("检查更新", "正在检查 GitHub Releases…")
+    /** 启动时静默检查更新：12 小时内只查一次，只在新版本时打扰用户。 */
+    private fun maybeAutoCheckUpdates() {
+        if (!prefs.getBoolean("auto_check_update", true)) return
+        val now = System.currentTimeMillis()
+        val last = prefs.getLong("last_update_check", 0L)
+        if (now - last < 12 * 60 * 60 * 1000L) return
+        prefs.edit().putLong("last_update_check", now).apply()
+        checkLatestGitHubRelease(silent = true)
+    }
+
+    private fun checkLatestGitHubRelease(silent: Boolean = false) {
+        val checking = if (silent) null else showMaterialProgress("检查更新", "正在检查 GitHub Releases…")
         backgroundExecutor.execute {
             val result = GitHubReleaseUpdater.checkLatest(this)
             runOnUiThread {
-                if (checking.dialog.isShowing) checking.dialog.dismiss()
+                if (checking?.dialog?.isShowing == true) checking.dialog.dismiss()
                 if (isFinishing || isDestroyed) return@runOnUiThread
 
                 when (result) {
@@ -6950,6 +6964,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .show()
                     }
                     is GitHubReleaseUpdater.CheckResult.AlreadyLatest -> {
+                        if (silent) return@runOnUiThread
                         biliVdlAlertDialogBuilder()
                             .setTitle("已经是最新版本")
                             .setMessage("当前版本 ${result.currentVersion} 已经是仓库发布的最新版本。")
@@ -6957,6 +6972,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .show()
                     }
                     GitHubReleaseUpdater.CheckResult.NoReleasePublished -> {
+                        if (silent) return@runOnUiThread
                         biliVdlAlertDialogBuilder()
                             .setTitle("暂未发布正式安装包")
                             .setMessage(
@@ -6969,6 +6985,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .show()
                     }
                     is GitHubReleaseUpdater.CheckResult.NoApkAsset -> {
+                        if (silent) return@runOnUiThread
                         biliVdlAlertDialogBuilder()
                             .setTitle("没有找到 APK")
                             .setMessage("Release ${result.releaseTag} 已发布，但没有附带可安装的 APK 文件。")
@@ -6979,6 +6996,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                             .show()
                     }
                     is GitHubReleaseUpdater.CheckResult.Failed -> {
+                        if (silent) return@runOnUiThread
                         biliVdlAlertDialogBuilder()
                             .setTitle("检查更新失败")
                             .setMessage(result.message)
@@ -7157,6 +7175,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 else -> false
             }
         }
+        // 底部导航只留图标，文字仅用于无障碍朗读。
+        bottomNavigation.labelVisibilityMode =
+            com.google.android.material.bottomnavigation.LabelVisibilityMode.LABEL_VISIBILITY_UNLABELED
 
         loginPage = buildLogin()
         loginPage.visibility = View.GONE
@@ -7173,6 +7194,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
         loadAccount { }
         handleIncomingShareIntent(intent)
+        maybeAutoCheckUpdates()
 
     }
 

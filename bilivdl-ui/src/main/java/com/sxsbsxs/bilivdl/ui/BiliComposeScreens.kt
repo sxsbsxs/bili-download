@@ -612,7 +612,10 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     var customHostValue by remember { mutableStateOf("") }
     val main = remember { Handler(Looper.getMainLooper()) }
     val qualities = listOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
-    val connections = listOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接（推荐）", "16 连接")
+    val connections = listOf(
+        "1 连接", "2 连接", "3 连接", "5 连接", "8 连接", "16 连接",
+        "32 连接", "64 连接", "128 连接（默认）", "256 连接（最高）"
+    )
     LaunchedEffect(version) {
         host.loadAccount { main.post { account = it } }
         host.loadSettings { main.post { settings = it } }
@@ -695,7 +698,7 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             BiliChoiceRow("优先画质", qualities.getOrElse(current.qualityIndex) { qualities[0] }, qualities) {
                 host.updateSetting("quality", it); settings = current.copy(qualityIndex = it)
             }
-            BiliChoiceRow("并发连接", connections.getOrElse(current.concurrencyIndex) { connections[4] }, connections) {
+            BiliChoiceRow("单文件并发连接数", connections.getOrElse(current.concurrencyIndex) { connections[8] }, connections) {
                 host.updateSetting("concurrent", it); settings = current.copy(concurrencyIndex = it)
             }
             BiliSwitchRow("仅 Wi-Fi 下载", "使用移动数据时暂停自动下载", current.wifiOnly) {
@@ -765,6 +768,9 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             }
         }
         BiliSettingsSection("应用") {
+            BiliSwitchRow("自动检测更新", "启动时静默检查 GitHub 新版本", current.autoCheckUpdate) {
+                host.updateSetting("auto_check_update", it); settings = current.copy(autoCheckUpdate = it)
+            }
             BiliActionRow("弹幕显示设置", "调整弹幕显示效果", R.drawable.bt_ic_subtitles_24) { host.openDanmakuSettings() }
             BiliActionRow("清理临时缓存", "删除可重新生成的缓存文件", R.drawable.bt_ic_delete_sweep_24) { host.clearTemporaryCache() }
             BiliActionRow("检查更新", "获取 GitHub 最新 APK", R.drawable.bt_ic_update_24) { host.checkForUpdates() }

@@ -163,7 +163,7 @@ class AccountCenterActivity : ComponentActivity() {
         }
         profileCard.addView(profileStats)
         val spaceAction = TextView(this).apply {
-            text = "打开 B站个人空间  ›"
+            text = "在浏览器打开 B 站主页  ›"
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
