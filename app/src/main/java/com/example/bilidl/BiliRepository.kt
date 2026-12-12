@@ -1461,14 +1461,28 @@ class BiliRepository(
         } else {
             { items -> parseBiliSearchItems(items, category) }
         }
+        val safeOrder = BiliSearchOrderPolicy.normalize(order)
+        // 不带 w_rid 的公开接口先试一次：只要带上 buvid 头通常就能过风控，
+        // 而且返回的条数比「综合搜索」里的分类块多得多。
+        val plainAttempt = runCatching {
+            val root = requestJson(
+                "https://api.bilibili.com/x/web-interface/search/type?" +
+                    "search_type=" + category.apiType +
+                    "&keyword=" + encode(cleanKeyword) +
+                    "&page=" + page +
+                    "&order=" + safeOrder,
+                requestBuvidHeader = visitorIdProvider()
+            )
+            parseItems(checkedData(root).optJSONArray("result") ?: JSONArray())
+        }
         val wbiAttempt = runCatching {
             val root = requestJson(
-                "https://api.bilibili.com/x/web-interface/wbi/search/type?" + signWbi(parameters)
+                "https://api.bilibili.com/x/web-interface/wbi/search/type?" + signWbi(parameters),
+                requestBuvidHeader = visitorIdProvider()
             )
             val items = checkedData(root).optJSONArray("result") ?: JSONArray()
             parseItems(items)
         }
-        wbiAttempt.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
 
         // If a WBI category search is gated or returns no items, read only the
         // matching category from the public aggregate endpoint.
@@ -1477,15 +1491,26 @@ class BiliRepository(
                 "&page=" + page + "&pagesize=20"
             parseBiliAggregateCategoryResults(
                 requestJson(
-                    "https://api.bilibili.com/x/web-interface/search/all/v2?$aggregateQuery"
+                    "https://api.bilibili.com/x/web-interface/search/all/v2?$aggregateQuery",
+                    requestBuvidHeader = visitorIdProvider()
                 ),
                 category
             )
         }
-        aggregateAttempt.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
 
-        val failure = aggregateAttempt.exceptionOrNull() ?: wbiAttempt.exceptionOrNull()
-        if (wbiAttempt.isFailure && aggregateAttempt.isFailure && failure != null) {
+        // 三个来源合并去重：分类搜索经常只返回一两条，综合搜索里的分类块
+        // 也只给少量结果，合起来才够一屏。
+        val merged = buildList {
+            addAll(plainAttempt.getOrDefault(emptyList()))
+            addAll(wbiAttempt.getOrDefault(emptyList()))
+            addAll(aggregateAttempt.getOrDefault(emptyList()))
+        }.distinctBy { it.url }
+        if (merged.isNotEmpty()) return merged
+
+        val failure = plainAttempt.exceptionOrNull()
+            ?: aggregateAttempt.exceptionOrNull()
+            ?: wbiAttempt.exceptionOrNull()
+        if (failure != null) {
             throw IOException(
                 "B站${category.displayName}搜索暂不可用：" +
                     (failure.message ?: "请求被限制，请稍后重试"),
@@ -1541,6 +1566,7 @@ class BiliRepository(
             val aid = item.optLong("aid")
             val seasonId = item.optLong("season_id")
             val episodeId = item.optLong("ep_id")
+            val mediaId = item.optLong("media_id")
             val suppliedUrl = item.optString("url").trim()
             val resultUrl = when {
                 suppliedUrl.startsWith("https://", true) -> suppliedUrl
@@ -1549,6 +1575,7 @@ class BiliRepository(
                 !bvid.isNullOrBlank() -> "https://www.bilibili.com/video/$bvid"
                 seasonId > 0L -> "https://www.bilibili.com/bangumi/play/ss$seasonId"
                 episodeId > 0L -> "https://www.bilibili.com/bangumi/play/ep$episodeId"
+                mediaId > 0L -> "https://www.bilibili.com/bangumi/media/md$mediaId"
                 aid > 0L -> "https://www.bilibili.com/video/av$aid"
                 else -> null
             } ?: return@mapNotNull null

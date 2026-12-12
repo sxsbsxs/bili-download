@@ -46,6 +46,7 @@ import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -122,6 +123,15 @@ private val homeCategories = listOf(
     HomeCategory("bili_user", "用户")
 )
 
+/**
+ * 记住上一次搜索，进程内有效。切换 tab 或从后台回来时，
+ * Fragment 重建也能直接回到搜索结果，而不是被 onResume 顶回首页。
+ */
+private object BiliHomeSearchMemory {
+    var query: String = ""
+    var category: String = "all"
+}
+
 @Composable
 private fun BiliTheme(content: @Composable () -> Unit) = BiliVdlTheme(content)
 
@@ -135,15 +145,15 @@ internal fun BiliHomeScreen(
     onSharedLinkConsumed: () -> Unit
 ) {
     var videos by remember { mutableStateOf<List<BiliVdlVideo>>(emptyList()) }
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(BiliHomeSearchMemory.query) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var page by remember { mutableStateOf(1) }
-    var searchMode by remember { mutableStateOf(false) }
+    var searchMode by rememberSaveable { mutableStateOf(BiliHomeSearchMemory.query.isNotBlank()) }
     var hasMore by remember { mutableStateOf(true) }
     var requestToken by remember { mutableStateOf(0) }
-    var category by remember { mutableStateOf("all") }
-    var channel by remember { mutableStateOf("recommend") }
+    var category by rememberSaveable { mutableStateOf(BiliHomeSearchMemory.category) }
+    var channel by rememberSaveable { mutableStateOf("recommend") }
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -181,12 +191,16 @@ internal fun BiliHomeScreen(
         channel = key
         category = "all"
         query = ""
+        BiliHomeSearchMemory.query = ""
+        BiliHomeSearchMemory.category = "all"
         scope.launch { gridState.scrollToItem(0) }
         popular()
     }
     fun exitSearch() {
         query = ""
         category = "all"
+        BiliHomeSearchMemory.query = ""
+        BiliHomeSearchMemory.category = "all"
         scope.launch { gridState.scrollToItem(0) }
         popular()
     }
@@ -198,6 +212,8 @@ internal fun BiliHomeScreen(
             videos = emptyList()
             searchMode = true
             hasMore = true
+            BiliHomeSearchMemory.query = value
+            BiliHomeSearchMemory.category = category
             host.saveSearchHistory(value)
         }
         page = nextPage
@@ -216,6 +232,7 @@ internal fun BiliHomeScreen(
     fun selectCategory(key: String) {
         if (category == key) return
         category = key
+        BiliHomeSearchMemory.category = key
         if (searchMode) {
             scope.launch { listState.scrollToItem(0) }
             search()
@@ -234,7 +251,10 @@ internal fun BiliHomeScreen(
         if (searchMode) search(reset = false) else popular(reset = false)
     }
     BackHandler(enabled = searchMode) { exitSearch() }
-    LaunchedEffect(version) { popular() }
+    LaunchedEffect(version) {
+        // 从后台/其他 tab 回来时保持搜索现场，不要直接弹回首页。
+        if (searchMode && query.isNotBlank()) search() else popular()
+    }
     LaunchedEffect(gridState, videos.size, hasMore, loading, searchMode) {
         snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .collect { lastVisible ->
@@ -387,7 +407,16 @@ internal fun BiliHomeScreen(
                             "$identity#$index"
                         }
                     ) { _, video ->
-                        SearchResultCard(video, query) { host.openVideo(video) }
+                        when (video.kindLabel) {
+                            "UP主" -> SearchUserCard(video, query) {
+                                if (video.authorMid > 0L) host.openUserSpace(video.authorMid)
+                            }
+                            else -> if (video.kindLabel == "番剧" || video.kindLabel == "影视") {
+                                SearchMediaCard(video, query) { host.openVideo(video) }
+                            } else {
+                                SearchResultCard(video, query) { host.openVideo(video) }
+                            }
+                        }
                     }
                 }
             } else {
@@ -606,6 +635,104 @@ private fun SearchResultCard(video: BiliVdlVideo, keyword: String, onClick: () -
                     )
                     Text(video.danmaku, Modifier.padding(start = 2.dp), color = Muted, fontSize = 11.sp, maxLines = 1)
                 }
+            }
+        }
+    }
+}
+
+/** B 站搜索结果里的用户行：圆形头像 + 名字 + 粉丝/投稿，不套视频卡片。 */
+@Composable
+private fun SearchUserCard(video: BiliVdlVideo, keyword: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 2.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AsyncImage(
+            model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
+            contentDescription = video.title,
+            modifier = Modifier.size(54.dp).clip(CircleShape),
+            contentScale = ContentScale.Crop,
+            placeholder = painterResource(GuestAvatar),
+            error = painterResource(GuestAvatar)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                highlightKeyword(video.title, keyword, Pink),
+                color = Ink,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (video.play.isNotBlank()) {
+                Text(
+                    video.play,
+                    color = Muted,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Text("›", color = Muted, fontSize = 20.sp, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+/** 番剧 / 影视搜索行：竖版海报 + 标题 + 集数信息，带类型角标。 */
+@Composable
+private fun SearchMediaCard(video: BiliVdlVideo, keyword: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 2.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Box(Modifier.width(74.dp).aspectRatio(3f / 4f).clip(RoundedCornerShape(6.dp))) {
+            AsyncImage(
+                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
+                contentDescription = video.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                placeholder = painterResource(R.drawable.ic_video_placeholder),
+                error = painterResource(R.drawable.ic_video_placeholder)
+            )
+            if (video.kindLabel.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.align(Alignment.TopStart),
+                    color = Color.Black.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(bottomEnd = 4.dp)
+                ) {
+                    Text(
+                        video.kindLabel,
+                        Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                        color = Color.White,
+                        fontSize = 9.sp
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                highlightKeyword(video.title, keyword, Pink),
+                color = Ink,
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (video.play.isNotBlank()) {
+                Text(
+                    video.play,
+                    color = Muted,
+                    fontSize = 11.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

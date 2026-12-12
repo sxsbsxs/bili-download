@@ -5925,17 +5925,37 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     override fun loadRecommend(page: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit) {
         backgroundExecutor.execute {
             val result = runCatching {
-                repositoryWithSavedCookie().fetchHomeFeed(BiliHomeFeedType.RECOMMEND, page).items.map { item ->
-                    BiliVdlVideo(
-                        title = item.title,
-                        cover = item.coverUrl.orEmpty(),
-                        author = item.uploader,
-                        play = formatUiCount(item.viewCount),
-                        duration = item.duration,
-                        bvid = item.bvid.orEmpty(),
-                        aid = item.aid,
-                        danmaku = if (item.danmakuCount > 0L) formatUiCount(item.danmakuCount) else ""
-                    )
+                // 未登录时推荐接口会返回 -101，直接退回公开热门流，
+                // 首页不能一打开就是「加载失败」。
+                runCatching {
+                    repositoryWithSavedCookie().fetchHomeFeed(BiliHomeFeedType.RECOMMEND, page).items.map { item ->
+                        BiliVdlVideo(
+                            title = item.title,
+                            cover = item.coverUrl.orEmpty(),
+                            author = item.uploader,
+                            play = formatUiCount(item.viewCount),
+                            duration = item.duration,
+                            bvid = item.bvid.orEmpty(),
+                            aid = item.aid,
+                            danmaku = if (item.danmakuCount > 0L) formatUiCount(item.danmakuCount) else ""
+                        )
+                    }
+                }.getOrElse {
+                    repositoryWithSavedCookie().getPopularVideos(page, 20).map { item ->
+                        BiliVdlVideo(
+                            title = item.title,
+                            cover = item.coverUrl.orEmpty(),
+                            author = item.author,
+                            play = formatUiCount(item.viewCount),
+                            duration = formatDurationText(item.duration),
+                            bvid = item.bvid,
+                            aid = item.aid,
+                            description = item.description,
+                            authorMid = item.authorMid,
+                            authorAvatarUrl = item.authorAvatarUrl,
+                            danmaku = if (item.danmakuCount > 0L) formatUiCount(item.danmakuCount) else ""
+                        )
+                    }
                 }
             }
             runOnUiThread { callback(result) }
@@ -6115,6 +6135,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 duration = "",
                                 bvid = "",
                                 aid = 0L,
+                                description = item.detail,
                                 targetUrl = item.url.takeUnless { item.kindLabel == "UP主" },
                                 kindLabel = item.kindLabel,
                                 authorMid = item.authorMid
