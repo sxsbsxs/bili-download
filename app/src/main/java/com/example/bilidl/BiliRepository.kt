@@ -1462,6 +1462,11 @@ class BiliRepository(
             { items -> parseBiliSearchItems(items, category) }
         }
         val safeOrder = BiliSearchOrderPolicy.normalize(order)
+        // 搜索接口没有 buvid3 cookie 时很容易 412，匿名状态下也补一个。
+        val searchCookie = listOfNotNull(
+            cookieHeader(cookieProvider()),
+            "buvid3=" + visitorIdProvider()
+        ).joinToString("; ")
         // 不带 w_rid 的公开接口先试一次：只要带上 buvid 头通常就能过风控，
         // 而且返回的条数比「综合搜索」里的分类块多得多。
         val plainAttempt = runCatching {
@@ -1471,6 +1476,7 @@ class BiliRepository(
                     "&keyword=" + encode(cleanKeyword) +
                     "&page=" + page +
                     "&order=" + safeOrder,
+                cookieOverride = searchCookie,
                 requestBuvidHeader = visitorIdProvider()
             )
             parseItems(checkedData(root).optJSONArray("result") ?: JSONArray())
@@ -1478,6 +1484,7 @@ class BiliRepository(
         val wbiAttempt = runCatching {
             val root = requestJson(
                 "https://api.bilibili.com/x/web-interface/wbi/search/type?" + signWbi(parameters),
+                cookieOverride = searchCookie,
                 requestBuvidHeader = visitorIdProvider()
             )
             val items = checkedData(root).optJSONArray("result") ?: JSONArray()
@@ -1492,6 +1499,7 @@ class BiliRepository(
             parseBiliAggregateCategoryResults(
                 requestJson(
                     "https://api.bilibili.com/x/web-interface/search/all/v2?$aggregateQuery",
+                    cookieOverride = searchCookie,
                     requestBuvidHeader = visitorIdProvider()
                 ),
                 category
