@@ -7177,7 +7177,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         // 底部导航只留图标，文字仅用于无障碍朗读。
         bottomNavigation.labelVisibilityMode =
-            com.google.android.material.bottomnavigation.NavigationBarView.LABEL_VISIBILITY_UNLABELED
+            com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_UNLABELED
 
         loginPage = buildLogin()
         loginPage.visibility = View.GONE
