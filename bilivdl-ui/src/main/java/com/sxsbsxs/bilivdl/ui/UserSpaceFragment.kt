@@ -263,7 +263,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                     val message = if (videos.isEmpty()) {
                         "投稿加载失败：${error.message ?: "网络异常"}\n点击重试"
                     } else {
-                        "已加载 ${videos.size} 条 · 加载更多失败，点击重试"
+                        "加载更多失败，点击重试"
                     }
                     showStatus(message) {
                         if (videos.isEmpty()) refresh() else loadVideos(targetPage, token)

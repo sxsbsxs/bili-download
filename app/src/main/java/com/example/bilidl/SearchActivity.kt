@@ -256,7 +256,7 @@ class SearchActivity : ComponentActivity() {
                             (resultList.getChildAt(index) as? LinearLayout)?.tag as? String
                         }.toHashSet()
                         val freshResults = results.filter { existingUrls.add(it.url) }
-                        statusText.text = "「$currentKeyword」 · 已加载 " + (resultList.childCount + freshResults.size) + " 条结果"
+                        statusText.text = "「$currentKeyword」 · " + (resultList.childCount + freshResults.size) + " 条结果"
                         freshResults.forEach(::addResultRow)
                         loadMoreButton.visibility =
                             if (results.size >= PAGE_SIZE_HINT) android.view.View.VISIBLE

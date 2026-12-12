@@ -8,12 +8,12 @@
     </style>
     <style name="BiliVdlNavigationLabel">
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/content_secondary</item>
     </style>
     <style name="BiliVdlNavigationLabelActive">
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/brand</item>
     </style>

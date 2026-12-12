@@ -1961,7 +1961,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         tripleButton?.isEnabled = false
         likeButton.isEnabled = false
         backgroundExecutor.execute {
-            val result = runCatching { repositoryWithSavedCookie().tripleLike(video.aid) }
+            val repository = repositoryWithSavedCookie()
+            val triple = runCatching { repository.tripleLike(video.aid) }
+            // 一键三连接口在部分账号/风控下直接失败；退化成「点赞 + 投币」两步，
+            // 收藏需要选收藏夹，留给用户手动点。
+            val fallback = if (triple.isFailure) {
+                runCatching {
+                    repository.setVideoLike(video.aid, true)
+                    repository.setVideoCoin(video.aid, count = 1, alsoLike = false)
+                }
+            } else {
+                null
+            }
             mediaActionRequests.finish(video.aid, "triple")
             runOnUiThread {
                 if (isFinishing || isDestroyed || detailPage == null || parsedVideo?.aid != video.aid) {
@@ -1969,20 +1980,26 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 }
                 tripleButton?.isEnabled = true
                 likeButton.isEnabled = true
-                result.onSuccess {
+                val worked = triple.isSuccess || fallback?.isSuccess == true
+                if (worked) {
                     val latest = parsedVideo ?: video
                     val addLike = if (latest.userLiked) 0L else 1L
                     parsedVideo = latest.copy(
                         userLiked = true,
                         likeCount = (latest.likeCount + addLike).coerceAtLeast(0L),
-                        userCoin = (latest.userCoin + 2).coerceAtMost(2),
-                        coinCount = (latest.coinCount + 2L).coerceAtLeast(0L)
+                        userCoin = (latest.userCoin + 1).coerceAtMost(2),
+                        coinCount = (latest.coinCount + 1L).coerceAtLeast(0L)
                     )
                     refreshDetailCompose?.invoke()
                     likeButton.text = "已点赞"
                     applyDetailToggleStyle(likeButton, true)
-                    toast("一键三连成功")
-                }.onFailure { error -> handleInteractionFailure(error, "一键三连失败") }
+                    toast(if (triple.isSuccess) "一键三连成功" else "已点赞并投币，收藏请手动点一下")
+                } else {
+                    handleInteractionFailure(
+                        triple.exceptionOrNull() ?: fallback?.exceptionOrNull() ?: Exception(),
+                        "一键三连失败"
+                    )
+                }
             }
         }
     }

@@ -133,7 +133,7 @@ class SearchController(
                     binding.searchStatus.text = if (results.isEmpty()) {
                         "$message · 点击重试"
                     } else {
-                        "已加载 ${results.size} 条 · 加载失败，点击重试"
+                        "加载失败，点击重试"
                     }
                     binding.searchStatus.setOnClickListener { loadPage(page, token) }
                 }
