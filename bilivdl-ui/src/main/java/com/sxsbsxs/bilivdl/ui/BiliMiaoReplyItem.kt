@@ -84,7 +84,7 @@ internal fun BiliMiaoReplyItem(
                 contentDescription = "查看 ${comment.user} 的主页",
                 modifier = Modifier
                     .padding(top = 2.dp)
-                    .size(40.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .clickable(enabled = comment.userMid > 0L, onClick = onAvatarClick),
                 placeholder = androidx.compose.ui.res.painterResource(R.drawable.bili_miao_guest_avatar),
@@ -100,9 +100,9 @@ internal fun BiliMiaoReplyItem(
                         text = comment.user,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
                         modifier = Modifier.clickable(enabled = comment.userMid > 0L, onClick = onAvatarClick)
                     )
                     if (comment.isUploader) {
@@ -162,54 +162,37 @@ internal fun BiliMiaoReplyItem(
                         }
                     }
                 }
-                if (comment.timeText.isNotBlank() || comment.floor > 0L || comment.location.isNotBlank()) {
-                    Row(
-                        modifier = Modifier.padding(bottom = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (comment.timeText.isNotBlank()) {
-                            Text(
-                                text = comment.timeText,
-                                maxLines = 1,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                        if (comment.floor > 0L) {
-                            Text(
-                                text = "#${comment.floor}",
-                                maxLines = 1,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                        if (comment.location.isNotBlank()) {
-                            Text(
-                                text = comment.location,
-                                maxLines = 1,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
-                }
                 SelectionContainer {
                     Text(
                         text = comment.text,
                         color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.bodyMedium,
+                        fontSize = 15.sp,
                         lineHeight = 22.sp,
-                        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+                        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                     )
                 }
+                // B 站的评论底部是「时间 · 地点」在左、点赞与回复在右，信息密度更高。
                 Row(
-                    modifier = Modifier.padding(vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(40.dp)
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val metaText = buildList {
+                        if (comment.timeText.isNotBlank()) add(comment.timeText)
+                        if (comment.floor > 0L) add("#${comment.floor}")
+                        if (comment.location.isNotBlank()) add(comment.location)
+                    }.joinToString("  ·  ")
+                    if (metaText.isNotBlank()) {
+                        Text(
+                            text = metaText,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
@@ -218,21 +201,22 @@ internal fun BiliMiaoReplyItem(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             )
-                            .padding(vertical = 5.dp, horizontal = 2.dp),
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             if (comment.liked) Icons.Default.ThumbUp else Icons.Default.ThumbUpOffAlt,
                             contentDescription = if (comment.liked) "取消点赞" else "点赞评论",
                             tint = if (comment.liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(end = 4.dp).size(14.dp)
+                            modifier = Modifier.padding(end = 3.dp).size(14.dp)
                         )
                         Text(
                             text = comment.likes.coerceAtLeast(0).toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp
                         )
                     }
+                    Spacer(Modifier.width(18.dp))
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
@@ -241,19 +225,19 @@ internal fun BiliMiaoReplyItem(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             )
-                            .padding(vertical = 5.dp, horizontal = 2.dp),
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             Icons.Default.Forum,
                             contentDescription = "回复评论",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(end = 4.dp).size(14.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(end = 3.dp).size(14.dp)
                         )
                         Text(
-                            text = if (comment.replyCount > 0L) "查看 ${comment.replyCount} 条回复" else "回复",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = if (comment.replyCount > 0L) "${comment.replyCount} 条回复" else "回复",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp
                         )
                     }
                 }
@@ -262,7 +246,7 @@ internal fun BiliMiaoReplyItem(
         HorizontalDivider(
             color = MaterialTheme.colorScheme.outlineVariant,
             thickness = 0.5.dp,
-            modifier = Modifier.padding(start = 66.dp)
+            modifier = Modifier.padding(start = 62.dp)
         )
     }
 }

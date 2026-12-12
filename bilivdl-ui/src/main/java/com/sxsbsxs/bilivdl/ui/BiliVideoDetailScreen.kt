@@ -166,11 +166,11 @@ fun BiliVideoDetailScreen(
             ) { page ->
             if (page == 0) {
                 Column(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(verticalAlignment = Alignment.Top) {
-                        Text(video.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(video.title, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         IconButton(onClick = { descriptionExpanded = !descriptionExpanded }, modifier = Modifier.size(36.dp)) {
                             Icon(if (descriptionExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (descriptionExpanded) "收起简介" else "展开简介", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -188,17 +188,26 @@ fun BiliVideoDetailScreen(
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (video.viewCountText.isNotBlank()) PlayerMetaStat(Icons.Default.PlayArrow, video.viewCountText, Modifier.weight(1f))
-                        if (video.danmakuCountText.isNotBlank()) PlayerMetaStat(Icons.Default.ChatBubbleOutline, video.danmakuCountText, Modifier.weight(1f))
-                        if (video.publishTimeText.isNotBlank()) PlayerMetaStat(Icons.Default.CalendarToday, video.publishTimeText, Modifier.weight(1f))
+                    // B 站这里是「12.3万播放 · 1234弹幕 · 2024-01-01」一行灰字，不用三列图标。
+                    val metaLine = listOfNotNull(
+                        video.viewCountText.takeIf { it.isNotBlank() }?.let { "$it 播放" },
+                        video.danmakuCountText.takeIf { it.isNotBlank() }?.let { "$it 弹幕" },
+                        video.publishTimeText.takeIf { it.isNotBlank() }
+                    ).joinToString("  ·  ")
+                    if (metaLine.isNotBlank()) {
+                        Text(
+                            metaLine,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        tonalElevation = 1.dp
+                        color = MaterialTheme.colorScheme.surface
                     ) {
                         BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onTriple = onTriple, onShare = onShare)
                     }
@@ -247,13 +256,19 @@ fun BiliVideoDetailScreen(
                 }
             } else {
                 Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 1.dp) {
-                    Row(Modifier.fillMaxWidth().height(42.dp).padding(horizontal = Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = MaterialTheme.colorScheme.surface) {
+                    Row(Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (commentsCount > 0L) "评论 $commentsCount" else "评论",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = onCommentsSort) {
-                            BiliVdlIcon(R.drawable.bt_ic_filter_list_24, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
+                        TextButton(onClick = onCommentsSort, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                            BiliVdlIcon(R.drawable.bt_ic_filter_list_24, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(commentsSortLabel, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                            Text(commentsSortLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         }
                     }
                     }
@@ -298,13 +313,13 @@ fun BiliVideoDetailScreen(
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 1.dp) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    Surface(color = MaterialTheme.colorScheme.surface) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(modifier = Modifier.weight(1f), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                             BasicTextField(
                                 value = commentsInput,
                                 onValueChange = onCommentsInput,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 13.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
                                 enabled = loggedIn,
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -323,7 +338,7 @@ fun BiliVideoDetailScreen(
                         FilledIconButton(
                             onClick = onSendComment,
                             enabled = loggedIn && commentsInput.isNotBlank(),
-                            modifier = Modifier.size(44.dp),
+                            modifier = Modifier.size(40.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White, disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
                         ) {
                             Icon(Icons.Default.Send, "发送评论")
@@ -334,18 +349,6 @@ fun BiliVideoDetailScreen(
             }
             }
         }
-    }
-}
-
-@Composable
-private fun PlayerMetaStat(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Row(modifier = modifier.heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
-        Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

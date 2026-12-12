@@ -83,7 +83,7 @@ internal fun BiliMiaoVideoStatRow(
         )
         BiliMiaoVideoStatButton(
             icon = Icons.Default.ThumbDown,
-            count = "不喜欢",
+            count = "点踩",
             label = "不喜欢",
             selected = false,
             modifier = Modifier.weight(1f),
@@ -107,7 +107,7 @@ internal fun BiliMiaoVideoStatRow(
         )
         BiliMiaoVideoStatButton(
             icon = Icons.Default.Favorite,
-            count = "一键三连",
+            count = "三连",
             label = "三连",
             selected = video.userLiked && video.userCoin >= 2 && video.userFavorited,
             modifier = Modifier.weight(1f),
@@ -134,26 +134,26 @@ private fun BiliMiaoVideoStatButton(
     onClick: () -> Unit
 ) {
     val haptics = rememberAppHaptics()
-    Column(
+    // B 站的操作栏是「图标 + 数字」横排，不是图标在上、文字在下的按钮。
+    Row(
         modifier = modifier
-            .heightIn(min = 54.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .clickable { haptics.tap(); onClick() }
-            .padding(horizontal = 2.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .heightIn(min = 46.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { haptics.tap(); onClick() },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
-            modifier = Modifier.size(21.dp),
+            modifier = Modifier.size(19.dp),
             tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.width(3.dp))
         Text(
             text = count,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -180,7 +180,7 @@ internal fun BiliMiaoUploaderRow(
         AsyncImage(
             model = biliImageRequest(LocalContext.current, avatarUrl),
             contentDescription = "UP主头像",
-            modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onOpenSpace),
+            modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onOpenSpace),
             placeholder = painterResource(R.drawable.bili_miao_guest_avatar),
             error = painterResource(R.drawable.bili_miao_guest_avatar)
         )
@@ -190,8 +190,9 @@ internal fun BiliMiaoUploaderRow(
         ) {
             Text(
                 text = name,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -203,15 +204,15 @@ internal fun BiliMiaoUploaderRow(
         }
         Surface(
             onClick = onFollow,
-            shape = RoundedCornerShape(10.dp),
+            shape = CircleShape,
             color = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
         ) {
             Text(
-                "+ 关注",
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                "关注",
+                modifier = Modifier.padding(horizontal = 15.dp, vertical = 6.dp),
                 fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium
             )
         }
     }
