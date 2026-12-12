@@ -76,7 +76,7 @@ private object NativePositionalFileWriterFactory : PositionalFileWriterFactory {
 }
 
 internal object SegmentedHttpDownloader {
-    private const val CHUNK_SIZE = 4L * 1024L * 1024L
+    private const val CHUNK_SIZE = 2L * 1024L * 1024L
     private const val BUFFER_SIZE = 64 * 1024
     private const val MAX_RANGE_CONNECTIONS = 256
     private const val MAX_RANGE_ATTEMPTS = 3

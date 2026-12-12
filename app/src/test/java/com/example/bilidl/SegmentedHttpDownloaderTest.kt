@@ -114,7 +114,7 @@ class SegmentedHttpDownloaderTest {
 
     @Test
     fun syncsAllCompletedRangesOnceAfterSuccessfulTransfer() = runBlocking {
-        // Four full 4 MiB ranges verify the durable batch-sync path.
+        // Four full 2 MiB ranges verify the durable batch-sync path.
         val bytes = payload(CHUNK_SIZE * 4)
         val writerFactory = CountingFileWriterFactory()
         LocalRangeServer(payload = bytes, etag = "\"sync-once\"").use { server ->
@@ -591,7 +591,7 @@ class SegmentedHttpDownloaderTest {
         ByteArray(size, byteAt)
 
     private companion object {
-        const val CHUNK_SIZE = 4 * 1024 * 1024
+        const val CHUNK_SIZE = 2 * 1024 * 1024
     }
 }
 

@@ -5564,7 +5564,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
 
     private val qualityOptions = arrayOf("自动（最高可用）", "1080P", "720P", "480P", "360P")
-    private val concurrentOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接", "16 连接", "32 连接", "64 连接（默认）", "128 连接", "256 连接（最高）")
+    private val concurrentOptions = arrayOf("1 连接", "2 连接", "3 连接", "5 连接", "8 连接", "16 连接", "32 连接", "64 连接", "128 连接（默认）", "256 连接（最高）")
 
     // ---------------- 状态 ----------------
     private lateinit var prefs: SharedPreferences
