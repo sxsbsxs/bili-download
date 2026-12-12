@@ -100,14 +100,16 @@ internal object SegmentedHttpDownloader {
         val transferredBytes = AtomicLong(0L)
     }
 
-    private const val SOURCE_SAMPLE_BYTES = 32 * 1024
+    // 采样要盖过 TLS 握手与首包时延，否则排名几乎等于随机：128 KiB / 2 秒既能区分
+    // 「握手快但吞吐低」和「握手慢但吞吐高」的节点，又不会把开头拖太久。
+    private const val SOURCE_SAMPLE_BYTES = 128 * 1024
     private const val COMPLETE_MARKER_VERSION = "bili-transfer-v2"
-    private const val SOURCE_PROBE_TIMEOUT_MS = 1_500
-    private const val MAX_SOURCE_PROBES = 3
+    private const val SOURCE_PROBE_TIMEOUT_MS = 2_000
+    private const val MAX_SOURCE_PROBES = 4
 
     /**
-     * Low-overhead CDN sampling: probe up to three candidates in parallel with at
-     * most 32 KiB per URL and a short timeout, then try the fastest verified sample first. Every
+     * Low-overhead CDN sampling: probe up to four candidates in parallel with at
+     * most 128 KiB per URL and a short timeout, then try the fastest verified sample first. Every
      * original URL remains in the fallback list if a sample is blocked/unsupported.
      */
     private suspend fun rankCandidatesBySpeed(

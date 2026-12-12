@@ -6459,7 +6459,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         openVideo(spec.video.toBiliVdlUiVideo())
     }
 
-    override fun openDownloadDetails(taskId: String) {        lifecycleScope.launch(Dispatchers.IO) {
+    override fun openDownloadDetails(taskId: String) {
+        lifecycleScope.launch(Dispatchers.IO) {
             val record = runCatching { downloadsViewModel.loadTask(taskId) }.getOrNull()
             withContext(Dispatchers.Main) {
                 val item = items[taskId]
@@ -6474,49 +6475,148 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     record?.status == DownloadTaskStatus.RUNNING || item?.state == ST_DOWNLOADING -> "下载中"
                     else -> "等待中"
                 }
-                val progress = item?.progress ?: record?.progress ?: 0
+                val statusColor = when (status) {
+                    "失败" -> err
+                    "已完成" -> ok
+                    "已暂停" -> sub
+                    else -> pink
+                }
+                val progressValue = (item?.progress ?: record?.progress ?: 0).coerceIn(0, 100)
+                val transfer = DownloadLiveTransferStats.snapshot(taskId)
+                val downloadedBytes = transfer?.downloadedBytes ?: 0L
+                val totalBytes = transfer?.totalBytes ?: 0L
+                val speed = transfer?.speedBytesPerSec ?: 0L
                 val spec = downloadSpecs[taskId]
                 val errorMessage = record?.errorMessage?.takeIf { it.isNotBlank() }
                 val retryDetail = record?.detail?.takeIf {
                     it.startsWith("本次下载失败：") || it.startsWith("CDN 地址失效：")
                 }
-                val detailMessage = errorMessage
-                    ?: retryDetail
-                    ?: item?.info?.takeIf { it.isNotBlank() }
+                val stageText = item?.info?.takeIf { it.isNotBlank() }
                     ?: record?.detail?.takeIf { it.isNotBlank() }
-                    ?: record?.stage?.takeIf { it.isNotBlank() }
-                val details = buildString {
-                    append("状态：").append(status)
-                    append("\n进度：").append(progress.coerceIn(0, 100)).append("%")
-                    record?.outputSizeBytes?.takeIf { it > 0L }?.let {
-                        append("\n文件大小：").append(BiliDownloadEngine.formatSize(it))
+                    ?: record?.stage.orEmpty()
+
+                val content = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(24), dp(6), dp(24), dp(2))
+                    addView(buildDetailsHeadline(progressValue, status, statusColor))
+                    addView(ProgressBar(
+                        this@MainActivity,
+                        null,
+                        android.R.attr.progressBarStyleHorizontal
+                    ).apply {
+                        max = 100
+                        progress = progressValue
+                        progressTintList = ColorStateList.valueOf(pink)
+                        progressBackgroundTintList = ColorStateList.valueOf(field)
+                        layoutParams = LinearLayout.LayoutParams(match, dp(6)).also {
+                            it.topMargin = dp(12)
+                        }
+                    })
+
+                    // 传输：行上只留总量与速度，这条详情负责把数字摊开。
+                    addView(detailsRow(
+                        "传输",
+                        when {
+                            totalBytes > 0L ->
+                                BiliDownloadEngine.formatSize(downloadedBytes) + " / " +
+                                    BiliDownloadEngine.formatSize(totalBytes)
+                            downloadedBytes > 0L ->
+                                "已下载 " + BiliDownloadEngine.formatSize(downloadedBytes)
+                            else -> "—"
+                        },
+                        bold = true
+                    ))
+                    if (speed > 0L) {
+                        addView(detailsRow("速度", BiliDownloadEngine.formatSize(speed) + "/s", pink))
                     }
-                    if (errorMessage != null) {
-                        append("\n失败原因：").append(errorMessage)
-                    } else if (retryDetail != null) {
-                        append("\n最近一次失败：").append(retryDetail)
-                    } else if (!detailMessage.isNullOrBlank()) {
-                        append("\n任务信息：").append(detailMessage)
+                    if (speed > 0L && totalBytes > downloadedBytes) {
+                        val seconds = ((totalBytes - downloadedBytes) / speed).coerceAtLeast(1L)
+                        addView(detailsRow("剩余", formatRemainingTime(seconds)))
+                    }
+
+                    // 并行下载时 detail 里是「视频 … | 音频 …」，拆成两行比一整句好读。
+                    val streams = stageText.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+                    val splitStreams = streams.size == 2 &&
+                        streams[0].contains("视频") && streams[1].contains("音频")
+                    if (splitStreams) {
+                        addView(detailsRow("视频流", streams[0].removePrefix("视频").trim().ifBlank { "—" }))
+                        addView(detailsRow("音频流", streams[1].removePrefix("音频").trim().ifBlank { "—" }))
+                    } else if (stageText.isNotBlank()) {
+                        addView(detailsRow("当前阶段", stageText))
+                    }
+
+                    val quality = spec?.let { qualityLabelForSelection(it.video) }.orEmpty()
+                    if (quality.isNotBlank()) addView(detailsRow("画质", quality))
+                    record?.outputName?.takeIf { it.isNotBlank() }?.let {
+                        addView(detailsRow("保存文件", it))
+                    }
+                    record?.outputSizeBytes?.takeIf { it > 0L }?.let {
+                        addView(detailsRow("文件大小", BiliDownloadEngine.formatSize(it)))
                     }
                     if ((record?.attemptCount ?: 0) > 0) {
-                        append("\n尝试次数：").append(record?.attemptCount)
+                        addView(detailsRow("尝试次数", "${record?.attemptCount} 次"))
                     }
-                    record?.outputName?.takeIf { it.isNotBlank() }?.let {
-                        append("\n保存文件：").append(it)
-                    }
-                    spec?.let {
-                        val quality = qualityLabelForSelection(it.video)
-                        if (quality.isNotBlank()) append("\n画质：").append(quality)
+                    if (errorMessage != null) {
+                        addView(detailsRow("失败原因", errorMessage, err))
+                    } else if (retryDetail != null) {
+                        addView(detailsRow("最近失败", retryDetail.removePrefix(retryDetail.takeWhile { it != '：' } + "："), err))
                     }
                 }
+
                 biliVdlAlertDialogBuilder()
                     .setTitle(record?.title ?: item?.title.orEmpty())
-                    .setMessage(details)
+                    .setView(ScrollView(this@MainActivity).apply { addView(content) })
                     .setPositiveButton("关闭", null)
                     .show()
             }
         }
     }
+
+    private fun buildDetailsHeadline(progress: Int, status: String, statusColor: Int): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@MainActivity).apply {
+                text = "$progress%"
+                textSize = 30f
+                setTextColor(ink)
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, wrap, 1f)
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = status
+                textSize = 12f
+                setTextColor(Color.WHITE)
+                setPadding(dp(10), dp(3), dp(10), dp(3))
+                background = shape(statusColor, 9)
+            })
+        }
+
+    private fun detailsRow(
+        label: String,
+        value: String,
+        color: Int = ink,
+        bold: Boolean = false
+    ): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, dp(7), 0, dp(7))
+        addView(TextView(this@MainActivity).apply {
+            text = label
+            textSize = 13f
+            setTextColor(sub)
+            layoutParams = LinearLayout.LayoutParams(dp(64), wrap)
+        })
+        addView(TextView(this@MainActivity).apply {
+            text = value
+            textSize = 13.5f
+            setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, wrap, 1f)
+        })
+    }
+
+    private fun formatRemainingTime(seconds: Long): String =
+        if (seconds < 60L) "$seconds 秒" else "${seconds / 60L} 分 ${seconds % 60L} 秒"
 
     override fun clearDownloadHistory() {
         val ids = items.values.filter { it.state == ST_DONE || it.state == ST_FAILED }
