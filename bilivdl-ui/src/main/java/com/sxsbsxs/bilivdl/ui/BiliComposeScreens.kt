@@ -768,8 +768,9 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
             }
         }
         BiliSettingsSection("应用") {
-            BiliSwitchRow("自动检测更新", "启动时静默检查 GitHub 新版本", current.autoCheckUpdate) {
-                host.updateSetting("auto_check_update", it); settings = current.copy(autoCheckUpdate = it)
+            BiliSwitchRow("自动检测更新", "启动时静默检查 GitHub 新版本", current?.autoCheckUpdate == true) {
+                host.updateSetting("auto_check_update", it)
+                current?.let { value -> settings = value.copy(autoCheckUpdate = it) }
             }
             BiliActionRow("弹幕显示设置", "调整弹幕显示效果", R.drawable.bt_ic_subtitles_24) { host.openDanmakuSettings() }
             BiliActionRow("清理临时缓存", "删除可重新生成的缓存文件", R.drawable.bt_ic_delete_sweep_24) { host.clearTemporaryCache() }
