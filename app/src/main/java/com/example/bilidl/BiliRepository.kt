@@ -315,6 +315,8 @@ data class BiliUserSpaceProfile(
     val officialTitle: String,
     val followerCount: Long,
     val followingCount: Long,
+    val likeCount: Long = 0L,
+    val coverUrl: String? = null,
     val isFollowed: Boolean,
     val isSelf: Boolean = false
 )
@@ -563,6 +565,20 @@ class BiliRepository(
             ?: if ((vip?.optInt("status") ?: 0) > 0) "大会员" else ""
         val officialTitle = official?.optString("title")
             ?.takeIf { it.isNotBlank() && it != "0" } ?: ""
+        // 空间头图与获赞数：空降接口把它们放在 data.space 与 data.likes 里，
+        // 旧版本也可能放在 card 上，两处都读一遍。
+        val spaceInfo = data.optJSONObject("space")
+        val coverRaw = listOf(
+            spaceInfo?.optString("l_img").orEmpty(),
+            spaceInfo?.optString("s_img").orEmpty(),
+            card.optString("cover"),
+            card.optString("top_photo")
+        ).firstOrNull { it.isNotBlank() }
+        val likeCount = listOf(
+            data.optLong("likes"),
+            spaceInfo?.optLong("likes") ?: 0L,
+            card.optLong("likes")
+        ).firstOrNull { it > 0L } ?: 0L
         return BiliUserSpaceProfile(
             mid = profileMid,
             name = cleanSearchText(card.optString("name")).ifBlank { "B站用户" },
@@ -573,6 +589,8 @@ class BiliRepository(
             officialTitle = cleanSearchText(officialTitle),
             followerCount = card.optLong("fans").coerceAtLeast(0L),
             followingCount = card.optLong("attention").coerceAtLeast(0L),
+            likeCount = likeCount.coerceAtLeast(0L),
+            coverUrl = coverRaw?.let { secureBiliImageUrl(it) },
             isFollowed = relation?.optInt("is_follow") == 1,
             isSelf = viewerMid > 0L && viewerMid == profileMid
         )
@@ -941,8 +959,24 @@ class BiliRepository(
         return results
     }
 
-    /** Fetch Bilibili's public keyword suggestions for the inline search box. */
-    fun getSearchSuggestions(keyword: String): List<String> {
+    /**
+     * Public per-region ranking used by the home channel tabs
+     * (番剧 / 影视 / 动画 / 游戏 / 音乐 ...). One request returns the whole list,
+     * so the caller should treat it as a single page.
+     */
+    fun getRankingVideos(rid: Int): List<BiliSearchVideo> {
+        val safeRid = rid.coerceAtLeast(0)
+        val root = requestJson(
+            "https://api.bilibili.com/x/web-interface/ranking/v2?rid=" + safeRid + "&type=all"
+        )
+        val data = checkedData(root)
+        val list = data.optJSONArray("list") ?: JSONArray()
+        val results = parseVideoItems(list)
+        if (results.isEmpty()) throw IOException("B站暂时没有返回该分区内容，请稍后重试")
+        return results
+    }
+
+    /** Fetch Bilibili's public keyword suggestions for the inline search box. */    fun getSearchSuggestions(keyword: String): List<String> {
         val query = keyword.trim()
         if (query.isEmpty() || query.length > 100) return emptyList()
         val endpoint = "https://s.search.bilibili.com/main/suggest" +

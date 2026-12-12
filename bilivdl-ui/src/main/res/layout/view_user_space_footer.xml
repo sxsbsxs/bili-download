@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/user_space_footer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/surface"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="24dp"
+    android:visibility="gone">
+
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/user_space_progress"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:contentDescription="正在加载投稿"
+        android:visibility="gone"
+        app:indicatorColor="@color/brand"
+        app:indicatorSize="22dp"
+        app:trackColor="@color/surface_raised"
+        app:trackThickness="2dp" />
+
+    <TextView
+        android:id="@+id/user_space_status"
+        android:accessibilityLiveRegion="polite"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/content_secondary"
+        android:textSize="12sp"
+        android:visibility="gone" />
+</LinearLayout>

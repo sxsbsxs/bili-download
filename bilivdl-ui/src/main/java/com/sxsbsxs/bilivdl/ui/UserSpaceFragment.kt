@@ -8,15 +8,24 @@ import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
 import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.load.model.LazyHeaders
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentUserSpaceBinding
+import com.sxsbsxs.bilivdl.ui.databinding.ViewUserSpaceFooterBinding
+import com.sxsbsxs.bilivdl.ui.databinding.ViewUserSpaceHeaderBinding
 
 /** In-app Bilibili creator space with public profile details and a paged video archive. */
 class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     private var binding: FragmentUserSpaceBinding? = null
+    private var header: ViewUserSpaceHeaderBinding? = null
+    private var footer: ViewUserSpaceFooterBinding? = null
     private var requestToken = 0
     private var page = 0
     private var cursor = ""
@@ -42,17 +51,27 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         super.onViewCreated(view, savedInstanceState)
         val b = FragmentUserSpaceBinding.bind(view)
         binding = b
+        // 头部与底部各只有一项，和投稿列表一起放在同一个 RecyclerView 里，
+        // 这样头图、头像、数据区会跟着投稿一起滚走，和 bilimiao 一致。
+        val headerBinding = ViewUserSpaceHeaderBinding.inflate(layoutInflater, b.userSpaceVideos, false)
+        val footerBinding = ViewUserSpaceFooterBinding.inflate(layoutInflater, b.userSpaceVideos, false)
+        header = headerBinding
+        footer = footerBinding
         adapter = VideoRowAdapter(host::openVideo, host::openUserSpace)
         b.userSpaceVideos.layoutManager = LinearLayoutManager(requireContext())
-        b.userSpaceVideos.adapter = adapter
+        b.userSpaceVideos.adapter = ConcatAdapter(
+            StaticAdapter(headerBinding.root),
+            adapter,
+            StaticAdapter(footerBinding.root)
+        )
         b.userSpaceVideos.setHasFixedSize(false)
 
         b.userSpaceToolbar.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
         }
-        b.userSpaceFollowButton.setOnClickListener { onFollowClicked() }
-        b.userSpaceBatchButton.isEnabled = false
-        b.userSpaceBatchButton.setOnClickListener {
+        headerBinding.userSpaceFollowButton.setOnClickListener { onFollowClicked() }
+        headerBinding.userSpaceBatchButton.isEnabled = false
+        headerBinding.userSpaceBatchButton.setOnClickListener {
             val profile = currentProfile ?: return@setOnClickListener
             host.openUploaderActions(profile.mid, profile.name)
         }
@@ -84,6 +103,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
 
     private fun refresh() {
         val b = binding ?: return
+        val h = header ?: return
         requestToken++
         val token = requestToken
         page = 0
@@ -97,17 +117,22 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         followPending = false
         videos.clear()
         knownVideoIds.clear()
-        profileAvatarUrl = null
         adapter.submitList(emptyList())
         b.userSpaceVideos.scrollToPosition(0)
-        b.userSpaceProgress.visibility = View.VISIBLE
-        b.userSpaceFollowButton.visibility = View.GONE
-        b.userSpaceFollowButton.isEnabled = false
-        b.userSpaceStatus.text = ""
-        b.userSpaceStatus.visibility = View.GONE
-        b.userSpaceStatus.setOnClickListener(null)
-        b.userSpaceStatus.isClickable = false
-        b.userSpaceStatus.isFocusable = false
+        h.userSpaceName.text = "正在加载…"
+        h.userSpaceMid.text = ""
+        h.userSpaceSignature.text = ""
+        h.userSpaceLevel.visibility = View.GONE
+        h.userSpaceFollowers.text = statText("—", "粉丝")
+        h.userSpaceFollowing.text = statText("—", "关注")
+        h.userSpaceLikeCount.text = statText("—", "获赞")
+        h.userSpaceVideoCount.text = "投稿"
+        h.userSpaceFollowButton.visibility = View.GONE
+        h.userSpaceFollowButton.isEnabled = false
+        h.userSpaceBatchButton.isEnabled = false
+        loadSpaceCover(null)
+        showStatus("")
+        setProgress(true)
 
         host.loadUserSpace(userMid) { outcome ->
             if (token != requestToken || binding == null) return@loadUserSpace
@@ -118,7 +143,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                     loadVideos(1, token)
                 },
                 onFailure = { error ->
-                    b.userSpaceProgress.visibility = View.GONE
+                    setProgress(false)
                     b.userSpaceRefresh.isRefreshing = false
                     showStatus(
                         "用户资料加载失败：${error.message ?: "网络异常"}\n点击重试"
@@ -129,23 +154,24 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     }
 
     private fun bindProfile(profile: BiliVdlUserSpace) {
-        val b = binding ?: return
+        val h = header ?: return
         currentProfile = profile
         profileAvatarUrl = profile.avatarUrl
-        b.userSpaceBatchButton.isEnabled = true
-        b.userSpaceName.text = profile.name
-        b.userSpaceAvatar.contentDescription = "${profile.name} 的头像"
-        b.userSpaceMid.text = "UID  ${profile.mid}  ·  LV${profile.level.coerceIn(0, 6)}"
-        b.userSpaceSignature.text = profile.signature.ifBlank { "这个 UP 主还没有填写简介" }
-        val badges = listOf(profile.vipLabel, profile.officialTitle)
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .distinct()
-        b.userSpaceBadges.text = badges.joinToString("  ·  ")
-        b.userSpaceBadges.visibility = if (badges.isEmpty()) View.GONE else View.VISIBLE
-        b.userSpaceFollowers.text = statText(formatCount(profile.followerCount), "粉丝")
-        b.userSpaceFollowing.text = statText(formatCount(profile.followingCount), "关注")
-        b.userSpaceVideoCount.text = statText("—", "投稿")
+        h.userSpaceBatchButton.isEnabled = true
+        h.userSpaceName.text = profile.name
+        h.userSpaceAvatar.contentDescription = "${profile.name} 的头像"
+        val level = profile.level.coerceIn(0, 6)
+        h.userSpaceLevel.text = "LV$level"
+        h.userSpaceLevel.visibility = if (level > 0) View.VISIBLE else View.GONE
+        val identity = mutableListOf("UID  ${profile.mid}")
+        if (profile.vipLabel.isNotBlank()) identity.add(profile.vipLabel)
+        if (profile.officialTitle.isNotBlank()) identity.add(profile.officialTitle)
+        h.userSpaceMid.text = identity.joinToString("  ·  ")
+        h.userSpaceSignature.text = profile.signature.ifBlank { "这个 UP 主还没有填写简介" }
+        h.userSpaceFollowers.text = statText(formatCount(profile.followerCount), "粉丝")
+        h.userSpaceFollowing.text = statText(formatCount(profile.followingCount), "关注")
+        h.userSpaceLikeCount.text = statText(formatCount(profile.likeCount), "获赞")
+        loadSpaceCover(profile.coverUrl)
         renderFollowButton()
         Glide.with(this)
             .load(profile.avatarUrl)
@@ -153,21 +179,53 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
             .fallback(R.drawable.ic_account_placeholder)
             .placeholder(R.drawable.ic_account_placeholder)
             .error(R.drawable.ic_account_placeholder)
-            .into(b.userSpaceAvatar)
+            .into(h.userSpaceAvatar)
+    }
+
+    private fun loadSpaceCover(coverUrl: String?) {
+        val h = header ?: return
+        val raw = coverUrl.orEmpty().trim()
+        if (raw.isBlank()) {
+            Glide.with(this).clear(h.userSpaceCover)
+            h.userSpaceCover.setImageDrawable(null)
+            return
+        }
+        val url = when {
+            raw.startsWith("//") -> "https:$raw"
+            raw.startsWith("http://") -> "https://" + raw.removePrefix("http://")
+            else -> raw
+        }
+        val headers = LazyHeaders.Builder()
+            .addHeader("Referer", "https://space.bilibili.com/")
+            .addHeader(
+                "User-Agent",
+                "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36"
+            )
+            .build()
+        Glide.with(this)
+            .load(GlideUrl(url, headers))
+            .centerCrop()
+            .into(h.userSpaceCover)
     }
 
     private fun renderFollowButton() {
-        val b = binding ?: return
+        val h = header ?: return
         val profile = currentProfile ?: return
-        b.userSpaceFollowButton.visibility = if (profile.isSelf) View.GONE else View.VISIBLE
-        b.userSpaceFollowButton.isEnabled = !followPending
-        b.userSpaceFollowButton.text = when {
+        h.userSpaceFollowButton.visibility = if (profile.isSelf) View.GONE else View.VISIBLE
+        h.userSpaceFollowButton.isEnabled = !followPending
+        h.userSpaceFollowButton.text = when {
             followPending -> "处理中…"
             !host.isInteractionReady() -> if (profile.isFollowed) "登录后管理关注" else "登录后关注"
             profile.isFollowed -> "已关注"
             else -> "关注"
         }
-        b.userSpaceFollowButton.alpha = if (followPending) 0.65f else 1f
+        h.userSpaceFollowButton.alpha = if (followPending) 0.65f else 1f
+        val params = h.userSpaceBatchButton.layoutParams as? LinearLayout.LayoutParams ?: return
+        val margin = if (profile.isSelf) 0 else (10 * resources.displayMetrics.density).toInt()
+        if (params.marginStart != margin) {
+            params.marginStart = margin
+            h.userSpaceBatchButton.layoutParams = params
+        }
     }
 
     private fun onFollowClicked() {
@@ -217,15 +275,16 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
 
     private fun loadVideos(targetPage: Int, token: Int) {
         val b = binding ?: return
+        val h = header ?: return
         if (loading || !hasMore || targetPage <= 0) return
         loading = true
-        b.userSpaceProgress.visibility = if (videos.isEmpty()) View.VISIBLE else View.GONE
+        setProgress(videos.isEmpty())
         showStatus("")
 
         host.loadUserSpaceVideos(userMid, cursor, targetPage) { outcome ->
             if (token != requestToken || binding == null) return@loadUserSpaceVideos
             loading = false
-            b.userSpaceProgress.visibility = View.GONE
+            setProgress(false)
             outcome.fold(
                 onSuccess = { result ->
                     val fresh = result.videos.filter { video ->
@@ -249,7 +308,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                         cursor.isNotBlank() &&
                         duplicatePageStreak < MAX_DUPLICATE_PAGE_STREAK
                     adapter.submitList(videos.toList())
-                    b.userSpaceVideoCount.text = statText(formatCount(result.totalCount), "投稿")
+                    h.userSpaceVideoCount.text = "投稿 ${formatCount(result.totalCount)}"
                     when {
                         videos.isEmpty() -> showStatus("这个用户还没有公开投稿")
                         result.hasMore && duplicatePageStreak >= MAX_DUPLICATE_PAGE_STREAK ->
@@ -289,15 +348,30 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         }
     }
 
+    private fun setProgress(visible: Boolean) {
+        val f = footer ?: return
+        f.userSpaceProgress.visibility = if (visible) View.VISIBLE else View.GONE
+        updateFooterVisibility()
+    }
+
     private fun showStatus(message: String, retry: (() -> Unit)? = null) {
-        val b = binding ?: return
-        b.userSpaceStatus.text = message
-        b.userSpaceStatus.visibility = if (message.isBlank()) View.GONE else View.VISIBLE
-        b.userSpaceStatus.isClickable = retry != null
-        b.userSpaceStatus.isFocusable = retry != null
-        b.userSpaceStatus.setOnClickListener(if (retry == null) null else View.OnClickListener {
+        val f = footer ?: return
+        f.userSpaceStatus.text = message
+        f.userSpaceStatus.visibility = if (message.isBlank()) View.GONE else View.VISIBLE
+        f.userSpaceStatus.isClickable = retry != null
+        f.userSpaceStatus.isFocusable = retry != null
+        f.userSpaceStatus.setOnClickListener(if (retry == null) null else View.OnClickListener {
             retry()
         })
+        updateFooterVisibility()
+    }
+
+    private fun updateFooterVisibility() {
+        val f = footer ?: return
+        f.root.visibility =
+            if (f.userSpaceProgress.visibility == View.VISIBLE ||
+                f.userSpaceStatus.visibility == View.VISIBLE
+            ) View.VISIBLE else View.GONE
     }
 
     /** 数字加粗在上、灰色标签在下，是 B 站个人空间的数据排布。 */
@@ -348,17 +422,31 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     override fun onDestroyView() {
         requestToken++
         loading = false
-        binding?.let { viewBinding ->
-            Glide.with(this).clear(viewBinding.userSpaceAvatar)
-            viewBinding.userSpaceVideos.adapter = null
+        binding?.userSpaceVideos?.adapter = null
+        header?.let { h ->
+            Glide.with(this).clear(h.userSpaceAvatar)
+            Glide.with(this).clear(h.userSpaceCover)
         }
         if (::adapter.isInitialized) adapter.submitList(emptyList())
         binding = null
+        header = null
+        footer = null
         videos.clear()
         knownVideoIds.clear()
         currentProfile = null
         followPending = false
         super.onDestroyView()
+    }
+
+    /** 头部/底部只有一项，直接复用同一个 view，不参与回收。 */
+    private class StaticAdapter(private val view: View) :
+        RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun getItemCount() = 1
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
+            object : RecyclerView.ViewHolder(view) {}
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
     }
 
     companion object {

@@ -85,6 +85,35 @@ private val CardBg: Color
 private val GuestAvatar = R.drawable.bili_miao_guest_avatar
 
 private data class HomeCategory(val key: String, val label: String)
+
+/** 首页顶部的频道，和 B 站 App / bilimiao 的首页 tab 一致。 */
+private data class HomeChannel(val key: String, val label: String, val rid: Int = -1)
+
+private val homeChannels = listOf(
+    HomeChannel("recommend", "推荐"),
+    HomeChannel("popular", "热门"),
+    HomeChannel("bangumi", "番剧", 13),
+    HomeChannel("series", "影视", 181),
+    HomeChannel("animation", "动画", 1),
+    HomeChannel("game", "游戏", 4),
+    HomeChannel("music", "音乐", 3),
+    HomeChannel("dance", "舞蹈", 129),
+    HomeChannel("tech", "科技", 188),
+    HomeChannel("life", "生活", 160),
+    HomeChannel("food", "美食", 211),
+    HomeChannel("kichiku", "鬼畜", 119),
+    HomeChannel("fashion", "时尚", 155),
+    HomeChannel("car", "汽车", 223),
+    HomeChannel("sports", "运动", 234),
+    HomeChannel("movie", "电影", 23),
+    HomeChannel("tv", "电视剧", 11),
+    HomeChannel("documentary", "纪录片", 177),
+    HomeChannel("variety", "综艺", 71),
+    HomeChannel("knowledge", "知识", 36),
+    HomeChannel("entertainment", "娱乐", 5),
+    HomeChannel("news", "资讯", 202)
+)
+
 private val homeCategories = listOf(
     HomeCategory("all", "综合"),
     HomeCategory("video", "视频"),
@@ -114,12 +143,14 @@ internal fun BiliHomeScreen(
     var hasMore by remember { mutableStateOf(true) }
     var requestToken by remember { mutableStateOf(0) }
     var category by remember { mutableStateOf("all") }
+    var channel by remember { mutableStateOf("recommend") }
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val main = remember { Handler(Looper.getMainLooper()) }
     fun popular(reset: Boolean = true) {
         if (loading && !reset) return
+        val active = homeChannels.firstOrNull { it.key == channel } ?: homeChannels[0]
         val nextPage = if (reset) 1 else page + 1
         if (reset) {
             videos = emptyList()
@@ -130,14 +161,28 @@ internal fun BiliHomeScreen(
         loading = true
         error = ""
         val token = ++requestToken
-        host.loadPopular(nextPage) { result -> main.post {
+        val onLoaded: (Result<List<BiliVdlVideo>>) -> Unit = { result -> main.post {
             if (token != requestToken) return@post
             result.onSuccess {
                 videos = if (reset) it else videos + it
-                hasMore = it.size >= 20
+                // 分区排行榜一次给全量，没有下一页。
+                hasMore = active.rid <= 0 && it.size >= 20
             }.onFailure { error = it.message ?: "加载失败"; hasMore = false }
             loading = false
         } }
+        when {
+            active.key == "recommend" -> host.loadRecommend(nextPage, onLoaded)
+            active.rid > 0 -> host.loadRanking(active.rid, onLoaded)
+            else -> host.loadPopular(nextPage, onLoaded)
+        }
+    }
+    fun selectChannel(key: String) {
+        if (channel == key) return
+        channel = key
+        category = "all"
+        query = ""
+        scope.launch { gridState.scrollToItem(0) }
+        popular()
     }
     fun exitSearch() {
         query = ""
@@ -211,18 +256,53 @@ internal fun BiliHomeScreen(
         // neutral and lets cover art carry all the colour.
         Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
             // 首页不放大标题，搜索框直接顶到状态栏下方，和 B 站一样把首屏留给内容。
-            if (searchMode) {
+            if (!searchMode) Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Row(
-                    Modifier.fillMaxWidth().height(48.dp).padding(start = 16.dp, end = 6.dp),
+                    Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(start = 12.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        "搜索结果",
-                        Modifier.weight(1f),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Ink
+                    BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(16.dp))
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        singleLine = true,
+                        textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 14.sp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { search() }),
+                        decorationBox = { innerTextField ->
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (query.isBlank()) {
+                                    Text("搜索视频、UP主或粘贴链接", color = Muted, fontSize = 13.sp, maxLines = 1)
+                                }
+                                innerTextField()
+                            }
+                        }
                     )
+                    if (query.isNotBlank()) {
+                        IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
+                            Icon(Icons.Default.Close, "清空搜索", tint = Muted, modifier = Modifier.size(15.dp))
+                        }
+                    }
+                    if (!searchMode) {
+                        Surface(onClick = { search() }, shape = CircleShape, color = Pink) {
+                            Text(
+                                "搜索",
+                                Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+                if (searchMode) {
                     TextButton(
                         onClick = { exitSearch() },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
@@ -230,56 +310,14 @@ internal fun BiliHomeScreen(
                         Text("取消", color = Pink, fontSize = 13.sp)
                     }
                 }
-            } else {
-                Spacer(Modifier.height(8.dp))
             }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-                    .height(38.dp).clip(RoundedCornerShape(19.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(start = 12.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(16.dp))
-                BasicTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                    singleLine = true,
-                    textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 14.sp),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { search() }),
-                    decorationBox = { innerTextField ->
-                        Box(contentAlignment = Alignment.CenterStart) {
-                            if (query.isBlank()) {
-                                Text("搜索视频、UP主或粘贴链接", color = Muted, fontSize = 13.sp, maxLines = 1)
-                            }
-                            innerTextField()
-                        }
-                    }
-                )
-                if (query.isNotBlank()) {
-                    IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Close, "清空搜索", tint = Muted, modifier = Modifier.size(15.dp))
-                    }
-                }
-                Surface(onClick = { search() }, shape = CircleShape, color = Pink) {
-                    Text(
-                        "搜索",
-                        Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
+            Spacer(Modifier.height(10.dp))
             if (searchMode) {
-                Spacer(Modifier.height(10.dp))
                 HomeCategoryTabs(selected = category, onSelected = { selectCategory(it) })
-                Spacer(Modifier.height(8.dp))
             } else {
-                Spacer(Modifier.height(10.dp))
+                HomeChannelTabs(selected = channel, onSelected = { selectChannel(it) })
             }
+            Spacer(Modifier.height(8.dp))
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         val pullRefreshState = rememberPullRefreshState(
@@ -394,7 +432,7 @@ private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
             .clickable { haptics.tap(); onClick() }
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(6.dp))) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(6.dp))) {
             AsyncImage(
                 model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.cover),
                 contentDescription = video.title,
@@ -419,46 +457,55 @@ private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             video.title,
             color = Ink,
-            fontSize = 15.sp,
-            lineHeight = 21.sp,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
-                contentDescription = "UP主头像",
-                modifier = Modifier.size(20.dp).clip(CircleShape),
-                placeholder = painterResource(GuestAvatar),
-                error = painterResource(GuestAvatar)
-            )
-            Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.height(5.dp))
+        // B 站首页卡片底部只有 UP 名 + 播放量 + 弹幕数，不放头像。
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 video.author.ifBlank { "未知 UP 主" },
                 Modifier.weight(1f),
                 color = Muted,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (video.play.isNotBlank()) {
-                Icon(
-                    Icons.Default.PlayArrow,
-                    contentDescription = "播放量",
+                BiliVdlIcon(
+                    R.drawable.bt_ic_play_arrow_24,
+                    "播放量",
                     tint = Muted,
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(12.dp)
                 )
                 Text(
                     video.play,
-                    Modifier.padding(start = 1.dp),
+                    Modifier.padding(start = 2.dp),
                     color = Muted,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
+                    maxLines = 1
+                )
+            }
+            if (video.danmaku.isNotBlank()) {
+                Spacer(Modifier.width(6.dp))
+                BiliVdlIcon(
+                    R.drawable.bt_ic_danmaku_24,
+                    "弹幕数",
+                    tint = Muted,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    video.danmaku,
+                    Modifier.padding(start = 2.dp),
+                    color = Muted,
+                    fontSize = 11.sp,
                     maxLines = 1
                 )
             }
@@ -549,6 +596,16 @@ private fun SearchResultCard(video: BiliVdlVideo, keyword: String, onClick: () -
                     )
                     Text(video.play, color = Muted, fontSize = 11.sp, maxLines = 1)
                 }
+                if (video.danmaku.isNotBlank()) {
+                    Spacer(Modifier.width(6.dp))
+                    BiliVdlIcon(
+                        R.drawable.bt_ic_danmaku_24,
+                        "弹幕数",
+                        tint = Muted,
+                        modifier = Modifier.size(11.dp)
+                    )
+                    Text(video.danmaku, Modifier.padding(start = 2.dp), color = Muted, fontSize = 11.sp, maxLines = 1)
+                }
             }
         }
     }
@@ -571,6 +628,34 @@ private fun highlightKeyword(text: String, keyword: String, color: Color): Annot
                 append(text.substring(index, index + key.length))
             }
             start = index + key.length
+        }
+    }
+}
+
+@Composable
+private fun HomeChannelTabs(selected: String, onSelected: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(22.dp)
+    ) {
+        homeChannels.forEach { item ->
+            val active = item.key == selected
+            Column(
+                Modifier.clickable { onSelected(item.key) }.padding(top = 2.dp, bottom = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    item.label,
+                    color = if (active) Ink else Muted,
+                    fontSize = 15.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                )
+                Spacer(Modifier.height(5.dp))
+                Box(
+                    Modifier.width(16.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
+                        .background(if (active) Pink else Color.Transparent)
+                )
+            }
         }
     }
 }
@@ -747,15 +832,6 @@ internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
 
             }
             BiliSettingsSection("下载内容") {
-            BiliSwitchRow("默认下载封面", "将视频封面保存为独立文件", current.defaultDownloadCover) {
-                host.updateSetting("default_download_cover", it); settings = current.copy(defaultDownloadCover = it)
-            }
-            BiliSwitchRow("默认下载弹幕", "同时保存弹幕文件", current.defaultDownloadDanmaku) {
-                host.updateSetting("default_download_danmaku", it); settings = current.copy(defaultDownloadDanmaku = it)
-            }
-            BiliSwitchRow("默认下载字幕", "同时保存可用字幕", current.defaultDownloadSubtitles) {
-                host.updateSetting("default_download_subtitles", it); settings = current.copy(defaultDownloadSubtitles = it)
-            }
             BiliChoiceRow("MP4 输出扩展名", current.mp4OutputExtension, listOf("mp4", "m4v", "mpeg4")) {
                 val ext = listOf("mp4", "m4v", "mpeg4")[it]
                 host.updateSetting("mp4_output_extension", ext); settings = current.copy(mp4OutputExtension = ext)

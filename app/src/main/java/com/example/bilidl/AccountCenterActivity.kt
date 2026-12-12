@@ -28,7 +28,11 @@ class AccountCenterActivity : ComponentActivity() {
     private lateinit var profileName: TextView
     private lateinit var profileMeta: TextView
     private lateinit var profileAvatar: ImageView
-    private lateinit var profileStats: TextView
+    private lateinit var profileCover: ImageView
+    private lateinit var profileLevel: TextView
+    private lateinit var statFollowers: TextView
+    private lateinit var statFollowing: TextView
+    private lateinit var statLikes: TextView
     private lateinit var profileSignature: TextView
     private lateinit var statusText: TextView
     private lateinit var contentList: LinearLayout
@@ -86,13 +90,16 @@ class AccountCenterActivity : ComponentActivity() {
             )
             clipToOutline = true
         }
-        val coverBanner = android.view.View(this).apply {
+        val coverBanner = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
             background = androidx.core.content.ContextCompat.getDrawable(
                 this@AccountCenterActivity,
                 com.sxsbsxs.bilivdl.ui.R.drawable.bg_space_banner
             )
+            contentDescription = "个人空间头图"
         }
-        profileCard.addView(coverBanner, LinearLayout.LayoutParams(-1, dp(84)))
+        profileCover = coverBanner
+        profileCard.addView(coverBanner, LinearLayout.LayoutParams(-1, dp(110)))
 
         val profileTop = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -112,11 +119,15 @@ class AccountCenterActivity : ComponentActivity() {
             setPadding(dp(2), dp(2), dp(2), dp(2))
         }
         profileTop.addView(profileAvatar, LinearLayout.LayoutParams(dp(72), dp(72)).apply {
-            topMargin = dp(-32)
+            topMargin = dp(-36)
         })
         val profileCopy = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), 0, 0, 0)
+        }
+        val nameRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
         profileName = TextView(this).apply {
             text = "正在读取账号…"
@@ -126,13 +137,28 @@ class AccountCenterActivity : ComponentActivity() {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
+        nameRow.addView(profileName, LinearLayout.LayoutParams(0, -2, 1f))
+        profileLevel = TextView(this).apply {
+            text = "LV6"
+            textSize = 9f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(1), dp(5), dp(1))
+            background = androidx.core.content.ContextCompat.getDrawable(
+                this@AccountCenterActivity,
+                com.sxsbsxs.bilivdl.ui.R.drawable.bg_level_badge
+            )
+            visibility = android.view.View.GONE
+        }
+        nameRow.addView(profileLevel, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) })
+        profileCopy.addView(nameRow)
         profileMeta = TextView(this).apply {
             textSize = 11f
             setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             setPadding(0, dp(5), 0, 0)
             maxLines = 2
         }
-        profileCopy.addView(profileName)
         profileCopy.addView(profileMeta)
         profileTop.addView(profileCopy, LinearLayout.LayoutParams(0, -2, 1f))
         profileCard.addView(profileTop, LinearLayout.LayoutParams(-1, -2))
@@ -149,19 +175,26 @@ class AccountCenterActivity : ComponentActivity() {
             setBackgroundColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
         }
         profileCard.addView(statDivider, LinearLayout.LayoutParams(-1, dp(1)))
-        profileStats = TextView(this).apply {
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
-            gravity = Gravity.CENTER
-            setPadding(dp(12), dp(13), dp(12), dp(14))
-        }
-        profileStats.apply {
+        val statsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(8), dp(12), dp(8), dp(12))
             isClickable = true
             isFocusable = true
             setOnClickListener { showRelationPicker() }
         }
-        profileCard.addView(profileStats)
+        statFollowers = statColumn().also {
+            updateStat(it, "—", "粉丝")
+            statsRow.addView(it, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        statFollowing = statColumn().also {
+            updateStat(it, "—", "关注")
+            statsRow.addView(it, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        statLikes = statColumn().also {
+            updateStat(it, "—", "获赞")
+            statsRow.addView(it, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        profileCard.addView(statsRow)
         val spaceAction = TextView(this).apply {
             text = "在浏览器打开 B 站主页  ›"
             textSize = 12f
@@ -421,6 +454,37 @@ class AccountCenterActivity : ComponentActivity() {
         }
     }
 
+    private fun statColumn(): TextView = TextView(this).apply {
+        gravity = Gravity.CENTER
+        setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+        textSize = 16f
+        typeface = Typeface.DEFAULT_BOLD
+    }
+
+    /** 数字加粗在上、灰色小字在下，和 bilimiao 的空间数据一致。 */
+    private fun updateStat(view: TextView, value: String, label: String) {
+        val text = android.text.SpannableStringBuilder(value)
+            .append('\n')
+            .append(label)
+        val start = value.length + 1
+        val end = text.length
+        text.setSpan(
+            android.text.style.StyleSpan(Typeface.NORMAL),
+            start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        text.setSpan(
+            android.text.style.RelativeSizeSpan(0.7f),
+            start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        text.setSpan(
+            android.text.style.ForegroundColorSpan(
+                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary)
+            ),
+            start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        view.text = text
+    }
+
     private fun formatAccountCount(value: Long): String = when {
         value >= 100_000_000L -> String.format(java.util.Locale.US, "%.1f亿", value / 100_000_000.0)
         value >= 10_000L -> String.format(java.util.Locale.US, "%.1万", value / 10_000.0)
@@ -437,17 +501,25 @@ class AccountCenterActivity : ComponentActivity() {
                     profileName.text = account.username.ifBlank { "B站用户" }
                     val identity = mutableListOf("UID ${account.mid}")
                     if (space != null) {
-                        if (space.level > 0) identity.add("Lv.${space.level}")
                         if (space.vipLabel.isNotBlank()) identity.add(space.vipLabel)
                         if (space.officialTitle.isNotBlank()) identity.add(space.officialTitle)
                         profileMeta.text = identity.joinToString("  ·  ")
-                        profileStats.text = "关注  ${formatAccountCount(space.followingCount)}     ·     粉丝  ${formatAccountCount(space.followerCount)}"
+                        profileLevel.text = "LV${space.level.coerceIn(0, 6)}"
+                        profileLevel.visibility =
+                            if (space.level > 0) android.view.View.VISIBLE else android.view.View.GONE
+                        updateStat(statFollowers, formatAccountCount(space.followerCount), "粉丝")
+                        updateStat(statFollowing, formatAccountCount(space.followingCount), "关注")
+                        updateStat(statLikes, formatAccountCount(space.likeCount), "获赞")
                         profileSignature.text = space.signature.ifBlank { "这个人很神秘，还没有填写个性签名" }
                         profileSignature.visibility = android.view.View.VISIBLE
+                        loadCover(profileCover, space.coverUrl)
                     } else {
                         if (account.vip) identity.add("大会员")
                         profileMeta.text = identity.joinToString("  ·  ")
-                        profileStats.text = "个人空间资料暂不可用"
+                        profileLevel.visibility = android.view.View.GONE
+                        updateStat(statFollowers, "—", "粉丝")
+                        updateStat(statFollowing, "—", "关注")
+                        updateStat(statLikes, "—", "获赞")
                         profileSignature.text = "B站个人资料"
                     }
                     val avatarUrl = space?.avatarUrl ?: account.faceUrl ?: account.avatarUrl
@@ -465,7 +537,10 @@ class AccountCenterActivity : ComponentActivity() {
                 runOnUiThread {
                     profileName.text = "账号暂不可用"
                     profileMeta.text = "请检查登录状态后重试"
-                    profileStats.text = ""
+                    profileLevel.visibility = android.view.View.GONE
+                    updateStat(statFollowers, "—", "粉丝")
+                    updateStat(statFollowing, "—", "关注")
+                    updateStat(statLikes, "—", "获赞")
                     profileSignature.text = error.message ?: "读取账号失败"
                     statusText.text = "账号资料加载失败"
                 }

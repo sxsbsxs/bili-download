@@ -5913,7 +5913,51 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         aid = item.aid,
                         description = item.description,
                         authorMid = item.authorMid,
-                        authorAvatarUrl = item.authorAvatarUrl
+                        authorAvatarUrl = item.authorAvatarUrl,
+                        danmaku = if (item.danmakuCount > 0L) formatUiCount(item.danmakuCount) else ""
+                    )
+                }
+            }
+            runOnUiThread { callback(result) }
+        }
+    }
+
+    override fun loadRecommend(page: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit) {
+        backgroundExecutor.execute {
+            val result = runCatching {
+                repositoryWithSavedCookie().fetchHomeFeed(BiliHomeFeedType.RECOMMEND, page).items.map { item ->
+                    BiliVdlVideo(
+                        title = item.title,
+                        cover = item.coverUrl.orEmpty(),
+                        author = item.uploader,
+                        play = formatUiCount(item.viewCount),
+                        duration = item.duration,
+                        bvid = item.bvid.orEmpty(),
+                        aid = item.aid,
+                        danmaku = if (item.danmakuCount > 0L) formatUiCount(item.danmakuCount) else ""
+                    )
+                }
+            }
+            runOnUiThread { callback(result) }
+        }
+    }
+
+    override fun loadRanking(rid: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit) {
+        backgroundExecutor.execute {
+            val result = runCatching {
+                repositoryWithSavedCookie().getRankingVideos(rid).map { item ->
+                    BiliVdlVideo(
+                        title = item.title,
+                        cover = item.coverUrl.orEmpty(),
+                        author = item.author,
+                        play = formatUiCount(item.viewCount),
+                        duration = item.duration,
+                        bvid = item.bvid,
+                        aid = item.aid,
+                        description = item.description,
+                        authorMid = item.authorMid,
+                        authorAvatarUrl = item.authorAvatarUrl,
+                        danmaku = if (item.danmakuCount > 0L) formatUiCount(item.danmakuCount) else ""
                     )
                 }
             }
@@ -6117,6 +6161,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     officialTitle = profile.officialTitle,
                     followerCount = profile.followerCount,
                     followingCount = profile.followingCount,
+                    likeCount = profile.likeCount,
+                    coverUrl = profile.coverUrl,
                     isFollowed = profile.isFollowed,
                     isSelf = profile.isSelf
                 )

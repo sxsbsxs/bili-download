@@ -105,6 +105,8 @@ data class BiliVdlUserSpace(
     val officialTitle: String,
     val followerCount: Long,
     val followingCount: Long,
+    val likeCount: Long = 0L,
+    val coverUrl: String? = null,
     val isFollowed: Boolean = false,
     val isSelf: Boolean = false
 )

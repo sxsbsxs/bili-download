@@ -171,11 +171,8 @@ fun BiliVideoDetailScreen(
                 ) {
                     Row(verticalAlignment = Alignment.Top) {
                         Text(video.title, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        IconButton(onClick = { descriptionExpanded = !descriptionExpanded }, modifier = Modifier.size(36.dp)) {
-                            Icon(if (descriptionExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (descriptionExpanded) "收起简介" else "展开简介", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
                     }
-                    // B 站顺序：标题 → 播放数据 → 操作栏 → UP 主 → 简介。
+                    // bilimiao 顺序：标题 → 播放数据 → UP 主 → 操作栏 → 简介。
                     val metaLine = listOfNotNull(
                         video.viewCountText.takeIf { it.isNotBlank() }?.let { "$it 播放" },
                         video.danmakuCountText.takeIf { it.isNotBlank() }?.let { "$it 弹幕" },
@@ -190,7 +187,7 @@ fun BiliVideoDetailScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
@@ -198,11 +195,27 @@ fun BiliVideoDetailScreen(
                     ) {
                         BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onShare = onShare)
                     }
-                    BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
-                    if (descriptionExpanded) {
-                        Text(video.description.ifBlank { "暂无简介" }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
-                        if (video.tags.isNotEmpty()) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 2.dp)) {
+                    // 简介默认露出三行，点「展开」看全文，和 bilimiao 的简介卡一致。
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(
+                            video.description.ifBlank { "暂无简介" },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = if (descriptionExpanded) Int.MAX_VALUE else 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (video.description.length > 45) {
+                            Text(
+                                if (descriptionExpanded) "收起" else "展开",
+                                modifier = Modifier.align(Alignment.End)
+                                    .clickable { descriptionExpanded = !descriptionExpanded }
+                                    .padding(top = 4.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        if (descriptionExpanded && video.tags.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 6.dp)) {
                                 video.tags.take(4).forEach { tag ->
                                     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraSmall) {
                                         Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)

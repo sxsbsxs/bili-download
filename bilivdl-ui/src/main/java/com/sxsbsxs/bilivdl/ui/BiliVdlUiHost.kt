@@ -8,6 +8,10 @@ interface BiliVdlUiHost {
     /** Navigate between the three retained top-level tabs with a horizontal swipe. */
     fun navigateTabBySwipe(delta: Int)
     fun loadPopular(page: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
+    /** 首页「推荐」流，对应 B 站 App 首页的个性化推荐。 */
+    fun loadRecommend(page: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
+    /** 首页分区 tab（番剧/影视/动画…），一次返回整个排行榜。 */
+    fun loadRanking(rid: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
     fun searchVideos(query: String, page: Int, category: String, order: String, duration: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit)
     fun loadSearchHistory(callback: (List<String>) -> Unit)
     fun saveSearchHistory(query: String)
