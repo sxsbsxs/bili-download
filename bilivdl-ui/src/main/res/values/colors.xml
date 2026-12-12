@@ -20,6 +20,8 @@
     <color name="ripple_neutral">#16000000</color>
     <color name="skeleton_fill">#F1F2F3</color>
     <color name="skeleton_line">#E3E5E7</color>
+    <color name="space_banner_start">#FFD6E1</color>
+    <color name="space_banner_end">#FFF0F4</color>
     <color name="status_success">#2E7D5B</color>
     <color name="status_warning">#8A6A31</color>
     <color name="status_error">#D5485B</color>

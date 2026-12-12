@@ -9,7 +9,7 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.view.View
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentUserSpaceBinding
@@ -27,7 +27,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     private var currentProfile: BiliVdlUserSpace? = null
     private var followPending = false
     private var profileAvatarUrl: String? = null
-    private lateinit var adapter: VideoAdapter
+    private lateinit var adapter: VideoRowAdapter
     private val videos = mutableListOf<BiliVdlVideo>()
     private val knownVideoIds = hashSetOf<String>()
 
@@ -42,8 +42,8 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         super.onViewCreated(view, savedInstanceState)
         val b = FragmentUserSpaceBinding.bind(view)
         binding = b
-        adapter = VideoAdapter(host::openVideo, host::openUserSpace)
-        b.userSpaceVideos.layoutManager = GridLayoutManager(requireContext(), BiliVdlUiKit.videoGridSpanCount(requireContext()))
+        adapter = VideoRowAdapter(host::openVideo, host::openUserSpace)
+        b.userSpaceVideos.layoutManager = LinearLayoutManager(requireContext())
         b.userSpaceVideos.adapter = adapter
         b.userSpaceVideos.setHasFixedSize(false)
 
@@ -64,7 +64,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
                 if (dy <= 0 || loading || !profileLoaded || !hasMore) return
-                val manager = recyclerView.layoutManager as? GridLayoutManager ?: return
+                val manager = recyclerView.layoutManager as? LinearLayoutManager ?: return
                 if (manager.itemCount > 0 &&
                     manager.findLastVisibleItemPosition() >= manager.itemCount - 5
                 ) {

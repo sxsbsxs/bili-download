@@ -86,10 +86,19 @@ class AccountCenterActivity : ComponentActivity() {
             )
             clipToOutline = true
         }
+        val coverBanner = android.view.View(this).apply {
+            background = androidx.core.content.ContextCompat.getDrawable(
+                this@AccountCenterActivity,
+                com.sxsbsxs.bilivdl.ui.R.drawable.bg_space_banner
+            )
+        }
+        profileCard.addView(coverBanner, LinearLayout.LayoutParams(-1, dp(84)))
+
         val profileTop = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(16), dp(16), 0)
+            setPadding(dp(16), 0, dp(16), dp(4))
+            clipChildren = false
         }
         profileAvatar = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -102,7 +111,9 @@ class AccountCenterActivity : ComponentActivity() {
             contentDescription = "B站账号头像"
             setPadding(dp(2), dp(2), dp(2), dp(2))
         }
-        profileTop.addView(profileAvatar, LinearLayout.LayoutParams(dp(72), dp(72)))
+        profileTop.addView(profileAvatar, LinearLayout.LayoutParams(dp(72), dp(72)).apply {
+            topMargin = dp(-32)
+        })
         val profileCopy = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), 0, 0, 0)
