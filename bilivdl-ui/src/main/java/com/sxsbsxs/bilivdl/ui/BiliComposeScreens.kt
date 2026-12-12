@@ -711,6 +711,7 @@ private fun HomeCategoryTabs(selected: String, onSelected: (String) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BiliProfileScreen(host: BiliVdlUiHost, version: Int) {
     var account by remember { mutableStateOf(BiliVdlAccount("未登录", "", false)) }
