@@ -35,5 +35,4 @@
     <color name="stroke_dark">@color/outline_subtle</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
-    <color name="nav_item_tint">#9BA0A6</color>
 </resources>
