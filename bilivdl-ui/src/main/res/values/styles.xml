@@ -2,7 +2,7 @@
 <resources>
     <style name="BiliVdlToolbarTitle">
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textSize">20sp</item>
+        <item name="android:textSize">17sp</item>
         <item name="android:textStyle">normal</item>
         <item name="android:textColor">@color/content_primary</item>
     </style>

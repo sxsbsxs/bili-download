@@ -144,14 +144,14 @@ fun BiliVideoDetailScreen(
                 }
             }
             Row(
-                Modifier.fillMaxWidth().height(52.dp).background(MaterialTheme.colorScheme.surface).padding(start = 14.dp, end = 8.dp),
+                Modifier.fillMaxWidth().height(48.dp).background(MaterialTheme.colorScheme.surface).padding(start = 16.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 70.dp)) {
+                PlayerTab("简介", !commentsTab, Modifier.widthIn(min = 56.dp)) {
                     pagerScope.launch { pagerState.animateScrollToPage(0) }
                 }
-                Spacer(Modifier.width(14.dp))
-                PlayerTab(if (commentsCount >= 0L) "评论" + commentsCount.toString() else "评论", commentsTab, Modifier.widthIn(min = 76.dp)) {
+                Spacer(Modifier.width(16.dp))
+                PlayerTab(if (commentsCount >= 0L) "评论 $commentsCount" else "评论", commentsTab, Modifier.widthIn(min = 64.dp)) {
                     pagerScope.launch { pagerState.animateScrollToPage(1) }
                 }
                 Spacer(Modifier.weight(1f))
@@ -175,20 +175,7 @@ fun BiliVideoDetailScreen(
                             Icon(if (descriptionExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (descriptionExpanded) "收起简介" else "展开简介", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
-                    if (descriptionExpanded) {
-                        Text(video.description.ifBlank { "暂无简介" }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
-                        if (video.tags.isNotEmpty()) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 2.dp)) {
-                                video.tags.take(4).forEach { tag ->
-                                    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraSmall) {
-                                        Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    // B 站这里是「12.3万播放 · 1234弹幕 · 2024-01-01」一行灰字，不用三列图标。
+                    // B 站顺序：标题 → 播放数据 → 操作栏 → UP 主 → 简介。
                     val metaLine = listOfNotNull(
                         video.viewCountText.takeIf { it.isNotBlank() }?.let { "$it 播放" },
                         video.danmakuCountText.takeIf { it.isNotBlank() }?.let { "$it 弹幕" },
@@ -210,6 +197,19 @@ fun BiliVideoDetailScreen(
                         color = MaterialTheme.colorScheme.surface
                     ) {
                         BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onShare = onShare)
+                    }
+                    BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
+                    if (descriptionExpanded) {
+                        Text(video.description.ifBlank { "暂无简介" }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
+                        if (video.tags.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 2.dp)) {
+                                video.tags.take(4).forEach { tag ->
+                                    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraSmall) {
+                                        Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = onSpeed, modifier = Modifier.weight(1f).height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
@@ -435,18 +435,18 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
         Text(
             label, color = labelColor,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             modifier = Modifier.weight(1f).wrapContentHeight(Alignment.CenterVertically)
         )
         val indicatorWidth by animateDpAsState(
-            targetValue = if (selected) 34.dp else 18.dp,
+            targetValue = if (selected) 20.dp else 10.dp,
             animationSpec = tween(durationMillis = 220),
             label = "PlayerTabIndicatorWidth"
         )
         Box(
             Modifier.width(indicatorWidth).height(3.dp).background(
                 indicatorColor,
-                MaterialTheme.shapes.extraSmall
+                RoundedCornerShape(2.dp)
             )
         )
     }

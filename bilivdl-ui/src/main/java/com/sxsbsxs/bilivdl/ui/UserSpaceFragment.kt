@@ -1,6 +1,12 @@
 package com.sxsbsxs.bilivdl.ui
 
+import android.graphics.Typeface
 import android.os.Bundle
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
@@ -97,7 +103,8 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         b.userSpaceProgress.visibility = View.VISIBLE
         b.userSpaceFollowButton.visibility = View.GONE
         b.userSpaceFollowButton.isEnabled = false
-        b.userSpaceStatus.text = "正在加载用户资料…"
+        b.userSpaceStatus.text = ""
+        b.userSpaceStatus.visibility = View.GONE
         b.userSpaceStatus.setOnClickListener(null)
         b.userSpaceStatus.isClickable = false
         b.userSpaceStatus.isFocusable = false
@@ -136,9 +143,9 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
             .distinct()
         b.userSpaceBadges.text = badges.joinToString("  ·  ")
         b.userSpaceBadges.visibility = if (badges.isEmpty()) View.GONE else View.VISIBLE
-        b.userSpaceFollowers.text = "粉丝\n${formatCount(profile.followerCount)}"
-        b.userSpaceFollowing.text = "关注\n${formatCount(profile.followingCount)}"
-        b.userSpaceVideoCount.text = "投稿\n—"
+        b.userSpaceFollowers.text = statText(formatCount(profile.followerCount), "粉丝")
+        b.userSpaceFollowing.text = statText(formatCount(profile.followingCount), "关注")
+        b.userSpaceVideoCount.text = statText("—", "投稿")
         renderFollowButton()
         Glide.with(this)
             .load(profile.avatarUrl)
@@ -213,11 +220,7 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         if (loading || !hasMore || targetPage <= 0) return
         loading = true
         b.userSpaceProgress.visibility = if (videos.isEmpty()) View.VISIBLE else View.GONE
-        b.userSpaceStatus.setOnClickListener(null)
-        b.userSpaceStatus.isClickable = false
-        b.userSpaceStatus.isFocusable = false
-        b.userSpaceStatus.text =
-            if (videos.isEmpty()) "正在加载投稿…" else "正在加载更多投稿…"
+        showStatus("")
 
         host.loadUserSpaceVideos(userMid, cursor, targetPage) { outcome ->
             if (token != requestToken || binding == null) return@loadUserSpaceVideos
@@ -246,15 +249,13 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                         cursor.isNotBlank() &&
                         duplicatePageStreak < MAX_DUPLICATE_PAGE_STREAK
                     adapter.submitList(videos.toList())
-                    b.userSpaceVideoCount.text = "投稿\n${formatCount(result.totalCount)}"
+                    b.userSpaceVideoCount.text = statText(formatCount(result.totalCount), "投稿")
                     when {
                         videos.isEmpty() -> showStatus("这个用户还没有公开投稿")
-                        hasMore -> showStatus(
-                            "已显示 ${videos.size} / ${formatCount(result.totalCount)} 条投稿 · 上滑或点此加载更多"
-                        ) { loadVideos(page + 1, token) }
                         result.hasMore && duplicatePageStreak >= MAX_DUPLICATE_PAGE_STREAK ->
                             showStatus("连续收到重复投稿，已暂停分页；可下拉刷新重试")
-                        else -> showStatus("已显示全部 ${videos.size} 条投稿")
+                        // B 站不展示「已加载 N 条」这类过程文案，列表本身说明一切。
+                        else -> showStatus("")
                     }
                     b.userSpaceRefresh.isRefreshing = false
                     if (hasMore) loadAnotherPageIfListCannotScroll(token)
@@ -291,11 +292,44 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     private fun showStatus(message: String, retry: (() -> Unit)? = null) {
         val b = binding ?: return
         b.userSpaceStatus.text = message
+        b.userSpaceStatus.visibility = if (message.isBlank()) View.GONE else View.VISIBLE
         b.userSpaceStatus.isClickable = retry != null
         b.userSpaceStatus.isFocusable = retry != null
         b.userSpaceStatus.setOnClickListener(if (retry == null) null else View.OnClickListener {
             retry()
         })
+    }
+
+    /** 数字加粗在上、灰色标签在下，是 B 站个人空间的数据排布。 */
+    private fun statText(value: String, label: String): SpannableStringBuilder {
+        val density = resources.displayMetrics.scaledDensity
+        return SpannableStringBuilder().apply {
+            append(value)
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(
+                AbsoluteSizeSpan((16 * density).toInt()),
+                0,
+                length,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            append('\n')
+            val labelStart = length
+            append(label)
+            setSpan(
+                AbsoluteSizeSpan((11 * density).toInt()),
+                labelStart,
+                length,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            setSpan(
+                ForegroundColorSpan(
+                    BiliVdlUiKit.color(requireContext(), R.color.content_secondary)
+                ),
+                labelStart,
+                length,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
     }
 
     private fun formatCount(value: Long): String {

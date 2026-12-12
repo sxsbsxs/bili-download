@@ -58,7 +58,7 @@ class SearchActivity : ComponentActivity() {
         val searchRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(6), dp(16), dp(10))
+            setPadding(dp(12), dp(6), dp(12), dp(10))
         }
         keywordInput = EditText(this).apply {
             hint = "搜索视频、番剧或影视"
@@ -67,8 +67,9 @@ class SearchActivity : ComponentActivity() {
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setTextColor(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
             setHintTextColor(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
-            background = rounded(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface), 12, BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
-            setPadding(dp(14), 0, dp(14), 0)
+            // B 站搜索框是一颗灰底胶囊，不用描边输入框。
+            background = rounded(BiliVdlUiKit.color(this@SearchActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised), 20, null)
+            setPadding(dp(16), 0, dp(16), 0)
             setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                     startSearch(clear = true)
@@ -76,10 +77,11 @@ class SearchActivity : ComponentActivity() {
                 } else false
             }
         }
-        searchRow.addView(keywordInput, LinearLayout.LayoutParams(0, dp(48), 1f))
+        searchRow.addView(keywordInput, LinearLayout.LayoutParams(0, dp(40), 1f))
         val searchButton = actionButton("搜索", true)
+        (searchButton as? com.google.android.material.button.MaterialButton)?.cornerRadius = dp(20)
         searchButton.setOnClickListener { startSearch(clear = true) }
-        searchRow.addView(searchButton, LinearLayout.LayoutParams(dp(68), dp(48)).apply {
+        searchRow.addView(searchButton, LinearLayout.LayoutParams(dp(64), dp(40)).apply {
             leftMargin = dp(8)
         })
         root.addView(searchRow)
@@ -256,7 +258,7 @@ class SearchActivity : ComponentActivity() {
                             (resultList.getChildAt(index) as? LinearLayout)?.tag as? String
                         }.toHashSet()
                         val freshResults = results.filter { existingUrls.add(it.url) }
-                        statusText.text = "「$currentKeyword」 · " + (resultList.childCount + freshResults.size) + " 条结果"
+                        statusText.text = ""
                         freshResults.forEach(::addResultRow)
                         loadMoreButton.visibility =
                             if (results.size >= PAGE_SIZE_HINT) android.view.View.VISIBLE

@@ -124,8 +124,8 @@ class SearchController(
                     adapter.submitList(results.toList())
                     binding.searchStatus.text = when {
                         results.isEmpty() -> "没有找到相关结果"
-                        hasMore -> "已找到 ${results.size} 条 · 继续上滑加载"
-                        else -> "共找到 ${results.size} 条结果"
+                        // B 站结果页不显示「共 N 条」这类计数。
+                        else -> ""
                     }
                 },
                 onFailure = { error ->

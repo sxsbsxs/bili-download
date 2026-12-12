@@ -245,12 +245,12 @@ object BiliVdlUiKit {
     ): MaterialToolbar = MaterialToolbar(context).apply {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(context, 60)
+            dp(context, 52)
         )
         if (dark) {
             setBackgroundColor(color(context, R.color.black))
         } else {
-            setBackgroundResource(R.drawable.bg_page_hero)
+            setBackgroundColor(color(context, R.color.surface))
         }
         val foregroundColor = color(context, if (dark) R.color.white else R.color.content_primary)
         setTitleTextColor(foregroundColor)
@@ -332,10 +332,10 @@ object BiliVdlUiKit {
             setOnClickListener { onClick() }
         }
 
-    fun surfaceCard(context: Context, radiusDp: Int = 18): MaterialCardView =
+    fun surfaceCard(context: Context, radiusDp: Int = 10): MaterialCardView =
         MaterialCardView(context).apply {
             radius = dp(context, radiusDp.coerceIn(0, 24)).toFloat()
-            cardElevation = dp(context, 3).toFloat()
+            cardElevation = 0f
             setCardBackgroundColor(color(context, R.color.surface))
             strokeWidth = 0
         }

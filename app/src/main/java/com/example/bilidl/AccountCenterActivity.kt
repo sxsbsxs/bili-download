@@ -81,54 +81,31 @@ class AccountCenterActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             background = rounded(
                 BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
-                20,
-                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                12,
+                null
             )
             clipToOutline = true
         }
-        val coverBanner = android.widget.FrameLayout(this).apply {
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(
-                    BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand),
-                    BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark)
-                )
-            )
-        }
-        val coverDecoration = TextView(this).apply {
-            text = "BILIBILI"
-            textSize = 24f
-            letterSpacing = 0.16f
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            setTextColor(Color.argb(48, 255, 255, 255))
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(0, 0, dp(18), 0)
-        }
-        coverBanner.addView(coverDecoration, android.widget.FrameLayout.LayoutParams(-1, -1))
-        profileCard.addView(coverBanner, LinearLayout.LayoutParams(-1, dp(132)))
-
         val profileTop = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), 0, dp(16), 0)
+            setPadding(dp(16), dp(16), dp(16), 0)
         }
         profileAvatar = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = rounded(
                 BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
-                42,
+                36,
                 Color.WHITE
             )
             clipToOutline = true
             contentDescription = "B站账号头像"
-            setPadding(dp(3), dp(3), dp(3), dp(3))
+            setPadding(dp(2), dp(2), dp(2), dp(2))
         }
-        profileTop.addView(profileAvatar, LinearLayout.LayoutParams(dp(92), dp(92)).apply {
-            topMargin = dp(-30)
-        })
+        profileTop.addView(profileAvatar, LinearLayout.LayoutParams(dp(72), dp(72)))
         val profileCopy = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), 0, 0)
+            setPadding(dp(14), 0, 0, 0)
         }
         profileName = TextView(this).apply {
             text = "正在读取账号…"
@@ -464,13 +441,13 @@ class AccountCenterActivity : ComponentActivity() {
                     }
                     val avatarUrl = space?.avatarUrl ?: account.faceUrl ?: account.avatarUrl
                     profileAvatar.background = rounded(
-                        BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised),
-                        40,
-                        BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand)
+                        BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                        36,
+                        null
                     )
                     profileAvatar.clipToOutline = true
                     loadCover(profileAvatar, avatarUrl)
-                    statusText.text = "个人内容"
+                    statusText.text = ""
                     loadContent(reset = true)
                 }
             } catch (error: Exception) {
@@ -511,7 +488,7 @@ class AccountCenterActivity : ComponentActivity() {
                         .setPositiveButton("知道了", null)
                         .show()
                 } else {
-                    statusText.text = "个人内容"
+                    statusText.text = ""
                     MaterialAlertDialogBuilder(this)
                         .setTitle("$title（${names.size}）")
                         .setItems(names.toTypedArray(), null)
@@ -580,9 +557,8 @@ class AccountCenterActivity : ComponentActivity() {
                         statusText.text = "合集与视频列表 · " + data.collections.size + " 个"
                     } else {
                         data.items.forEach(::addContentItem)
-                        val total = contentList.childCount
-                        statusText.text = if (total == 0) "这里还没有内容"
-                            else requestedSection.title + " · " + total + " 条内容"
+                        // B 站列表页不显示「N 条内容」这类计数过程文案。
+                        statusText.text = if (contentList.childCount == 0) "这里还没有内容" else ""
                     }
                     loadMoreButton.visibility =
                         if (data.hasMore) android.view.View.VISIBLE else android.view.View.GONE

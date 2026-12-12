@@ -6,16 +6,15 @@
     android:background="@color/app_background"
     android:orientation="vertical">
 
+    <!-- B 站个人空间没有页面标题，只有一条可点返回的极简导航。 -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/user_space_toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@android:color/transparent"
+        android:layout_height="52dp"
+        android:background="@color/surface"
+        android:elevation="0dp"
         app:navigationIcon="@drawable/ic_nav_back"
-        app:navigationIconTint="@color/content_primary"
-        app:title="UP 主主页"
-        app:titleTextColor="@color/content_primary"
-        app:titleTextAppearance="@style/BiliVdlToolbarTitle" />
+        app:navigationIconTint="@color/content_primary" />
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/user_space_refresh"
@@ -32,192 +31,225 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@color/surface"
                 android:orientation="vertical"
                 android:paddingStart="@dimen/page_horizontal_padding"
-                android:paddingTop="12dp"
+                android:paddingTop="4dp"
                 android:paddingEnd="@dimen/page_horizontal_padding">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/surface"
-                    app:cardCornerRadius="10dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.imageview.ShapeableImageView
-                                android:id="@+id/user_space_avatar"
-                                android:layout_width="76dp"
-                                android:layout_height="76dp"
-                                android:contentDescription="UP 主头像"
-                                android:scaleType="centerCrop"
-                                android:src="@drawable/ic_account_placeholder"
-                                app:shapeAppearanceOverlay="@style/ShapeAppearance.BiliVdl.Circle" />
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="16dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/user_space_name"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:ellipsize="end"
-                                    android:maxLines="2"
-                                    android:text="正在加载…"
-                                    style="@style/BiliVdlSectionTitle" />
-
-                                <TextView
-                                    android:id="@+id/user_space_badges"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:textColor="@color/brand_dark"
-                                    android:textSize="12sp"
-                                    android:visibility="gone" />
-
-                                <TextView
-                                    android:id="@+id/user_space_mid"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:textColor="@color/content_secondary"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/user_space_signature"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            android:lineSpacingExtra="2dp"
-                            style="@style/BiliVdlSecondary" />
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginTop="16dp"
-                            android:background="@color/outline_subtle" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:id="@+id/user_space_followers"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:text="粉丝"
-                                android:textColor="@color/content_primary"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/user_space_following"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:text="关注"
-                                android:textColor="@color/content_primary"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/user_space_video_count"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:gravity="center"
-                                android:text="投稿"
-                                android:textColor="@color/content_primary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/user_space_follow_button"
-                            android:layout_width="match_parent"
-                            android:layout_height="@dimen/control_min_height"
-                            android:layout_marginTop="12dp"
-                            android:text="关注"
-                            app:icon="@drawable/ic_account"
-                            app:iconGravity="textStart"
-                            app:iconTint="@color/action_primary_text"
-                            app:iconPadding="7dp"
-                            style="@style/BiliVdlButtonPrimary" />
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/user_space_batch_button"
-                            android:layout_width="match_parent"
-                            android:layout_height="@dimen/control_min_height"
-                            android:layout_marginTop="8dp"
-                            android:text="投稿 / 合集批量下载"
-                            app:icon="@drawable/ic_download"
-                            app:iconGravity="textStart"
-                            app:iconTint="@color/icon_primary"
-                            app:iconPadding="7dp"
-                            style="@style/BiliVdlButtonOutlined" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:layout_marginBottom="6dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/user_space_avatar"
+                        android:layout_width="60dp"
+                        android:layout_height="60dp"
+                        android:contentDescription="UP 主头像"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_account_placeholder"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.BiliVdl.Circle" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/user_space_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="正在加载…"
+                            android:textColor="@color/content_primary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/user_space_badges"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/brand"
+                            android:textSize="11sp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/user_space_mid"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/content_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/user_space_follow_button"
+                        style="@style/BiliVdlButtonPrimary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="10dp"
+                        android:minWidth="68dp"
+                        android:minHeight="0dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:text="关注"
+                        android:textSize="13sp"
+                        android:visibility="gone"
+                        app:cornerRadius="16dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/user_space_signature"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:ellipsize="end"
+                    android:lineSpacingExtra="3dp"
+                    android:maxLines="2"
+                    android:textColor="@color/content_secondary"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/user_space_followers"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="3dp"
+                        android:text="—\n粉丝"
+                        android:textColor="@color/content_primary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/user_space_following"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="3dp"
+                        android:text="—\n关注"
+                        android:textColor="@color/content_primary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/user_space_video_count"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:lineSpacingExtra="3dp"
+                        android:text="—\n投稿"
+                        android:textColor="@color/content_primary"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/user_space_batch_button"
+                    style="@style/BiliVdlButtonCompact"
+                    android:layout_width="match_parent"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="12dp"
+                    android:minHeight="0dp"
+                    android:text="批量下载投稿 / 合集"
+                    android:textSize="13sp"
+                    app:cornerRadius="8dp"
+                    app:icon="@drawable/ic_download"
+                    app:iconGravity="textStart"
+                    app:iconPadding="6dp"
+                    app:iconSize="16dp"
+                    app:iconTint="@color/icon_primary" />
+            </LinearLayout>
+
+            <!-- 白色头部与内容之间的 1px 分隔，是 B 站列表页的固定节奏。 -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/outline_subtle" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="@color/surface"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
                     <TextView
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
                         android:text="投稿"
                         android:textColor="@color/content_primary"
-                        android:textSize="16sp"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="20dp"
+                        android:layout_height="3dp"
+                        android:layout_marginBottom="3dp"
+                        android:background="@color/brand" />
                 </LinearLayout>
 
                 <com.google.android.material.progressindicator.CircularProgressIndicator
                     android:id="@+id/user_space_progress"
                     android:contentDescription="正在加载投稿"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="8dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="12dp"
                     android:visibility="gone"
-                    app:indicatorSize="28dp"
-                    app:trackThickness="3dp"
                     app:indicatorColor="@color/brand"
-                    app:trackColor="@color/surface_raised" />
-
-                <TextView
-                    android:id="@+id/user_space_status"
-                    android:accessibilityLiveRegion="polite"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:gravity="center"
-                    android:textColor="@color/content_secondary"
-                    android:textSize="12sp" />
+                    app:indicatorSize="20dp"
+                    app:trackColor="@color/surface_raised"
+                    app:trackThickness="2dp" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/outline_subtle" />
+
+            <TextView
+                android:id="@+id/user_space_status"
+                android:accessibilityLiveRegion="polite"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:paddingStart="@dimen/page_horizontal_padding"
+                android:paddingEnd="@dimen/page_horizontal_padding"
+                android:textColor="@color/content_secondary"
+                android:textSize="12sp"
+                android:visibility="gone" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/user_space_videos"
@@ -226,8 +258,8 @@
                 android:layout_weight="1"
                 android:clipToPadding="false"
                 android:overScrollMode="never"
-                android:paddingStart="@dimen/page_horizontal_padding"
-                android:paddingEnd="@dimen/page_horizontal_padding"
+                android:paddingStart="@dimen/space_3"
+                android:paddingEnd="@dimen/space_3"
                 android:paddingBottom="16dp" />
         </LinearLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

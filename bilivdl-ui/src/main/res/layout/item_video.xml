@@ -10,71 +10,64 @@
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="@color/surface"
-    app:cardCornerRadius="10dp"
+    app:cardBackgroundColor="@android:color/transparent"
+    app:cardCornerRadius="0dp"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="0dp">
-    <FrameLayout
-        android:id="@+id/video_cover_frame"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/feed_cover_height"
-        android:background="@drawable/bg_video_cover"
-        android:clipToOutline="true">
-        <ImageView
-            android:id="@+id/video_cover"
+        android:orientation="vertical">
+        <FrameLayout
+            android:id="@+id/video_cover_frame"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="@dimen/feed_cover_height"
             android:background="@drawable/bg_video_cover"
-            android:contentDescription="视频封面"
-            android:scaleType="centerCrop" />
-        <TextView
-            android:id="@+id/video_duration"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_margin="8dp"
-            android:background="@drawable/bg_video_duration"
-            android:paddingStart="8dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="4dp"
-            android:textColor="@color/white"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </FrameLayout>
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingTop="@dimen/space_3"
-        android:paddingStart="@dimen/space_3"
-        android:paddingEnd="@dimen/space_3"
-        android:paddingBottom="@dimen/space_3">
+            android:clipToOutline="true">
+            <ImageView
+                android:id="@+id/video_cover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_video_cover"
+                android:contentDescription="视频封面"
+                android:scaleType="centerCrop" />
+            <TextView
+                android:id="@+id/video_duration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="6dp"
+                android:background="@drawable/bg_video_duration"
+                android:includeFontPadding="false"
+                android:paddingStart="5dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="5dp"
+                android:paddingBottom="2dp"
+                android:textColor="@color/white"
+                android:textSize="11sp" />
+        </FrameLayout>
         <TextView
             android:id="@+id/video_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="36dp"
-            android:maxLines="2"
+            android:layout_marginTop="@dimen/space_2"
             android:ellipsize="end"
-            style="@style/BiliVdlCardTitle" />
+            android:lineSpacingExtra="2dp"
+            android:maxLines="2"
+            android:minHeight="38dp"
+            android:textColor="@color/content_primary"
+            android:textSize="14sp" />
         <LinearLayout
             android:id="@+id/video_author_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="32dp"
-            android:layout_marginTop="@dimen/space_2"
+            android:layout_marginTop="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
             <ImageView
                 android:id="@+id/video_author_avatar"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:contentDescription="查看 UP 主主页"
                 android:scaleType="centerCrop"
                 android:src="@drawable/ic_account_placeholder" />
@@ -82,23 +75,21 @@
                 android:id="@+id/video_author"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_2"
+                android:layout_marginStart="5dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                style="@style/BiliVdlCaption" />
+                android:textColor="@color/content_secondary"
+                android:textSize="11sp" />
+            <TextView
+                android:id="@+id/video_meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/content_secondary"
+                android:textSize="11sp" />
         </LinearLayout>
-        <TextView
-            android:id="@+id/video_meta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:maxLines="1"
-            android:ellipsize="end"
-            style="@style/BiliVdlCaption"
-            android:drawableStart="@drawable/ic_view"
-            android:drawableTint="@color/icon_primary"
-            android:drawablePadding="4dp" />
-    </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
