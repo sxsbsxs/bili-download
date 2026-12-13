@@ -439,12 +439,23 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
     }
 
     /** 头部/底部只有一项，直接复用同一个 view，不参与回收。 */
-    private class StaticAdapter(private val view: View) :
+    private class StaticAdapter(private val content: View) :
         RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun getItemCount() = 1
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
-            object : RecyclerView.ViewHolder(view) {}
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            // RecyclerView 有时会为同一个 position 再创建一次 holder，
+            // 直接复用已有 parent 的 view 会抛 "already has a parent"。
+            // 这里先把它从旧容器里摘出来，再放进新的容器。
+            val container = android.widget.FrameLayout(parent.context)
+            container.layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            (content.parent as? ViewGroup)?.removeView(content)
+            container.addView(content)
+            return object : RecyclerView.ViewHolder(container) {}
+        }
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
     }

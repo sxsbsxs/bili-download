@@ -196,26 +196,35 @@ fun BiliVideoDetailScreen(
                         BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onShare = onShare)
                     }
                     // 简介默认露出三行，点「展开」看全文，和 bilimiao 的简介卡一致。
+                    val description = video.description.ifBlank { "暂无简介" }
                     Column(Modifier.fillMaxWidth()) {
                         Text(
-                            video.description.ifBlank { "暂无简介" },
+                            description,
+                            modifier = Modifier.fillMaxWidth()
+                                .clickable(enabled = description.length > 45) {
+                                    descriptionExpanded = !descriptionExpanded
+                                },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = if (descriptionExpanded) Int.MAX_VALUE else 3,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (video.description.length > 45) {
+                        if (description.length > 45) {
                             Text(
                                 if (descriptionExpanded) "收起" else "展开",
                                 modifier = Modifier.align(Alignment.End)
                                     .clickable { descriptionExpanded = !descriptionExpanded }
-                                    .padding(top = 4.dp),
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
                                 color = MaterialTheme.colorScheme.primary,
                                 fontSize = 12.sp
                             )
                         }
-                        if (descriptionExpanded && video.tags.isNotEmpty()) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 6.dp)) {
+                        // 标签不跟着简介折叠，登录前也能直接看到投稿分区。
+                        if (video.tags.isNotEmpty()) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                            ) {
                                 video.tags.take(4).forEach { tag ->
                                     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraSmall) {
                                         Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)

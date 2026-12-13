@@ -185,6 +185,14 @@ internal fun BiliHomeScreen(
             active.rid > 0 -> host.loadRanking(active.rid, onLoaded)
             else -> host.loadPopular(nextPage, onLoaded)
         }
+        // 兜底：请求卡住时别让骨架屏永远转下去。
+        scope.launch {
+            kotlinx.coroutines.delay(20_000)
+            if (token == requestToken && loading) {
+                loading = false
+                if (videos.isEmpty()) error = "加载超时，请检查网络后重试"
+            }
+        }
     }
     fun selectChannel(key: String) {
         if (channel == key) return
@@ -228,6 +236,13 @@ internal fun BiliHomeScreen(
             }.onFailure { error = it.message ?: "搜索失败"; hasMore = false }
             loading = false
         } }
+        scope.launch {
+            kotlinx.coroutines.delay(20_000)
+            if (token == requestToken && loading) {
+                loading = false
+                if (videos.isEmpty()) error = "搜索超时，请检查网络后重试"
+            }
+        }
     }
     fun selectCategory(key: String) {
         if (category == key) return

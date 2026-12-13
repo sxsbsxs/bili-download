@@ -967,19 +967,25 @@ class BiliRepository(
     fun getRankingVideos(rid: Int): List<BiliSearchVideo> {
         val safeRid = rid.coerceAtLeast(0)
         // ranking/v2 现在是 WBI 接口，不签名一律 -400。
-        val signed = signWbi(
-            linkedMapOf(
-                "rid" to safeRid.toString(),
-                "type" to "all"
+        val signed = runCatching {
+            signWbi(
+                linkedMapOf(
+                    "rid" to safeRid.toString(),
+                    "type" to "all"
+                )
             )
-        )
-        val modern = runCatching {
-            val root = requestJson(
-                "https://api.bilibili.com/x/web-interface/ranking/v2?" + signed,
-                requestBuvidHeader = visitorIdProvider()
-            )
-            parseVideoItems(checkedData(root).optJSONArray("list") ?: JSONArray())
-        }.getOrDefault(emptyList())
+        }.getOrNull()
+        val modern: List<BiliSearchVideo> = if (signed == null) {
+            emptyList()
+        } else {
+            runCatching {
+                val root = requestJson(
+                    "https://api.bilibili.com/x/web-interface/ranking/v2?" + signed,
+                    requestBuvidHeader = visitorIdProvider()
+                )
+                parseVideoItems(checkedData(root).optJSONArray("list") ?: JSONArray())
+            }.getOrDefault(emptyList())
+        }
         if (modern.isNotEmpty()) return modern
 
         // 旧版分区排行兜底，不需要签名。
@@ -1718,37 +1724,48 @@ class BiliRepository(
         page: Int = 1
     ): BiliHomeFeedPage {
         require(page >= 1) { "页码无效" }
-        val root: JSONObject
         val rows: JSONArray
         val hasMore: Boolean
         when (type) {
             BiliHomeFeedType.RECOMMEND -> {
-                val pageIndex = page.coerceAtMost(200)
-                val query = signWbi(
-                    mapOf(
-                        "fresh_type" to "4",
-                        "ps" to "20",
-                        "fresh_idx" to pageIndex.toString(),
-                        "fresh_idx_1h" to pageIndex.toString(),
-                        "brush" to pageIndex.toString(),
-                        "fetch_row" to (1 + (pageIndex - 1) * 20).toString(),
-                        "web_location" to "1430650",
-                        "feed_version" to "V8",
-                        "homepage_ver" to "1"
+                // 推荐流需要 WBI 签名；未登录或风控时签名/请求都可能失败，
+                // 这时直接退回公开热门流，首页不能一打开就空着。
+                val recommended = runCatching {
+                    val pageIndex = page.coerceAtMost(200)
+                    val query = signWbi(
+                        mapOf(
+                            "fresh_type" to "4",
+                            "ps" to "20",
+                            "fresh_idx" to pageIndex.toString(),
+                            "fresh_idx_1h" to pageIndex.toString(),
+                            "brush" to pageIndex.toString(),
+                            "fetch_row" to (1 + (pageIndex - 1) * 20).toString(),
+                            "web_location" to "1430650",
+                            "feed_version" to "V8",
+                            "homepage_ver" to "1"
+                        )
                     )
-                )
-                root = requestJson(
-                    "https://api.bilibili.com/x/web-interface/wbi/index/top/feed/rcmd?$query"
-                )
-                val data = checkedData(root)
-                rows = data.optJSONArray("item") ?: JSONArray()
-                hasMore = rows.length() >= 10
+                    checkedData(
+                        requestJson(
+                            "https://api.bilibili.com/x/web-interface/wbi/index/top/feed/rcmd?$query"
+                        )
+                    ).optJSONArray("item") ?: JSONArray()
+                }.getOrNull()
+                if (recommended != null && recommended.length() > 0) {
+                    rows = recommended
+                    hasMore = recommended.length() >= 10
+                } else {
+                    val data = checkedData(
+                        requestJson("https://api.bilibili.com/x/web-interface/popular?pn=$page&ps=20")
+                    )
+                    rows = data.optJSONArray("list") ?: JSONArray()
+                    hasMore = !data.optBoolean("no_more", rows.length() < 20) && rows.length() > 0
+                }
             }
             BiliHomeFeedType.POPULAR -> {
-                root = requestJson(
-                    "https://api.bilibili.com/x/web-interface/popular?pn=$page&ps=20"
+                val data = checkedData(
+                    requestJson("https://api.bilibili.com/x/web-interface/popular?pn=$page&ps=20")
                 )
-                val data = checkedData(root)
                 rows = data.optJSONArray("list") ?: JSONArray()
                 hasMore = !data.optBoolean("no_more", rows.length() < 20) && rows.length() > 0
             }
@@ -3433,7 +3450,10 @@ class BiliRepository(
             return mixinKeyCache!!
         }
         val root = requestJson("https://api.bilibili.com/x/web-interface/nav")
-        val data = checkedData(root)
+        // 未登录时 nav 返回 -101，但 data.wbi_img 依然存在；
+        // 这里不能走 checkedData，否则匿名用户永远拿不到签名密钥。
+        val data = root.optJSONObject("data")
+            ?: throw IOException(formatBiliApiError(root.optInt("code", 0), root.optString("message"), "B站接口错误"))
         val image = data.optJSONObject("wbi_img") ?: throw IOException("B站未返回 WBI 图片密钥")
         val imgKey = image.optString("img_url").substringAfterLast('/').substringBefore('.')
         val subKey = image.optString("sub_url").substringAfterLast('/').substringBefore('.')
