@@ -1018,6 +1018,7 @@ class AccountCenterActivity : ComponentActivity() {
         statusText.text = "暂时没有动态"
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun openContentUrl(url: String) {
         if (selectedUrls.isNotEmpty()) {
             toggleSelection(url)
