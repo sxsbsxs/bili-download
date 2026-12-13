@@ -2525,7 +2525,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                                 else com.sxsbsxs.bilivdl.ui.R.color.content_secondary
                             )
                         )
-                        val icon = resources.getDrawable(R.drawable.ic_action_like, theme).mutate()
+                        val icon = resources.getDrawable(
+                            com.sxsbsxs.bilivdl.ui.R.drawable.ic_action_like,
+                            theme
+                        ).mutate()
                         val tint = BiliVdlUiKit.color(
                             this@MainActivity,
                             if (reply.likedByMe) com.sxsbsxs.bilivdl.ui.R.color.brand
