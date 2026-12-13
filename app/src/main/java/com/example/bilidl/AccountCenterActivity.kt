@@ -165,7 +165,7 @@ class AccountCenterActivity : ComponentActivity() {
             visibility = android.view.View.GONE
         }
         nameRow.addView(profileLevel, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) })
-        nameRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        nameRow.addView(android.view.View(this), LinearLayout.LayoutParams(0, 1, 1f))
         headerInfo.addView(nameRow)
 
         profileMeta = TextView(this).apply {
