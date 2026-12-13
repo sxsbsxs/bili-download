@@ -166,8 +166,8 @@ fun BiliVideoDetailScreen(
             ) { page ->
             if (page == 0) {
                 Column(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // 标题默认两行，点一下展开全文。
                     var titleExpanded by remember(video.aid) { mutableStateOf(false) }

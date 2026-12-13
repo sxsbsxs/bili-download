@@ -918,8 +918,6 @@ class AccountCenterActivity : ComponentActivity() {
                 val fid = Regex("fid=(\\d+)").find(card.url)?.groupValues?.getOrNull(1)?.toLongOrNull()
                 if (fid != null && fid > 0L) {
                     openFavoriteFolder(fid, card.title)
-                } else if (card.poster) {
-                    openHomeSection("bangumi")
                 } else {
                     openContentUrl(card.url)
                 }
@@ -974,8 +972,24 @@ class AccountCenterActivity : ComponentActivity() {
                 setPadding(0, dp(2), 0, 0)
             })
         }
+        if (card.coverUrl.isNullOrBlank()) fillCoverPlaceholder(coverBox, cover, card.title)
         loadCover(cover, card.coverUrl)
         return column
+    }
+
+    /** 没有封面时给一个渐变 + 首字的占位，避免大片灰块。 */
+    private fun fillCoverPlaceholder(box: FrameLayout, view: ImageView, title: String) {
+        view.background = androidx.core.content.ContextCompat.getDrawable(
+            this,
+            com.sxsbsxs.bilivdl.ui.R.drawable.bg_space_banner
+        )
+        box.addView(TextView(this).apply {
+            text = title.trim().take(1).ifBlank { "内" }
+            textSize = 20f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }, FrameLayout.LayoutParams(-1, -1))
     }
 
     private fun openHomeSection(key: String) {
@@ -1046,7 +1060,6 @@ class AccountCenterActivity : ComponentActivity() {
             setOnClickListener {
                 val fid = Regex("fid=(\\d+)").find(card.url)?.groupValues?.getOrNull(1)?.toLongOrNull()
                 if (fid != null && fid > 0L) openFavoriteFolder(fid, card.title)
-                else if (card.poster) openHomeSection("bangumi")
                 else openContentUrl(card.url)
             }
         }
@@ -1099,6 +1112,7 @@ class AccountCenterActivity : ComponentActivity() {
             })
         }
         row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        if (card.coverUrl.isNullOrBlank()) fillCoverPlaceholder(coverBox, cover, card.title)
         loadCover(cover, card.coverUrl)
         contentList.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
@@ -1145,6 +1159,8 @@ class AccountCenterActivity : ComponentActivity() {
                 } else {
                     setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_SELECTED_URL, item.url))
                     finish()
+                    @Suppress("DEPRECATION")
+                    overridePendingTransition(0, 0)
                 }
             }
             setOnLongClickListener {

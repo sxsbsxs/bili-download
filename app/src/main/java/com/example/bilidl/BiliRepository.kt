@@ -614,6 +614,13 @@ class BiliRepository(
                 requestJson("https://api.bilibili.com/x/space/wbi/acc/info?$query")
             ).optString("top_photo").takeIf { it.isNotBlank() }
         }.getOrNull()
+        // 网页 acc/info 常被风控，用 vc 用户名片接口再兜底一次头图。
+        val cardCover = if (enrichedCover == null) runCatching {
+            val root = requestJson("https://api.vc.bilibili.com/account/v1/user/cards?uids=$profileMid")
+            val data = root.optJSONObject("data")
+            val items = data?.optJSONArray("items") ?: root.optJSONArray("data")
+            items?.optJSONObject(0)?.optString("top_photo")?.takeIf { it.isNotBlank() }
+        }.getOrNull() else null
         val enrichedLikes = if (!enrich || likeCount > 0L) {
             likeCount
         } else {
@@ -637,7 +644,7 @@ class BiliRepository(
             followerCount = card.optLong("fans").coerceAtLeast(0L),
             followingCount = card.optLong("attention").coerceAtLeast(0L),
             likeCount = enrichedLikes.coerceAtLeast(0L),
-            coverUrl = enrichedCover?.let { secureBiliImageUrl(it) },
+            coverUrl = (enrichedCover ?: cardCover)?.let { secureBiliImageUrl(it) },
             isFollowed = relation?.optInt("is_follow") == 1,
             isSelf = viewerMid > 0L && viewerMid == profileMid
         )

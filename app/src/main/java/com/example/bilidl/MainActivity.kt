@@ -2515,10 +2515,29 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
                     }
-                    val likeButton = chip(
-                        formatCount(reply.likeCount),
-                        reply.likedByMe
-                    )
+                    val likeButton = TextView(this).apply {
+                        text = formatCount(reply.likeCount)
+                        textSize = 12f
+                        setTextColor(
+                            BiliVdlUiKit.color(
+                                this@MainActivity,
+                                if (reply.likedByMe) com.sxsbsxs.bilivdl.ui.R.color.brand
+                                else com.sxsbsxs.bilivdl.ui.R.color.content_secondary
+                            )
+                        )
+                        val icon = resources.getDrawable(R.drawable.ic_action_like, theme).mutate()
+                        val tint = BiliVdlUiKit.color(
+                            this@MainActivity,
+                            if (reply.likedByMe) com.sxsbsxs.bilivdl.ui.R.color.brand
+                            else com.sxsbsxs.bilivdl.ui.R.color.content_secondary
+                        )
+                        icon.setTint(tint)
+                        icon.setBounds(0, 0, dp(16), dp(16))
+                        setCompoundDrawables(icon, null, null, null)
+                        compoundDrawablePadding = dp(4)
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(6), dp(4), dp(6), dp(4))
+                    }
                     likeButton.setOnClickListener {
                         if (!requireInteractionLogin()) return@setOnClickListener
                         if (!commentLikeRequests.tryBegin(reply.id)) return@setOnClickListener
@@ -2550,7 +2569,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         }
                     }
                     actions.addView(likeButton)
-                    actions.addView(chip("回复", false).apply {
+                    actions.addView(TextView(this).apply {
+                        text = "回复"
+                        textSize = 12f
+                        setTextColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+                        setPadding(dp(10), dp(4), dp(6), dp(4))
+                        gravity = Gravity.CENTER_VERTICAL
                         setOnClickListener {
                             targetParentId = reply.id
                             targetParentName = reply.userName
@@ -6156,6 +6180,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
     }
 
+    /** 「我的 B 站」里点视频时把链接带回来，直接进播放页，不再先闪一下首页。 */
+    private val accountCenterLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val url = data.getStringExtra(AccountCenterActivity.EXTRA_SELECTED_URL)
+        if (!url.isNullOrBlank()) {
+            onParseClicked(url)
+            return@registerForActivityResult
+        }
+        val urls = data.getStringArrayListExtra(AccountCenterActivity.EXTRA_SELECTED_URLS)
+        urls?.firstOrNull { it.isNotBlank() }?.let { onParseClicked(it) }
+    }
+
     override fun openVideo(video: BiliVdlVideo) {
         if (video.kindLabel == "UP主" && video.authorMid > 0L) {
             openUserSpace(video.authorMid)
@@ -6936,7 +6975,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             showLogin()
             return
         }
-        startActivity(Intent(this, AccountCenterActivity::class.java))
+        accountCenterLauncher.launch(Intent(this, AccountCenterActivity::class.java))
     }
 
     override fun openSearchPage() {
