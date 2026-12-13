@@ -53,6 +53,7 @@ class AccountCenterActivity : ComponentActivity() {
     private var section = BiliAccountSection.SUBMISSIONS
     private var homeMode = true
     private var dynamicMode = false
+    private var spaceSubSection = false
     private var page = 1
     private var historyCursor: BiliHistoryCursorState? = null
     private var favoriteFolderId = 0L
@@ -213,9 +214,10 @@ class AccountCenterActivity : ComponentActivity() {
             tabStrip.addView(tab, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(4) })
         }
         buildTab("主页") {
-            if (!homeMode || dynamicMode) {
+            if (!homeMode || dynamicMode || spaceSubSection) {
                 homeMode = true
                 dynamicMode = false
+                spaceSubSection = false
                 clearSelection()
                 styleSectionButtons()
                 updateSubmissionControlsVisibility()
@@ -223,9 +225,10 @@ class AccountCenterActivity : ComponentActivity() {
             }
         }
         buildTab("投稿") {
-            if (homeMode || dynamicMode) {
+            if (homeMode || dynamicMode || spaceSubSection) {
                 homeMode = false
                 dynamicMode = false
+                spaceSubSection = false
                 section = BiliAccountSection.SUBMISSIONS
                 page = 1
                 clearSelection()
@@ -235,9 +238,10 @@ class AccountCenterActivity : ComponentActivity() {
             }
         }
         buildTab("动态") {
-            if (!dynamicMode) {
+            if (!dynamicMode || spaceSubSection) {
                 homeMode = false
                 dynamicMode = true
+                spaceSubSection = false
                 clearSelection()
                 styleSectionButtons()
                 updateSubmissionControlsVisibility()
@@ -369,6 +373,15 @@ class AccountCenterActivity : ComponentActivity() {
             setPadding(dp(18), dp(4), dp(18), dp(8))
             visibility = android.view.View.GONE
             setOnClickListener {
+                if (spaceSubSection && favoriteFolderId == 0L) {
+                    spaceSubSection = false
+                    homeMode = true
+                    dynamicMode = false
+                    styleSectionButtons()
+                    updateSubmissionControlsVisibility()
+                    renderHome()
+                    return@setOnClickListener
+                }
                 favoriteFolderId = 0L
                 favoriteFolderTitle = ""
                 collectionId = 0L
@@ -676,11 +689,17 @@ class AccountCenterActivity : ComponentActivity() {
                     if (data.items.isEmpty() && data.folders.isEmpty() && data.collections.isEmpty() && reset) {
                         statusText.text = "暂无内容"
                     }
+                    val inFavoritesFolder =
+                        requestedSection == BiliAccountSection.FAVORITES && requestedFolderId > 0L
+                    val inCollection =
+                        requestedSection == BiliAccountSection.COLLECTIONS && requestedCollectionId > 0L
                     folderBackButton.visibility =
-                        if ((requestedSection == BiliAccountSection.FAVORITES && requestedFolderId > 0L) ||
-                            (requestedSection == BiliAccountSection.COLLECTIONS && requestedCollectionId > 0L)) {
+                        if (spaceSubSection || inFavoritesFolder || inCollection) {
                             android.view.View.VISIBLE
                         } else android.view.View.GONE
+                    folderBackButton.text =
+                        if (spaceSubSection && !inFavoritesFolder && !inCollection) "‹  返回主页"
+                        else "‹  返回上一级"
                 }
             } catch (error: Exception) {
                 runOnUiThread {
@@ -884,7 +903,14 @@ class AccountCenterActivity : ComponentActivity() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                if (card.url.contains("/video/")) openContentUrl(card.url) else openInBrowser(card.url)
+                val fid = Regex("fid=(\\d+)").find(card.url)?.groupValues?.getOrNull(1)?.toLongOrNull()
+                if (fid != null && fid > 0L) {
+                    openFavoriteFolder(fid, card.title)
+                } else if (card.poster) {
+                    openHomeSection("bangumi")
+                } else {
+                    openContentUrl(card.url)
+                }
             }
             setOnLongClickListener {
                 toggleSelection(card.url)
@@ -941,32 +967,47 @@ class AccountCenterActivity : ComponentActivity() {
     }
 
     private fun openHomeSection(key: String) {
-        if (key == "video") {
-            homeMode = false
-            dynamicMode = false
-            section = BiliAccountSection.SUBMISSIONS
-            page = 1
-            clearSelection()
-            updateSubmissionControlsVisibility()
-            styleSectionButtons()
-            loadContent(reset = true)
-            return
-        }
-        val mid = profile?.mid ?: return
-        val url = when (key) {
-            "favorite" -> "https://space.bilibili.com/$mid/favlist"
-            "bangumi" -> "https://space.bilibili.com/$mid/bangumi"
-            "coin" -> "https://space.bilibili.com/$mid/coin"
-            "like" -> "https://space.bilibili.com/$mid/like"
+        val target = when (key) {
+            "video" -> BiliAccountSection.SUBMISSIONS
+            "favorite" -> BiliAccountSection.FAVORITES
+            "bangumi" -> BiliAccountSection.BANGUMI
+            "coin" -> BiliAccountSection.COIN
+            "like" -> BiliAccountSection.LIKE
             else -> return
         }
-        openInBrowser(url)
+        spaceSubSection = true
+        homeMode = false
+        dynamicMode = false
+        section = target
+        favoriteFolderId = 0L
+        favoriteFolderTitle = ""
+        page = 1
+        clearSelection()
+        styleSectionButtons()
+        updateSubmissionControlsVisibility()
+        if (::folderBackButton.isInitialized) {
+            folderBackButton.text = "‹  返回主页"
+            folderBackButton.visibility = android.view.View.VISIBLE
+        }
+        loadContent(reset = true)
     }
 
-    private fun openInBrowser(url: String) {
-        runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+    private fun openFavoriteFolder(fid: Long, title: String) {
+        spaceSubSection = true
+        homeMode = false
+        dynamicMode = false
+        section = BiliAccountSection.FAVORITES
+        favoriteFolderId = fid
+        favoriteFolderTitle = title
+        page = 1
+        clearSelection()
+        styleSectionButtons()
+        updateSubmissionControlsVisibility()
+        if (::folderBackButton.isInitialized) {
+            folderBackButton.text = "‹  返回主页"
+            folderBackButton.visibility = android.view.View.VISIBLE
         }
+        loadContent(reset = true)
     }
 
     private fun renderDynamic() {
