@@ -111,7 +111,7 @@ internal object BiliMiaoCommentGrpc {
         val member = item.member
         // gRPC 的 Content.emote 直接给出占位文本到图片地址的映射，评论正文才能渲染表情图。
         val emotes = item.content?.emote.orEmpty().entries.mapNotNull { (name, emote) ->
-            val url = emote.url.trim()
+            val url = emote?.url?.trim().orEmpty()
             if (url.isBlank()) null else name to url
         }.toMap()
         return BiliComment(
