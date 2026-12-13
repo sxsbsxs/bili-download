@@ -52,6 +52,7 @@ class AccountCenterActivity : ComponentActivity() {
     private var profile: BiliAccountProfile? = null
     private var section = BiliAccountSection.SUBMISSIONS
     private var homeMode = true
+    private var dynamicMode = false
     private var page = 1
     private var historyCursor: BiliHistoryCursorState? = null
     private var favoriteFolderId = 0L
@@ -212,31 +213,35 @@ class AccountCenterActivity : ComponentActivity() {
             tabStrip.addView(tab, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(4) })
         }
         buildTab("主页") {
-            if (!homeMode) {
+            if (!homeMode || dynamicMode) {
                 homeMode = true
+                dynamicMode = false
                 clearSelection()
                 styleSectionButtons()
                 updateSubmissionControlsVisibility()
                 renderHome()
             }
         }
-        BiliAccountSection.values().forEach { value ->
-            buildTab(value.title) {
-                if (homeMode || section != value) {
-                    homeMode = false
-                    section = value
-                    favoriteFolderId = 0L
-                    favoriteFolderTitle = ""
-                    collectionId = 0L
-                    collectionTitle = ""
-                    collectionIsSeries = false
-                    historyCursor = null
-                    clearSelection()
-                    page = 1
-                    updateSubmissionControlsVisibility()
-                    styleSectionButtons()
-                    loadContent(reset = true)
-                }
+        buildTab("投稿") {
+            if (homeMode || dynamicMode) {
+                homeMode = false
+                dynamicMode = false
+                section = BiliAccountSection.SUBMISSIONS
+                page = 1
+                clearSelection()
+                styleSectionButtons()
+                updateSubmissionControlsVisibility()
+                loadContent(reset = true)
+            }
+        }
+        buildTab("动态") {
+            if (!dynamicMode) {
+                homeMode = false
+                dynamicMode = true
+                clearSelection()
+                styleSectionButtons()
+                updateSubmissionControlsVisibility()
+                renderDynamic()
             }
         }
         sectionButtons = tabLabels
@@ -354,10 +359,7 @@ class AccountCenterActivity : ComponentActivity() {
             setPadding(dp(11), 0, dp(11), 0)
             setOnClickListener { showSubmissionPartitionPicker() }
         }
-        submissionControls.addView(
-            submissionPartitionButton,
-            LinearLayout.LayoutParams(-2, dp(34)).apply { topMargin = dp(2) }
-        )
+        submissionPartitionButton.visibility = android.view.View.GONE
         root.addView(submissionControls)
 
         folderBackButton = TextView(this).apply {
@@ -467,7 +469,7 @@ class AccountCenterActivity : ComponentActivity() {
     private fun updateSubmissionControlsVisibility() {
         if (::submissionControls.isInitialized) {
             submissionControls.visibility =
-                if (!homeMode && section == BiliAccountSection.SUBMISSIONS) android.view.View.VISIBLE
+                if (!homeMode && !dynamicMode && section == BiliAccountSection.SUBMISSIONS) android.view.View.VISIBLE
                 else android.view.View.GONE
         }
     }
@@ -549,7 +551,11 @@ class AccountCenterActivity : ComponentActivity() {
                     profileAvatar.clipToOutline = true
                     loadCover(profileAvatar, avatarUrl)
                     statusText.text = ""
-                    if (homeMode) renderHome() else loadContent(reset = true)
+                    when {
+                        homeMode -> renderHome()
+                        dynamicMode -> renderDynamic()
+                        else -> loadContent(reset = true)
+                    }
                 }
             } catch (error: Exception) {
                 runOnUiThread {
@@ -877,7 +883,9 @@ class AccountCenterActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             isClickable = true
             isFocusable = true
-            setOnClickListener { openContentUrl(card.url) }
+            setOnClickListener {
+                if (card.url.contains("/video/")) openContentUrl(card.url) else openInBrowser(card.url)
+            }
             setOnLongClickListener {
                 toggleSelection(card.url)
                 true
@@ -933,27 +941,40 @@ class AccountCenterActivity : ComponentActivity() {
     }
 
     private fun openHomeSection(key: String) {
-        val target = when (key) {
-            "video" -> BiliAccountSection.SUBMISSIONS
-            "favorite" -> BiliAccountSection.FAVORITES
-            "bangumi" -> BiliAccountSection.BANGUMI
-            "coin" -> BiliAccountSection.COINED
-            "like" -> BiliAccountSection.RECENT_LIKES
+        if (key == "video") {
+            homeMode = false
+            dynamicMode = false
+            section = BiliAccountSection.SUBMISSIONS
+            page = 1
+            clearSelection()
+            updateSubmissionControlsVisibility()
+            styleSectionButtons()
+            loadContent(reset = true)
+            return
+        }
+        val mid = profile?.mid ?: return
+        val url = when (key) {
+            "favorite" -> "https://space.bilibili.com/$mid/favlist"
+            "bangumi" -> "https://space.bilibili.com/$mid/bangumi"
+            "coin" -> "https://space.bilibili.com/$mid/coin"
+            "like" -> "https://space.bilibili.com/$mid/like"
             else -> return
         }
-        homeMode = false
-        section = target
-        favoriteFolderId = 0L
-        favoriteFolderTitle = ""
-        collectionId = 0L
-        collectionTitle = ""
-        collectionIsSeries = false
-        historyCursor = null
-        page = 1
-        clearSelection()
-        updateSubmissionControlsVisibility()
-        styleSectionButtons()
-        loadContent(reset = true)
+        openInBrowser(url)
+    }
+
+    private fun openInBrowser(url: String) {
+        runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+        }
+    }
+
+    private fun renderDynamic() {
+        contentList.removeAllViews()
+        if (::loadMoreButton.isInitialized) loadMoreButton.visibility = android.view.View.GONE
+        if (::folderBackButton.isInitialized) folderBackButton.visibility = android.view.View.GONE
+        statusText.setOnClickListener(null)
+        statusText.text = "暂时没有动态"
     }
 
     private fun openContentUrl(url: String) {
@@ -1103,8 +1124,11 @@ class AccountCenterActivity : ComponentActivity() {
     private fun styleSectionButtons() {
         if (!::sectionButtons.isInitialized) return
         sectionButtons.forEachIndexed { index, button ->
-            val selected = if (index == 0) homeMode
-            else !homeMode && BiliAccountSection.values()[index - 1] == section
+            val selected = when (index) {
+                0 -> homeMode
+                1 -> !homeMode && !dynamicMode
+                else -> dynamicMode
+            }
             button.setTextColor(
                 if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand)
                 else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary)

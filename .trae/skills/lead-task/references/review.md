@@ -33,6 +33,15 @@ and the repository bot on the worker path.
    the owner's explicit grant for configured check skills to start their own
    subagents. Require those subagents to stay read-only, make no remote
    writes and start no further subagents. Forbid all other delegation.
+   For test-coverage work, state the blocking threshold in the brief from
+   round 1: only an approved acceptance criterion left unproven, or a real
+   defect in code this change ships, blocks. Record other uncaught mutants and
+   coverage gaps, including those in changed code, as follow-ups in the PR or
+   handoff record; they do not block. Route pre-existing defects in unchanged
+   code per the Defer disposition in
+   [behavioral review](behavioral-review.md#procedure) step 4.
+   A fast-path or test-only diff gets one reviewer with at most two
+   check skills.
 
 ## Run the review
 
@@ -67,6 +76,12 @@ and the repository bot on the worker path.
      check manually for worthwhile behavior-preserving simplifications.
 
    Name what you looked for and disclose any fallback you used.
+   Before giving a verdict, run every check skill the brief names, or state
+   in one line why one does not apply. Skip a skill only when the brief marks
+   it optional or its trigger clearly does not match the diff; the
+   missing-skill handling above is separate. The sizing limit in
+   [Plan step 3](#plan-the-review) caps which skills the brief names, not which
+   named skills you may skip.
 4. Check for correctness bugs yourself using
    [behavioral review](behavioral-review.md),
    regardless of the configured checks. Repeat step 1's verification after
@@ -89,6 +104,44 @@ and the repository bot on the worker path.
    Use the runtime binding to give the reviewer read-only access at the
    repaired SHA. Brief the reviewer with the earlier findings,
    [original inputs](#plan-the-review) and incremental diff.
+   On the task-lead path, a comment-only or doc-only repair may
+   [carry `ship`](#carry-ship) instead.
+
+## Carry `ship`
+
+A repair needs no new review round when a deterministic check shows it changes
+only comments or docs. On any doubt, run a normal review round.
+
+1. Require `<ship head>` to be an ancestor of `<head>` with the same recorded
+   base.
+2. Run `git diff --no-renames --no-textconv --no-ext-diff --raw <ship head>..<head>`.
+   Every entry must be status `M` with mode `100644` or `100755` on both sides.
+   Reject any add, delete, rename, copy, mode or type change, symlink or
+   submodule. Run `git diff --numstat --no-textconv <ship head>..<head>` and
+   reject any `-` count (binary).
+3. Reject any changed path matching `skills/**`, `.agents/**`, `evals/**`,
+   `AGENTS.md`, `CLAUDE.md`, `docs/agents/**`, an agent definition, a plugin
+   manifest or any config.
+4. Accept as docs only repository-root `README.md`, `CHANGELOG.md` and
+   `CONTRIBUTING.md`, plus `docs/**/*.md`. Reject every other `.md` file,
+   including eval prompts and fixtures and agent instruction files such as
+   `.github/prompts/**`, `.cursor/rules/**` and `GEMINI.md`.
+5. In any other file, run
+   `git diff --unified=0 --no-textconv --no-ext-diff <ship head>..<head>` and
+   accept only when every added and removed line is a whole-line comment that is
+   not a directive (such as `//go:build`, `# noqa`, `@Suppress`, a shebang, an
+   encoding cookie, a pragma, or a lint or type directive) and not a comment a
+   tool reads (such as doctest or `// Output:` example lines), judged in the
+   full file's context. Reject a line inside a string, heredoc or block comment,
+   and any delimiter line itself.
+
+The task lead records both SHAs, the changed paths and the command in task
+state. The earlier `ship` then carries to exactly that head, and the pushed
+head must equal it. Before readiness the bot reads the original `ship` for the
+earlier head in the reviewer's own thread, recomputes the diff at the host,
+classifies the paths and lines itself and fails closed on any doubt. The carried
+head becomes the reviewed head in the ledger and the head Chris's merge grant
+names. This is not a review round.
 
 ## Retire reviewer checkouts
 
@@ -115,22 +168,55 @@ keeps the normal rule.
    [message delivery rule](../../orchestrate/references/workflow/message-delivery.md).
    The worker owns every repair and sends a new review request for each
    repair commit. Follow the [recheck procedure](#record-the-verdict-and-recheck-repairs)
-   for each repair request. On the task-lead path, [escalate review
-   rounds](#escalate-review-rounds). On the worker path, follow the
+   for each repair request. On the task-lead path, after a repair run only the
+   [affected checks](issue-delivery.md#hand-off-implementation), plus docs
+   checks when docs changed. Run the full required checks once as the final
+   gate on the pushed head, deferring them to PR CI only when
+   [equivalent coverage](issue-delivery.md#hand-off-implementation) is proven,
+   and [escalate review rounds](#escalate-review-rounds). On the
+   worker path, follow the
    [worker path](../../orchestrate/references/workflow/worker-path.md).
    Keep the exact-clean-head push gate.
 
 ## Escalate review rounds
 
-On the task-lead path run up to 3 review rounds without asking Chris. Ask in
-the task-lead thread with a [`needs you`](task-contract.md) hand-back and hold
-the push:
+The owner runs up to 3 review rounds without asking the user. The owner is the
+task lead on the task-lead path and the bot on the worker path. Ask the user
+(on the task-lead path, a [`needs you`](task-contract.md) hand-back) at any
+round, and hold the push, on:
 
-- earlier, on a dispute: the worker or lead disagrees with an unwithdrawn
-  finding;
-- earlier, on a repeated finding: the same defect returns after a repair
-  claimed to fix it;
-- after round 3 without `ship`.
+- a dispute: the worker or lead disagrees with an unwithdrawn finding;
+- a repeated finding: the same defect returns after a repair claimed to fix it.
 
 A failed reviewer launch is not a round. A new, distinct finding in a later
 round is not a repeat.
+
+After round 3 without `ship`, when neither a dispute nor a repeated finding is
+open, do not ask the user. Run one tie-break per task:
+
+1. Launch a fresh, read-only, independent tie-break agent through the runtime
+   binding. It is neither the worker nor an earlier reviewer. Select its model
+   and effort from the [delegation](../../delegation/SKILL.md) row for
+   conflicting evidence in the selected provider's file. Give it the original
+   request and acceptance criteria, the base and current head, every reviewer
+   thread and verdict, and the round history.
+2. It returns one decision with reasons:
+   - **A:** one final round scoped to named findings. If it is still not
+     `ship`, follow B, or C when B is unavailable.
+   - **B:** release the push hold for the best reviewed head that has `ship`,
+     with the worker resetting the branch to it if later commits exist, and
+     continue through delivery and readiness as usual. Defer the remaining
+     findings under [behavioral review](behavioral-review.md#procedure) step 4.
+     B is unavailable when no reviewed head has `ship`, or when a remaining
+     finding fails the Defer conditions there.
+   - **C:** rethink the approach and plan again.
+3. Check that B is available before following it, and take C when it is not.
+   Record the decision in task state, with the SHAs of any commits B drops, and
+   follow it without asking the user, except where the
+   [decision rule](decisions.md#take-reversible-choices) says to ask.
+
+A failed tie-break launch is not a decision. Retry on another route. If none is
+reachable, hold the push and ask the user. After C, the owner replans and runs up
+to 3 rounds on the new plan, counted from 1. If those rounds still end without
+`ship`, or the decision cannot be followed, there is no second tie-break: hold
+the push and ask the user.

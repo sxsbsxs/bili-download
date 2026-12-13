@@ -602,7 +602,12 @@ class BiliRepository(
                 linkedMapOf(
                     "mid" to profileMid.toString(),
                     "platform" to "web",
-                    "web_location" to "1550101"
+                    "web_location" to "1550101",
+                    // 这三个是网页端风控指纹参数，缺了会被判 -352。
+                    "dm_img_list" to "[]",
+                    "dm_img_str" to "V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ",
+                    "dm_cover_img_str" to "QU5HTEUgKEludGVsLCBJbnRlbChSKSBVSEQgR3JhcGhpY3MgNjMwICgweDAwMDAzRTlCKSBEaXJlY3QzRDExIHZzXzVfMCBwc181XzApLCBvciBzaW1pbGFy",
+                    "dm_img_inter" to "{\"ds\":[],\"wh\":[0,0,0],\"of\":[0,0,1]}"
                 )
             )
             checkedData(
