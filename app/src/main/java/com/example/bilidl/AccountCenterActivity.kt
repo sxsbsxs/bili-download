@@ -149,7 +149,8 @@ class AccountCenterActivity : ComponentActivity() {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        nameRow.addView(profileName, LinearLayout.LayoutParams(0, -2, 1f))
+        profileName.maxWidth = (resources.displayMetrics.widthPixels * 0.62f).toInt()
+        nameRow.addView(profileName, LinearLayout.LayoutParams(-2, -2))
         profileLevel = TextView(this).apply {
             text = "LV6"
             textSize = 9f
@@ -164,6 +165,7 @@ class AccountCenterActivity : ComponentActivity() {
             visibility = android.view.View.GONE
         }
         nameRow.addView(profileLevel, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) })
+        nameRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         headerInfo.addView(nameRow)
 
         profileMeta = TextView(this).apply {
@@ -967,47 +969,122 @@ class AccountCenterActivity : ComponentActivity() {
     }
 
     private fun openHomeSection(key: String) {
-        val target = when (key) {
-            "video" -> BiliAccountSection.SUBMISSIONS
-            "favorite" -> BiliAccountSection.FAVORITES
-            "bangumi" -> BiliAccountSection.BANGUMI
-            "coin" -> BiliAccountSection.COINED
-            "like" -> BiliAccountSection.RECENT_LIKES
+        val title = when (key) {
+            "video" -> "投稿"
+            "favorite" -> "收藏夹"
+            "bangumi" -> "追番"
+            "coin" -> "最近投币"
+            "like" -> "最近点赞"
             else -> return
         }
-        spaceSubSection = true
-        homeMode = false
-        dynamicMode = false
-        section = target
-        favoriteFolderId = 0L
-        favoriteFolderTitle = ""
-        page = 1
-        clearSelection()
-        styleSectionButtons()
-        updateSubmissionControlsVisibility()
-        if (::folderBackButton.isInitialized) {
-            folderBackButton.text = "‹  返回主页"
-            folderBackButton.visibility = android.view.View.VISIBLE
-        }
-        loadContent(reset = true)
+        val mid = profile?.mid ?: return
+        renderSpaceCardPage(title) { repository.fetchSpaceSectionCards(mid, key) }
     }
 
     private fun openFavoriteFolder(fid: Long, title: String) {
+        renderSpaceCardPage(title) { repository.fetchFavoriteFolderContents(fid) }
+    }
+
+    /** 分段展开页：纯卡片列表，不出现旧版那种带单选圈的行。 */
+    private fun renderSpaceCardPage(title: String, loader: () -> List<BiliSpaceCard>) {
         spaceSubSection = true
-        homeMode = false
+        homeMode = true
         dynamicMode = false
-        section = BiliAccountSection.FAVORITES
-        favoriteFolderId = fid
-        favoriteFolderTitle = title
-        page = 1
-        clearSelection()
-        styleSectionButtons()
         updateSubmissionControlsVisibility()
+        contentList.removeAllViews()
+        if (::loadMoreButton.isInitialized) loadMoreButton.visibility = android.view.View.GONE
         if (::folderBackButton.isInitialized) {
             folderBackButton.text = "‹  返回主页"
             folderBackButton.visibility = android.view.View.VISIBLE
         }
-        loadContent(reset = true)
+        statusText.setOnClickListener(null)
+        statusText.text = "正在读取$title…"
+        dataExecutor.execute {
+            val result = runCatching { loader() }
+            runOnUiThread {
+                if (!spaceSubSection) return@runOnUiThread
+                contentList.removeAllViews()
+                val cards = result.getOrNull()
+                if (cards == null) {
+                    statusText.text = (result.exceptionOrNull()?.message ?: "读取失败") + "\n点击这里重试"
+                    statusText.setOnClickListener { renderSpaceCardPage(title, loader) }
+                    return@runOnUiThread
+                }
+                if (cards.isEmpty()) {
+                    statusText.text = "这里还没有内容"
+                    return@runOnUiThread
+                }
+                statusText.text = ""
+                cards.forEach { addSpaceCardRow(it) }
+            }
+        }
+    }
+
+    private fun addSpaceCardRow(card: BiliSpaceCard) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val fid = Regex("fid=(\\d+)").find(card.url)?.groupValues?.getOrNull(1)?.toLongOrNull()
+                if (fid != null && fid > 0L) openFavoriteFolder(fid, card.title)
+                else if (card.poster) openHomeSection("bangumi")
+                else openContentUrl(card.url)
+            }
+        }
+        val coverBox = FrameLayout(this)
+        val cover = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(
+                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised),
+                6,
+                null
+            )
+            clipToOutline = true
+        }
+        coverBox.addView(cover, FrameLayout.LayoutParams(dp(120), dp(68)))
+        if (card.badge.isNotBlank()) {
+            coverBox.addView(
+                TextView(this).apply {
+                    text = card.badge
+                    textSize = 9f
+                    setTextColor(Color.WHITE)
+                    background = rounded(Color.parseColor("#99000000"), 3, null)
+                    setPadding(dp(4), dp(1), dp(4), dp(1))
+                },
+                FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
+                    rightMargin = dp(4)
+                    bottomMargin = dp(4)
+                }
+            )
+        }
+        row.addView(coverBox, LinearLayout.LayoutParams(-2, -2))
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        texts.addView(TextView(this).apply {
+            text = card.title
+            textSize = 14f
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        if (card.subtitle.isNotBlank()) {
+            texts.addView(TextView(this).apply {
+                text = card.subtitle
+                textSize = 11f
+                setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(4), 0, 0)
+            })
+        }
+        row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        loadCover(cover, card.coverUrl)
+        contentList.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun renderDynamic() {

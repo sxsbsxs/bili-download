@@ -659,6 +659,46 @@ class BiliRepository(
         return sections
     }
 
+    /** 主页分段点开后的卡片列表。 */
+    fun fetchSpaceSectionCards(mid: Long, key: String): List<BiliSpaceCard> = when (key) {
+        "favorite" -> fetchSpaceFavoriteSection(mid).cards
+        "bangumi" -> fetchSpaceBangumiSection(mid).cards
+        "coin" -> fetchSpaceCoinSection(mid).cards
+        "like" -> fetchSpaceLikeSection(mid).cards
+        "video" -> fetchSpaceVideoSection(mid).cards
+        else -> emptyList()
+    }
+
+    /** 收藏夹内的内容。 */
+    fun fetchFavoriteFolderContents(fid: Long): List<BiliSpaceCard> {
+        require(fid > 0L) { "收藏夹 ID 无效" }
+        val data = checkedData(
+            requestJson(
+                "https://api.bilibili.com/x/v3/fav/resource/list?media_id=$fid&pn=1&ps=30&platform=web&order=mtime&type=0",
+                referer = "https://space.bilibili.com/favlist?fid=$fid",
+                requestBuvidHeader = visitorIdProvider()
+            )
+        )
+        val list = data.optJSONArray("medias") ?: JSONArray()
+        return (0 until list.length()).mapNotNull { index ->
+            val item = list.optJSONObject(index) ?: return@mapNotNull null
+            val bvid = item.optString("bvid").takeIf { it.matches(Regex("""BV[0-9A-Za-z]{10}""")) }
+            val aid = item.optLong("id").takeIf { it > 0L } ?: 0L
+            if (bvid == null && aid <= 0L) return@mapNotNull null
+            BiliSpaceCard(
+                title = cleanSearchText(item.optString("title")).ifBlank { "B站视频" },
+                subtitle = item.optJSONObject("upper")?.optString("name").orEmpty(),
+                coverUrl = secureBiliImageUrl(item.optString("cover")),
+                url = if (bvid != null) {
+                    "https://www.bilibili.com/video/$bvid"
+                } else {
+                    "https://www.bilibili.com/video/av$aid"
+                },
+                badge = formatSearchDuration(item.optInt("duration"))
+            )
+        }
+    }
+
     private fun spaceJson(url: String, mid: Long): JSONObject = requestJson(
         url,
         referer = "https://space.bilibili.com/$mid/",
