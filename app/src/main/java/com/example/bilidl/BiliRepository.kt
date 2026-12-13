@@ -579,6 +579,31 @@ class BiliRepository(
             spaceInfo?.optLong("likes") ?: 0L,
             card.optLong("likes")
         ).firstOrNull { it > 0L } ?: 0L
+        // 有些账号的 app 空间接口不返回头图和获赞，用网页接口补一次。
+        val enrichedCover = coverRaw ?: runCatching {
+            val query = signWbi(
+                linkedMapOf(
+                    "mid" to profileMid.toString(),
+                    "platform" to "web",
+                    "web_location" to "1550101"
+                )
+            )
+            checkedData(
+                requestJson("https://api.bilibili.com/x/space/wbi/acc/info?$query")
+            ).optString("top_photo").takeIf { it.isNotBlank() }
+        }.getOrNull()
+        val enrichedLikes = if (likeCount > 0L) {
+            likeCount
+        } else {
+            runCatching {
+                checkedData(
+                    requestJson(
+                        "https://api.bilibili.com/x/space/upstat?mid=$profileMid",
+                        cookieOverride = cookieHeader(cookieProvider())
+                    )
+                ).optLong("likes")
+            }.getOrDefault(0L)
+        }
         return BiliUserSpaceProfile(
             mid = profileMid,
             name = cleanSearchText(card.optString("name")).ifBlank { "B站用户" },
@@ -589,8 +614,8 @@ class BiliRepository(
             officialTitle = cleanSearchText(officialTitle),
             followerCount = card.optLong("fans").coerceAtLeast(0L),
             followingCount = card.optLong("attention").coerceAtLeast(0L),
-            likeCount = likeCount.coerceAtLeast(0L),
-            coverUrl = coverRaw?.let { secureBiliImageUrl(it) },
+            likeCount = enrichedLikes.coerceAtLeast(0L),
+            coverUrl = enrichedCover?.let { secureBiliImageUrl(it) },
             isFollowed = relation?.optInt("is_follow") == 1,
             isSelf = viewerMid > 0L && viewerMid == profileMid
         )

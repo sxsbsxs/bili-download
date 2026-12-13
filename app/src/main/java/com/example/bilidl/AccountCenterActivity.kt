@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -39,6 +40,7 @@ class AccountCenterActivity : ComponentActivity() {
     private lateinit var loadMoreButton: TextView
     private lateinit var folderBackButton: TextView
     private lateinit var sectionButtons: List<TextView>
+    private lateinit var sectionUnderlines: List<android.view.View>
     private lateinit var submissionControls: LinearLayout
     private lateinit var submissionKeywordInput: EditText
     private lateinit var submissionPartitionButton: TextView
@@ -81,16 +83,14 @@ class AccountCenterActivity : ComponentActivity() {
             )
         )
 
-        val profileCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(
-                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
-                12,
-                null
+        // 头图铺满整宽，头像压边，数据靠右，和 bilimiao 的空间页一致。
+        val headerBox = FrameLayout(this).apply {
+            setBackgroundColor(
+                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface)
             )
-            clipToOutline = true
         }
-        val coverBanner = ImageView(this).apply {
+        val coverHeight = dp(150)
+        profileCover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = androidx.core.content.ContextCompat.getDrawable(
                 this@AccountCenterActivity,
@@ -98,36 +98,33 @@ class AccountCenterActivity : ComponentActivity() {
             )
             contentDescription = "个人空间头图"
         }
-        profileCover = coverBanner
-        profileCard.addView(coverBanner, LinearLayout.LayoutParams(-1, dp(110)))
+        headerBox.addView(profileCover, FrameLayout.LayoutParams(-1, coverHeight, Gravity.TOP))
 
-        val profileTop = LinearLayout(this).apply {
+        val headerInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        val statsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), 0, dp(16), dp(4))
-            clipChildren = false
+            setPadding(dp(102), dp(10), dp(12), 0)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showRelationPicker() }
         }
-        profileAvatar = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            background = rounded(
-                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
-                36,
-                Color.WHITE
-            )
-            clipToOutline = true
-            contentDescription = "B站账号头像"
-            setPadding(dp(2), dp(2), dp(2), dp(2))
-        }
-        profileTop.addView(profileAvatar, LinearLayout.LayoutParams(dp(72), dp(72)).apply {
-            topMargin = dp(-36)
-        })
-        val profileCopy = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, 0, 0)
-        }
+        statFollowers = statColumn()
+        statFollowing = statColumn()
+        statLikes = statColumn()
+        updateStat(statFollowers, "—", "粉丝")
+        updateStat(statFollowing, "—", "关注")
+        updateStat(statLikes, "—", "获赞")
+        statsRow.addView(statFollowers, LinearLayout.LayoutParams(0, -2, 1f))
+        statsRow.addView(statFollowing, LinearLayout.LayoutParams(0, -2, 1f))
+        statsRow.addView(statLikes, LinearLayout.LayoutParams(0, -2, 1f))
+        headerInfo.addView(statsRow, LinearLayout.LayoutParams(-1, -2))
+
         val nameRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(6), dp(16), 0)
         }
         profileName = TextView(this).apply {
             text = "正在读取账号…"
@@ -152,90 +149,39 @@ class AccountCenterActivity : ComponentActivity() {
             visibility = android.view.View.GONE
         }
         nameRow.addView(profileLevel, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) })
-        profileCopy.addView(nameRow)
+        headerInfo.addView(nameRow)
+
         profileMeta = TextView(this).apply {
             textSize = 11f
             setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
-            setPadding(0, dp(5), 0, 0)
-            maxLines = 2
+            setPadding(dp(16), dp(4), dp(16), 0)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        profileCopy.addView(profileMeta)
-        profileTop.addView(profileCopy, LinearLayout.LayoutParams(0, -2, 1f))
-        profileCard.addView(profileTop, LinearLayout.LayoutParams(-1, -2))
+        headerInfo.addView(profileMeta)
 
         profileSignature = TextView(this).apply {
             textSize = 12f
             setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
-            maxLines = 2
+            maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(18), dp(12), dp(18), dp(12))
+            setPadding(dp(16), dp(6), dp(16), dp(4))
         }
-        profileCard.addView(profileSignature)
-        val statDivider = android.view.View(this).apply {
-            setBackgroundColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle))
-        }
-        profileCard.addView(statDivider, LinearLayout.LayoutParams(-1, dp(1)))
-        val statsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(8), dp(12), dp(8), dp(12))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { showRelationPicker() }
-        }
-        statFollowers = statColumn().also {
-            updateStat(it, "—", "粉丝")
-            statsRow.addView(it, LinearLayout.LayoutParams(0, -2, 1f))
-        }
-        statFollowing = statColumn().also {
-            updateStat(it, "—", "关注")
-            statsRow.addView(it, LinearLayout.LayoutParams(0, -2, 1f))
-        }
-        statLikes = statColumn().also {
-            updateStat(it, "—", "获赞")
-            statsRow.addView(it, LinearLayout.LayoutParams(0, -2, 1f))
-        }
-        profileCard.addView(statsRow)
-        val spaceAction = TextView(this).apply {
-            text = "在浏览器打开 B 站主页  ›"
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark))
-            background = rounded(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint), 10, null)
-            setOnClickListener {
-                val mid = profile?.mid ?: return@setOnClickListener
-                runCatching {
-                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://space.bilibili.com/$mid")))
-                }.onFailure {
-                    android.widget.Toast.makeText(this@AccountCenterActivity, "无法打开 B站个人空间", android.widget.Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-        profileCard.addView(spaceAction, LinearLayout.LayoutParams(-1, dp(40)).apply {
-            leftMargin = dp(16); rightMargin = dp(16); bottomMargin = dp(14)
-        })
-        root.addView(profileCard, LinearLayout.LayoutParams(-1, -2).apply {
-            leftMargin = dp(14); rightMargin = dp(14); bottomMargin = dp(12)
-        })
+        headerInfo.addView(profileSignature)
 
-        val sectionHeading = TextView(this).apply {
-            text = "个人内容"
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
-            setPadding(dp(18), dp(8), dp(18), dp(8))
-        }
-        root.addView(sectionHeading)
-        val sectionRow = LinearLayout(this).apply {
+        // 主 tab：选中项粉色下划线，和 bilimiao 的空间页一致。
+        val tabStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(12), 0, dp(12), dp(8))
+            setPadding(dp(4), dp(2), dp(4), 0)
         }
-        sectionButtons = BiliAccountSection.values().mapIndexed { index, value ->
-            TextView(this).apply {
+        val tabLabels = mutableListOf<TextView>()
+        val tabUnderlines = mutableListOf<android.view.View>()
+        BiliAccountSection.values().forEach { value ->
+            val label = TextView(this).apply {
                 text = value.title
-                textSize = 11f
+                textSize = 14f
                 gravity = Gravity.CENTER
-                setPadding(dp(4), dp(10), dp(4), dp(10))
+                setPadding(dp(13), dp(10), dp(13), dp(8))
                 setOnClickListener {
                     if (section != value) {
                         section = value
@@ -252,18 +198,62 @@ class AccountCenterActivity : ComponentActivity() {
                         loadContent(reset = true)
                     }
                 }
-            }.also { button ->
-                sectionRow.addView(button, LinearLayout.LayoutParams(dp(92), dp(44)).apply {
-                    if (index > 0) leftMargin = dp(6)
-                })
             }
+            val underline = android.view.View(this).apply {
+                setBackgroundColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
+                visibility = android.view.View.INVISIBLE
+            }
+            tabLabels.add(label)
+            tabUnderlines.add(underline)
+            val tab = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(label, LinearLayout.LayoutParams(-2, -2))
+                addView(underline, LinearLayout.LayoutParams(dp(26), dp(3)).apply { bottomMargin = dp(3) })
+            }
+            tabStrip.addView(tab, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(4) })
         }
-        val sectionScroll = android.widget.HorizontalScrollView(this).apply {
+        sectionButtons = tabLabels
+        sectionUnderlines = tabUnderlines
+        val tabScroll = android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             overScrollMode = android.view.View.OVER_SCROLL_NEVER
-            addView(sectionRow, android.view.ViewGroup.LayoutParams(-2, -2))
+            addView(tabStrip, android.view.ViewGroup.LayoutParams(-2, -2))
         }
-        root.addView(sectionScroll)
+        headerInfo.addView(tabScroll, LinearLayout.LayoutParams(-1, -2))
+
+        headerBox.addView(headerInfo, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply {
+            topMargin = coverHeight
+        })
+
+        profileAvatar = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(
+                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                36,
+                Color.WHITE
+            )
+            clipToOutline = true
+            contentDescription = "B站账号头像"
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+        }
+        headerBox.addView(
+            profileAvatar,
+            FrameLayout.LayoutParams(dp(72), dp(72), Gravity.TOP or Gravity.START).apply {
+                leftMargin = dp(16)
+                topMargin = coverHeight - dp(38)
+            }
+        )
+
+        root.addView(headerBox, LinearLayout.LayoutParams(-1, -2))
+        root.addView(
+            android.view.View(this).apply {
+                setBackgroundColor(
+                    BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+                )
+            },
+            LinearLayout.LayoutParams(-1, dp(1))
+        )
 
         submissionControls = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -919,13 +909,13 @@ class AccountCenterActivity : ComponentActivity() {
         if (!::sectionButtons.isInitialized) return
         sectionButtons.forEachIndexed { index, button ->
             val selected = BiliAccountSection.values()[index] == section
-            button.background = rounded(
-                if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_tint) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
-                9,
-                if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+            button.setTextColor(
+                if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand)
+                else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary)
             )
-            button.setTextColor(if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand_dark) else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
             button.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            sectionUnderlines.getOrNull(index)?.visibility =
+                if (selected) android.view.View.VISIBLE else android.view.View.INVISIBLE
         }
     }
 
