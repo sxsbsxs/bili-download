@@ -5,17 +5,17 @@
     android:layout_height="wrap_content"
     android:layout_marginStart="4dp"
     android:layout_marginEnd="4dp"
-    android:layout_marginBottom="@dimen/space_3"
+    android:layout_marginBottom="8dp"
     android:importantForAccessibility="no"
     android:orientation="vertical">
     <FrameLayout
         android:id="@+id/skeleton_cover_frame"
         android:layout_width="match_parent"
         android:layout_height="@dimen/feed_cover_height"
-        android:background="@drawable/bg_skeleton_block"
+        android:background="@drawable/bg_video_cover"
         android:clipToOutline="true">
         <View
-            android:layout_width="40dp"
+            android:layout_width="34dp"
             android:layout_height="13dp"
             android:layout_gravity="bottom|end"
             android:layout_margin="6dp"
@@ -25,8 +25,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="@dimen/space_2"
-        android:paddingBottom="@dimen/space_2">
+        android:paddingTop="6dp"
+        android:paddingBottom="4dp">
         <View
             android:layout_width="match_parent"
             android:layout_height="12dp"
@@ -38,25 +38,27 @@
             android:background="@drawable/bg_skeleton_block" />
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="32dp"
-            android:layout_marginTop="3dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
             <View
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/ic_account_placeholder"
-                android:scaleType="centerCrop" />
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:background="@drawable/bg_skeleton_avatar" />
             <View
-                android:layout_width="76dp"
+                android:layout_width="64dp"
                 android:layout_height="9dp"
-                android:layout_marginStart="@dimen/space_2"
+                android:layout_marginStart="5dp"
+                android:background="@drawable/bg_skeleton_block" />
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+            <View
+                android:layout_width="36dp"
+                android:layout_height="9dp"
                 android:background="@drawable/bg_skeleton_block" />
         </LinearLayout>
-        <View
-            android:layout_width="88dp"
-            android:layout_height="8dp"
-            android:layout_marginTop="1dp"
-            android:background="@drawable/bg_skeleton_block" />
     </LinearLayout>
 </LinearLayout>

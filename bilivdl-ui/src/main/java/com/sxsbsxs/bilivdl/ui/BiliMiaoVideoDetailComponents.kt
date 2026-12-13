@@ -29,10 +29,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -91,20 +91,22 @@ internal fun BiliMiaoVideoStatRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         BiliMiaoVideoStatButton(
-            icon = Icons.Default.ThumbUp,
-            count = video.likeCountText.ifBlank { "点赞" },
-            label = "点赞",
-            selected = video.userLiked,
+            icon = Icons.Default.PlayArrow,
+            count = statNumber(video.viewCountText, "播放"),
+            label = "播放",
+            selected = false,
+            enabled = false,
             modifier = Modifier.weight(1f),
-            onClick = onLike
+            onClick = {}
         )
         BiliMiaoVideoStatButton(
-            icon = Icons.Default.ThumbDown,
-            count = "点踩",
-            label = "不喜欢",
+            icon = Icons.Default.Forum,
+            count = statNumber(video.danmakuCountText, "弹幕"),
+            label = "弹幕",
             selected = false,
+            enabled = false,
             modifier = Modifier.weight(1f),
-            onClick = onDislike
+            onClick = {}
         )
         BiliMiaoVideoStatButton(
             icon = Icons.Default.MonetizationOn,
@@ -133,6 +135,10 @@ internal fun BiliMiaoVideoStatRow(
     }
 }
 
+/** 播放/弹幕字段带着「播放」「弹幕」后缀，数据行只留数字，图标已经说明了含义。 */
+private fun statNumber(text: String, fallback: String): String =
+    text.substringBefore(' ').trim().ifBlank { fallback }
+
 @Composable
 private fun BiliMiaoVideoStatButton(
     icon: ImageVector,
@@ -140,15 +146,16 @@ private fun BiliMiaoVideoStatButton(
     label: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val haptics = rememberAppHaptics()
     // B 站的操作栏是「图标 + 数字」横排，不是图标在上、文字在下的按钮。
     Row(
         modifier = modifier
-            .heightIn(min = 46.dp)
+            .heightIn(min = 40.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable {
+            .clickable(enabled = enabled) {
                 haptics.tap()
                 onClick()
             },
@@ -158,7 +165,7 @@ private fun BiliMiaoVideoStatButton(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            modifier = Modifier.size(19.dp),
+            modifier = Modifier.size(18.dp),
             tint = if (selected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -188,13 +195,13 @@ internal fun BiliMiaoUploaderRow(
     onFollow: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(
             model = biliImageRequest(LocalContext.current, avatarUrl),
             contentDescription = "UP主头像",
-            modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onOpenSpace),
+            modifier = Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onOpenSpace),
             placeholder = painterResource(R.drawable.bili_miao_guest_avatar),
             error = painterResource(R.drawable.bili_miao_guest_avatar)
         )
@@ -212,19 +219,23 @@ internal fun BiliMiaoUploaderRow(
             )
             Text(
                 text = "UP主",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                modifier = Modifier.padding(top = 2.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
         Surface(
             onClick = onFollow,
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.primary,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
         ) {
             Text(
                 "关注",
-                modifier = Modifier.padding(horizontal = 15.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
             )

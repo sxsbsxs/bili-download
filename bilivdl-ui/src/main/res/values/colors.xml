@@ -35,4 +35,7 @@
     <color name="stroke_dark">@color/outline_subtle</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
+    <color name="download_filter_bg">#FFF1F2F3</color>
+    <color name="download_filter_text">#FF61666D</color>
+    <color name="download_filter_stroke">#FFE3E5E7</color>
 </resources>

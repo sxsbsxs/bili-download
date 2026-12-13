@@ -166,36 +166,27 @@ fun BiliVideoDetailScreen(
             ) { page ->
             if (page == 0) {
                 Column(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Text(video.title, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    // bilimiao 顺序：标题 → 播放数据 → UP 主 → 操作栏 → 简介。
-                    val metaLine = listOfNotNull(
-                        video.viewCountText.takeIf { it.isNotBlank() }?.let { "$it 播放" },
-                        video.danmakuCountText.takeIf { it.isNotBlank() }?.let { "$it 弹幕" },
-                        video.publishTimeText.takeIf { it.isNotBlank() }
-                    ).joinToString("  ·  ")
-                    if (metaLine.isNotBlank()) {
-                        Text(
-                            metaLine,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    // 标题默认两行，点一下展开全文。
+                    var titleExpanded by remember(video.aid) { mutableStateOf(false) }
+                    Text(
+                        video.title,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = video.title.length > 40) { titleExpanded = !titleExpanded },
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 17.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = if (titleExpanded) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    // bilimiao 顺序：标题 → 数据行 → UP 主 → 简介 → 标签。
+                    BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onShare = onShare)
                     BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surface
-                    ) {
-                        BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onShare = onShare)
-                    }
-                    // 简介默认露出三行，点「展开」看全文，和 bilimiao 的简介卡一致。
+                    // 简介默认露出两行，点「展开」看全文，和 bilimiao 的简介卡一致。
                     val description = video.description.ifBlank { "暂无简介" }
                     Column(Modifier.fillMaxWidth()) {
                         Text(
@@ -205,8 +196,9 @@ fun BiliVideoDetailScreen(
                                     descriptionExpanded = !descriptionExpanded
                                 },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = if (descriptionExpanded) Int.MAX_VALUE else 3,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            maxLines = if (descriptionExpanded) Int.MAX_VALUE else 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         if (description.length > 45) {
@@ -222,18 +214,24 @@ fun BiliVideoDetailScreen(
                         // 标签不跟着简介折叠，登录前也能直接看到投稿分区。
                         if (video.tags.isNotEmpty()) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                             ) {
                                 video.tags.take(4).forEach { tag ->
-                                    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraSmall) {
-                                        Text(tag, Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(6.dp)) {
+                                        Text(tag, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                                     }
                                 }
                             }
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // 数据行放不下第六格（数字会被截断），点赞入口留在这排工具按钮里。
+                        TextButton(onClick = onLike, modifier = Modifier.weight(1f).height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                            Icon(Icons.Default.ThumbUp, null, modifier = Modifier.size(16.dp), tint = if (video.userLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(4.dp))
+                            Text(video.likeCountText.ifBlank { "点赞" }, color = if (video.userLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
+                        }
                         TextButton(onClick = onSpeed, modifier = Modifier.weight(1f).height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
                             BiliVdlIcon(R.drawable.bt_ic_graphic_eq_24, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(4.dp))
@@ -287,15 +285,32 @@ fun BiliVideoDetailScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = onCommentsSort, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                            BiliVdlIcon(R.drawable.bt_ic_filter_list_24, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(commentsSortLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        // 「最热 / 最新」二选一：选中粉色、未选中灰色；只有未选中项可点，避免误触反向切换。
+                        val hotSelected = commentsSortLabel.contains("热")
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Text(
+                                "最热",
+                                color = if (hotSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 13.sp,
+                                fontWeight = if (hotSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                modifier = Modifier
+                                    .clickable(enabled = !hotSelected) { onCommentsSort() }
+                                    .padding(vertical = 6.dp)
+                            )
+                            Text(
+                                "最新",
+                                color = if (hotSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                                fontSize = 13.sp,
+                                fontWeight = if (hotSelected) FontWeight.Normal else FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .clickable(enabled = hotSelected) { onCommentsSort() }
+                                    .padding(vertical = 6.dp)
+                            )
                         }
                     }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    LazyColumn(state = commentsListState, modifier = Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(vertical = Spacing.sm)) {
+                    LazyColumn(state = commentsListState, modifier = Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surface), contentPadding = PaddingValues(vertical = Spacing.sm)) {
                         items(comments, key = { it.id }) { comment ->
                             BiliMiaoReplyItem(
                                 comment = comment,

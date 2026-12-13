@@ -1,28 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/space_2"
+    android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="@color/surface"
-    app:cardCornerRadius="@dimen/card_corner_radius"
-    app:cardElevation="3dp"
-    app:strokeWidth="0dp">
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:minHeight="84dp"
         android:orientation="horizontal"
-        android:padding="12dp">
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
 
         <FrameLayout
-            android:layout_width="132dp"
-            android:layout_height="84dp"
+            android:layout_width="120dp"
+            android:layout_height="68dp"
             android:background="@drawable/bg_video_cover"
             android:clipToOutline="true">
 
@@ -40,20 +37,20 @@
                 android:layout_gravity="bottom|end"
                 android:layout_margin="4dp"
                 android:background="@drawable/bg_video_duration"
+                android:includeFontPadding="false"
                 android:paddingStart="4dp"
-                android:paddingTop="4dp"
+                android:paddingTop="1dp"
                 android:paddingEnd="4dp"
-                android:paddingBottom="4dp"
+                android:paddingBottom="1dp"
                 android:textColor="@color/white"
-                android:textSize="12sp"
-                android:textStyle="bold"
+                android:textSize="10sp"
                 android:visibility="gone" />
         </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -63,14 +60,15 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:includeFontPadding="false"
+                android:lineSpacingExtra="2dp"
                 android:maxLines="2"
                 android:textColor="@color/content_primary"
-                style="@style/BiliVdlCardTitle" />
+                android:textSize="14sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="6dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -80,35 +78,41 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_quality_pill"
                     android:includeFontPadding="false"
-                    android:paddingStart="8dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="4dp"
+                    android:paddingStart="5dp"
+                    android:paddingTop="1dp"
+                    android:paddingEnd="5dp"
+                    android:paddingBottom="1dp"
                     android:textColor="@color/content_secondary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textSize="10sp" />
 
                 <TextView
                     android:id="@+id/search_video_author"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/content_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/search_video_meta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="3dp"
                 android:ellipsize="end"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/content_secondary"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/outline_subtle" />
+</LinearLayout>

@@ -7,46 +7,51 @@
     android:orientation="vertical"
     android:background="@color/app_background">
 
-                    <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/home_search_entry"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginStart="@dimen/feed_horizontal_padding"
-                    android:layout_marginTop="@dimen/page_top_padding"
-                    android:layout_marginEnd="@dimen/feed_horizontal_padding"
-                    android:layout_marginBottom="@dimen/space_2"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:contentDescription="@string/home_search_entry_description"
-                    android:foreground="?attr/selectableItemBackground"
-                    app:cardBackgroundColor="@color/surface"
-                    app:cardCornerRadius="@dimen/card_corner_radius"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/outline_control"
-                    app:strokeWidth="1dp">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center_vertical"
-                        android:paddingStart="@dimen/space_3"
-                        android:paddingEnd="@dimen/space_3">
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_search"
-                            app:tint="@color/icon_primary" />
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/space_2"
-                            android:layout_weight="1"
-                            android:singleLine="true"
-                            android:text="@string/home_search_entry_label"
-                            android:textColor="@color/content_secondary"
-                            android:textSize="16sp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+    <FrameLayout
+        android:id="@+id/home_search_entry"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginStart="@dimen/feed_horizontal_padding"
+        android:layout_marginTop="@dimen/page_top_padding"
+        android:layout_marginEnd="@dimen/feed_horizontal_padding"
+        android:layout_marginBottom="@dimen/space_2"
+        android:background="@drawable/home_search_pill"
+        android:clickable="true"
+        android:clipToOutline="true"
+        android:contentDescription="@string/home_search_entry_description"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="12dp">
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_search"
+                app:tint="@color/content_secondary" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:singleLine="true"
+                android:text="搜索你感兴趣的内容"
+                android:textColor="@color/content_secondary"
+                android:textSize="14sp" />
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginStart="8dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_qr_scan"
+                app:tint="@color/content_secondary" />
+        </LinearLayout>
+    </FrameLayout>
 
 
 
@@ -347,7 +352,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/feed_horizontal_padding"
-                android:layout_marginTop="@dimen/space_5"
+                android:layout_marginTop="@dimen/space_3"
                 android:layout_marginEnd="@dimen/feed_horizontal_padding"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
@@ -357,21 +362,24 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/home_feed_title"
+                    android:text="推荐"
                     style="@style/BiliVdlSectionTitle" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/home_feed_refresh"
                     style="@style/BiliVdlButtonTextNeutral"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:padding="0dp"
                     android:contentDescription="@string/home_feed_refresh_description"
                     android:text=""
                     app:icon="@drawable/ic_refresh"
-                    app:iconTint="@color/icon_primary"
-                    app:iconSize="20dp" />
+                    app:iconTint="@color/icon_secondary"
+                    app:iconSize="16dp" />
             </LinearLayout>
             <TextView
                 android:id="@+id/home_feed_status"
@@ -399,11 +407,13 @@
             android:id="@+id/home_recommendations"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="@dimen/space_3"
+            android:layout_marginTop="@dimen/space_2"
             android:clipToPadding="false"
             android:overScrollMode="never"
             android:paddingStart="@dimen/feed_horizontal_padding"
             android:paddingEnd="@dimen/feed_horizontal_padding"
-            android:paddingBottom="@dimen/space_2" />
+            android:paddingBottom="@dimen/space_2"
+            app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
+            app:spanCount="2" />
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 </LinearLayout>

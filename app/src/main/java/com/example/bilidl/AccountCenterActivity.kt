@@ -54,6 +54,7 @@ class AccountCenterActivity : ComponentActivity() {
     private var homeMode = true
     private var dynamicMode = false
     private var spaceSubSection = false
+    private var cardPageToken = 0
     private var page = 1
     private var historyCursor: BiliHistoryCursorState? = null
     private var favoriteFolderId = 0L
@@ -217,6 +218,7 @@ class AccountCenterActivity : ComponentActivity() {
         }
         buildTab("主页") {
             if (!homeMode || dynamicMode || spaceSubSection) {
+                cardPageToken++
                 homeMode = true
                 dynamicMode = false
                 spaceSubSection = false
@@ -227,6 +229,7 @@ class AccountCenterActivity : ComponentActivity() {
             }
         }
         buildTab("投稿") {
+            val mid = profile?.mid
             if (homeMode || dynamicMode || spaceSubSection) {
                 homeMode = false
                 dynamicMode = false
@@ -236,11 +239,18 @@ class AccountCenterActivity : ComponentActivity() {
                 clearSelection()
                 styleSectionButtons()
                 updateSubmissionControlsVisibility()
-                loadContent(reset = true)
+            }
+            if (mid != null && mid > 0L) {
+                renderSpaceCardPage("投稿", asTab = true) {
+                    repository.fetchSpaceSectionCards(mid, "video")
+                }
+            } else {
+                statusText.text = "正在读取账号信息…"
             }
         }
         buildTab("动态") {
             if (!dynamicMode || spaceSubSection) {
+                cardPageToken++
                 homeMode = false
                 dynamicMode = true
                 spaceSubSection = false
@@ -376,6 +386,7 @@ class AccountCenterActivity : ComponentActivity() {
             visibility = android.view.View.GONE
             setOnClickListener {
                 if (spaceSubSection && favoriteFolderId == 0L) {
+                    cardPageToken++
                     spaceSubSection = false
                     homeMode = true
                     dynamicMode = false
@@ -483,9 +494,7 @@ class AccountCenterActivity : ComponentActivity() {
 
     private fun updateSubmissionControlsVisibility() {
         if (::submissionControls.isInitialized) {
-            submissionControls.visibility =
-                if (!homeMode && !dynamicMode && section == BiliAccountSection.SUBMISSIONS) android.view.View.VISIBLE
-                else android.view.View.GONE
+            submissionControls.visibility = android.view.View.GONE
         }
     }
 
@@ -830,6 +839,7 @@ class AccountCenterActivity : ComponentActivity() {
 
     /** bilimiao 式主页：视频 / 收藏 / 追番 / 最近投币 / 最近点赞，每段横滑卡片。 */
     private fun renderHome() {
+        cardPageToken++
         val account = profile ?: return
         contentList.removeAllViews()
         if (::loadMoreButton.isInitialized) loadMoreButton.visibility = android.view.View.GONE
@@ -985,29 +995,35 @@ class AccountCenterActivity : ComponentActivity() {
         renderSpaceCardPage(title) { repository.fetchFavoriteFolderContents(fid) }
     }
 
-    /** 分段展开页：纯卡片列表，不出现旧版那种带单选圈的行。 */
-    private fun renderSpaceCardPage(title: String, loader: () -> List<BiliSpaceCard>) {
-        spaceSubSection = true
-        homeMode = true
+    /** 分段展开页 / 投稿页：纯卡片列表，不出现旧版那种带单选圈的行。 */
+    private fun renderSpaceCardPage(
+        title: String,
+        asTab: Boolean = false,
+        loader: () -> List<BiliSpaceCard>
+    ) {
+        val token = ++cardPageToken
+        spaceSubSection = !asTab
+        homeMode = asTab.not()
         dynamicMode = false
         updateSubmissionControlsVisibility()
         contentList.removeAllViews()
         if (::loadMoreButton.isInitialized) loadMoreButton.visibility = android.view.View.GONE
         if (::folderBackButton.isInitialized) {
             folderBackButton.text = "‹  返回主页"
-            folderBackButton.visibility = android.view.View.VISIBLE
+            folderBackButton.visibility =
+                if (asTab) android.view.View.GONE else android.view.View.VISIBLE
         }
         statusText.setOnClickListener(null)
         statusText.text = "正在读取$title…"
         dataExecutor.execute {
             val result = runCatching { loader() }
             runOnUiThread {
-                if (!spaceSubSection) return@runOnUiThread
+                if (token != cardPageToken) return@runOnUiThread
                 contentList.removeAllViews()
                 val cards = result.getOrNull()
                 if (cards == null) {
                     statusText.text = (result.exceptionOrNull()?.message ?: "读取失败") + "\n点击这里重试"
-                    statusText.setOnClickListener { renderSpaceCardPage(title, loader) }
+                    statusText.setOnClickListener { renderSpaceCardPage(title, asTab, loader) }
                     return@runOnUiThread
                 }
                 if (cards.isEmpty()) {

@@ -9,7 +9,7 @@
     android:paddingStart="16dp"
     android:paddingEnd="16dp"
     android:paddingTop="12dp"
-    android:paddingBottom="10dp">
+    android:paddingBottom="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,8 +19,8 @@
 
         <ImageView
             android:id="@+id/comment_avatar"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:contentDescription="评论者头像，点击查看主页"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_account_placeholder" />
@@ -43,39 +43,29 @@
                     android:ellipsize="end"
                     android:maxWidth="180dp"
                     android:maxLines="1"
-                    android:textColor="@color/content_primary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/content_secondary"
+                    android:textSize="13sp" />
                 <TextView
                     android:id="@+id/comment_upper"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
                     android:background="@drawable/bg_comment_uploader"
-                    android:paddingStart="5dp"
+                    android:paddingStart="4dp"
                     android:paddingTop="2dp"
-                    android:paddingEnd="5dp"
+                    android:paddingEnd="4dp"
                     android:paddingBottom="2dp"
                     android:text="UP主"
                     android:textColor="@android:color/white"
                     android:textSize="9sp"
                     android:visibility="gone" />
             </LinearLayout>
-            <TextView
-                android:id="@+id/comment_meta"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/content_secondary"
-                android:textSize="12sp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/comment_more"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:gravity="center"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
@@ -83,7 +73,7 @@
             android:contentDescription="更多评论操作"
             android:text="⋯"
             android:textColor="@color/content_secondary"
-            android:textSize="24sp" />
+            android:textSize="22sp" />
 
     </LinearLayout>
 
@@ -91,55 +81,65 @@
         android:id="@+id/comment_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="50dp"
-        android:layout_marginTop="8dp"
-        android:lineSpacingExtra="2dp"
+        android:layout_marginStart="46dp"
+        android:layout_marginTop="6dp"
+        android:lineSpacingExtra="4dp"
         android:textColor="@color/content_primary"
         android:textSize="14sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="48dp"
-        android:layout_marginTop="5dp"
+        android:layout_marginStart="46dp"
+        android:layout_marginTop="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/comment_meta"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/content_secondary"
+            android:textSize="11sp" />
 
         <TextView
             android:id="@+id/comment_likes"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="48dp"
+            android:minHeight="40dp"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
-            android:padding="8dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
             android:textColor="@color/content_secondary"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/comment_replies"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="48dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_comment_reply_preview"
-            android:foreground="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:paddingStart="9dp"
-            android:paddingEnd="9dp"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp"
-            android:textColor="@color/content_secondary"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/comment_replies"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="46dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_comment_reply_preview"
+        android:foreground="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="36dp"
+        android:padding="8dp"
+        android:textColor="@color/content_secondary"
+        android:textSize="12sp" />
+
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginStart="50dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginStart="46dp"
+        android:layout_marginTop="10dp"
         android:background="@color/outline_subtle" />
 </LinearLayout>

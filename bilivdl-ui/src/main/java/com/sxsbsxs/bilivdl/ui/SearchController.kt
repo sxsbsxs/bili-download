@@ -4,7 +4,7 @@ import android.content.Context
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentSearchBinding
 
@@ -12,7 +12,7 @@ class SearchController(
     private val fragment: DiscoverFragment,
     private val binding: FragmentSearchBinding
 ) {
-    private lateinit var adapter: VideoAdapter
+    private lateinit var adapter: SearchResultAdapter
     private var requestToken = 0
     private var currentQuery = ""
     private var currentPage = 0
@@ -28,11 +28,8 @@ class SearchController(
             ?: error("Host Activity must implement BiliVdlUiHost")
 
     fun bind() {
-        adapter = VideoAdapter(host::openVideo, host::openUserSpace)
-        binding.searchResults.layoutManager = GridLayoutManager(
-            fragment.requireContext(),
-            BiliVdlUiKit.videoGridSpanCount(fragment.requireContext())
-        )
+        adapter = SearchResultAdapter(host::openVideo, host::openUserSpace)
+        binding.searchResults.layoutManager = LinearLayoutManager(fragment.requireContext())
         binding.searchResults.adapter = adapter
         binding.searchResults.setHasFixedSize(false)
 
@@ -68,7 +65,7 @@ class SearchController(
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
                 if (dy <= 0 || loading || !hasMore) return
-                val manager = recyclerView.layoutManager as? GridLayoutManager ?: return
+                val manager = recyclerView.layoutManager as? LinearLayoutManager ?: return
                 if (manager.itemCount > 0 &&
                     manager.findLastVisibleItemPosition() >= manager.itemCount - 5
                 ) {

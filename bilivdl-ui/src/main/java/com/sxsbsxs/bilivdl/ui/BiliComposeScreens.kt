@@ -299,7 +299,7 @@ internal fun BiliHomeScreen(
                 Row(
                     Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(start = 12.dp, end = 4.dp),
+                        .padding(start = 12.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     BiliVdlIcon(R.drawable.bt_ic_search_24, null, tint = Muted, modifier = Modifier.size(16.dp))
@@ -314,7 +314,7 @@ internal fun BiliHomeScreen(
                         decorationBox = { innerTextField ->
                             Box(contentAlignment = Alignment.CenterStart) {
                                 if (query.isBlank()) {
-                                    Text("搜索视频、UP主或粘贴链接", color = Muted, fontSize = 13.sp, maxLines = 1)
+                                    Text("搜索你感兴趣的内容", color = Muted, fontSize = 13.sp, maxLines = 1)
                                 }
                                 innerTextField()
                             }
@@ -326,14 +326,18 @@ internal fun BiliHomeScreen(
                         }
                     }
                     if (!searchMode) {
-                        Surface(onClick = { search() }, shape = CircleShape, color = Pink) {
-                            Text(
-                                "搜索",
-                                Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                                color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
+                        if (query.isNotBlank()) {
+                            Surface(onClick = { search() }, shape = CircleShape, color = Pink) {
+                                Text(
+                                    "搜索",
+                                    Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        } else {
+                            BiliVdlIcon(R.drawable.ic_qr_scan, null, tint = Muted, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -361,51 +365,37 @@ internal fun BiliHomeScreen(
         )
         Box(Modifier.fillMaxSize().pullRefresh(pullRefreshState)) {
             if (loading && videos.isEmpty()) {
-                HomeSkeletonGrid()
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text("正在加载…", color = Muted, fontSize = 13.sp)
+                }
             } else if (error.isNotBlank() && videos.isEmpty()) {
-                Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(
-                            Modifier.size(64.dp).clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.CloudOff, null, tint = Pink, modifier = Modifier.size(30.dp))
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Text("加载失败", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text(error, color = Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text("加载失败", color = Muted, fontSize = 13.sp)
+                        Text(error, color = Muted, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         TextButton(onClick = { if (searchMode) search() else popular() }) {
-                            Text("重新加载", color = Pink, fontWeight = FontWeight.SemiBold)
+                            Text("重新加载", color = Pink, fontSize = 13.sp)
                         }
                         if (error.contains("未登录") || error.contains("-101")) {
                             TextButton(onClick = { host.requestLogin() }) {
-                                Text("去登录 B站账号", color = Ink, fontWeight = FontWeight.SemiBold)
+                                Text("去登录 B站账号", color = Pink, fontSize = 13.sp)
                             }
                         }
                     }
                 }
             } else if (videos.isEmpty()) {
-                Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(
-                            Modifier.size(64.dp).clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.VideoLibrary, null, tint = Pink, modifier = Modifier.size(30.dp))
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Text(if (searchMode) "没有找到相关视频" else "暂时没有推荐内容", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text(if (searchMode) "试试更短的关键词，或检查视频链接" else "稍后刷新再试", color = Muted, fontSize = 12.sp)
+                        Text(if (searchMode) "没有找到相关视频" else "暂时没有推荐内容", color = Muted, fontSize = 13.sp)
+                        Text(if (searchMode) "试试更短的关键词，或检查视频链接" else "稍后刷新再试", color = Muted, fontSize = 13.sp)
                         TextButton(onClick = { if (searchMode) search() else popular() }) {
-                            Text("刷新", color = Pink, fontWeight = FontWeight.SemiBold)
+                            Text("刷新", color = Pink, fontSize = 13.sp)
                         }
                     }
                 }
@@ -444,9 +434,9 @@ internal fun BiliHomeScreen(
                     state = gridState,
                     columns = GridCells.Fixed(2),
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     itemsIndexed(
                         videos,
@@ -506,19 +496,27 @@ private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             video.title,
             color = Ink,
-            fontSize = 14.sp,
-            lineHeight = 19.sp,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.height(5.dp))
-        // B 站首页卡片底部只有 UP 名 + 播放量 + 弹幕数，不放头像。
+        Spacer(Modifier.height(4.dp))
+        // B 站首页卡片底部：左侧小头像 + UP 名，右侧播放量。
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(
+                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
+                contentDescription = "UP主头像",
+                modifier = Modifier.size(16.dp).clip(CircleShape),
+                placeholder = painterResource(GuestAvatar),
+                error = painterResource(GuestAvatar)
+            )
+            Spacer(Modifier.width(4.dp))
             Text(
                 video.author.ifBlank { "未知 UP 主" },
                 Modifier.weight(1f),
@@ -536,22 +534,6 @@ private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
                 )
                 Text(
                     video.play,
-                    Modifier.padding(start = 2.dp),
-                    color = Muted,
-                    fontSize = 11.sp,
-                    maxLines = 1
-                )
-            }
-            if (video.danmaku.isNotBlank()) {
-                Spacer(Modifier.width(6.dp))
-                BiliVdlIcon(
-                    R.drawable.bt_ic_danmaku_24,
-                    "弹幕数",
-                    tint = Muted,
-                    modifier = Modifier.size(12.dp)
-                )
-                Text(
-                    video.danmaku,
                     Modifier.padding(start = 2.dp),
                     color = Muted,
                     fontSize = 11.sp,
@@ -793,13 +775,13 @@ private fun HomeChannelTabs(selected: String, onSelected: (String) -> Unit) {
             ) {
                 Text(
                     item.label,
-                    color = if (active) Ink else Muted,
-                    fontSize = 15.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                    color = if (active) Pink else Muted,
+                    fontSize = 14.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
                 )
                 Spacer(Modifier.height(5.dp))
                 Box(
-                    Modifier.width(16.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
+                    Modifier.width(14.dp).height(2.dp).clip(RoundedCornerShape(1.dp))
                         .background(if (active) Pink else Color.Transparent)
                 )
             }
@@ -821,13 +803,13 @@ private fun HomeCategoryTabs(selected: String, onSelected: (String) -> Unit) {
             ) {
                 Text(
                     item.label,
-                    color = if (active) Ink else Muted,
-                    fontSize = 15.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                    color = if (active) Pink else Muted,
+                    fontSize = 14.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
                 )
                 Spacer(Modifier.height(5.dp))
                 Box(
-                    Modifier.width(16.dp).height(3.dp).clip(RoundedCornerShape(2.dp))
+                    Modifier.width(14.dp).height(2.dp).clip(RoundedCornerShape(1.dp))
                         .background(if (active) Pink else Color.Transparent)
                 )
             }
@@ -1213,44 +1195,4 @@ private fun BiliActionRow(label: String, value: String, iconRes: Int, onClick: (
     HorizontalDivider(color = Line)
 }
 
-/** Lightweight skeleton grid shown while the first feed page loads. */
-@Composable
-private fun HomeSkeletonGrid() {
-    val transition = rememberInfiniteTransition(label = "homeSkeleton")
-    val shimmer by transition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "homeSkeletonAlpha"
-    )
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        userScrollEnabled = false
-    ) {
-        items(6) {
-            Column {
-                Box(
-                    Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = shimmer))
-                )
-                Spacer(Modifier.height(8.dp))
-                Box(
-                    Modifier.fillMaxWidth(0.94f).height(14.dp).clip(RoundedCornerShape(4.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = shimmer))
-                )
-                Spacer(Modifier.height(6.dp))
-                Box(
-                    Modifier.fillMaxWidth(0.58f).height(12.dp).clip(RoundedCornerShape(4.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = shimmer))
-                )
-            }
-        }
-    }
-}
+

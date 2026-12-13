@@ -192,19 +192,22 @@
                 android:id="@+id/player_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxLines="3"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:textSize="17sp"
+                android:lineHeight="24sp"
                 style="@style/BiliVdlMediaTitle" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <ImageView
                     android:id="@+id/owner_avatar"
-                    android:layout_width="@dimen/control_min_height"
-                    android:layout_height="@dimen/control_min_height"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:contentDescription="UP主头像"
                     android:scaleType="centerCrop" />
                 <TextView
@@ -213,15 +216,17 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:textColor="@color/content_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textSize="14sp" />
             </LinearLayout>
             <TextView
                 android:id="@+id/video_stats"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="8dp"
+                android:textSize="12sp"
                 style="@style/BiliVdlSecondary" />
 
 
@@ -230,8 +235,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:maxLines="3"
+                android:maxLines="2"
                 android:ellipsize="end"
+                android:textSize="13sp"
                 android:clickable="true"
                 android:focusable="true"
                 android:background="?attr/selectableItemBackground"
@@ -438,7 +444,8 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="评论区"
+                    android:text="评论"
+                    android:textSize="15sp"
                     style="@style/BiliVdlSectionTitle" />
 
                 <com.google.android.material.button.MaterialButton
@@ -447,6 +454,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/control_min_height"
                     android:text="按热度"
+                    android:textSize="13sp"
                     app:icon="@drawable/ic_sort"
                     app:iconGravity="textStart"
                     app:iconTint="@color/icon_primary"

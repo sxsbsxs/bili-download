@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -114,8 +113,8 @@ internal fun BiliMiaoReplyItem(
                                 .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp))
                                 .padding(horizontal = 4.dp, vertical = 1.dp),
                             color = MaterialTheme.colorScheme.primary,
-                            fontSize = 10.sp,
-                            lineHeight = 10.sp,
+                            fontSize = 9.sp,
+                            lineHeight = 9.sp,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -124,12 +123,12 @@ internal fun BiliMiaoReplyItem(
                             text = "UP主",
                             maxLines = 1,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(3.dp))
                                 .background(MaterialTheme.colorScheme.primary)
                                 .padding(vertical = 2.dp, horizontal = 4.dp),
                             color = MaterialTheme.colorScheme.onPrimary,
-                            fontSize = 10.sp,
-                            lineHeight = 10.sp,
+                            fontSize = 9.sp,
+                            lineHeight = 9.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -180,21 +179,20 @@ internal fun BiliMiaoReplyItem(
                     Text(
                         text = comment.text,
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp,
                         modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                     )
                 }
-                // B 站的评论底部是「时间 · 地点」在左、点赞与回复在右，信息密度更高。
+                // B 站的评论底部是「时间 · IP 属地」在左、点赞在右。
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val metaText = buildList {
-                        if (comment.timeText.isNotBlank()) add(comment.timeText)
-                        if (comment.floor > 0L) add("#${comment.floor}")
-                        if (comment.location.isNotBlank()) add(comment.location)
-                    }.joinToString("  ·  ")
+                    val metaText = listOfNotNull(
+                        comment.timeText.takeIf { it.isNotBlank() },
+                        comment.location.takeIf { it.isNotBlank() }
+                    ).joinToString("  ·  ")
                     if (metaText.isNotBlank()) {
                         Text(
                             text = metaText,
@@ -230,36 +228,39 @@ internal fun BiliMiaoReplyItem(
                             fontSize = 11.sp
                         )
                     }
-                    Spacer(Modifier.width(18.dp))
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable(
-                                onClick = { haptics.tap(); onReplyClick() },
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            )
-                            .padding(vertical = 4.dp, horizontal = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.Forum,
-                            contentDescription = "回复评论",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(end = 3.dp).size(14.dp)
+                }
+                // 楼中楼入口：浅灰圆角底，和 B 站的回复预览块一致。
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .clickable(
+                            onClick = { haptics.tap(); onReplyClick() },
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
                         )
-                        Text(
-                            text = if (comment.replyCount > 0L) "${comment.replyCount} 条回复" else "回复",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp
-                        )
-                    }
+                        .padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.Forum,
+                        contentDescription = "回复评论",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 4.dp).size(14.dp)
+                    )
+                    Text(
+                        text = if (comment.replyCount > 0L) "${comment.replyCount} 条回复" else "回复",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
                 }
             }
         }
         HorizontalDivider(
             color = MaterialTheme.colorScheme.outlineVariant,
-            thickness = 0.5.dp,
+            thickness = 1.dp,
             modifier = Modifier.padding(start = 62.dp)
         )
     }

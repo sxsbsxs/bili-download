@@ -9,4 +9,5 @@
     <dimen name="toolbar_height">60dp</dimen><dimen name="icon_size">24dp</dimen>
     <dimen name="dialog_corner_radius">20dp</dimen><dimen name="task_card_gap">14dp</dimen>
     <dimen name="section_spacing">24dp</dimen><dimen name="player_content_padding">20dp</dimen><dimen name="feed_card_gap">14dp</dimen>
+    <dimen name="space_name_max_width">250dp</dimen>
 </resources>

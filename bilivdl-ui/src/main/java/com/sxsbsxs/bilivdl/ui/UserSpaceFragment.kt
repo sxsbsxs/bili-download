@@ -202,8 +202,11 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
                 "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36"
             )
             .build()
+        // 头图加载中或失败时都回退到粉色渐变，避免整块空白。
         Glide.with(this)
             .load(GlideUrl(url, headers))
+            .placeholder(R.drawable.bg_space_banner)
+            .error(R.drawable.bg_space_banner)
             .centerCrop()
             .into(h.userSpaceCover)
     }
