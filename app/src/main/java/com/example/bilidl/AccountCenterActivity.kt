@@ -971,8 +971,8 @@ class AccountCenterActivity : ComponentActivity() {
             "video" -> BiliAccountSection.SUBMISSIONS
             "favorite" -> BiliAccountSection.FAVORITES
             "bangumi" -> BiliAccountSection.BANGUMI
-            "coin" -> BiliAccountSection.COIN
-            "like" -> BiliAccountSection.LIKE
+            "coin" -> BiliAccountSection.COINED
+            "like" -> BiliAccountSection.RECENT_LIKES
             else -> return
         }
         spaceSubSection = true
