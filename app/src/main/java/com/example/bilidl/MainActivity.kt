@@ -7299,7 +7299,22 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             Intent.ACTION_VIEW -> source.dataString
             else -> null
         }?.trim().orEmpty()
-        if (sharedText.isBlank() || BiliLinkParser.parseTarget(sharedText) == null) return
+        if (sharedText.isBlank()) return
+        when (val target = BiliLinkParser.parseTarget(sharedText)) {
+            null -> return
+            is BiliLinkTarget.Video -> {
+                // 从「我的 B站」等页面传进来的是具体视频链接，直接进播放/解析页。
+                selectTab(0)
+                onParseClicked(target.url)
+                return
+            }
+            is BiliLinkTarget.Uploader -> {
+                selectTab(0)
+                openUserSpace(target.mid)
+                return
+            }
+            else -> Unit
+        }
 
         // Route the shared text into the visible Compose search field. The legacy
         // EditText below is intentionally invisible and must not receive shares.
