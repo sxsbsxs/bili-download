@@ -20,6 +20,7 @@ import java.util.concurrent.Executors
  * 「我的 B站 - 追番」点开后的极简详情页：封面、标题、数据、简介、分集列表。
  * 单集点击复用主界面的 ACTION_VIEW 解析入口，不额外复制一套播放逻辑。
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class BangumiDetailActivity : ComponentActivity() {
     private val dataExecutor = Executors.newSingleThreadExecutor()
     private val imageExecutor = Executors.newFixedThreadPool(2)
