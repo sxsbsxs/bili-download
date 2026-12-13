@@ -1021,10 +1021,15 @@ class AccountCenterActivity : ComponentActivity() {
     private fun openContentUrl(url: String) {
         if (selectedUrls.isNotEmpty()) {
             toggleSelection(url)
-        } else {
-            setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_SELECTED_URL, url))
-            finish()
+            return
         }
+        // 不结束本页，直接把链接交给主界面的播放/解析流程，返回键还能回到本页。
+        val intent = Intent(this, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = android.net.Uri.parse(url)
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        startActivity(intent)
     }
 
     private fun addContentItem(item: BiliAccountLibraryItem) {
