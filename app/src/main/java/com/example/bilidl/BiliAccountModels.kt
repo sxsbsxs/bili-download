@@ -1,12 +1,12 @@
 package com.example.bilidl
 
 enum class BiliAccountSection(val title: String) {
-    SUBMISSIONS("我的投稿"),
-    HISTORY("观看历史"),
+    SUBMISSIONS("投稿"),
+    HISTORY("历史"),
     WATCH_LATER("稍后再看"),
-    RECENT_LIKES("最近点赞"),
-    COINED("投币视频"),
-    COLLECTIONS("我的合集"),
+    RECENT_LIKES("点赞"),
+    COINED("投币"),
+    COLLECTIONS("合集"),
     FAVORITES("收藏夹")
 }
 

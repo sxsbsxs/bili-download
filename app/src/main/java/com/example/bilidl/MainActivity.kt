@@ -5616,7 +5616,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private var userVip = false
     private var userAvatar: Bitmap? = null
 
-    private val backgroundExecutor = Executors.newFixedThreadPool(2)
+    private val backgroundExecutor = Executors.newFixedThreadPool(3)
+    private val rankingCache =
+        java.util.concurrent.ConcurrentHashMap<Int, Pair<Long, List<BiliVdlVideo>>>()
     private val workManager by lazy { WorkManager.getInstance(applicationContext) }
     private val taskPrefs by lazy {
         getSharedPreferences("download_tasks", Context.MODE_PRIVATE)
@@ -5963,6 +5965,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun loadRanking(rid: Int, callback: (Result<List<BiliVdlVideo>>) -> Unit) {
+        // 分区数据 5 分钟内复用，来回切 tab 不再重新请求。
+        val cached = rankingCache[rid]
+        if (cached != null && System.currentTimeMillis() - cached.first < 5L * 60L * 1000L) {
+            callback(Result.success(cached.second))
+            return
+        }
         backgroundExecutor.execute {
             val result = runCatching {
                 repositoryWithSavedCookie().getRankingVideos(rid).map { item ->
@@ -5981,6 +5989,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     )
                 }
             }
+            result.onSuccess { list -> rankingCache[rid] = System.currentTimeMillis() to list }
             runOnUiThread { callback(result) }
         }
     }

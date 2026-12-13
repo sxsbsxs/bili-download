@@ -535,7 +535,7 @@ class BiliRepository(
      * Fetch public user-space details using BiliMiao's Android-app endpoint.
      * The app visitor header and the user's cookie jar are kept separate.
      */
-    fun getUserSpaceProfile(mid: Long): BiliUserSpaceProfile {
+    fun getUserSpaceProfile(mid: Long, enrich: Boolean = false): BiliUserSpaceProfile {
         require(mid > 0L) { "B站用户 UID 无效" }
         val requestCookie = cookieHeader(cookieProvider())
         val requestBuvid = visitorIdProvider()
@@ -580,7 +580,7 @@ class BiliRepository(
             card.optLong("likes")
         ).firstOrNull { it > 0L } ?: 0L
         // 有些账号的 app 空间接口不返回头图和获赞，用网页接口补一次。
-        val enrichedCover = coverRaw ?: runCatching {
+        val enrichedCover = if (!enrich) coverRaw else coverRaw ?: runCatching {
             val query = signWbi(
                 linkedMapOf(
                     "mid" to profileMid.toString(),
@@ -592,7 +592,7 @@ class BiliRepository(
                 requestJson("https://api.bilibili.com/x/space/wbi/acc/info?$query")
             ).optString("top_photo").takeIf { it.isNotBlank() }
         }.getOrNull()
-        val enrichedLikes = if (likeCount > 0L) {
+        val enrichedLikes = if (!enrich || likeCount > 0L) {
             likeCount
         } else {
             runCatching {
@@ -991,6 +991,16 @@ class BiliRepository(
      */
     fun getRankingVideos(rid: Int): List<BiliSearchVideo> {
         val safeRid = rid.coerceAtLeast(0)
+        // 旧版分区排行不需要签名、响应快，先试它；切分区不再等 WBI 握手。
+        val legacy = runCatching {
+            val root = requestJson(
+                "https://api.bilibili.com/x/web-interface/ranking/region?rid=" + safeRid + "&day=3",
+                requestBuvidHeader = visitorIdProvider()
+            )
+            parseVideoItems(checkedData(root).optJSONArray("result") ?: JSONArray())
+        }.getOrDefault(emptyList())
+        if (legacy.isNotEmpty()) return legacy
+
         // ranking/v2 现在是 WBI 接口，不签名一律 -400。
         val signed = runCatching {
             signWbi(
@@ -1000,28 +1010,16 @@ class BiliRepository(
                 )
             )
         }.getOrNull()
-        val modern: List<BiliSearchVideo> = if (signed == null) {
-            emptyList()
-        } else {
-            runCatching {
+        if (signed != null) {
+            val modern = runCatching {
                 val root = requestJson(
                     "https://api.bilibili.com/x/web-interface/ranking/v2?" + signed,
                     requestBuvidHeader = visitorIdProvider()
                 )
                 parseVideoItems(checkedData(root).optJSONArray("list") ?: JSONArray())
             }.getOrDefault(emptyList())
+            if (modern.isNotEmpty()) return modern
         }
-        if (modern.isNotEmpty()) return modern
-
-        // 旧版分区排行兜底，不需要签名。
-        val legacy = runCatching {
-            val root = requestJson(
-                "https://api.bilibili.com/x/web-interface/ranking/region?rid=" + safeRid + "&day=3",
-                requestBuvidHeader = visitorIdProvider()
-            )
-            parseVideoItems(checkedData(root).optJSONArray("result") ?: JSONArray())
-        }.getOrDefault(emptyList())
-        if (legacy.isNotEmpty()) return legacy
 
         throw IOException("B站暂时没有返回该分区内容，请稍后重试")
     }
@@ -1755,7 +1753,10 @@ class BiliRepository(
             BiliHomeFeedType.RECOMMEND -> {
                 // 推荐流需要 WBI 签名；未登录或风控时签名/请求都可能失败，
                 // 这时直接退回公开热门流，首页不能一打开就空着。
-                val recommended = runCatching {
+                // 未登录时推荐流必定 -101，别浪费一次签名+请求，
+                // 直接走公开热门流，首页秒开。
+                val loggedIn = cookieValue(cookieProvider(), "SESSDATA")?.isNotBlank() == true
+                val recommended = if (!loggedIn) null else runCatching {
                     val pageIndex = page.coerceAtMost(200)
                     val query = signWbi(
                         mapOf(
@@ -1879,9 +1880,25 @@ class BiliRepository(
                     keyword = submissionKeyword
                 )
                 val query = signWbi(parameters)
-                val data = checkedData(
-                    requestJson("https://api.bilibili.com/x/space/wbi/arc/search?$query")
-                )
+                val url = "https://api.bilibili.com/x/space/wbi/arc/search?$query"
+                val request: () -> JSONObject = {
+                    checkedData(
+                        requestJson(
+                            url,
+                            referer = "https://space.bilibili.com/$mid/video",
+                            requestBuvidHeader = visitorIdProvider()
+                        )
+                    )
+                }
+                val data = runCatching(request).getOrElse { error ->
+                    // 412 多数是短时间请求过多，歇一下重试一次。
+                    if (BiliDownloadRetryPolicy.httpStatus(error) == 412) {
+                        Thread.sleep(1200)
+                        request()
+                    } else {
+                        throw error
+                    }
+                }
                 val list = data.optJSONObject("list") ?: JSONObject()
                 val rows = list.optJSONArray("vlist") ?: JSONArray()
                 val count = data.optJSONObject("page")?.optLong("count") ?: rows.length().toLong()

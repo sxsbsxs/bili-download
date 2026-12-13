@@ -25,12 +25,12 @@ internal class BiliHttpException(
                 401, 403 -> "播放地址可能已过期或 CDN 拒绝请求。点击“重新获取地址并重试”会重新向 B 站请求播放地址；仍失败时再检查账号权限或登录状态"
                 404 -> "资源不存在或已失效，请重新解析视频"
                 408 -> "服务器响应超时，请检查网络后重试"
+                412 -> "B站风控拦截，请求太频繁，请稍等几秒后点重试"
                 425, 429 -> "请求过于频繁，已触发服务器限流，请稍后重试"
                 in 500..599 -> "CDN 服务暂时异常，可以稍后重试"
                 else -> "请检查网络连接和视频访问权限"
             }
-            return operation + "失败（HTTP " + statusCode + "）：" + hint +
-                if (detail.isBlank()) "" else "；服务器信息：" + detail.take(160)
+            return operation + "失败（HTTP " + statusCode + "）：" + hint
         }
     }
 }

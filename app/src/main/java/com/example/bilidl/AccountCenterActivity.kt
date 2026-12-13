@@ -116,8 +116,20 @@ class AccountCenterActivity : ComponentActivity() {
         updateStat(statFollowers, "—", "粉丝")
         updateStat(statFollowing, "—", "关注")
         updateStat(statLikes, "—", "获赞")
+        val statDividerColor = BiliVdlUiKit.color(
+            this@AccountCenterActivity,
+            com.sxsbsxs.bilivdl.ui.R.color.outline_subtle
+        )
         statsRow.addView(statFollowers, LinearLayout.LayoutParams(0, -2, 1f))
+        statsRow.addView(
+            android.view.View(this).apply { setBackgroundColor(statDividerColor) },
+            LinearLayout.LayoutParams(dp(1), dp(20))
+        )
         statsRow.addView(statFollowing, LinearLayout.LayoutParams(0, -2, 1f))
+        statsRow.addView(
+            android.view.View(this).apply { setBackgroundColor(statDividerColor) },
+            LinearLayout.LayoutParams(dp(1), dp(20))
+        )
         statsRow.addView(statLikes, LinearLayout.LayoutParams(0, -2, 1f))
         headerInfo.addView(statsRow, LinearLayout.LayoutParams(-1, -2))
 
@@ -181,7 +193,7 @@ class AccountCenterActivity : ComponentActivity() {
                 text = value.title
                 textSize = 14f
                 gravity = Gravity.CENTER
-                setPadding(dp(13), dp(10), dp(13), dp(8))
+                setPadding(dp(11), dp(9), dp(11), dp(7))
                 setOnClickListener {
                     if (section != value) {
                         section = value
@@ -257,7 +269,7 @@ class AccountCenterActivity : ComponentActivity() {
 
         submissionControls = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, dp(14), dp(8))
+            setPadding(dp(14), dp(10), dp(14), dp(6))
             visibility = android.view.View.GONE
         }
         val submissionSearchRow = LinearLayout(this).apply {
@@ -286,9 +298,11 @@ class AccountCenterActivity : ComponentActivity() {
         )
         submissionSearchRow.addView(
             actionButton("搜索", false).apply {
+                isSingleLine = true
+                textSize = 13f
                 setOnClickListener { runSubmissionSearch() }
             },
-            LinearLayout.LayoutParams(dp(66), dp(48)).apply { leftMargin = dp(7) }
+            LinearLayout.LayoutParams(dp(78), dp(48)).apply { leftMargin = dp(7) }
         )
         submissionControls.addView(submissionSearchRow)
 
@@ -328,7 +342,7 @@ class AccountCenterActivity : ComponentActivity() {
         }
         submissionControls.addView(
             submissionPartitionButton,
-            LinearLayout.LayoutParams(-1, dp(48))
+            LinearLayout.LayoutParams(-2, dp(34)).apply { topMargin = dp(2) }
         )
         root.addView(submissionControls)
 
@@ -485,7 +499,7 @@ class AccountCenterActivity : ComponentActivity() {
         dataExecutor.execute {
             try {
                 val account = repository.getMyAccountProfile()
-                val space = runCatching { repository.getUserSpaceProfile(account.mid) }.getOrNull()
+                val space = runCatching { repository.getUserSpaceProfile(account.mid, enrich = true) }.getOrNull()
                 runOnUiThread {
                     profile = account
                     profileName.text = account.username.ifBlank { "B站用户" }
@@ -635,6 +649,7 @@ class AccountCenterActivity : ComponentActivity() {
                         data.items.forEach(::addContentItem)
                         // B 站列表页不显示「N 条内容」这类计数过程文案。
                         statusText.text = if (contentList.childCount == 0) "这里还没有内容" else ""
+                    statusText.setOnClickListener(null)
                     }
                     loadMoreButton.visibility =
                         if (data.hasMore) android.view.View.VISIBLE else android.view.View.GONE
@@ -658,7 +673,9 @@ class AccountCenterActivity : ComponentActivity() {
                     }
                     page = (requestedPage - 1).coerceAtLeast(0)
                     loadMoreButton.isEnabled = true
-                    statusText.text = error.message ?: "读取" + requestedSection.title + "失败"
+                    statusText.text = (error.message ?: "读取" + requestedSection.title + "失败") +
+                        "\n点击这里重试"
+                    statusText.setOnClickListener { loadContent(reset = true) }
                     loadMoreButton.visibility =
                         if (contentList.childCount > 0) android.view.View.VISIBLE else android.view.View.GONE
                 }
