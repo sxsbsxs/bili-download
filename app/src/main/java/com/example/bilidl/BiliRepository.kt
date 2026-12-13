@@ -966,14 +966,33 @@ class BiliRepository(
      */
     fun getRankingVideos(rid: Int): List<BiliSearchVideo> {
         val safeRid = rid.coerceAtLeast(0)
-        val root = requestJson(
-            "https://api.bilibili.com/x/web-interface/ranking/v2?rid=" + safeRid + "&type=all"
+        // ranking/v2 现在是 WBI 接口，不签名一律 -400。
+        val signed = signWbi(
+            linkedMapOf(
+                "rid" to safeRid.toString(),
+                "type" to "all"
+            )
         )
-        val data = checkedData(root)
-        val list = data.optJSONArray("list") ?: JSONArray()
-        val results = parseVideoItems(list)
-        if (results.isEmpty()) throw IOException("B站暂时没有返回该分区内容，请稍后重试")
-        return results
+        val modern = runCatching {
+            val root = requestJson(
+                "https://api.bilibili.com/x/web-interface/ranking/v2?" + signed,
+                requestBuvidHeader = visitorIdProvider()
+            )
+            parseVideoItems(checkedData(root).optJSONArray("list") ?: JSONArray())
+        }.getOrDefault(emptyList())
+        if (modern.isNotEmpty()) return modern
+
+        // 旧版分区排行兜底，不需要签名。
+        val legacy = runCatching {
+            val root = requestJson(
+                "https://api.bilibili.com/x/web-interface/ranking/region?rid=" + safeRid + "&day=3",
+                requestBuvidHeader = visitorIdProvider()
+            )
+            parseVideoItems(checkedData(root).optJSONArray("result") ?: JSONArray())
+        }.getOrDefault(emptyList())
+        if (legacy.isNotEmpty()) return legacy
+
+        throw IOException("B站暂时没有返回该分区内容，请稍后重试")
     }
 
     /** Fetch Bilibili's public keyword suggestions for the inline search box. */    fun getSearchSuggestions(keyword: String): List<String> {
@@ -1448,12 +1467,17 @@ class BiliRepository(
             }
         }
 
+        val isMediaCategory = category == BiliSearchCategory.ANIME ||
+            category == BiliSearchCategory.FILM_TV
         val parameters = linkedMapOf(
             "search_type" to category.apiType,
             "keyword" to cleanKeyword,
-            "page" to page.toString(),
-            "order" to BiliSearchOrderPolicy.normalize(order)
+            "page" to page.toString()
         )
+        // 番剧/影视没有 totalrank 这类视频排序，带上去会被 B站判成非法参数。
+        if (!isMediaCategory) {
+            parameters["order"] = BiliSearchOrderPolicy.normalize(order)
+        }
         val parseItems: (JSONArray) -> List<BiliSearchResult> = if (
             category == BiliSearchCategory.USER
         ) {
@@ -1461,7 +1485,6 @@ class BiliRepository(
         } else {
             { items -> parseBiliSearchItems(items, category) }
         }
-        val safeOrder = BiliSearchOrderPolicy.normalize(order)
         // 搜索接口没有 buvid3 cookie 时很容易 412，匿名状态下也补一个。
         val searchCookie = listOfNotNull(
             cookieHeader(cookieProvider()),
@@ -1472,10 +1495,7 @@ class BiliRepository(
         val plainAttempt = runCatching {
             val root = requestJson(
                 "https://api.bilibili.com/x/web-interface/search/type?" +
-                    "search_type=" + category.apiType +
-                    "&keyword=" + encode(cleanKeyword) +
-                    "&page=" + page +
-                    "&order=" + safeOrder,
+                    parameters.entries.joinToString("&") { encode(it.key) + "=" + encode(it.value) },
                 cookieOverride = searchCookie,
                 requestBuvidHeader = visitorIdProvider()
             )
@@ -1513,19 +1533,17 @@ class BiliRepository(
             addAll(wbiAttempt.getOrDefault(emptyList()))
             addAll(aggregateAttempt.getOrDefault(emptyList()))
         }.distinctBy { it.url }
-        if (merged.isNotEmpty()) return merged
+        // 只要有一个来源正常返回，就以它为准；空结果代表「真的没有」，
+        // 不能因为另一个来源被风控就报错。
+        val attempts = listOf(plainAttempt, wbiAttempt, aggregateAttempt)
+        if (merged.isNotEmpty() || attempts.any { it.isSuccess }) return merged
 
-        val failure = plainAttempt.exceptionOrNull()
-            ?: aggregateAttempt.exceptionOrNull()
-            ?: wbiAttempt.exceptionOrNull()
-        if (failure != null) {
-            throw IOException(
-                "B站${category.displayName}搜索暂不可用：" +
-                    (failure.message ?: "请求被限制，请稍后重试"),
-                failure
-            )
-        }
-        return emptyList()
+        val failure = attempts.firstNotNullOfOrNull { it.exceptionOrNull() }
+        throw IOException(
+            "B站${category.displayName}搜索暂不可用：" +
+                (failure?.message ?: "请求被限制，请稍后重试"),
+            failure
+        )
     }
 
     private fun parseBiliAggregateSearchResults(root: JSONObject): List<BiliSearchResult> {

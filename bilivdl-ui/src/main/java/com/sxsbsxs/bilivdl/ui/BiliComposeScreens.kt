@@ -366,6 +366,11 @@ internal fun BiliHomeScreen(
                         TextButton(onClick = { if (searchMode) search() else popular() }) {
                             Text("重新加载", color = Pink, fontWeight = FontWeight.SemiBold)
                         }
+                        if (error.contains("未登录") || error.contains("-101")) {
+                            TextButton(onClick = { host.requestLogin() }) {
+                                Text("去登录 B站账号", color = Ink, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
                 }
             } else if (videos.isEmpty()) {
