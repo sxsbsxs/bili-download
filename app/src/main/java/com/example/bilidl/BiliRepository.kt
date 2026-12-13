@@ -321,6 +321,23 @@ data class BiliUserSpaceProfile(
     val isSelf: Boolean = false
 )
 
+/** 个人空间「主页」里一段横滑卡片（视频 / 收藏 / 追番 / 投币 / 点赞）。 */
+data class BiliSpaceCard(
+    val title: String,
+    val subtitle: String,
+    val coverUrl: String?,
+    val url: String,
+    val badge: String = "",
+    val poster: Boolean = false
+)
+
+data class BiliSpaceSectionData(
+    val key: String,
+    val title: String,
+    val total: Int,
+    val cards: List<BiliSpaceCard>
+)
+
 data class BiliArchivePage(
     val videos: List<BiliSearchVideo>,
     val page: Int,
@@ -620,6 +637,145 @@ class BiliRepository(
             isSelf = viewerMid > 0L && viewerMid == profileMid
         )
     }
+
+    /**
+     * BiliMiao 式个人空间主页：视频 / 收藏 / 追番 / 最近投币 / 最近点赞 五段，
+     * 每段只取第一页卡片，失败的那一段直接跳过，不影响其它段。
+     */
+    fun fetchSpaceHomeSections(mid: Long): List<BiliSpaceSectionData> {
+        require(mid > 0L) { "B站用户 UID 无效" }
+        val sections = mutableListOf<BiliSpaceSectionData>()
+        runCatching { fetchSpaceFavoriteSection(mid) }.getOrNull()?.let(sections::add)
+        runCatching { fetchSpaceBangumiSection(mid) }.getOrNull()?.let(sections::add)
+        runCatching { fetchSpaceCoinSection(mid) }.getOrNull()?.let(sections::add)
+        runCatching { fetchSpaceLikeSection(mid) }.getOrNull()?.let(sections::add)
+        // 投稿列表最慢（要 WBI 签名），放最后，前面几段先拿到。
+        runCatching { fetchSpaceVideoSection(mid) }.getOrNull()?.let(sections::add)
+        return sections
+    }
+
+    private fun spaceJson(url: String, mid: Long): JSONObject = requestJson(
+        url,
+        referer = "https://space.bilibili.com/$mid/",
+        requestBuvidHeader = visitorIdProvider()
+    )
+
+    private fun fetchSpaceVideoSection(mid: Long): BiliSpaceSectionData {
+        val page = fetchAccountPage(BiliAccountSection.SUBMISSIONS, mid, 1)
+        return BiliSpaceSectionData(
+            key = "video",
+            title = "视频",
+            total = page.items.size,
+            cards = page.items.take(12).map {
+                BiliSpaceCard(it.title, it.author, it.coverUrl, it.url, it.detail)
+            }
+        )
+    }
+
+    private fun fetchSpaceFavoriteSection(mid: Long): BiliSpaceSectionData {
+        val data = checkedData(
+            spaceJson("https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid&web_location=333.1387", mid)
+        )
+        val list = data.optJSONArray("list") ?: JSONArray()
+        val cards = (0 until list.length()).mapNotNull { index ->
+            val folder = list.optJSONObject(index) ?: return@mapNotNull null
+            val fid = folder.optLong("id").takeIf { it > 0L } ?: folder.optLong("fid")
+            val title = cleanSearchText(folder.optString("title")).ifBlank { "收藏夹" }
+            val count = folder.optInt("media_count")
+            BiliSpaceCard(
+                title = title,
+                subtitle = count.toString() + "个内容",
+                coverUrl = secureBiliImageUrl(folder.optString("cover")),
+                url = "https://space.bilibili.com/$mid/favlist?fid=$fid",
+                badge = if (folder.optInt("attr") and 1 == 1) "私密" else ""
+            )
+        }
+        return BiliSpaceSectionData(
+            key = "favorite",
+            title = "收藏",
+            total = data.optInt("count", cards.size),
+            cards = cards.take(12)
+        )
+    }
+
+    private fun fetchSpaceBangumiSection(mid: Long): BiliSpaceSectionData {
+        val data = checkedData(
+            spaceJson(
+                "https://api.bilibili.com/x/space/bangumi/follow/list?type=1&follow_status=0&pn=1&ps=12&vmid=$mid",
+                mid
+            )
+        )
+        val list = data.optJSONArray("list") ?: JSONArray()
+        val cards = (0 until list.length()).mapNotNull { index ->
+            val item = list.optJSONObject(index) ?: return@mapNotNull null
+            val seasonId = item.optLong("season_id").takeIf { it > 0L }
+                ?: item.optLong("seasonId").takeIf { it > 0L }
+                ?: return@mapNotNull null
+            val ep = item.optJSONObject("new_ep")?.optString("index_show").orEmpty()
+            val totalEp = item.optInt("total_count")
+            BiliSpaceCard(
+                title = cleanSearchText(item.optString("title")).ifBlank { "追番" },
+                subtitle = "",
+                coverUrl = secureBiliImageUrl(item.optString("cover")),
+                url = "https://www.bilibili.com/bangumi/play/ss$seasonId",
+                badge = ep.ifBlank { if (totalEp > 0) "全" + totalEp + "话" else "" },
+                poster = true
+            )
+        }
+        return BiliSpaceSectionData(
+            key = "bangumi",
+            title = "追番",
+            total = data.optInt("total", cards.size),
+            cards = cards
+        )
+    }
+
+    private fun fetchSpaceCoinSection(mid: Long): BiliSpaceSectionData {
+        val data = checkedData(
+            spaceJson("https://api.bilibili.com/x/space/coin/video?vmid=$mid&pn=1&ps=20", mid)
+        )
+        val list = data.optJSONArray("list") ?: JSONArray()
+        return BiliSpaceSectionData(
+            key = "coin",
+            title = "最近投币",
+            total = list.length(),
+            cards = parseSpaceArchiveCards(list).take(12)
+        )
+    }
+
+    private fun fetchSpaceLikeSection(mid: Long): BiliSpaceSectionData {
+        val data = checkedData(
+            spaceJson("https://api.bilibili.com/x/space/like/video?vmid=$mid&pn=1&ps=20", mid)
+        )
+        val list = data.optJSONArray("list") ?: JSONArray()
+        return BiliSpaceSectionData(
+            key = "like",
+            title = "最近点赞",
+            total = list.length(),
+            cards = parseSpaceArchiveCards(list).take(12)
+        )
+    }
+
+    private fun parseSpaceArchiveCards(list: JSONArray): List<BiliSpaceCard> =
+        (0 until list.length()).mapNotNull { index ->
+            val item = list.optJSONObject(index) ?: return@mapNotNull null
+            val bvid = item.optString("bvid")
+                .takeIf { it.matches(Regex("""BV[0-9A-Za-z]{10}""")) }
+            val aid = item.optLong("aid").takeIf { it > 0L } ?: 0L
+            if (bvid == null && aid <= 0L) return@mapNotNull null
+            val url = if (bvid != null) {
+                "https://www.bilibili.com/video/$bvid"
+            } else {
+                "https://www.bilibili.com/video/av$aid"
+            }
+            BiliSpaceCard(
+                title = cleanSearchText(item.optString("title")).ifBlank { "B站视频" },
+                subtitle = item.optJSONObject("owner")?.optString("name").orEmpty(),
+                coverUrl = secureBiliImageUrl(item.optString("pic")),
+                url = url,
+                badge = formatSearchDuration(item.optInt("duration"))
+            )
+        }
 
     /** Read the current user's public following/follower names for the account center. */
     fun getUserRelationNames(mid: Long, followers: Boolean, page: Int = 1): List<String> {
@@ -1993,6 +2149,22 @@ class BiliRepository(
                         hasMore = archivePage.hasMore
                     )
                 }
+            }
+
+            BiliAccountSection.BANGUMI -> {
+                val bangumi = fetchSpaceBangumiSection(mid)
+                BiliAccountLibraryPage(
+                    items = bangumi.cards.map {
+                        BiliAccountLibraryItem(
+                            title = it.title,
+                            author = "番剧",
+                            detail = it.badge,
+                            coverUrl = it.coverUrl,
+                            url = it.url
+                        )
+                    },
+                    hasMore = false
+                )
             }
 
             BiliAccountSection.FAVORITES -> {

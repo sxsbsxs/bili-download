@@ -51,6 +51,7 @@ class AccountCenterActivity : ComponentActivity() {
 
     private var profile: BiliAccountProfile? = null
     private var section = BiliAccountSection.SUBMISSIONS
+    private var homeMode = true
     private var page = 1
     private var historyCursor: BiliHistoryCursorState? = null
     private var favoriteFolderId = 0L
@@ -188,28 +189,13 @@ class AccountCenterActivity : ComponentActivity() {
         }
         val tabLabels = mutableListOf<TextView>()
         val tabUnderlines = mutableListOf<android.view.View>()
-        BiliAccountSection.values().forEach { value ->
+        fun buildTab(text: String, onSelect: () -> Unit) {
             val label = TextView(this).apply {
-                text = value.title
+                this.text = text
                 textSize = 14f
                 gravity = Gravity.CENTER
                 setPadding(dp(11), dp(9), dp(11), dp(7))
-                setOnClickListener {
-                    if (section != value) {
-                        section = value
-                        favoriteFolderId = 0L
-                        favoriteFolderTitle = ""
-                        collectionId = 0L
-                        collectionTitle = ""
-                        collectionIsSeries = false
-                        historyCursor = null
-                        clearSelection()
-                        page = 1
-                        updateSubmissionControlsVisibility()
-                        styleSectionButtons()
-                        loadContent(reset = true)
-                    }
-                }
+                setOnClickListener { onSelect() }
             }
             val underline = android.view.View(this).apply {
                 setBackgroundColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
@@ -224,6 +210,34 @@ class AccountCenterActivity : ComponentActivity() {
                 addView(underline, LinearLayout.LayoutParams(dp(26), dp(3)).apply { bottomMargin = dp(3) })
             }
             tabStrip.addView(tab, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(4) })
+        }
+        buildTab("主页") {
+            if (!homeMode) {
+                homeMode = true
+                clearSelection()
+                styleSectionButtons()
+                updateSubmissionControlsVisibility()
+                renderHome()
+            }
+        }
+        BiliAccountSection.values().forEach { value ->
+            buildTab(value.title) {
+                if (homeMode || section != value) {
+                    homeMode = false
+                    section = value
+                    favoriteFolderId = 0L
+                    favoriteFolderTitle = ""
+                    collectionId = 0L
+                    collectionTitle = ""
+                    collectionIsSeries = false
+                    historyCursor = null
+                    clearSelection()
+                    page = 1
+                    updateSubmissionControlsVisibility()
+                    styleSectionButtons()
+                    loadContent(reset = true)
+                }
+            }
         }
         sectionButtons = tabLabels
         sectionUnderlines = tabUnderlines
@@ -453,7 +467,7 @@ class AccountCenterActivity : ComponentActivity() {
     private fun updateSubmissionControlsVisibility() {
         if (::submissionControls.isInitialized) {
             submissionControls.visibility =
-                if (section == BiliAccountSection.SUBMISSIONS) android.view.View.VISIBLE
+                if (!homeMode && section == BiliAccountSection.SUBMISSIONS) android.view.View.VISIBLE
                 else android.view.View.GONE
         }
     }
@@ -535,7 +549,7 @@ class AccountCenterActivity : ComponentActivity() {
                     profileAvatar.clipToOutline = true
                     loadCover(profileAvatar, avatarUrl)
                     statusText.text = ""
-                    loadContent(reset = true)
+                    if (homeMode) renderHome() else loadContent(reset = true)
                 }
             } catch (error: Exception) {
                 runOnUiThread {
@@ -787,6 +801,168 @@ class AccountCenterActivity : ComponentActivity() {
         loadCover(cover, folder.coverUrl)
     }
 
+    /** bilimiao 式主页：视频 / 收藏 / 追番 / 最近投币 / 最近点赞，每段横滑卡片。 */
+    private fun renderHome() {
+        val account = profile ?: return
+        contentList.removeAllViews()
+        statusText.setOnClickListener(null)
+        statusText.text = "正在读取主页…"
+        dataExecutor.execute {
+            val result = runCatching { repository.fetchSpaceHomeSections(account.mid) }
+            runOnUiThread {
+                if (!homeMode) return@runOnUiThread
+                contentList.removeAllViews()
+                val sections = result.getOrNull()
+                if (sections == null) {
+                    statusText.text = (result.exceptionOrNull()?.message ?: "主页读取失败") + "\n点击这里重试"
+                    statusText.setOnClickListener { renderHome() }
+                    return@runOnUiThread
+                }
+                statusText.text = if (sections.isEmpty()) "暂无内容" else ""
+                sections.forEach { addHomeSection(it) }
+            }
+        }
+    }
+
+    private fun addHomeSection(data: BiliSpaceSectionData) {
+        val block = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(12), dp(4), dp(8))
+        }
+        header.addView(
+            TextView(this).apply {
+                text = data.title + "  " + data.total
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            },
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+        if (data.cards.isNotEmpty()) {
+            header.addView(TextView(this).apply {
+                text = "查看更多 ›"
+                textSize = 12f
+                setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand))
+                setPadding(dp(8), dp(4), 0, dp(4))
+                setOnClickListener { openHomeSection(data.key) }
+            })
+        }
+        block.addView(header)
+
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        data.cards.forEach { card ->
+            row.addView(
+                buildHomeCard(card),
+                LinearLayout.LayoutParams(if (card.poster) dp(100) else dp(158), -2).apply {
+                    rightMargin = dp(10)
+                }
+            )
+        }
+        block.addView(
+            android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = android.view.View.OVER_SCROLL_NEVER
+                addView(row, android.view.ViewGroup.LayoutParams(-2, -2))
+            }
+        )
+        contentList.addView(block, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun buildHomeCard(card: BiliSpaceCard): LinearLayout {
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openContentUrl(card.url) }
+            setOnLongClickListener {
+                toggleSelection(card.url)
+                true
+            }
+        }
+        val coverBox = FrameLayout(this)
+        val cover = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(
+                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.surface_raised),
+                8,
+                null
+            )
+            clipToOutline = true
+        }
+        coverBox.addView(cover, FrameLayout.LayoutParams(-1, -1))
+        if (card.badge.isNotBlank()) {
+            coverBox.addView(
+                TextView(this).apply {
+                    text = card.badge
+                    textSize = 9f
+                    setTextColor(Color.WHITE)
+                    background = rounded(Color.parseColor("#99000000"), 4, null)
+                    setPadding(dp(4), dp(1), dp(4), dp(1))
+                },
+                FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
+                    rightMargin = dp(4)
+                    bottomMargin = dp(4)
+                }
+            )
+        }
+        column.addView(coverBox, LinearLayout.LayoutParams(-1, if (card.poster) dp(133) else dp(88)))
+        column.addView(TextView(this).apply {
+            text = card.title
+            textSize = 12f
+            setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_primary))
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(6), 0, 0)
+        })
+        if (card.subtitle.isNotBlank()) {
+            column.addView(TextView(this).apply {
+                text = card.subtitle
+                textSize = 10f
+                setTextColor(BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary))
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(2), 0, 0)
+            })
+        }
+        loadCover(cover, card.coverUrl)
+        return column
+    }
+
+    private fun openHomeSection(key: String) {
+        val target = when (key) {
+            "video" -> BiliAccountSection.SUBMISSIONS
+            "favorite" -> BiliAccountSection.FAVORITES
+            "bangumi" -> BiliAccountSection.BANGUMI
+            "coin" -> BiliAccountSection.COINED
+            "like" -> BiliAccountSection.RECENT_LIKES
+            else -> return
+        }
+        homeMode = false
+        section = target
+        favoriteFolderId = 0L
+        favoriteFolderTitle = ""
+        collectionId = 0L
+        collectionTitle = ""
+        collectionIsSeries = false
+        historyCursor = null
+        page = 1
+        clearSelection()
+        updateSubmissionControlsVisibility()
+        styleSectionButtons()
+        loadContent(reset = true)
+    }
+
+    private fun openContentUrl(url: String) {
+        if (selectedUrls.isNotEmpty()) {
+            toggleSelection(url)
+        } else {
+            setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_SELECTED_URL, url))
+            finish()
+        }
+    }
+
     private fun addContentItem(item: BiliAccountLibraryItem) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -925,7 +1101,8 @@ class AccountCenterActivity : ComponentActivity() {
     private fun styleSectionButtons() {
         if (!::sectionButtons.isInitialized) return
         sectionButtons.forEachIndexed { index, button ->
-            val selected = BiliAccountSection.values()[index] == section
+            val selected = if (index == 0) homeMode
+            else !homeMode && BiliAccountSection.values()[index - 1] == section
             button.setTextColor(
                 if (selected) BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand)
                 else BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.content_secondary)

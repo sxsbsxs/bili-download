@@ -7,7 +7,8 @@ enum class BiliAccountSection(val title: String) {
     RECENT_LIKES("点赞"),
     COINED("投币"),
     COLLECTIONS("合集"),
-    FAVORITES("收藏夹")
+    FAVORITES("收藏夹"),
+    BANGUMI("追番")
 }
 
 enum class BiliSubmissionOrder(val title: String, val apiValue: String) {
