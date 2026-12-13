@@ -805,6 +805,8 @@ class AccountCenterActivity : ComponentActivity() {
     private fun renderHome() {
         val account = profile ?: return
         contentList.removeAllViews()
+        if (::loadMoreButton.isInitialized) loadMoreButton.visibility = android.view.View.GONE
+        if (::folderBackButton.isInitialized) folderBackButton.visibility = android.view.View.GONE
         statusText.setOnClickListener(null)
         statusText.text = "正在读取主页…"
         dataExecutor.execute {
