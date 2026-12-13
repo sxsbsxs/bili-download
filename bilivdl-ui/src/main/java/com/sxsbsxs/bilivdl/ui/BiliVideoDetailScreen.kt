@@ -1,15 +1,16 @@
 package com.sxsbsxs.bilivdl.ui
 
 import android.view.View
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -129,18 +130,45 @@ fun BiliVideoDetailScreen(
                         }
                     }
                 }
-                Surface(
-                    onClick = onDanmaku,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 78.dp),
-                    color = Color.Black.copy(alpha = 0.58f),
-                    contentColor = Color.White,
-                    shape = CircleShape,
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f))
+                // 播放器底部控制条：点赞 / 倍速 / 弹幕设置 / 发弹幕 / 弹幕开关。
+                // 信息区不再重复这一整行操作，避免同一页出现两套入口。
+                Row(
+                    Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 78.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        BiliVdlIcon(R.drawable.bt_ic_danmaku_24, null, modifier = Modifier.size(17.dp), tint = if (danmakuVisible) MaterialTheme.colorScheme.primary else Color.White)
-                        Text("弹幕", color = Color.White, fontSize = 11.sp)
-                    }
+                    PlayerOverlayChip(
+                        iconRes = R.drawable.ic_action_like,
+                        label = video.likeCountText.ifBlank { "点赞" },
+                        contentDescription = "点赞",
+                        tint = if (video.userLiked) MaterialTheme.colorScheme.primary else Color.White,
+                        onClick = onLike
+                    )
+                    PlayerOverlayChip(
+                        iconRes = R.drawable.ic_speed,
+                        label = speedLabel.substringAfter(' ', "1.0x").ifBlank { "1.0x" },
+                        contentDescription = speedLabel,
+                        onClick = onSpeed
+                    )
+                    PlayerOverlayChip(
+                        iconRes = R.drawable.bt_ic_tune_24,
+                        label = null,
+                        contentDescription = "弹幕设置",
+                        onClick = onDanmakuSettings
+                    )
+                    PlayerOverlayChip(
+                        iconRes = R.drawable.ic_send,
+                        label = null,
+                        contentDescription = "发送弹幕",
+                        onClick = onSendDanmaku
+                    )
+                    PlayerOverlayChip(
+                        iconRes = R.drawable.bt_ic_danmaku_24,
+                        label = "弹幕",
+                        contentDescription = "弹幕开关",
+                        tint = if (danmakuVisible) MaterialTheme.colorScheme.primary else Color.White,
+                        onClick = onDanmaku
+                    )
                 }
             }
             Row(
@@ -166,10 +194,11 @@ fun BiliVideoDetailScreen(
             ) { page ->
             if (page == 0) {
                 Column(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = Spacing.list, end = Spacing.list, top = Spacing.list, bottom = 20.dp)
                 ) {
-                    // 标题默认两行，点一下展开全文。
+                    // 标题：16sp 加粗两行，点一下展开全文。
                     var titleExpanded by remember(video.aid) { mutableStateOf(false) }
                     Text(
                         video.title,
@@ -177,82 +206,87 @@ fun BiliVideoDetailScreen(
                             .fillMaxWidth()
                             .clickable(enabled = video.title.length > 40) { titleExpanded = !titleExpanded },
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 17.sp,
-                        lineHeight = 24.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = if (titleExpanded) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    // bilimiao 顺序：标题 → 数据行 → UP 主 → 简介 → 标签。
-                    BiliMiaoVideoStatRow(video = video, onLike = onLike, onDislike = onDislike, onCoin = onCoin, onFavorite = onFavorite, onShare = onShare)
-                    BiliMiaoUploaderRow(name = video.author, avatarUrl = video.authorAvatarUrl, onOpenSpace = onUploader, onFollow = onFollow)
-                    // 简介默认露出两行，点「展开」看全文，和 bilimiao 的简介卡一致。
+                    Spacer(Modifier.height(8.dp))
+                    // 播放 / 弹幕 / 投币 / 收藏 / 分享：等分 5 格，图标和数字垂直居中。
+                    BiliMiaoVideoStatRow(
+                        video = video,
+                        onCoin = onCoin,
+                        onFavorite = onFavorite,
+                        onShare = onShare
+                    )
+                    Spacer(Modifier.height(Spacing.list))
+                    BiliMiaoUploaderRow(
+                        name = video.author,
+                        subtitle = listOf("UP主", video.publishTimeText)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" · "),
+                        avatarUrl = video.authorAvatarUrl,
+                        onOpenSpace = onUploader,
+                        onFollow = onFollow
+                    )
+                    Spacer(Modifier.height(Spacing.list))
+                    // 简介 12sp 灰色两行，右侧「展开」看全文。
                     val description = video.description.ifBlank { "暂无简介" }
-                    Column(Modifier.fillMaxWidth()) {
+                    val descriptionExpandable = description.length > 45
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         Text(
                             description,
-                            modifier = Modifier.fillMaxWidth()
-                                .clickable(enabled = description.length > 45) {
-                                    descriptionExpanded = !descriptionExpanded
-                                },
+                            modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
                             maxLines = if (descriptionExpanded) Int.MAX_VALUE else 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (description.length > 45) {
+                        if (descriptionExpandable) {
                             Text(
                                 if (descriptionExpanded) "收起" else "展开",
-                                modifier = Modifier.align(Alignment.End)
+                                modifier = Modifier
+                                    .padding(start = 8.dp)
                                     .clickable { descriptionExpanded = !descriptionExpanded }
-                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                    .padding(vertical = 1.dp),
                                 color = MaterialTheme.colorScheme.primary,
-                                fontSize = 12.sp
+                                fontSize = 12.sp,
+                                maxLines = 1
                             )
                         }
-                        // 标签不跟着简介折叠，登录前也能直接看到投稿分区。
-                        if (video.tags.isNotEmpty()) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                            ) {
-                                video.tags.take(4).forEach { tag ->
-                                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(6.dp)) {
-                                        Text(tag, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                                    }
+                    }
+                    // 标签不跟着简介折叠，登录前也能直接看到投稿分区。
+                    if (video.tags.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                        ) {
+                            video.tags.take(6).forEach { tag ->
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    shape = RoundedCornerShape(4.dp)
+                                ) {
+                                    Text(
+                                        tag,
+                                        Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 10.sp,
+                                        maxLines = 1
+                                    )
                                 }
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        // 数据行放不下第六格（数字会被截断），点赞入口留在这排工具按钮里。
-                        TextButton(onClick = onLike, modifier = Modifier.weight(1f).height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                            Icon(Icons.Default.ThumbUp, null, modifier = Modifier.size(16.dp), tint = if (video.userLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(4.dp))
-                            Text(video.likeCountText.ifBlank { "点赞" }, color = if (video.userLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
-                        }
-                        TextButton(onClick = onSpeed, modifier = Modifier.weight(1f).height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                            BiliVdlIcon(R.drawable.bt_ic_graphic_eq_24, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(4.dp))
-                            Text(speedLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
-                        }
-                        TextButton(onClick = onDanmakuSettings, modifier = Modifier.weight(1f).height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                            BiliVdlIcon(R.drawable.bt_ic_tune_24, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(4.dp))
-                            Text("弹幕设置", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
-                        }
-                        TextButton(onClick = onSendDanmaku, modifier = Modifier.weight(1f).height(36.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                            BiliVdlIcon(R.drawable.bt_ic_danmaku_24, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(4.dp))
-                            Text("发送弹幕", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
-                        }
-                    }
-                    // 下载是这个应用的主操作，用实心主按钮而不是描边次要按钮。
+                    Spacer(Modifier.height(Spacing.list))
+                    // 下载是这个应用的主操作，粉色胶囊实心按钮。
                     Button(
                         onClick = onDownload,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        shape = RoundedCornerShape(21.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -263,14 +297,29 @@ fun BiliVideoDetailScreen(
                         Text("下载", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                     if (video.pages.size > 1) {
-                        BiliMiaoPartStrip(pages = video.pages, currentPage = video.currentPage, onSelectPage = onSelectPage, onMoreClick = onParts)
+                        Spacer(Modifier.height(Spacing.list))
+                        BiliMiaoPartStrip(
+                            pages = video.pages,
+                            currentPage = video.currentPage,
+                            onSelectPage = onSelectPage,
+                            onMoreClick = onParts
+                        )
                     } else if (video.pageCount > 1) {
+                        Spacer(Modifier.height(Spacing.list))
                         TextButton(onClick = onParts, modifier = Modifier.heightIn(min = 44.dp)) {
                             Text("选择分P · 共 ${video.pageCount} P", color = MaterialTheme.colorScheme.primary)
                         }
                     }
+                    Spacer(Modifier.height(Spacing.list))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text("相关推荐", modifier = Modifier.padding(top = 2.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(Spacing.list))
+                    Text(
+                        "相关推荐",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(Spacing.sm))
                     AndroidView(factory = { relatedSection }, modifier = Modifier.fillMaxWidth().wrapContentHeight())
                     Spacer(Modifier.height(18.dp))
                 }
@@ -475,17 +524,42 @@ private fun PlayerTab(label: String, selected: Boolean, modifier: Modifier, onCl
             fontSize = 15.sp,
             modifier = Modifier.weight(1f).wrapContentHeight(Alignment.CenterVertically)
         )
-        val indicatorWidth by animateDpAsState(
-            targetValue = if (selected) 20.dp else 10.dp,
-            animationSpec = tween(durationMillis = 220),
-            label = "PlayerTabIndicatorWidth"
-        )
+        // 下划线固定 16dp × 2dp，和 B 站一致，不能再粗。
         Box(
-            Modifier.width(indicatorWidth).height(3.dp).background(
+            Modifier.width(16.dp).height(2.dp).background(
                 indicatorColor,
                 RoundedCornerShape(2.dp)
             )
         )
+    }
+}
+
+/** 播放器底部控制条上的小胶囊按钮：半透明黑底 + 白色图标/文字。 */
+@Composable
+private fun PlayerOverlayChip(
+    @DrawableRes iconRes: Int,
+    label: String?,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tint: Color = Color.White
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = Color.Black.copy(alpha = 0.54f),
+        contentColor = tint,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+    ) {
+        Row(
+            Modifier.height(28.dp).padding(horizontal = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BiliVdlIcon(iconRes, contentDescription, modifier = Modifier.size(15.dp), tint = tint)
+            if (!label.isNullOrBlank()) {
+                Spacer(Modifier.width(4.dp))
+                Text(label, color = tint, fontSize = 11.sp, maxLines = 1)
+            }
+        }
     }
 }
 

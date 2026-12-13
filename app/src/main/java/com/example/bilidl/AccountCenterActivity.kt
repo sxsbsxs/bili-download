@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sxsbsxs.bilivdl.ui.BiliVdlUiKit
 import java.util.concurrent.Executors
@@ -47,7 +48,18 @@ class AccountCenterActivity : ComponentActivity() {
     private lateinit var submissionOrderButtons: List<TextView>
     private lateinit var selectionFooter: LinearLayout
     private lateinit var selectionCountText: TextView
+    private lateinit var swipeRefresh: SwipeRefreshLayout
     private val selectedUrls = LinkedHashSet<String>()
+
+    /** Activity 级内存缓存：同一 key 5 分钟内直接复用，切换页面不再全量请求。 */
+    private data class CacheEntry(val value: Any, val expiresAt: Long)
+    private val memoryCache = HashMap<String, CacheEntry>()
+    private var lastRenderedHomeMid = 0L
+    private var showingCardPage = false
+    private var currentCardPageTitle = ""
+    private var currentCardPageKey: String? = null
+    private var currentCardPageAsTab = false
+    private var currentCardPageLoader: (() -> List<BiliSpaceCard>)? = null
 
     private var profile: BiliAccountProfile? = null
     private var section = BiliAccountSection.SUBMISSIONS
@@ -73,6 +85,50 @@ class AccountCenterActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(buildContent())
         loadProfile()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : Any> cacheGet(key: String): T? {
+        synchronized(memoryCache) {
+            val entry = memoryCache[key] ?: return null
+            if (entry.expiresAt <= System.currentTimeMillis()) {
+                memoryCache.remove(key)
+                return null
+            }
+            return entry.value as T
+        }
+    }
+
+    private fun cachePut(key: String, value: Any) {
+        synchronized(memoryCache) {
+            memoryCache[key] = CacheEntry(value, System.currentTimeMillis() + CACHE_TTL_MS)
+        }
+    }
+
+    private fun stopRefresh() {
+        if (::swipeRefresh.isInitialized) swipeRefresh.isRefreshing = false
+        if (::loadMoreButton.isInitialized) loadMoreButton.isEnabled = true
+    }
+
+    /** 用户主动下拉时才带 force=true，绕过 5 分钟缓存重新请求。 */
+    private fun refreshCurrent() {
+        when {
+            homeMode -> renderHome(force = true)
+            showingCardPage -> renderCurrentCardPage()
+            dynamicMode -> stopRefresh()
+            else -> loadContent(reset = true, force = true)
+        }
+    }
+
+    private fun renderCurrentCardPage() {
+        val loader = currentCardPageLoader ?: return stopRefresh()
+        renderSpaceCardPage(
+            currentCardPageTitle,
+            asTab = currentCardPageAsTab,
+            cacheKey = currentCardPageKey,
+            force = true,
+            loader = loader
+        )
     }
 
     private fun buildContent(): android.view.View {
@@ -241,7 +297,7 @@ class AccountCenterActivity : ComponentActivity() {
                 updateSubmissionControlsVisibility()
             }
             if (mid != null && mid > 0L) {
-                renderSpaceCardPage("投稿", asTab = true) {
+                renderSpaceCardPage("投稿", asTab = true, cacheKey = "cards:video:$mid") {
                     repository.fetchSpaceSectionCards(mid, "video")
                 }
             } else {
@@ -421,7 +477,15 @@ class AccountCenterActivity : ComponentActivity() {
             setPadding(dp(12), dp(2), dp(12), dp(12))
         }
         scroll.addView(contentList, android.view.ViewGroup.LayoutParams(-1, -2))
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        // 下拉刷新是唯一强制绕过缓存重新请求的入口。
+        swipeRefresh = SwipeRefreshLayout(this).apply {
+            setColorSchemeColors(
+                BiliVdlUiKit.color(this@AccountCenterActivity, com.sxsbsxs.bilivdl.ui.R.color.brand)
+            )
+            setOnRefreshListener { refreshCurrent() }
+            addView(scroll, android.view.ViewGroup.LayoutParams(-1, -1))
+        }
+        root.addView(swipeRefresh, LinearLayout.LayoutParams(-1, 0, 1f))
 
         selectionFooter = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -534,12 +598,18 @@ class AccountCenterActivity : ComponentActivity() {
         value >= 10_000L -> String.format(java.util.Locale.US, "%.1万", value / 10_000.0)
         else -> value.toString()
     }
-    private fun loadProfile() {
+    private fun loadProfile(force: Boolean = false) {
         statusText.text = "正在读取 B站账号…"
         dataExecutor.execute {
             try {
-                val account = repository.getMyAccountProfile()
-                val space = runCatching { repository.getUserSpaceProfile(account.mid, enrich = true) }.getOrNull()
+                val cached = if (force) null else cacheGet<Pair<BiliAccountProfile, BiliUserSpaceProfile?>>(KEY_PROFILE)
+                val pair = cached ?: run {
+                    val account = repository.getMyAccountProfile()
+                    val space = runCatching { repository.getUserSpaceProfile(account.mid, enrich = true) }.getOrNull()
+                    (account to space).also { cachePut(KEY_PROFILE, it) }
+                }
+                val account = pair.first
+                val space = pair.second
                 runOnUiThread {
                     profile = account
                     profileName.text = account.username.ifBlank { "B站用户" }
@@ -575,6 +645,7 @@ class AccountCenterActivity : ComponentActivity() {
                     profileAvatar.clipToOutline = true
                     loadCover(profileAvatar, avatarUrl)
                     statusText.text = ""
+                    stopRefresh()
                     when {
                         homeMode -> renderHome()
                         dynamicMode -> renderDynamic()
@@ -583,6 +654,7 @@ class AccountCenterActivity : ComponentActivity() {
                 }
             } catch (error: Exception) {
                 runOnUiThread {
+                    stopRefresh()
                     profileName.text = "账号暂不可用"
                     profileMeta.text = "请检查登录状态后重试"
                     profileLevel.visibility = android.view.View.GONE
@@ -633,7 +705,7 @@ class AccountCenterActivity : ComponentActivity() {
         }
     }
 
-    private fun loadContent(reset: Boolean) {
+    private fun loadContent(reset: Boolean, force: Boolean = false) {
         val account = profile ?: return
         if (isLoading) {
             if (reset) reloadAfterCurrent = true
@@ -648,7 +720,13 @@ class AccountCenterActivity : ComponentActivity() {
         val requestedSubmissionOrder = submissionOrder
         val requestedSubmissionTid = submissionTid
         val requestedSubmissionKeyword = submissionKeyword
+        val cacheKey = "page:${requestedSection.name}:$requestedPage:${account.mid}:" +
+            "$requestedFolderId:$requestedCollectionId:$requestedCollectionIsSeries:" +
+            "${requestedSubmissionOrder.name}:$requestedSubmissionTid:$requestedSubmissionKeyword:" +
+            "${requestedCursor?.max}:${requestedCursor?.viewAt}:${requestedCursor?.business}"
         isLoading = true
+        lastRenderedHomeMid = 0L
+        showingCardPage = false
         loadMoreButton.isEnabled = false
         statusText.text = when {
             requestedSection == BiliAccountSection.FAVORITES && requestedFolderId == 0L -> "正在读取收藏夹…"
@@ -657,7 +735,8 @@ class AccountCenterActivity : ComponentActivity() {
         }
         dataExecutor.execute {
             try {
-                val data = repository.fetchAccountPage(
+                val cached = if (force) null else cacheGet<BiliAccountLibraryPage>(cacheKey)
+                val data = cached ?: repository.fetchAccountPage(
                     section = requestedSection,
                     mid = account.mid,
                     page = requestedPage,
@@ -668,13 +747,14 @@ class AccountCenterActivity : ComponentActivity() {
                     submissionKeyword = requestedSubmissionKeyword,
                     collectionId = requestedCollectionId,
                     collectionIsSeries = requestedCollectionIsSeries
-                )
+                ).also { cachePut(cacheKey, it) }
                 runOnUiThread {
                     isLoading = false
                     loadMoreButton.isEnabled = true
+                    stopRefresh()
                     if (reloadAfterCurrent) {
                         reloadAfterCurrent = false
-                        loadContent(reset = true)
+                        loadContent(reset = true, force = force)
                         return@runOnUiThread
                     }
                     page = requestedPage
@@ -715,17 +795,18 @@ class AccountCenterActivity : ComponentActivity() {
             } catch (error: Exception) {
                 runOnUiThread {
                     isLoading = false
+                    stopRefresh()
                     if (reloadAfterCurrent) {
                         reloadAfterCurrent = false
                         loadMoreButton.isEnabled = true
-                        loadContent(reset = true)
+                        loadContent(reset = true, force = force)
                         return@runOnUiThread
                     }
                     page = (requestedPage - 1).coerceAtLeast(0)
                     loadMoreButton.isEnabled = true
                     statusText.text = (error.message ?: "读取" + requestedSection.title + "失败") +
                         "\n点击这里重试"
-                    statusText.setOnClickListener { loadContent(reset = true) }
+                    statusText.setOnClickListener { loadContent(reset = true, force = true) }
                     loadMoreButton.visibility =
                         if (contentList.childCount > 0) android.view.View.VISIBLE else android.view.View.GONE
                 }
@@ -838,27 +919,45 @@ class AccountCenterActivity : ComponentActivity() {
     }
 
     /** bilimiao 式主页：视频 / 收藏 / 追番 / 最近投币 / 最近点赞，每段横滑卡片。 */
-    private fun renderHome() {
+    private fun renderHome(force: Boolean = false) {
         cardPageToken++
         val account = profile ?: return
+        showingCardPage = false
+        // 从视频返回或切回主页时保留已渲染的列表与滚动位置，不 clear + reload。
+        if (!force && lastRenderedHomeMid == account.mid && contentList.childCount > 0) return
         contentList.removeAllViews()
+        lastRenderedHomeMid = 0L
         if (::loadMoreButton.isInitialized) loadMoreButton.visibility = android.view.View.GONE
         if (::folderBackButton.isInitialized) folderBackButton.visibility = android.view.View.GONE
         statusText.setOnClickListener(null)
         statusText.text = "正在读取主页…"
+        val cacheKey = "home:${account.mid}"
         dataExecutor.execute {
-            val result = runCatching { repository.fetchSpaceHomeSections(account.mid) }
+            val cached = if (force) null else cacheGet<List<BiliSpaceSectionData>>(cacheKey)
+            val result = if (cached != null) {
+                Result.success(cached)
+            } else {
+                runCatching { repository.fetchSpaceHomeSections(account.mid) }
+                    .onSuccess { cachePut(cacheKey, it) }
+            }
             runOnUiThread {
                 if (!homeMode) return@runOnUiThread
                 contentList.removeAllViews()
                 val sections = result.getOrNull()
                 if (sections == null) {
+                    stopRefresh()
                     statusText.text = (result.exceptionOrNull()?.message ?: "主页读取失败") + "\n点击这里重试"
-                    statusText.setOnClickListener { renderHome() }
+                    statusText.setOnClickListener { renderHome(force = true) }
                     return@runOnUiThread
                 }
                 statusText.text = if (sections.isEmpty()) "暂无内容" else ""
-                sections.forEach { addHomeSection(it) }
+                stopRefresh()
+                sections.forEach {
+                    // 让「查看更多」直接复用主页这一段的数据。
+                    cachePut("cards:${it.key}:${account.mid}", it.cards)
+                    addHomeSection(it)
+                }
+                lastRenderedHomeMid = account.mid
             }
         }
     }
@@ -915,12 +1014,7 @@ class AccountCenterActivity : ComponentActivity() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                val fid = Regex("fid=(\\d+)").find(card.url)?.groupValues?.getOrNull(1)?.toLongOrNull()
-                if (fid != null && fid > 0L) {
-                    openFavoriteFolder(fid, card.title)
-                } else {
-                    openContentUrl(card.url)
-                }
+                openCard(card)
             }
             setOnLongClickListener {
                 toggleSelection(card.url)
@@ -992,6 +1086,24 @@ class AccountCenterActivity : ComponentActivity() {
         }, FrameLayout.LayoutParams(-1, -1))
     }
 
+    /** 卡片统一入口：收藏夹文件夹 → 文件夹内容；番剧 → 番剧详情；其它 → 视频解析。 */
+    private fun openCard(card: BiliSpaceCard) {
+        val fid = Regex("fid=(\\d+)").find(card.url)?.groupValues?.getOrNull(1)?.toLongOrNull()
+        if (fid != null && fid > 0L) {
+            openFavoriteFolder(fid, card.title)
+            return
+        }
+        val seasonId = Regex("""bangumi/play/ss(\d+)""")
+            .find(card.url)?.groupValues?.getOrNull(1)?.toLongOrNull()
+        val epId = Regex("""bangumi/play/ep(\d+)""")
+            .find(card.url)?.groupValues?.getOrNull(1)?.toLongOrNull()
+        if (seasonId != null || epId != null) {
+            startActivity(BangumiDetailActivity.intent(this, seasonId ?: 0L, epId ?: 0L, card.title))
+            return
+        }
+        openContentUrl(card.url)
+    }
+
     private fun openHomeSection(key: String) {
         val title = when (key) {
             "video" -> "投稿"
@@ -1002,20 +1114,32 @@ class AccountCenterActivity : ComponentActivity() {
             else -> return
         }
         val mid = profile?.mid ?: return
-        renderSpaceCardPage(title) { repository.fetchSpaceSectionCards(mid, key) }
+        renderSpaceCardPage(title, cacheKey = "cards:$key:$mid") {
+            repository.fetchSpaceSectionCards(mid, key)
+        }
     }
 
     private fun openFavoriteFolder(fid: Long, title: String) {
-        renderSpaceCardPage(title) { repository.fetchFavoriteFolderContents(fid) }
+        renderSpaceCardPage(title, cacheKey = "folder:$fid") {
+            repository.fetchFavoriteFolderContents(fid)
+        }
     }
 
     /** 分段展开页 / 投稿页：纯卡片列表，不出现旧版那种带单选圈的行。 */
     private fun renderSpaceCardPage(
         title: String,
         asTab: Boolean = false,
+        cacheKey: String? = null,
+        force: Boolean = false,
         loader: () -> List<BiliSpaceCard>
     ) {
         val token = ++cardPageToken
+        lastRenderedHomeMid = 0L
+        showingCardPage = true
+        currentCardPageTitle = title
+        currentCardPageKey = cacheKey
+        currentCardPageAsTab = asTab
+        currentCardPageLoader = loader
         spaceSubSection = !asTab
         homeMode = asTab.not()
         dynamicMode = false
@@ -1030,16 +1154,27 @@ class AccountCenterActivity : ComponentActivity() {
         statusText.setOnClickListener(null)
         statusText.text = "正在读取$title…"
         dataExecutor.execute {
-            val result = runCatching { loader() }
+            val cached = if (force) null else cacheKey?.let { cacheGet<List<BiliSpaceCard>>(it) }
+            val result = if (cached != null) {
+                Result.success(cached)
+            } else {
+                runCatching { loader() }.onSuccess { cards ->
+                    if (cacheKey != null) cachePut(cacheKey, cards)
+                }
+            }
             runOnUiThread {
                 if (token != cardPageToken) return@runOnUiThread
                 contentList.removeAllViews()
                 val cards = result.getOrNull()
                 if (cards == null) {
+                    stopRefresh()
                     statusText.text = (result.exceptionOrNull()?.message ?: "读取失败") + "\n点击这里重试"
-                    statusText.setOnClickListener { renderSpaceCardPage(title, asTab, loader) }
+                    statusText.setOnClickListener {
+                        renderSpaceCardPage(title, asTab, cacheKey, force = true, loader = loader)
+                    }
                     return@runOnUiThread
                 }
+                stopRefresh()
                 if (cards.isEmpty()) {
                     statusText.text = "这里还没有内容"
                     return@runOnUiThread
@@ -1058,9 +1193,7 @@ class AccountCenterActivity : ComponentActivity() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                val fid = Regex("fid=(\\d+)").find(card.url)?.groupValues?.getOrNull(1)?.toLongOrNull()
-                if (fid != null && fid > 0L) openFavoriteFolder(fid, card.title)
-                else openContentUrl(card.url)
+                openCard(card)
             }
         }
         val coverBox = FrameLayout(this)
@@ -1118,6 +1251,8 @@ class AccountCenterActivity : ComponentActivity() {
     }
 
     private fun renderDynamic() {
+        lastRenderedHomeMid = 0L
+        showingCardPage = false
         contentList.removeAllViews()
         if (::loadMoreButton.isInitialized) loadMoreButton.visibility = android.view.View.GONE
         if (::folderBackButton.isInitialized) folderBackButton.visibility = android.view.View.GONE
@@ -1135,9 +1270,12 @@ class AccountCenterActivity : ComponentActivity() {
         val intent = Intent(this, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
             data = android.net.Uri.parse(url)
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            // 复用已有的主界面实例并让它回到前台，但不 CLEAR_TOP，避免把本页一起结束掉。
+            addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         }
         startActivity(intent)
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
     }
 
     private fun addContentItem(item: BiliAccountLibraryItem) {
@@ -1157,10 +1295,8 @@ class AccountCenterActivity : ComponentActivity() {
                 if (selectedUrls.isNotEmpty()) {
                     toggleSelection(item.url)
                 } else {
-                    setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_SELECTED_URL, item.url))
-                    finish()
-                    @Suppress("DEPRECATION")
-                    overridePendingTransition(0, 0)
+                    // 直接交给主界面解析，不 setResult + finish，避免先闪回主页。
+                    openContentUrl(item.url)
                 }
             }
             setOnLongClickListener {
@@ -1330,6 +1466,8 @@ class AccountCenterActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val CACHE_TTL_MS = 5 * 60 * 1000L
+        private const val KEY_PROFILE = "profile"
         const val EXTRA_SELECTED_URL = "com.example.bilidl.extra.ACCOUNT_CONTENT_URL"
         const val EXTRA_SELECTED_URLS = "com.example.bilidl.extra.ACCOUNT_CONTENT_URLS"
         const val EXTRA_LOGOUT = "com.example.bilidl.extra.ACCOUNT_LOGOUT"

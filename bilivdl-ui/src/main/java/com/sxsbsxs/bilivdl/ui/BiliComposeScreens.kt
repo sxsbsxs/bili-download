@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -63,6 +64,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -464,6 +467,40 @@ internal fun BiliHomeScreen(
     }
 }
 
+/**
+ * UP 主小头像：有图走 Coil，没图或加载失败时退化成「粉色圆 + UP 名首字」。
+ * 推荐流里有些卡片拿不到 face 字段，这里保证任何情况下都不会出现空白圆。
+ */
+@Composable
+private fun UpAvatar(name: String, avatarUrl: String?, size: Dp, letterSize: TextUnit) {
+    val url = remember(avatarUrl) { normalizeBiliAvatarUrl(avatarUrl) }
+    val letter = remember(name) { name.trim().take(1).ifBlank { "U" } }
+    Box(
+        Modifier.size(size).clip(CircleShape).background(Pink.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center
+    ) {
+        // 首字头像垫在最底层：图片没加载出来时正好露出来。
+        Text(
+            letter,
+            color = Pink,
+            fontSize = letterSize,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1
+        )
+        if (url != null) {
+            AsyncImage(
+                model = biliImageRequest(LocalContext.current, url),
+                contentDescription = "UP主头像",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                // 失败时不画占位图，露出底层的首字头像。
+                placeholder = null,
+                error = null
+            )
+        }
+    }
+}
+
 @Composable
 private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
     val haptics = rememberAppHaptics()
@@ -509,13 +546,7 @@ private fun HomeVideoCard(video: BiliVdlVideo, onClick: () -> Unit) {
         Spacer(Modifier.height(4.dp))
         // B 站首页卡片底部：左侧小头像 + UP 名，右侧播放量。
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
-                contentDescription = "UP主头像",
-                modifier = Modifier.size(16.dp).clip(CircleShape),
-                placeholder = painterResource(GuestAvatar),
-                error = painterResource(GuestAvatar)
-            )
+            UpAvatar(video.author, video.authorAvatarUrl, 16.dp, 10.sp)
             Spacer(Modifier.width(4.dp))
             Text(
                 video.author.ifBlank { "未知 UP 主" },
@@ -602,13 +633,7 @@ private fun SearchResultCard(video: BiliVdlVideo, keyword: String, onClick: () -
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(
-                    model = biliImageRequest(androidx.compose.ui.platform.LocalContext.current, video.authorAvatarUrl),
-                    contentDescription = "UP主头像",
-                    modifier = Modifier.size(16.dp).clip(CircleShape),
-                    placeholder = painterResource(GuestAvatar),
-                    error = painterResource(GuestAvatar)
-                )
+                UpAvatar(video.author, video.authorAvatarUrl, 16.dp, 10.sp)
                 Spacer(Modifier.width(5.dp))
                 Text(
                     video.author.ifBlank { "未知 UP 主" },

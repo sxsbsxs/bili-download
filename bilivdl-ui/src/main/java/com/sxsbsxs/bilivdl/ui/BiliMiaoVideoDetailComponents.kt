@@ -79,15 +79,13 @@ import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 @Composable
 internal fun BiliMiaoVideoStatRow(
     video: BiliVdlVideo,
-    onLike: () -> Unit,
-    onDislike: () -> Unit,
     onCoin: () -> Unit,
     onFavorite: () -> Unit,
     onShare: () -> Unit,
 ) {
+    // 等分 5 格、垂直居中：weight(1f) 保证每格同宽，内容在格内居中。
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth().height(44.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BiliMiaoVideoStatButton(
@@ -153,7 +151,7 @@ private fun BiliMiaoVideoStatButton(
     // B 站的操作栏是「图标 + 数字」横排，不是图标在上、文字在下的按钮。
     Row(
         modifier = modifier
-            .heightIn(min = 40.dp)
+            .height(44.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(enabled = enabled) {
                 haptics.tap()
@@ -190,6 +188,7 @@ private fun BiliMiaoVideoStatButton(
 @Composable
 internal fun BiliMiaoUploaderRow(
     name: String,
+    subtitle: String,
     avatarUrl: String?,
     onOpenSpace: () -> Unit,
     onFollow: () -> Unit,
@@ -199,9 +198,10 @@ internal fun BiliMiaoUploaderRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(
-            model = biliImageRequest(LocalContext.current, avatarUrl),
+            model = biliImageRequest(LocalContext.current, normalizeBiliAvatarUrl(avatarUrl)),
             contentDescription = "UP主头像",
             modifier = Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onOpenSpace),
+            contentScale = ContentScale.Crop,
             placeholder = painterResource(R.drawable.bili_miao_guest_avatar),
             error = painterResource(R.drawable.bili_miao_guest_avatar)
         )
@@ -218,7 +218,7 @@ internal fun BiliMiaoUploaderRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "UP主",
+                text = subtitle.ifBlank { "UP主" },
                 modifier = Modifier.padding(top = 2.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
@@ -226,19 +226,19 @@ internal fun BiliMiaoUploaderRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
+        // 关注：粉色实心胶囊，固定 76 × 32dp。
         Surface(
             onClick = onFollow,
             shape = CircleShape,
-            color = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.primary,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+            color = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
         ) {
-            Text(
-                "关注",
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
-            )
+            Box(
+                modifier = Modifier.size(width = 76.dp, height = 32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("关注", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            }
         }
     }
 }

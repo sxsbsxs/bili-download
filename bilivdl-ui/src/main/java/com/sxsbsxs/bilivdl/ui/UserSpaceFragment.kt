@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.LazyHeaders
 import com.sxsbsxs.bilivdl.ui.databinding.FragmentUserSpaceBinding
@@ -173,43 +174,50 @@ class UserSpaceFragment : Fragment(R.layout.fragment_user_space) {
         h.userSpaceLikeCount.text = statText(formatCount(profile.likeCount), "获赞")
         loadSpaceCover(profile.coverUrl)
         renderFollowButton()
-        Glide.with(this)
-            .load(profile.avatarUrl)
-            .circleCrop()
-            .fallback(R.drawable.ic_account_placeholder)
-            .placeholder(R.drawable.ic_account_placeholder)
-            .error(R.drawable.ic_account_placeholder)
-            .into(h.userSpaceAvatar)
+        // 圆形由 ShapeableImageView 的 shapeAppearanceOverlay 负责，这里不再 circleCrop()，
+        // 否则两种圆形裁剪叠加会把头像缩掉一圈、并留出一圈白边。
+        val avatarUrl = normalizeBiliAvatarUrl(profile.avatarUrl, resize = null)
+        if (avatarUrl == null) {
+            Glide.with(this).clear(h.userSpaceAvatar)
+            h.userSpaceAvatar.setImageResource(R.drawable.ic_account_placeholder)
+        } else {
+            Glide.with(this)
+                .load(GlideUrl(avatarUrl, imageHeaders("https://space.bilibili.com/")))
+                .placeholder(R.drawable.ic_account_placeholder)
+                .error(R.drawable.ic_account_placeholder)
+                .into(h.userSpaceAvatar)
+        }
     }
 
     private fun loadSpaceCover(coverUrl: String?) {
         val h = header ?: return
         val raw = coverUrl.orEmpty().trim()
-        if (raw.isBlank()) {
-            Glide.with(this).clear(h.userSpaceCover)
-            h.userSpaceCover.setImageDrawable(null)
-            return
-        }
+        // 先清掉上一张（可能是别的用户/上次刷新的），避免旧图盖住新图。
+        Glide.with(this).clear(h.userSpaceCover)
+        h.userSpaceCover.setImageDrawable(null)
         val url = when {
+            raw.isBlank() -> return
             raw.startsWith("//") -> "https:$raw"
             raw.startsWith("http://") -> "https://" + raw.removePrefix("http://")
             else -> raw
         }
-        val headers = LazyHeaders.Builder()
-            .addHeader("Referer", "https://space.bilibili.com/")
-            .addHeader(
-                "User-Agent",
-                "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36"
-            )
-            .build()
-        // 头图加载中或失败时都回退到粉色渐变，避免整块空白。
+        // 渐变由头图下方的 fallback View 负责，这里加载中/失败都不画占位，
+        // 图片成功时整块盖住渐变，失败时保持透明，不会出现一整片纯色遮住图片。
         Glide.with(this)
-            .load(GlideUrl(url, headers))
-            .placeholder(R.drawable.bg_space_banner)
-            .error(R.drawable.bg_space_banner)
+            .load(GlideUrl(url, imageHeaders("https://space.bilibili.com/")))
+            .diskCacheStrategy(DiskCacheStrategy.ALL)
+            .override(1080, 360)
             .centerCrop()
             .into(h.userSpaceCover)
     }
+
+    private fun imageHeaders(referer: String): LazyHeaders = LazyHeaders.Builder()
+        .addHeader("Referer", referer)
+        .addHeader(
+            "User-Agent",
+            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36"
+        )
+        .build()
 
     private fun renderFollowButton() {
         val h = header ?: return

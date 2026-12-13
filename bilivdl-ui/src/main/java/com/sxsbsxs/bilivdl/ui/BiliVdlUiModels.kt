@@ -52,7 +52,9 @@ data class BiliVdlComment(
     val isUploader: Boolean = false,
     val isPinned: Boolean = false,
     val floor: Long = 0L,
-    val location: String = ""
+    val location: String = "",
+    /** 「[表情]」占位文本 → 图片地址。 */
+    val emotes: Map<String, String> = emptyMap()
 )
 
 data class BiliVdlDanmaku(
@@ -83,7 +85,9 @@ data class BiliVdlDownloadTask(
     /** 双流合并后的实时速度；暂停或未开始时为 0。 */
     val speedBytesPerSec: Long = 0L,
     /** 保存后的成品字节数，用于完成态显示。 */
-    val outputSizeBytes: Long = 0L
+    val outputSizeBytes: Long = 0L,
+    /** 任务完成时间（毫秒）；未完成或老记录为 0。 */
+    val completedAtMillis: Long = 0L
 )
 
 data class BiliVdlAccount(

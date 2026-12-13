@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forum
@@ -38,10 +39,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import com.happycola233.bilitools.ui.haptics.rememberAppHaptics
 
 /**
@@ -175,9 +181,31 @@ internal fun BiliMiaoReplyItem(
                         }
                     }
                 }
+                // 评论里的「[表情]」按 B 站 的做法内联成小图，取不到图时保留原文。
+                val emoteInline = remember(comment.emotes) {
+                    comment.emotes.mapValues { (_, url) ->
+                        InlineTextContent(
+                            Placeholder(18.sp, 18.sp, PlaceholderVerticalAlign.Center)
+                        ) {
+                            SubcomposeAsyncImage(
+                                model = biliImageRequest(
+                                    androidx.compose.ui.platform.LocalContext.current,
+                                    url
+                                ),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+                val bodyText = remember(comment.text, comment.emotes) {
+                    buildEmojiAnnotatedString(comment.text, comment.emotes)
+                }
                 SelectionContainer {
                     Text(
-                        text = comment.text,
+                        text = bodyText,
+                        inlineContent = emoteInline,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
                         lineHeight = 21.sp,
@@ -264,4 +292,29 @@ internal fun BiliMiaoReplyItem(
             modifier = Modifier.padding(start = 62.dp)
         )
     }
+}
+
+/** 把评论正文里的「[表情]」替换成内联图片占位，未知表情保留原文。 */
+private fun buildEmojiAnnotatedString(text: String, emotes: Map<String, String>): AnnotatedString {
+    if (emotes.isEmpty() || text.isEmpty()) return AnnotatedString(text)
+    val builder = AnnotatedString.Builder()
+    var index = 0
+    while (index < text.length) {
+        val start = text.indexOf('[', index)
+        val end = if (start >= 0) text.indexOf(']', start) else -1
+        if (start < 0 || end < 0) {
+            builder.append(text.substring(index))
+            break
+        }
+        val token = text.substring(start, end + 1)
+        if (emotes[token] == null) {
+            builder.append(text.substring(index, end + 1))
+            index = end + 1
+            continue
+        }
+        builder.append(text.substring(index, start))
+        builder.appendInlineContent(token, token)
+        index = end + 1
+    }
+    return builder.toAnnotatedString()
 }

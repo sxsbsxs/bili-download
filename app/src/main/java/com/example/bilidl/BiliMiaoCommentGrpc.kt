@@ -109,6 +109,11 @@ internal object BiliMiaoCommentGrpc {
         val message = item.content?.message?.trim().orEmpty()
         if (item.id <= 0L || message.isBlank()) return null
         val member = item.member
+        // gRPC 的 Content.emote 直接给出占位文本到图片地址的映射，评论正文才能渲染表情图。
+        val emotes = item.content?.emote.orEmpty().entries.mapNotNull { (name, emote) ->
+            val url = emote.url.trim()
+            if (url.isBlank()) null else name to url
+        }.toMap()
         return BiliComment(
             id = item.id,
             userName = member?.name?.ifBlank { "B站用户" } ?: "B站用户",
@@ -120,7 +125,8 @@ internal object BiliMiaoCommentGrpc {
             likedByMe = item.replyControl?.action == 1L,
             userMid = item.mid,
             floor = 0L,
-            location = item.replyControl?.location.orEmpty()
+            location = item.replyControl?.location.orEmpty(),
+            emotes = emotes
         )
     }
 

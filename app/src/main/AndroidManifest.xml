@@ -31,6 +31,7 @@
         <activity android:name="com.example.bilidl.BiliWebLoginActivity" android:exported="false" />
         <activity android:name="com.example.bilidl.SearchActivity" android:exported="false" />
         <activity android:name="com.example.bilidl.AccountCenterActivity" android:exported="false" />
+        <activity android:name="com.example.bilidl.BangumiDetailActivity" android:exported="false" />
         <activity android:name="com.example.bilidl.LocalPlaybackActivity" android:exported="false" android:supportsPictureInPicture="true" />
         <activity android:name="com.example.bilidl.MediaInfoActivity" android:exported="false" />
         <activity android:name="com.example.bilidl.MediaConversionActivity" android:exported="false" />

@@ -163,7 +163,7 @@ internal fun BiliToolsDownloadsScreen(host: BiliVdlUiHost, version: Int) {
                 title = task.title,
                 subtitle = listOf(task.quality, task.uploader).filter { it.isNotBlank() }.joinToString(" · ").takeIf { it.isNotBlank() },
                 coverUrl = task.coverUrl,
-                createdAt = 0L,
+                createdAt = task.completedAtMillis,
                 tasks = listOf(taskItem)
             )
         }

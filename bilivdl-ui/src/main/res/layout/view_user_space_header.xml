@@ -12,12 +12,19 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
+        <!-- 渐变垫在真实头图下面：头图为空或加载失败时露出来，成功时被图片完全盖住。 -->
+        <View
+            android:id="@+id/user_space_cover_fallback"
+            android:layout_width="match_parent"
+            android:layout_height="120dp"
+            android:layout_gravity="top"
+            android:background="@drawable/bg_space_banner" />
+
         <ImageView
             android:id="@+id/user_space_cover"
             android:layout_width="match_parent"
             android:layout_height="120dp"
             android:layout_gravity="top"
-            android:background="@drawable/bg_space_banner"
             android:contentDescription="个人空间头图"
             android:scaleType="centerCrop" />
 
@@ -31,6 +38,7 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <!-- 圆形只由 shapeAppearanceOverlay 提供；不再加描边，否则会被内缩一圈、头像缩水。 -->
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/user_space_avatar"
                 android:layout_width="64dp"
@@ -38,9 +46,7 @@
                 android:contentDescription="UP 主头像"
                 android:scaleType="centerCrop"
                 android:src="@drawable/ic_account_placeholder"
-                app:shapeAppearanceOverlay="@style/ShapeAppearance.BiliVdl.Circle"
-                app:strokeColor="@color/surface"
-                app:strokeWidth="2dp" />
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.BiliVdl.Circle" />
 
             <LinearLayout
                 android:layout_width="0dp"

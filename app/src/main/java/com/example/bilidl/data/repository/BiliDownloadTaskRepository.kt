@@ -195,6 +195,17 @@ class BiliDownloadTaskRepository internal constructor(
         }
     }
 
+    /** 为老记录补上完成时间；只处理已完成且缺少 completedAt 的任务。 */
+    suspend fun backfillCompletedAt(taskId: String, completedAt: Long) {
+        if (completedAt <= 0L) return
+        database.withTransaction {
+            val current = tasks.getById(taskId) ?: return@withTransaction
+            if (current.status != DownloadTaskStatus.COMPLETED) return@withTransaction
+            if ((current.completedAt ?: 0L) > 0L) return@withTransaction
+            tasks.update(current.copy(completedAt = completedAt))
+        }
+    }
+
     suspend fun markFailed(taskId: String, message: String) {
         transition(
             taskId = taskId,

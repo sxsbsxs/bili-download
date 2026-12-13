@@ -976,7 +976,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         isUploader = currentVideo.ownerMid > 0L && item.userMid == currentVideo.ownerMid,
                         isPinned = item.isPinned,
                         floor = item.floor,
-                        location = item.location
+                        location = item.location,
+                        emotes = item.emotes
                     )
                 },
                 commentsInput = commentDraft,
@@ -2230,7 +2231,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                 timeText = if (comment.createTime > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(comment.createTime * 1000L, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else "",
                 floor = comment.floor,
                 location = comment.location,
-                isPinned = comment.isPinned
+                isPinned = comment.isPinned,
+                emotes = comment.emotes
             )
         }
         detailCommentsAdapter?.submit(mapped)
@@ -2392,10 +2394,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             )
         )
         body.addView(TextView(this).apply {
-            text = rootComment.message
             textSize = 14f
             setTextColor(ink)
             setPadding(0, dp(8), 0, dp(12))
+            commentEmojiRenderer.render(this, rootComment.message, rootComment.emotes, rootComment.id)
         })
         val repliesContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2506,10 +2508,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                         )
                     )
                     row.addView(TextView(this).apply {
-                        text = reply.message
                         textSize = 14f
                         setTextColor(ink)
                         setPadding(0, dp(4), 0, dp(4))
+                        commentEmojiRenderer.render(this, reply.message, reply.emotes, reply.id)
                     })
                     val actions = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
@@ -5644,6 +5646,17 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private var userAvatar: Bitmap? = null
 
     private val backgroundExecutor = Executors.newFixedThreadPool(3)
+    /** 评论正文里的 B 站表情图：按 URL 缓存，20dp、baseline 底部对齐。 */
+    private val commentEmojiRenderer: BiliCommentEmojiRenderer by lazy {
+        BiliCommentEmojiRenderer(dp(20)) { url, callback ->
+            backgroundExecutor.execute {
+                val bitmap = runCatching { repositoryWithSavedCookie().fetchCover(url) }.getOrNull()
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) callback(bitmap)
+                }
+            }
+        }
+    }
     private val rankingCache =
         java.util.concurrent.ConcurrentHashMap<Int, Pair<Long, List<BiliVdlVideo>>>()
     private val workManager by lazy { WorkManager.getInstance(applicationContext) }
@@ -6332,6 +6345,33 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             ?.expandSearch()
     }
 
+    /**
+     * 老下载记录没有 completedAt 时，用成品文件的 lastModified() 兜底，
+     * 再退回 Room 的 updatedAt，避免列表显示「时间未知」。
+     */
+    private fun resolveTaskCompletedAt(record: com.example.bilidl.data.local.entity.DownloadTaskEntity): Long {
+        val uriText = record.outputUri
+        if (!uriText.isNullOrBlank()) {
+            val uri = Uri.parse(uriText)
+            if (uri.scheme == "file") {
+                val fromFile = File(uri.path ?: "").lastModified()
+                if (fromFile > 0L) return fromFile
+            } else {
+                val fromProvider = runCatching {
+                    contentResolver.query(
+                        uri,
+                        arrayOf(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED),
+                        null,
+                        null,
+                        null
+                    )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L } ?: 0L
+                }.getOrDefault(0L)
+                if (fromProvider > 0L) return fromProvider
+            }
+        }
+        return record.updatedAt.takeIf { it > 0L } ?: 0L
+    }
+
     override fun loadDownloadTasks(callback: (List<BiliVdlDownloadTask>) -> Unit) {
         data class LiveTaskSnapshot(
             val title: String,
@@ -6352,8 +6392,24 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
         val specs = downloadSpecs.toMap()
         lifecycleScope.launch(Dispatchers.IO) {
-            val records = runCatching { downloadsViewModel.loadTasks() }
+            val loaded = runCatching { downloadsViewModel.loadTasks() }
                 .getOrDefault(emptyList())
+            // 老记录完成时间缺失时补写 completedAt（文件 lastModified 优先）。
+            val records = loaded.map { record ->
+                if (record.status == DownloadTaskStatus.COMPLETED &&
+                    (record.completedAt ?: 0L) <= 0L
+                ) {
+                    val resolved = resolveTaskCompletedAt(record)
+                    if (resolved > 0L) {
+                        runCatching { downloadsViewModel.backfillCompletedAt(record.taskId, resolved) }
+                        record.copy(completedAt = resolved)
+                    } else {
+                        record
+                    }
+                } else {
+                    record
+                }
+            }
             val tasksFromRoom = records.map { record ->
                 val current = live[record.taskId]
                 val spec = specs[record.taskId]
@@ -6409,7 +6465,8 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     } else {
                         0L
                     },
-                    outputSizeBytes = record.outputSizeBytes ?: 0L
+                    outputSizeBytes = record.outputSizeBytes ?: 0L,
+                    completedAtMillis = record.completedAt ?: 0L
                 )
             }
             val roomIds = records.mapTo(hashSetOf()) { it.taskId }
@@ -6537,7 +6594,21 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     override fun openDownloadDetails(taskId: String) {
         lifecycleScope.launch(Dispatchers.IO) {
-            val record = runCatching { downloadsViewModel.loadTask(taskId) }.getOrNull()
+            val record = runCatching { downloadsViewModel.loadTask(taskId) }.getOrNull()?.let { task ->
+                if (task.status == DownloadTaskStatus.COMPLETED &&
+                    (task.completedAt ?: 0L) <= 0L
+                ) {
+                    val resolved = resolveTaskCompletedAt(task)
+                    if (resolved > 0L) {
+                        runCatching { downloadsViewModel.backfillCompletedAt(taskId, resolved) }
+                        task.copy(completedAt = resolved)
+                    } else {
+                        task
+                    }
+                } else {
+                    task
+                }
+            }
             withContext(Dispatchers.Main) {
                 val item = items[taskId]
                 if (item == null && record == null) {
@@ -6637,6 +6708,11 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     }
                     record?.outputSizeBytes?.takeIf { it > 0L }?.let {
                         addView(detailsRow("文件大小", BiliDownloadEngine.formatSize(it)))
+                    }
+                    record?.completedAt?.takeIf { it > 0L }?.let {
+                        val time = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+                            .format(java.util.Date(it))
+                        addView(detailsRow("完成时间", time))
                     }
                     if ((record?.attemptCount ?: 0) > 0) {
                         addView(detailsRow("尝试次数", "${record?.attemptCount} 次"))
@@ -7346,7 +7422,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             null -> return
             is BiliLinkTarget.Video -> {
                 // 从「我的 B站」等页面传进来的是具体视频链接，直接进播放/解析页。
-                selectTab(0)
+                // 不切回首页 tab，否则会先闪一下主页再打开详情。
                 onParseClicked(target.url)
                 return
             }

@@ -338,6 +338,34 @@ data class BiliSpaceSectionData(
     val cards: List<BiliSpaceCard>
 )
 
+/**
+ * 收藏夹封面来自「最后一个收藏的视频」，每个文件夹一次轻量请求，5 分钟内复用。
+ * 缓存空结果同样视为有效，避免风控时反复打接口。
+ */
+internal object BiliFavoriteCoverCache {
+    private const val TTL_MS = 5 * 60 * 1000L
+    private data class Entry(val expiresAt: Long, val url: String?)
+    private val entries = HashMap<Long, Entry>()
+
+    fun has(fid: Long): Boolean = synchronized(entries) {
+        entries[fid]?.let { it.expiresAt > System.currentTimeMillis() } == true
+    }
+
+    fun get(fid: Long): String? = synchronized(entries) {
+        entries[fid]?.takeIf { it.expiresAt > System.currentTimeMillis() }?.url
+    }
+
+    fun put(fid: Long, url: String?) {
+        synchronized(entries) {
+            val now = System.currentTimeMillis()
+            entries[fid] = Entry(now + TTL_MS, url)
+            if (entries.size > 200) {
+                entries.entries.removeAll { it.value.expiresAt <= now }
+            }
+        }
+    }
+}
+
 data class BiliArchivePage(
     val videos: List<BiliSearchVideo>,
     val page: Int,
@@ -418,7 +446,30 @@ data class BiliComment(
     val userMid: Long = 0L,
     val floor: Long = 0L,
     val location: String = "",
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    /** 评论正文里的 B 站表情：占位文本（如 `[doge]`）到图片地址的映射。 */
+    val emotes: Map<String, String> = emptyMap()
+)
+
+data class BiliBangumiEpisode(
+    val id: Long,
+    val title: String,
+    val longTitle: String,
+    val coverUrl: String?,
+    val aid: Long,
+    val bvid: String,
+    val cid: Long,
+    val url: String
+)
+
+data class BiliBangumiDetail(
+    val seasonId: Long,
+    val title: String,
+    val coverUrl: String?,
+    val evaluate: String,
+    val subtitle: String,
+    val views: Long,
+    val episodes: List<BiliBangumiEpisode>
 )
 
 data class BiliFavoriteFolder(
@@ -706,6 +757,64 @@ class BiliRepository(
         }
     }
 
+    /**
+     * 番剧 / 影视详情。优先按 season_id 查询，没有季 ID 时退回 ep_id。
+     * PGC 接口的风控码（-352 等）会转成可读错误，界面不能只显示空白。
+     */
+    fun getBangumiDetail(seasonId: Long = 0L, epId: Long = 0L): BiliBangumiDetail {
+        if (seasonId <= 0L && epId <= 0L) throw IOException("番剧 ID 无效，无法读取详情")
+        val query = if (seasonId > 0L) "season_id=$seasonId" else "ep_id=$epId"
+        val referer = if (seasonId > 0L) {
+            "https://www.bilibili.com/bangumi/play/ss$seasonId"
+        } else {
+            "https://www.bilibili.com/bangumi/play/ep$epId"
+        }
+        val root = requestJson(
+            "https://api.bilibili.com/pgc/view/web/season?$query",
+            referer = referer,
+            requestBuvidHeader = visitorIdProvider()
+        )
+        val code = root.optInt("code", 0)
+        val result = root.optJSONObject("result")
+        if (code != 0 || result == null) {
+            throw IOException(formatBiliApiError(code, root.optString("message"), "番剧详情读取失败"))
+        }
+        val episodesArray = result.optJSONArray("episodes") ?: JSONArray()
+        val episodes = (0 until episodesArray.length()).mapNotNull { index ->
+            val item = episodesArray.optJSONObject(index) ?: return@mapNotNull null
+            val episodeId = item.optLong("id").takeIf { it > 0L } ?: item.optLong("ep_id")
+            val aid = item.optLong("aid")
+            val bvid = item.optString("bvid")
+                .takeIf { it.matches(Regex("""BV[0-9A-Za-z]{10}""")) }
+            val url = when {
+                bvid != null -> "https://www.bilibili.com/video/$bvid"
+                aid > 0L -> "https://www.bilibili.com/video/av$aid"
+                episodeId > 0L -> "https://www.bilibili.com/bangumi/play/ep$episodeId"
+                else -> return@mapNotNull null
+            }
+            BiliBangumiEpisode(
+                id = episodeId,
+                title = cleanSearchText(item.optString("title")).ifBlank { "第 1 话" },
+                longTitle = cleanSearchText(item.optString("long_title")),
+                coverUrl = secureBiliImageUrl(item.optString("cover")),
+                aid = aid,
+                bvid = bvid.orEmpty(),
+                cid = item.optLong("cid"),
+                url = url
+            )
+        }
+        val stat = result.optJSONObject("stat")
+        return BiliBangumiDetail(
+            seasonId = result.optLong("season_id").takeIf { it > 0L } ?: seasonId,
+            title = cleanSearchText(result.optString("title")).ifBlank { "番剧详情" },
+            coverUrl = secureBiliImageUrl(result.optString("cover")),
+            evaluate = cleanSearchText(result.optString("evaluate")),
+            subtitle = cleanSearchText(result.optString("subtitle")),
+            views = stat?.optLong("views")?.takeIf { it > 0L } ?: stat?.optLong("view") ?: 0L,
+            episodes = episodes
+        )
+    }
+
     private fun spaceJson(url: String, mid: Long): JSONObject = requestJson(
         url,
         referer = "https://space.bilibili.com/$mid/",
@@ -729,15 +838,21 @@ class BiliRepository(
             spaceJson("https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid&web_location=333.1387", mid)
         )
         val list = data.optJSONArray("list") ?: JSONArray()
-        val cards = (0 until list.length()).mapNotNull { index ->
+        val folders = (0 until list.length()).mapNotNull { index ->
             val folder = list.optJSONObject(index) ?: return@mapNotNull null
             val fid = folder.optLong("id").takeIf { it > 0L } ?: folder.optLong("fid")
+            if (fid <= 0L) return@mapNotNull null
+            fid to folder
+        }
+        val covers = resolveFavoriteFolderCovers(folders.take(12).map { it.first })
+        val cards = folders.map { (fid, folder) ->
             val title = cleanSearchText(folder.optString("title")).ifBlank { "收藏夹" }
             val count = folder.optInt("media_count")
             BiliSpaceCard(
                 title = title,
                 subtitle = count.toString() + "个内容",
-                coverUrl = secureBiliImageUrl(folder.optString("cover")),
+                // 优先用「最后一个收藏的视频」封面，取不到再退回文件夹自身封面。
+                coverUrl = covers[fid] ?: secureBiliImageUrl(folder.optString("cover")),
                 url = "https://space.bilibili.com/$mid/favlist?fid=$fid",
                 badge = if (folder.optInt("attr") and 1 == 1) "私密" else ""
             )
@@ -748,6 +863,42 @@ class BiliRepository(
             total = data.optInt("count", cards.size),
             cards = cards.take(12)
         )
+    }
+
+    private fun resolveFavoriteFolderCovers(fids: List<Long>): Map<Long, String?> {
+        val valid = fids.filter { it > 0L }.distinct()
+        if (valid.isEmpty()) return emptyMap()
+        val missing = valid.filterNot(BiliFavoriteCoverCache::has)
+        if (missing.isNotEmpty()) {
+            // 并行拉取，单个失败静默退回文件夹封面，不影响其它段。
+            val futures = missing.map { fid ->
+                fid to java.util.concurrent.CompletableFuture.supplyAsync {
+                    runCatching { fetchFavoriteFolderCover(fid) }.getOrNull()
+                }
+            }
+            futures.forEach { (_, future) ->
+                // 单个封面最多等 2 秒，超时直接退回文件夹自身封面，不拖住其它段。
+                runCatching { future.get(2, java.util.concurrent.TimeUnit.SECONDS) }
+            }
+        }
+        return valid.associateWith { BiliFavoriteCoverCache.get(it) }
+    }
+
+    private fun fetchFavoriteFolderCover(fid: Long): String? {
+        if (fid <= 0L) return null
+        if (BiliFavoriteCoverCache.has(fid)) return BiliFavoriteCoverCache.get(fid)
+        val cover = runCatching {
+            val data = checkedData(
+                requestJson(
+                    "https://api.bilibili.com/x/v3/fav/resource/list?media_id=$fid&pn=1&ps=1&order=mtime&platform=web&type=0",
+                    referer = "https://space.bilibili.com/favlist?fid=$fid",
+                    requestBuvidHeader = visitorIdProvider()
+                )
+            )
+            secureBiliImageUrl(data.optJSONArray("medias")?.optJSONObject(0)?.optString("cover"))
+        }.getOrNull()
+        BiliFavoriteCoverCache.put(fid, cover)
+        return cover
     }
 
     private fun fetchSpaceBangumiSection(mid: Long): BiliSpaceSectionData {
@@ -1429,6 +1580,20 @@ class BiliRepository(
             .toString()
             .replace(Regex("\\s+"), " ")
             .trim()
+    }
+
+    /** `content.emote` 形如 `{"[doge]": {"text": "[doge]", "url": "https://..."}}`。 */
+    private fun parseCommentEmotes(content: JSONObject?): Map<String, String> {
+        val emoteObject = content?.optJSONObject("emote") ?: return emptyMap()
+        val result = LinkedHashMap<String, String>()
+        for (key in emoteObject.keys()) {
+            val item = emoteObject.optJSONObject(key) ?: continue
+            val url = secureBiliImageUrl(item.optString("url")) ?: continue
+            result[key] = url
+            val text = item.optString("text")
+            if (text.isNotBlank() && text != key) result[text] = url
+        }
+        return result
     }
 
     private fun searchCount(value: Any?): Long {
@@ -2849,7 +3014,8 @@ class BiliRepository(
                 userMid = member?.optLong("mid") ?: 0L,
                 floor = item.optLong("floor"),
                 location = control?.optString("location").orEmpty(),
-                isPinned = isPinned || item.optBoolean("is_top") || item.optInt("is_top") == 1
+                isPinned = isPinned || item.optBoolean("is_top") || item.optInt("is_top") == 1,
+                emotes = parseCommentEmotes(content)
             )
         }
         val topReplies = data.optJSONArray("top_replies") ?: JSONArray()
@@ -2995,7 +3161,8 @@ class BiliRepository(
                 userMid = member?.optLong("mid") ?: 0L,
                 floor = item.optLong("floor"),
                 location = control?.optString("location").orEmpty(),
-                isPinned = isPinned || item.optBoolean("is_top") || item.optInt("is_top") == 1
+                isPinned = isPinned || item.optBoolean("is_top") || item.optInt("is_top") == 1,
+                emotes = parseCommentEmotes(content)
             )
         }
         val topReplies = data.optJSONArray("top_replies") ?: JSONArray()
