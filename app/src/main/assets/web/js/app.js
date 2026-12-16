@@ -20,7 +20,15 @@
     'H7a2 2 0 0 1-2-2V5.8a2 2 0 0 1 2-2Z"/><path d="M14 3.8v4h4M8.5 12h7M8.5 15.5h5"/></svg>';
 
   var SECTION_NAMES = { video: '投稿', favorite: '收藏', bangumi: '追番', coin: '投币', like: '点赞' };
-  var TAB_ITEMS = [['home', '主页'], ['dynamic', '动态'], ['publish', '投稿']];
+  var TAB_ITEMS = [['home', '主页'], ['publish', '投稿'], ['favorite', '收藏']];
+  var SECTION_ORDER = ['favorite', 'bangumi', 'coin', 'like', 'video'];
+  var SECTION_ICONS = {
+    favorite: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v14H4zM8 5.5V3.8h8v1.7M8 9.5h8M8 13h5"/></svg>',
+    bangumi: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="m9 3-2 2m8-2 2 2M10 10l5 2.5-5 2.5z"/></svg>',
+    coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10m3-7.5c-.6-.9-1.5-1.3-3-1.3-1.6 0-2.5.7-2.5 1.7 0 2.8 5.5 1.2 5.5 4.1 0 1.2-1.1 2-3 2-1.4 0-2.5-.5-3.2-1.4"/></svg>',
+    like: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v10H4V10zM7 19h10a2 2 0 0 0 1.9-1.4l1.6-5.3A2 2 0 0 0 18.6 10H14l.7-3.5a2 2 0 0 0-1.9-2.4L7 10z"/></svg>',
+    video: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>'
+  };
 
   var state = {
     mid: 0,
@@ -236,7 +244,12 @@
     }
 
     return '<header class="hero">' +
-      '<div class="hero-cover">' + imgTag(account.coverUrl, firstChar(name)) + '</div>' +
+      '<div class="hero-cover">' +
+      '<div class="hero-toolbar"><span class="hero-toolbar-title">个人空间</span>' +
+      '<button class="hero-refresh" data-refresh aria-label="刷新个人空间" title="刷新">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/>' +
+      '<path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg>' +
+      '</button></div>' + imgTag(account.coverUrl, firstChar(name)) + '</div>' +
       '<div class="profile-row">' +
       '<div class="avatar">' + imgTag(account.avatarUrl, firstChar(name)) + '</div>' +
       '<div class="stats" aria-label="账号数据">' +
@@ -259,10 +272,44 @@
   function renderTabs() {
     return '<div class="tabs" role="tablist" aria-label="个人空间">' + TAB_ITEMS.map(function (item) {
       var active = state.tab === item[0];
+      var label = item[1];
+      var countSection = item[0] === 'publish' ? findSection('video') :
+        (item[0] === 'favorite' ? findSection('favorite') : null);
+      var count = countSection && Number(countSection.total) > 0
+        ? '<span class="tab-count">' + esc(shrink(countSection.total)) + '</span>'
+        : '';
       return '<button class="tab' + (active ? ' active' : '') +
         '" data-tab="' + item[0] + '" role="tab" aria-selected="' + (active ? 'true' : 'false') +
-        '">' + item[1] + '</button>';
+        '">' + label + count + '</button>';
     }).join('') + '</div>';
+  }
+
+  function renderQuickNav() {
+    var available = SECTION_ORDER.map(function (key) {
+      return findSection(key);
+    }).filter(function (section) {
+      return section && (Number(section.total) > 0 || (section.cards || []).length > 0);
+    });
+    if (!available.length) {
+      return '';
+    }
+    return '<nav class="quick-nav" aria-label="空间内容快捷入口">' +
+      available.map(function (section) {
+        var key = section.key;
+        var count = Number(section.total);
+        return '<button class="quick-item" data-more="' + esc(key) + '">' +
+          '<span class="quick-icon">' + (SECTION_ICONS[key] || SECTION_ICONS.video) + '</span>' +
+          '<span class="quick-label">' + esc(SECTION_NAMES[key] || section.title) + '</span>' +
+          (count > 0 ? '<span class="quick-count">' + esc(shrink(count)) + '</span>' : '') +
+          '</button>';
+      }).join('') + '</nav>';
+  }
+
+  function renderCardGrid(cards, key, extraClass) {
+    var layout = key === 'bangumi' ? 'grid-bangumi' : (key === 'favorite' ? 'grid-fav' : 'grid-video');
+    return '<div class="section-grid ' + layout + (extraClass ? ' ' + extraClass : '') + '">' +
+      (cards || []).map(function (card) { return renderCard(card, key); }).join('') +
+      '</div>';
   }
 
   /* ---------------------------------------------------------------- 卡片 */
@@ -306,9 +353,7 @@
       '<button class="more" data-more="' + esc(key) + '" aria-label="查看更多' +
       esc(section.title || SECTION_NAMES[key] || '内容') + '">查看更多' + CHEVRON + '</button>' +
       '</div>' +
-      '<div class="section-grid ' + layout + '">' + cards.map(function (card) {
-        return renderCard(card, key);
-      }).join('') + '</div>' +
+      renderCardGrid(cards, key) +
       '</section>';
   }
 
@@ -356,17 +401,29 @@
   }
 
   function renderTabPanel() {
-    if (state.tab === 'dynamic') {
-      return '<div class="empty"><div class="empty-icon">' + EMPTY_ICON + '</div>' +
-        '<div class="empty-title">动态列表暂未接入</div>' +
-        '<p class="empty-copy">当前个人空间页面已接入账号资料、投稿、收藏和追番内容。</p></div>';
-    }
     if (state.tab === 'publish') {
       var video = findSection('video');
       if (!video || !video.cards || !video.cards.length) {
-        return '<div class="empty">这里还没有投稿</div>';
+        return '<div class="empty"><div class="empty-icon">' + EMPTY_ICON + '</div>' +
+          '<div class="empty-title">还没有投稿</div></div>';
       }
-      return renderList(video.cards);
+      return '<section class="section tab-content-section">' +
+        '<div class="section-head"><div class="section-head-main">' +
+        '<h2 class="section-title">全部投稿</h2>' +
+        '<span class="section-count">' + esc(shrink(video.total || video.cards.length)) + '</span>' +
+        '</div></div>' + renderList(video.cards) + '</section>';
+    }
+    if (state.tab === 'favorite') {
+      var favorite = findSection('favorite');
+      if (!favorite || !favorite.cards || !favorite.cards.length) {
+        return '<div class="empty"><div class="empty-icon">' + EMPTY_ICON + '</div>' +
+          '<div class="empty-title">还没有公开收藏</div></div>';
+      }
+      return '<section class="section tab-content-section">' +
+        '<div class="section-head"><div class="section-head-main">' +
+        '<h2 class="section-title">我的收藏夹</h2>' +
+        '<span class="section-count">' + esc(shrink(favorite.total || favorite.cards.length)) + '</span>' +
+        '</div></div>' + renderCardGrid(favorite.cards, 'favorite') + '</section>';
     }
     var sections = state.sections.filter(function (section) {
       return section.cards && section.cards.length;
@@ -375,7 +432,7 @@
       return '<div class="empty"><div class="empty-icon">' + EMPTY_ICON + '</div>' +
         '<div class="empty-title">暂无公开内容</div></div>';
     }
-    return sections.map(renderSection).join('');
+    return renderQuickNav() + sections.map(renderSection).join('');
   }
 
   function renderMainPage() {
@@ -390,19 +447,35 @@
   }
 
   function renderDetailPage(route) {
-    var title = route.name === 'section' ? sectionTitle(route.key) : '收藏夹';
+    var section = route.name === 'section' ? findSection(route.key) : null;
+    var title = section ? sectionTitle(route.key) : '收藏夹';
     var body;
     if (state.detailState === 'loading') {
       body = skeletonList();
     } else if (state.detailState === 'error') {
       body = stateView('列表加载失败', state.detailError);
+    } else if (route.name === 'section' && state.detail) {
+      var cards = state.detail.cards || [];
+      var count = Number(section && section.total);
+      var summary = '<div class="detail-summary"><span>' + esc(title) + '</span>' +
+        (count > 0 ? '<span class="detail-total">共 ' + esc(shrink(count)) + ' 项</span>' : '') +
+        '</div>';
+      if (route.key === 'favorite' || route.key === 'bangumi') {
+        body = summary + (cards.length
+          ? '<section class="section detail-grid-section">' + renderCardGrid(cards, route.key) + '</section>'
+          : renderList(cards));
+      } else {
+        body = summary + renderList(cards);
+      }
     } else {
       body = renderList(state.detail ? state.detail.cards : []);
     }
     return '<div class="nav">' +
       '<button class="nav-back" data-back>' + BACK_ICON + '<span>返回</span></button>' +
       '<div class="nav-title">' + esc(title) + '</div>' +
-      '<div></div>' +
+      '<button class="nav-refresh" data-refresh aria-label="刷新列表" title="刷新">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/>' +
+      '<path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg></button>' +
       '</div>' + body;
   }
 
@@ -585,7 +658,7 @@
   }
 
   function onClick(event) {
-    var target = closestEl(event.target, '[data-tab],[data-more],[data-ref],[data-retry],[data-back]');
+    var target = closestEl(event.target, '[data-tab],[data-more],[data-ref],[data-retry],[data-back],[data-refresh]');
     if (!target) {
       return;
     }
@@ -607,6 +680,15 @@
     }
     if (target.hasAttribute('data-back')) {
       goHome();
+      return;
+    }
+    if (target.hasAttribute('data-refresh')) {
+      if (currentRoute().name === 'home') {
+        load();
+      } else {
+        delete state.cache[routeKey(currentRoute())];
+        loadDetail(currentRoute());
+      }
     }
   }
 
