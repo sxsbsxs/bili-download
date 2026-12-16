@@ -1,0 +1,537 @@
+/* BiliDl HTML application — home, search, downloads, account and settings */
+(function () {
+  'use strict';
+
+  var content = document.getElementById('appContent');
+  var header = document.getElementById('appHeader');
+  var bottomNav = document.getElementById('bottomNav');
+  var toastNode = document.getElementById('toast');
+  var modalLayer = document.getElementById('modalLayer');
+
+  var ICON = {
+    search:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>',
+    refresh:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/></svg>',
+    back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>',
+    download:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>',
+    play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 10 6-10 6z"/></svg>',
+    pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></svg>',
+    more:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
+    empty:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg>',
+    chevron:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>',
+    close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
+    trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7"/></svg>'
+  };
+
+  var state = {
+    tab:0,
+    view:'home',
+    channel:'recommend',
+    feed:[],
+    feedPage:1,
+    feedLoading:false,
+    feedHasMore:true,
+    feedError:'',
+    searchQuery:'',
+    searchCategory:'video',
+    searchOrder:'totalrank',
+    searchDuration:0,
+    searchResults:[],
+    searchPage:1,
+    searchLoading:false,
+    searchHasMore:true,
+    searchError:'',
+    downloadFilter:'all',
+    tasks:[],
+    tasksLoading:false,
+    account:null,
+    settings:null,
+    profileLoading:false,
+    history:[],
+    busy:false
+  };
+
+  var channelList = [
+    {id:'recommend',label:'推荐'},
+    {id:'popular',label:'热门'},
+    {id:'rid:13',label:'番剧'},
+    {id:'rid:181',label:'影视'},
+    {id:'rid:1',label:'动画'},
+    {id:'rid:4',label:'游戏'},
+    {id:'rid:3',label:'音乐'},
+    {id:'rid:188',label:'科技'},
+    {id:'rid:160',label:'生活'},
+    {id:'rid:211',label:'美食'},
+    {id:'rid:234',label:'运动'}
+  ];
+  var qualityNames = ['自动（最高可用）','1080P','720P','480P','360P'];
+  var connectionNames = ['1 连接','2 连接','3 连接','5 连接','8 连接','16 连接','32 连接','64 连接','128 连接（默认）','256 连接（最高）'];
+  var categoryNames = [
+    {id:'video',label:'视频'},
+    {id:'all',label:'综合'},
+    {id:'media_bangumi',label:'番剧'},
+    {id:'media_ft',label:'影视'},
+    {id:'bili_user',label:'用户'}
+  ];
+  var statusNames = {downloading:'下载中',queued:'等待中',paused:'已暂停',failed:'失败',completed:'已完成'};
+  var toastTimer = 0;
+  var reqSeq = 0;
+  var pending = new Map();
+
+  function esc(value) {
+    return String(value===null||value===undefined?'':value)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function imageUrl(value) {
+    var s=String(value||'').trim();
+    if(s.indexOf('//')===0)return 'https:'+s;
+    if(s.indexOf('http://')===0)return 'https://'+s.slice(7);
+    return /^https:\/\//i.test(s)?s:'';
+  }
+  function fmtCount(value) {
+    var n=Number(value);
+    if(!isFinite(n)||n<=0)return '0';
+    if(n>=1e8)return (n/1e8).toFixed(1).replace(/\.0$/,'')+'亿';
+    if(n>=1e4)return (n/1e4).toFixed(1).replace(/\.0$/,'')+'万';
+    return String(Math.round(n));
+  }
+  function fmtSize(value) {
+    var n=Number(value)||0;
+    if(n<=0)return '';
+    var units=['B','KB','MB','GB','TB'],i=0;
+    while(n>=1024&&i<units.length-1){n/=1024;i++;}
+    return (i===0?Math.round(n):n.toFixed(1))+' '+units[i];
+  }
+  function toast(message) {
+    toastNode.textContent=String(message||'');
+    toastNode.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){toastNode.classList.remove('show');},2300);
+  }
+  function request(action,payload) {
+    return new Promise(function(resolve,reject){
+      var host=window.BiliHost;
+      if(!host||typeof host.request!=='function'){reject(new Error('原生桥不可用'));return;}
+      var id='h'+(++reqSeq);
+      pending.set(id,{resolve:resolve,reject:reject});
+      try{host.request(id,action,JSON.stringify(payload||{}));}
+      catch(error){pending.delete(id);reject(error);}
+    });
+  }
+  window.BiliHtmlReceive=function(id,json) {
+    var job=pending.get(id);if(!job)return;
+    pending.delete(id);
+    try{job.resolve(json?JSON.parse(json):{});}
+    catch(error){job.reject(new Error('响应数据解析失败'));}
+  };
+  window.BiliHtmlError=function(id,message) {
+    var job=pending.get(id);if(!job)return;
+    pending.delete(id);job.reject(new Error(String(message||'请求失败')));
+  };
+
+  function setSearchExpanded(value) {
+    try{if(window.BiliHost&&window.BiliHost.setSearchExpanded)window.BiliHost.setSearchExpanded(!!value);}
+    catch(error){}
+  }
+  function headerSearch() {
+    return '<button class="header-search" data-open-search>' + ICON.search +
+      '<span>搜索视频、UP 主或粘贴 B 站链接</span></button>';
+  }
+  function headerBrand() {
+    return '<div class="header-main"><div class="brand-mark"><span class="brand-icon">' +
+      '<svg viewBox="0 0 24 24"><path d="M7 7 5 4m12 3 2-3M4 8h16v11H4z"/><path d="M9 12v3m6-3v3"/></svg>' +
+      '</span><span class="brand-name">Bili<em>Dl</em></span></div>' +
+      headerSearch() + '<button class="header-action" data-refresh aria-label="刷新">' + ICON.refresh + '</button></div>';
+  }
+  function headerTitle(title,subtitle,actions) {
+    return '<div class="header-title"><div><h1>'+esc(title)+'</h1><p>'+esc(subtitle||'')+'</p></div>' +
+      '<div class="header-tools">'+(actions||'')+'</div></div>';
+  }
+  function updateNav() {
+    Array.prototype.forEach.call(bottomNav.querySelectorAll('[data-tab]'),function(item){
+      item.classList.toggle('active',Number(item.getAttribute('data-tab'))===state.tab);
+    });
+  }
+  function switchTab(index) {
+    state.tab=Math.max(0,Math.min(2,Number(index)||0));
+    state.view=state.tab===0?'home':(state.tab===1?'downloads':'profile');
+    setSearchExpanded(false);
+    render();
+    if(state.tab===0)loadFeed(true);
+    if(state.tab===1)loadDownloads();
+    if(state.tab===2)loadProfile();
+  }
+  function render() {
+    updateNav();
+    if(state.view==='search'){renderSearch();return;}
+    if(state.tab===0){renderHome();return;}
+    if(state.tab===1){renderDownloads();return;}
+    renderProfile();
+  }
+  function loadingGrid() {
+    var out='<div class="skeleton-grid">';
+    for(var i=0;i<6;i++)out+='<div class="skeleton-card"><div class="skeleton skeleton-cover"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div></div>';
+    return out+'</div>';
+  }
+  function empty(title,description,buttonText,action) {
+    return '<div class="empty-state">'+ICON.empty+'<strong>'+esc(title)+'</strong><p>'+esc(description||'')+'</p>'+
+      (buttonText?'<button class="primary-button" data-action="'+esc(action||'')+'">'+esc(buttonText)+'</button>':'')+'</div>';
+  }
+  function errorPanel(title,message,retryAction) {
+    return '<div class="error-panel"><strong>'+esc(title)+'</strong><p>'+esc(message)+'</p>'+
+      '<button class="primary-button" data-action="'+esc(retryAction||'refresh')+'">重新加载</button></div>';
+  }
+  function videoCard(video,index) {
+    var cover=imageUrl(video.cover);
+    var image=cover?'<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">':
+      '<div class="empty-state" style="min-height:100%;padding:0"><span>暂无封面</span></div>';
+    return '<article class="video-card" data-video="'+index+'" role="button" tabindex="0">' +
+      '<div class="video-cover">'+image+(video.duration?'<span class="video-duration">'+esc(video.duration)+'</span>':'')+'</div>' +
+      '<div class="video-card-body"><h3 class="video-title">'+esc(video.title||'未命名视频')+'</h3>' +
+      '<div class="video-meta"><span class="author">'+esc(video.author||'B站用户')+'</span>' +
+      '<i class="dot"></i><span class="play">'+esc(video.play||'')+'</span></div></div></article>';
+  }
+  function renderHome() {
+    header.innerHTML=headerBrand();
+    var channels='<div class="home-toolbar">'+channelList.map(function(ch){
+      return '<button class="channel-chip'+(state.channel===ch.id?' active':'')+'" data-channel="'+esc(ch.id)+'">'+esc(ch.label)+'</button>';
+    }).join('')+'</div>';
+    var heading='<div class="feed-heading"><h2>'+esc((channelList.find(function(c){return c.id===state.channel;})||{}).label||'推荐')+'</h2>' +
+      '<span>'+(state.feedLoading?'正在更新…':state.feed.length?'为你发现':'')+'</span></div>';
+    var body='';
+    if(state.feedLoading&&state.feed.length===0)body=loadingGrid();
+    else if(state.feedError&&state.feed.length===0)body=errorPanel('视频加载失败',state.feedError,'refresh');
+    else if(!state.feed.length)body=empty('暂时没有视频','稍后再试，或切换其他分区。','重新加载','refresh');
+    else body='<div class="video-grid">'+state.feed.map(videoCard).join('')+'</div>'+
+      (state.feedHasMore?'<button class="load-more" data-load-more>'+ (state.feedLoading?'正在加载…':'继续加载')+'</button>':'<div class="inline-status">已经到底了</div>');
+    content.innerHTML=channels+heading+body;
+  }
+  function loadFeed(reset) {
+    if(state.feedLoading)return;
+    if(reset){state.feed=[];state.feedPage=1;state.feedHasMore=true;state.feedError='';}
+    if(!state.feedHasMore&&!reset)return;
+    state.feedLoading=true;
+    if(state.view!=='search')renderHome();
+    request('home',{channel:state.channel,page:reset?1:state.feedPage+1})
+      .then(function(data){
+        var next=Array.isArray(data.videos)?data.videos:[];
+        state.feed=reset?next:state.feed.concat(next);
+        state.feedPage=Number(data.page)||1;
+        state.feedHasMore=!!data.hasMore;
+        state.feedLoading=false;state.feedError='';renderHome();
+      }).catch(function(error){
+        state.feedLoading=false;state.feedError=error.message||'网络请求失败';renderHome();
+      });
+  }
+
+  function openSearch(value) {
+    state.view='search';
+    if(value!==undefined)state.searchQuery=String(value);
+    setSearchExpanded(true);
+    renderSearch();
+    var input=document.getElementById('searchInput');
+    if(input){input.focus();if(input.setSelectionRange)input.setSelectionRange(input.value.length,input.value.length);}
+    if(!state.searchQuery)loadHistory();
+  }
+  function closeSearch() {
+    state.view=state.tab===0?'home':(state.tab===1?'downloads':'profile');
+    setSearchExpanded(false);render();
+  }
+  function renderSearch() {
+    header.innerHTML=headerTitle('搜索','视频、番剧、影视与 UP 主',
+      '<button class="header-tool" data-close-search>'+ICON.back+'返回</button>');
+    var cats='<div class="search-options">'+categoryNames.map(function(c){
+      return '<button class="search-option'+(state.searchCategory===c.id?' active':'')+'" data-category="'+c.id+'">'+c.label+'</button>';
+    }).join('')+'</div>';
+    var sort='<div class="search-options">'+[
+      ['totalrank','综合排序'],['click','最多播放'],['pubdate','最新发布']
+    ].map(function(s){return '<button class="search-option'+(state.searchOrder===s[0]?' active':'')+'" data-order="'+s[0]+'">'+s[1]+'</button>';}).join('')+'</div>';
+    var input='<section class="search-panel"><form class="search-form" id="searchForm">' +
+      '<label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" value="'+esc(state.searchQuery)+'" placeholder="输入标题、UP 主或粘贴 B 站链接" autocomplete="off"></label>' +
+      '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+'</section>';
+    var results='';
+    if(state.searchLoading&&!state.searchResults.length)results=loadingGrid();
+    else if(state.searchError&&!state.searchResults.length)results=errorPanel('搜索失败',state.searchError,'retry-search');
+    else if(!state.searchResults.length)results=empty('搜索 B 站内容','输入关键词，或直接粘贴 B 站分享链接。');
+    else results='<div class="video-grid">'+state.searchResults.map(videoCard).join('')+'</div>'+
+      (state.searchHasMore?'<button class="load-more" data-search-more>'+(state.searchLoading?'加载中…':'加载更多搜索结果')+'</button>':'<div class="inline-status">已经到底了</div>');
+    content.innerHTML=input+'<div class="search-result-heading"><strong>搜索结果</strong><span>'+ (state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results;
+    var form=document.getElementById('searchForm');
+    if(form)form.addEventListener('submit',function(e){e.preventDefault();var field=document.getElementById('searchInput');state.searchQuery=field?field.value.trim():'';search(true);});
+  }
+  function loadHistory() {
+    request('search_history',{}).then(function(data){
+      state.history=Array.isArray(data.items)?data.items:[];
+      var panel=document.getElementById('historyArea');
+      if(panel)panel.innerHTML=state.history.map(function(v){return '<button class="search-option" data-history="'+esc(v)+'">'+esc(v)+'</button>';}).join('');
+    }).catch(function(){});
+  }
+  function search(reset) {
+    if(state.searchLoading)return;
+    if(!state.searchQuery.trim()){toast('请输入搜索内容');return;}
+    if(reset){state.searchResults=[];state.searchPage=1;state.searchHasMore=true;state.searchError='';}
+    if(!state.searchHasMore&&!reset)return;
+    state.searchLoading=true;renderSearch();
+    request('search',{query:state.searchQuery,page:reset?1:state.searchPage+1,category:state.searchCategory,order:state.searchOrder,duration:state.searchDuration})
+      .then(function(data){
+        var list=Array.isArray(data.videos)?data.videos:[];
+        state.searchResults=reset?list:state.searchResults.concat(list);
+        state.searchPage=Number(data.page)||1;state.searchHasMore=!!data.hasMore;
+        state.searchLoading=false;state.searchError='';renderSearch();
+      }).catch(function(error){
+        state.searchLoading=false;state.searchError=error.message||'搜索失败';renderSearch();
+      });
+  }
+  function openVideo(index) {
+    var video=(state.view==='search'?state.searchResults:state.feed)[Number(index)];
+    if(!video){toast('视频信息不可用');return;}
+    request('open_video',video).catch(function(error){toast(error.message||'打开视频失败');});
+  }
+
+  function statusLabel(task) { return statusNames[task.status]||'等待中'; }
+  function renderTask(task,index) {
+    var pct=Math.max(0,Math.min(100,Number(task.progress)||0));
+    var cover=imageUrl(task.cover);
+    var image=cover?'<img src="'+esc(cover)+'" alt="" loading="lazy">':'';
+    var actions='';
+    if(task.status==='downloading'||task.status==='queued')actions+='<button class="task-action" data-task-action="pause" data-task-id="'+esc(task.id)+'">'+ICON.pause+'暂停</button>';
+    if(task.status==='paused'||task.status==='failed')actions+='<button class="task-action" data-task-action="resume" data-task-id="'+esc(task.id)+'">'+ICON.play+'继续</button>';
+    if(task.status==='completed'&&task.saved)actions+='<button class="task-action" data-task-action="open" data-task-id="'+esc(task.id)+'">'+ICON.play+'打开</button><button class="task-action" data-task-action="share" data-task-id="'+esc(task.id)+'">分享</button>';
+    if(task.status==='failed')actions+='<button class="task-action" data-task-action="reparse" data-task-id="'+esc(task.id)+'">重新解析</button>';
+    actions+='<button class="task-action" data-task-action="details" data-task-id="'+esc(task.id)+'">详情</button>';
+    actions+='<button class="task-action danger" data-confirm-delete="'+esc(task.id)+'" data-has-file="'+(task.saved?'1':'0')+'">'+ICON.trash+'删除</button>';
+    var progressClass=task.status==='completed'?'completed':'';
+    var detail=task.detail||((task.status==='completed'&&task.size)?'文件大小：'+task.size:'');
+    var speed=Number(task.speed)>0?' · '+fmtSize(task.speed)+'/s':'';
+    return '<article class="task-card"><div class="task-head"><div class="task-cover">'+image+'</div>' +
+      '<div class="task-main"><h3 class="task-title">'+esc(task.title||'下载任务')+'</h3>' +
+      '<div class="task-meta"><span class="task-state '+esc(task.status)+'">'+statusLabel(task)+'</span>' +
+      '<span>'+esc(task.quality||'')+'</span><span>'+esc(task.uploader||'')+'</span></div></div></div>' +
+      '<div class="task-progress '+progressClass+'"><span style="width:'+pct+'%"></span></div>' +
+      '<div class="task-detail">'+esc(detail|| (task.status==='downloading'?'正在传输'+speed:''))+'</div>' +
+      '<div class="task-actions">'+actions+'</div></article>';
+  }
+  function filteredTasks() {
+    return state.tasks.filter(function(t){return state.downloadFilter==='all'||t.status===state.downloadFilter;});
+  }
+  function renderDownloads() {
+    header.innerHTML=headerTitle('下载任务','查看进度、管理文件',
+      '<button class="header-tool" data-refresh>'+ICON.refresh+'</button>');
+    var downloading=state.tasks.filter(function(t){return t.status==='downloading'||t.status==='queued';}).length;
+    var completed=state.tasks.filter(function(t){return t.status==='completed';}).length;
+    var failed=state.tasks.filter(function(t){return t.status==='failed';}).length;
+    var summary='<div class="download-summary"><div class="download-stat"><strong>'+downloading+'</strong><span>进行中</span></div>' +
+      '<div class="download-stat"><strong>'+completed+'</strong><span>已完成</span></div><div class="download-stat"><strong>'+failed+'</strong><span>失败</span></div></div>';
+    var filters=[['all','全部'],['downloading','进行中'],['completed','已完成'],['failed','失败'],['paused','已暂停']];
+    var tabs='<div class="download-filter">'+filters.map(function(f){
+      return '<button class="filter-chip'+(state.downloadFilter===f[0]?' active':'')+'" data-download-filter="'+f[0]+'">'+f[1]+'</button>';
+    }).join('')+'</div>';
+    var tools='<div class="download-toolbar"><span>共 '+state.tasks.length+' 个任务</span><div>' +
+      '<button data-action="retry-failed">重试失败任务</button> <button data-action="clear-completed">清理完成</button></div></div>';
+    var list=filteredTasks();
+    var body=state.tasksLoading&&!state.tasks.length?'<div class="inline-status">正在读取下载任务…</div>':
+      (!list.length?empty('没有找到下载任务',state.downloadFilter==='all'?'从首页打开视频并选择下载后，任务会出现在这里。':'这个分类暂时没有任务。'):
+        '<div class="task-list">'+list.map(renderTask).join('')+'</div>');
+    content.innerHTML=summary+tabs+tools+body;
+  }
+  function loadDownloads() {
+    if(state.tasksLoading)return;
+    state.tasksLoading=true;renderDownloads();
+    request('downloads',{}).then(function(data){
+      state.tasks=Array.isArray(data.tasks)?data.tasks:[];
+      state.tasksLoading=false;renderDownloads();
+    }).catch(function(error){
+      state.tasksLoading=false;toast(error.message||'下载列表加载失败');renderDownloads();
+    });
+  }
+  function taskAction(action,id,extra) {
+    request('task_action',Object.assign({action:action,id:id},extra||{})).then(function(){
+      if(action!=='details'&&action!=='open'&&action!=='share'&&action!=='reparse'){
+        setTimeout(loadDownloads,300);
+      }
+    }).catch(function(error){toast(error.message||'操作失败');});
+  }
+  function confirmDelete(id,hasFile) {
+    var buttons='<button data-modal-close>取消</button><button class="primary" data-delete-record="'+esc(id)+'">只删任务</button>';
+    if(hasFile)buttons+='<button class="primary" data-delete-file="'+esc(id)+'">同时删源文件</button>';
+    modalLayer.hidden=false;
+    modalLayer.innerHTML='<div class="modal-card"><h2>删除下载记录</h2><p>可以只删除任务记录，也可以同时删除已保存的视频文件。删除文件后无法恢复。</p><div class="modal-actions">'+buttons+'</div></div>';
+  }
+  function closeModal(){modalLayer.hidden=true;modalLayer.innerHTML='';}
+
+  function renderProfile() {
+    header.innerHTML=headerTitle('我的','账号与应用设置',
+      '<button class="header-tool" data-refresh>'+ICON.refresh+'</button>');
+    if(state.profileLoading&&!state.account)return;
+    var a=state.account||{name:'未登录',status:'尚未连接 B 站账号',loggedIn:false};
+    var avatar=imageUrl(a.avatar);
+    var avatarHtml=avatar?'<img src="'+esc(avatar)+'" alt="">':esc((a.name||'B').charAt(0));
+    var card='<section class="profile-card"><div class="profile-avatar">'+avatarHtml+'</div>' +
+      '<div class="profile-account"><strong>'+esc(a.name||'B站用户')+'</strong><span>'+esc(a.status||'')+'</span></div>' +
+      '<button class="profile-state '+(a.loggedIn?'logged':'')+'" data-action="'+(a.loggedIn?'account-center':'login')+'">'+(a.loggedIn?'账号中心':'授权登录')+'</button></section>';
+    var s=state.settings||{};
+    function selectRow(label,desc,key,options,index){
+      return '<div class="setting-row"><div class="setting-copy"><strong>'+esc(label)+'</strong><span>'+esc(desc||'')+'</span></div>' +
+        '<div class="setting-control"><select class="setting-select" data-setting="'+esc(key)+'">'+
+        options.map(function(v,i){return '<option value="'+i+'"'+(i===Number(index)?' selected':'')+'>'+esc(v)+'</option>';}).join('')+
+        '</select></div></div>';
+    }
+    function switchRow(label,desc,key,value){
+      return '<div class="setting-row"><div class="setting-copy"><strong>'+esc(label)+'</strong><span>'+esc(desc||'')+'</span></div>' +
+        '<button class="switch '+(value?'on':'')+'" data-toggle-setting="'+esc(key)+'" data-value="'+(value?'1':'0')+'" role="switch" aria-checked="'+(value?'true':'false')+'" aria-label="'+esc(label)+'"></button></div>';
+    }
+    var quality=selectRow('默认画质','下载时优先选择的清晰度','quality',qualityNames,s.qualityIndex||0);
+    var concurrency=selectRow('下载连接数','连接越多不一定越快，过高可能增加失败率','concurrent',connectionNames,s.concurrencyIndex===undefined?8:s.concurrencyIndex);
+    var network=s.wifiOnly;
+    var basic='<section class="settings-group"><div class="settings-heading">下载偏好</div>'+quality+concurrency+
+      switchRow('仅 Wi-Fi 下载','移动网络下不自动开始下载','wifi_only',!!network)+
+      switchRow('自动刷新失效地址','遇到 CDN 地址失效时尝试重新获取','auto_refresh_expired_urls',s.autoRefreshExpiredUrls!==false)+
+      switchRow('默认下载封面','保存视频时同时保存封面','default_download_cover',!!s.defaultDownloadCover)+
+      switchRow('默认下载弹幕','保存时附带弹幕数据','default_download_danmaku',!!s.defaultDownloadDanmaku)+
+      switchRow('默认下载字幕','有字幕时同时保存字幕文件','default_download_subtitles',!!s.defaultDownloadSubtitles)+'</section>';
+    var retries=selectRow('失败重试次数','自动重试次数','download_retry_count',['不重试','1 次','3 次','5 次'],({0:0,1:1,3:2,5:3})[s.downloadRetryCount]||0);
+    var updates=s.autoCheckUpdate!==false;
+    var storage='<section class="settings-group"><div class="settings-heading">存储与维护</div>'+
+      '<button class="setting-link" data-action="choose-directory"><span>下载保存目录</span><em>'+esc(s.downloadPath||'Download/BiliDl')+' '+ICON.chevron+'</em></button>'+
+      retries+switchRow('自动检查更新','启动时检查 GitHub Releases','auto_check_update',updates)+
+      '<button class="setting-link" data-action="clear-cache"><span>清理临时缓存</span><em>释放临时空间 '+ICON.chevron+'</em></button>'+
+      '<button class="setting-link" data-action="local-resources"><span>本地媒体</span><em>浏览已保存文件 '+ICON.chevron+'</em></button>'+
+      '</section>';
+    var about='<section class="settings-group"><div class="settings-heading">关于 BiliDl</div>'+
+      '<button class="setting-link" data-action="repository"><span>GitHub 项目</span><em>查看源代码 '+ICON.chevron+'</em></button>'+
+      '<button class="setting-link" data-action="check-updates"><span>检查应用更新</span><em>查看最新版本 '+ICON.chevron+'</em></button>'+
+      '</section><div class="setting-footer">BiliDl · B站视频下载器<br>界面由 HTML 渲染，下载与媒体处理由 Android 原生服务执行。</div>';
+    content.innerHTML=card+basic+storage+about;
+  }
+  function loadProfile() {
+    if(state.profileLoading)return;
+    state.profileLoading=true;renderProfile();
+    request('account',{}).then(function(data){
+      state.account=data.account||{};
+      state.settings=data.settings||{};
+      state.profileLoading=false;renderProfile();
+    }).catch(function(error){
+      state.profileLoading=false;
+      if(!state.account)state.account={name:'账号信息暂不可用',status:error.message||'读取失败',loggedIn:false};
+      toast(error.message||'读取设置失败');renderProfile();
+    });
+  }
+  function updateSetting(key,value) {
+    request('setting',{key:key,value:value}).then(function(){
+      if(key==='quality')state.settings.qualityIndex=value;
+      else if(key==='concurrent')state.settings.concurrencyIndex=value;
+      else if(key==='wifi_only')state.settings.wifiOnly=value;
+      else if(key==='auto_check_update')state.settings.autoCheckUpdate=value;
+      else if(key==='auto_refresh_expired_urls')state.settings.autoRefreshExpiredUrls=value;
+      else if(key==='default_download_cover')state.settings.defaultDownloadCover=value;
+      else if(key==='default_download_danmaku')state.settings.defaultDownloadDanmaku=value;
+      else if(key==='default_download_subtitles')state.settings.defaultDownloadSubtitles=value;
+      else if(key==='download_retry_count')state.settings.downloadRetryCount=value;
+      toast('设置已保存');
+    }).catch(function(error){toast(error.message||'设置保存失败');loadProfile();});
+  }
+
+  function handleAction(action) {
+    switch(action){
+      case 'refresh':
+        if(state.tab===0)loadFeed(true);else if(state.tab===1)loadDownloads();else loadProfile();
+        break;
+      case 'retry-search':search(true);break;
+      case 'login':request('login',{}).catch(function(e){toast(e.message);});break;
+      case 'account-center':request('account_center',{}).catch(function(e){toast(e.message);});break;
+      case 'choose-directory':request('choose_directory',{}).then(loadProfile).catch(function(e){toast(e.message);});break;
+      case 'repository':request('repository',{}).catch(function(e){toast(e.message);});break;
+      case 'check-updates':request('check_updates',{}).catch(function(e){toast(e.message);});break;
+      case 'clear-cache':confirmAction('清理临时缓存','清理临时缓存不会删除已下载的视频文件。',function(){request('clear_cache',{}).then(function(){toast('已执行缓存清理');}).catch(function(e){toast(e.message);});});break;
+      case 'local-resources':request('local_resources',{}).catch(function(e){toast(e.message);});break;
+      case 'clear-completed':confirmAction('清理已完成任务','这会移除已完成任务记录，不会删除已保存的视频文件。',function(){request('clear_completed',{}).then(loadDownloads).catch(function(e){toast(e.message);});});break;
+      case 'retry-failed':request('retry_failed',{}).then(loadDownloads).catch(function(e){toast(e.message);});break;
+    }
+  }
+  function confirmAction(title,message,callback) {
+    modalLayer.hidden=false;
+    modalLayer.innerHTML='<div class="modal-card"><h2>'+esc(title)+'</h2><p>'+esc(message)+'</p><div class="modal-actions"><button data-modal-close>取消</button><button class="primary" data-confirm-action>确认</button></div></div>';
+    modalLayer.querySelector('[data-confirm-action]').addEventListener('click',function(){closeModal();callback();});
+  }
+
+  function onClick(event) {
+    var t=event.target.closest('button,article,[data-video]');
+    if(!t)return;
+    if(t.hasAttribute('data-tab')){switchTab(t.getAttribute('data-tab'));return;}
+    if(t.hasAttribute('data-open-search')){openSearch();return;}
+    if(t.hasAttribute('data-close-search')){closeSearch();return;}
+    if(t.hasAttribute('data-channel')){
+      state.channel=t.getAttribute('data-channel');loadFeed(true);renderHome();return;
+    }
+    if(t.hasAttribute('data-load-more')){loadFeed(false);return;}
+    if(t.hasAttribute('data-search-more')){search(false);return;}
+    if(t.hasAttribute('data-category')){
+      state.searchCategory=t.getAttribute('data-category');renderSearch();return;
+    }
+    if(t.hasAttribute('data-order')){
+      state.searchOrder=t.getAttribute('data-order');renderSearch();search(true);return;
+    }
+    if(t.hasAttribute('data-history')){
+      state.searchQuery=t.getAttribute('data-history');renderSearch();search(true);return;
+    }
+    if(t.hasAttribute('data-video')){openVideo(t.getAttribute('data-video'));return;}
+    if(t.hasAttribute('data-download-filter')){
+      state.downloadFilter=t.getAttribute('data-download-filter');renderDownloads();return;
+    }
+    if(t.hasAttribute('data-task-action')){
+      taskAction(t.getAttribute('data-task-action'),t.getAttribute('data-task-id'));return;
+    }
+    if(t.hasAttribute('data-confirm-delete')){
+      confirmDelete(t.getAttribute('data-confirm-delete'),t.getAttribute('data-has-file')==='1');return;
+    }
+    if(t.hasAttribute('data-delete-record')||t.hasAttribute('data-delete-file')){
+      var id=t.getAttribute('data-delete-record')||t.getAttribute('data-delete-file');
+      var file=t.hasAttribute('data-delete-file');closeModal();taskAction('delete',id,{deleteFile:file});return;
+    }
+    if(t.hasAttribute('data-modal-close')){closeModal();return;}
+    if(t.hasAttribute('data-action')){handleAction(t.getAttribute('data-action'));return;}
+    if(t.hasAttribute('data-toggle-setting')){
+      var key=t.getAttribute('data-toggle-setting'),current=t.getAttribute('data-value')==='1';
+      updateSetting(key,!current);t.classList.toggle('on',!current);t.setAttribute('data-value',!current?'1':'0');t.setAttribute('aria-checked',String(!current));return;
+    }
+  }
+  function onChange(event) {
+    var t=event.target;
+    if(t&&t.matches('[data-setting]')){
+      var key=t.getAttribute('data-setting'),value=Number(t.value);
+      if(key==='download_retry_count')value=[0,1,3,5][value]||0;
+      updateSetting(key,value);
+    }
+  }
+  function onKeyDown(event) {
+    if(event.key==='Enter'&&event.target&&event.target.matches('[data-video]')){
+      event.preventDefault();openVideo(event.target.getAttribute('data-video'));
+    }
+  }
+  function onScroll() {
+    if(state.view==='search'&&state.searchHasMore&&!state.searchLoading){
+      var bottom=window.scrollY+window.innerHeight;
+      if(bottom>document.documentElement.scrollHeight-380)search(false);
+    }else if(state.view==='home'&&state.feedHasMore&&!state.feedLoading){
+      var edge=window.scrollY+window.innerHeight;
+      if(edge>document.documentElement.scrollHeight-440)loadFeed(false);
+    }
+  }
+
+  window.BiliHtmlSelectTab=function(index){switchTab(index);};
+  window.BiliHtmlOpenSearch=function(){openSearch();};
+  window.BiliHtmlCloseSearch=function(){closeSearch();};
+  window.BiliHtmlSubmitSharedLink=function(value){openSearch(value);search(true);};
+  window.addEventListener('scroll',onScroll,{passive:true});
+  content.addEventListener('click',onClick);
+  content.addEventListener('change',onChange);
+  content.addEventListener('keydown',onKeyDown);
+  bottomNav.addEventListener('click',onClick);
+  header.addEventListener('click',onClick);
+  modalLayer.addEventListener('click',function(e){if(e.target===modalLayer)closeModal();});
+
+  function boot() {
+    switchTab(0);
+  }
+  boot();
+})();
