@@ -158,6 +158,7 @@
     state.tab=Math.max(0,Math.min(2,Number(index)||0));
     state.view=state.tab===0?'home':(state.tab===1?'downloads':'profile');
     setSearchExpanded(false);
+    request('tab_selected',{index:state.tab}).catch(function(){});
     render();
     if(state.tab===0)loadFeed(true);
     if(state.tab===1)loadDownloads();
@@ -214,7 +215,7 @@
     if(reset){state.feed=[];state.feedPage=1;state.feedHasMore=true;state.feedError='';}
     if(!state.feedHasMore&&!reset)return;
     state.feedLoading=true;
-    if(state.view!=='search')renderHome();
+    if(state.view==='home'&&state.tab===0)renderHome();
     request('home',{channel:state.channel,page:reset?1:state.feedPage+1})
       .then(function(data){
         if(token!==state.feedToken)return;
@@ -222,10 +223,12 @@
         state.feed=reset?next:state.feed.concat(next);
         state.feedPage=Number(data.page)||1;
         state.feedHasMore=!!data.hasMore;
-        state.feedLoading=false;state.feedError='';renderHome();
+        state.feedLoading=false;state.feedError='';
+        if(state.view==='home'&&state.tab===0)renderHome();
       }).catch(function(error){
         if(token!==state.feedToken)return;
-        state.feedLoading=false;state.feedError=error.message||'网络请求失败';renderHome();
+        state.feedLoading=false;state.feedError=error.message||'网络请求失败';
+        if(state.view==='home'&&state.tab===0)renderHome();
       });
   }
 
@@ -292,10 +295,12 @@
         var list=Array.isArray(data.videos)?data.videos:[];
         state.searchResults=reset?list:state.searchResults.concat(list);
         state.searchPage=Number(data.page)||1;state.searchHasMore=!!data.hasMore;
-        state.searchLoading=false;state.searchError='';renderSearch();
+        state.searchLoading=false;state.searchError='';
+        if(state.view==='search')renderSearch();
       }).catch(function(error){
         if(token!==state.searchToken)return;
-        state.searchLoading=false;state.searchError=error.message||'搜索失败';renderSearch();
+        state.searchLoading=false;state.searchError=error.message||'搜索失败';
+        if(state.view==='search')renderSearch();
       });
   }
   function openVideo(index) {
@@ -328,7 +333,11 @@
       '<div class="task-actions">'+actions+'</div></article>';
   }
   function filteredTasks() {
-    return state.tasks.filter(function(t){return state.downloadFilter==='all'||t.status===state.downloadFilter;});
+    return state.tasks.filter(function(t){
+      if(state.downloadFilter==='all')return true;
+      if(state.downloadFilter==='downloading')return t.status==='downloading'||t.status==='queued';
+      return t.status===state.downloadFilter;
+    });
   }
   function renderDownloads() {
     header.innerHTML=headerTitle('下载任务','查看进度、管理文件',
@@ -352,12 +361,14 @@
   }
   function loadDownloads() {
     if(state.tasksLoading)return;
-    state.tasksLoading=true;renderDownloads();
+    state.tasksLoading=true;if(state.view==='downloads'&&state.tab===1)renderDownloads();
     request('downloads',{}).then(function(data){
       state.tasks=Array.isArray(data.tasks)?data.tasks:[];
-      state.tasksLoading=false;renderDownloads();
+      state.tasksLoading=false;
+      if(state.view==='downloads'&&state.tab===1)renderDownloads();
     }).catch(function(error){
-      state.tasksLoading=false;toast(error.message||'下载列表加载失败');renderDownloads();
+      state.tasksLoading=false;
+      if(state.view==='downloads'&&state.tab===1){toast(error.message||'下载列表加载失败');renderDownloads();}
     });
   }
   function showTaskDetails(id) {
@@ -479,11 +490,12 @@
     request('account',{}).then(function(data){
       state.account=data.account||{};
       state.settings=data.settings||{};
-      state.profileLoading=false;renderProfile();
+      state.profileLoading=false;
+      if(state.view==='profile'&&state.tab===2)renderProfile();
     }).catch(function(error){
       state.profileLoading=false;
       if(!state.account)state.account={name:'账号信息暂不可用',status:error.message||'读取失败',loggedIn:false};
-      toast(error.message||'读取设置失败');renderProfile();
+      if(state.view==='profile'&&state.tab===2){toast(error.message||'读取设置失败');renderProfile();}
     });
   }
   function updateSetting(key,value) {
@@ -629,7 +641,10 @@
   content.addEventListener('keydown',onKeyDown);
   bottomNav.addEventListener('click',onClick);
   header.addEventListener('click',onClick);
-  modalLayer.addEventListener('click',function(e){if(e.target===modalLayer)closeModal();});
+  modalLayer.addEventListener('click',function(e){
+    if(e.target===modalLayer)closeModal();
+    else onClick(e);
+  });
 
   function boot() {
     switchTab(0);
