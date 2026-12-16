@@ -31,6 +31,8 @@
     feedLoading:false,
     feedHasMore:true,
     feedError:'',
+    feedToken:0,
+    searchToken:0,
     searchQuery:'',
     searchCategory:'video',
     searchOrder:'totalrank',
@@ -207,19 +209,22 @@
     content.innerHTML=channels+heading+body;
   }
   function loadFeed(reset) {
-    if(state.feedLoading)return;
+    if(state.feedLoading&&!reset)return;
+    var token=++state.feedToken;
     if(reset){state.feed=[];state.feedPage=1;state.feedHasMore=true;state.feedError='';}
     if(!state.feedHasMore&&!reset)return;
     state.feedLoading=true;
     if(state.view!=='search')renderHome();
     request('home',{channel:state.channel,page:reset?1:state.feedPage+1})
       .then(function(data){
+        if(token!==state.feedToken)return;
         var next=Array.isArray(data.videos)?data.videos:[];
         state.feed=reset?next:state.feed.concat(next);
         state.feedPage=Number(data.page)||1;
         state.feedHasMore=!!data.hasMore;
         state.feedLoading=false;state.feedError='';renderHome();
       }).catch(function(error){
+        if(token!==state.feedToken)return;
         state.feedLoading=false;state.feedError=error.message||'网络请求失败';renderHome();
       });
   }
@@ -267,18 +272,21 @@
     }).catch(function(){});
   }
   function search(reset) {
-    if(state.searchLoading)return;
+    if(state.searchLoading&&!reset)return;
+    var token=++state.searchToken;
     if(!state.searchQuery.trim()){toast('请输入搜索内容');return;}
     if(reset){state.searchResults=[];state.searchPage=1;state.searchHasMore=true;state.searchError='';}
     if(!state.searchHasMore&&!reset)return;
     state.searchLoading=true;renderSearch();
     request('search',{query:state.searchQuery,page:reset?1:state.searchPage+1,category:state.searchCategory,order:state.searchOrder,duration:state.searchDuration})
       .then(function(data){
+        if(token!==state.searchToken)return;
         var list=Array.isArray(data.videos)?data.videos:[];
         state.searchResults=reset?list:state.searchResults.concat(list);
         state.searchPage=Number(data.page)||1;state.searchHasMore=!!data.hasMore;
         state.searchLoading=false;state.searchError='';renderSearch();
       }).catch(function(error){
+        if(token!==state.searchToken)return;
         state.searchLoading=false;state.searchError=error.message||'搜索失败';renderSearch();
       });
   }
@@ -518,11 +526,16 @@
     }
   }
 
-  window.BiliHtmlSelectTab=function(index){switchTab(index);};
+  window.BiliHtmlSelectTab=function(index){if(state.tab!==Number(index))switchTab(index);};
   window.BiliHtmlOpenSearch=function(){openSearch();};
   window.BiliHtmlCloseSearch=function(){closeSearch();};
   window.BiliHtmlSubmitSharedLink=function(value){openSearch(value);search(true);};
+  window.BiliHtmlRefreshProfile=function(){if(state.tab===2)loadProfile();};
+  window.BiliHtmlRefreshDownloads=function(){if(state.tab===1)loadDownloads();};
   window.addEventListener('scroll',onScroll,{passive:true});
+  window.setInterval(function(){
+    if(state.tab===1&&state.view==='downloads'&&!state.tasksLoading)loadDownloads();
+  },2200);
   content.addEventListener('click',onClick);
   content.addEventListener('change',onChange);
   content.addEventListener('keydown',onKeyDown);
