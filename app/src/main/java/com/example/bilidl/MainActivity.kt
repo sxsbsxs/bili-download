@@ -7054,7 +7054,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             showLogin()
             return
         }
-        accountCenterLauncher.launch(Intent(this, AccountCenterActivity::class.java))
+        accountCenterLauncher.launch(Intent(this, WebSpaceActivity::class.java))
     }
 
     override fun openSearchPage() {

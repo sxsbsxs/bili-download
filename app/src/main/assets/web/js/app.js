@@ -1,0 +1,757 @@
+/* 我的（个人空间）页面渲染与路由 */
+(function () {
+  'use strict';
+
+  var Bridge = window.BiliBridge;
+  var root = document.getElementById('content');
+  var tip = document.getElementById('pullTip');
+  var tipText = tip.querySelector('[data-tip-text]');
+  var toastEl = document.getElementById('toast');
+
+  var PULL_THRESHOLD = 56;
+  var PULL_MAX = 84;
+
+  var CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.3 2.2 8 6l-3.7 3.8"' +
+    ' fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var BACK_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2.8 5 8l5 5.2"' +
+    ' fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  var SECTION_NAMES = { video: '投稿', favorite: '收藏', bangumi: '追番', coin: '投币', like: '点赞' };
+  var TAB_ITEMS = [['home', '主页'], ['dynamic', '动态'], ['publish', '投稿']];
+
+  var state = {
+    mid: 0,
+    account: null,
+    sections: [],
+    tab: 'home',
+    loading: true,
+    failed: false,
+    detail: null,
+    detailState: 'idle',
+    cache: {}
+  };
+
+  var refs = [];
+  var toastTimer = 0;
+  var refreshing = false;
+
+  /* ------------------------------------------------------------------ 工具 */
+
+  function esc(value) {
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function closestEl(node, selector) {
+    while (node && node.nodeType === 1) {
+      if (node.matches && node.matches(selector)) {
+        return node;
+      }
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  function imgUrl(url) {
+    var value = String(url || '').trim();
+    if (!value) {
+      return '';
+    }
+    if (value.indexOf('//') === 0) {
+      return 'https:' + value;
+    }
+    if (value.indexOf('http://') === 0) {
+      return 'https://' + value.slice(7);
+    }
+    return value;
+  }
+
+  function firstChar(text) {
+    var value = String(text || '').trim();
+    return value ? value.charAt(0) : 'B';
+  }
+
+  function shrink(value) {
+    var num = Number(value);
+    if (!isFinite(num) || num <= 0) {
+      return '0';
+    }
+    if (num >= 1e8) {
+      return trimZero(num / 1e8) + '亿';
+    }
+    if (num >= 1e4) {
+      return trimZero(num / 1e4) + '万';
+    }
+    return String(Math.round(num));
+  }
+
+  function trimZero(value) {
+    var text = value >= 100 ? String(Math.round(value)) : value.toFixed(1);
+    return text.replace(/\.0$/, '');
+  }
+
+  function toast(message) {
+    var text = String(message || '').trim();
+    if (!text) {
+      return;
+    }
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastEl.classList.remove('show');
+    }, 2200);
+  }
+
+  function scrollTop() {
+    window.scrollTo(0, 0);
+  }
+
+  function ref(card) {
+    refs.push(card);
+    return refs.length - 1;
+  }
+
+  /* -------------------------------------------------------------- 图片标记 */
+
+  function imgTag(url, fallback, lazy) {
+    var src = imgUrl(url);
+    if (!src) {
+      return '<span class="img-fb">' + esc(fallback) + '</span>';
+    }
+    return '<img src="' + esc(src) + '" alt=""' + (lazy ? ' loading="lazy"' : '') +
+      ' data-fb="' + esc(fallback) + '">';
+  }
+
+  function badgeHtml(badge, position) {
+    var text = String(badge || '').trim();
+    if (!text) {
+      return '';
+    }
+    var cls = position === 'bl' ? 'bl' : 'br';
+    if (text === '私密') {
+      cls += ' badge-private';
+    }
+    return '<span class="badge ' + cls + '">' + esc(text) + '</span>';
+  }
+
+  /* ------------------------------------------------------------- 页面骨架 */
+
+  function skeletonCards(count) {
+    var items = '';
+    for (var i = 0; i < count; i += 1) {
+      items += '<div class="sk-card">' +
+        '<div class="sk sk-thumb"></div>' +
+        '<div class="sk sk-line sk-mt"></div>' +
+        '<div class="sk sk-line sk-mt sk-short"></div>' +
+        '</div>';
+    }
+    return '<div class="scroller">' + items + '</div>';
+  }
+
+  function skeletonSection() {
+    return '<section class="section">' +
+      '<div class="sk sk-head"></div>' +
+      skeletonCards(4) +
+      '</section>';
+  }
+
+  function skeletonMain() {
+    return '<div class="sk sk-cover-block"></div>' +
+      '<div class="sk-profile">' +
+      '<div class="sk sk-avatar"></div>' +
+      '<div class="sk-stats"><div class="sk sk-stat"></div><div class="sk sk-stat"></div>' +
+      '<div class="sk sk-stat"></div></div>' +
+      '</div>' +
+      '<div class="sk-body">' +
+      '<div class="sk sk-line w-140"></div>' +
+      '<div class="sk sk-line sk-mt w-200"></div>' +
+      '<div class="sk sk-line sk-mt w-170"></div>' +
+      '<div class="sk-tabs"><div class="sk sk-tab"></div><div class="sk sk-tab"></div>' +
+      '<div class="sk sk-tab"></div></div>' +
+      '</div>' +
+      skeletonSection() +
+      skeletonSection();
+  }
+
+  function skeletonList() {
+    var row = '<div class="row">' +
+      '<div class="sk sk-thumb-row"></div>' +
+      '<div class="row-body">' +
+      '<div class="sk sk-line"></div>' +
+      '<div class="sk sk-line sk-mt sk-short"></div>' +
+      '</div>' +
+      '</div>';
+    var rows = '';
+    for (var i = 0; i < 7; i += 1) {
+      rows += row;
+    }
+    return '<div class="list">' + rows + '</div>';
+  }
+
+  function stateView() {
+    return '<div class="state">' +
+      '<div class="state-icon">!</div>' +
+      '<button class="retry" data-retry>加载失败，点击重试</button>' +
+      '</div>';
+  }
+
+  /* ---------------------------------------------------------------- 头部 */
+
+  function renderStat(value, label) {
+    return '<div class="stat">' +
+      '<span class="stat-num">' + esc(shrink(value)) + '</span>' +
+      '<span class="stat-label">' + esc(label) + '</span>' +
+      '</div>';
+  }
+
+  function renderHero(account) {
+    var name = account.name || '我的';
+    var level = account.level || account.level === 0 ? 'LV' + account.level : '';
+    var meta = [];
+    if (account.mid) {
+      meta.push('UID ' + account.mid);
+    }
+    var ip = account.ipLocation || account.ip ? String(account.ipLocation || account.ip).trim() : '';
+    if (ip) {
+      meta.push('IP属地：' + ip);
+    }
+
+    return '<header class="hero">' +
+      '<div class="hero-cover">' + imgTag(account.coverUrl, firstChar(name)) + '</div>' +
+      '<div class="profile-row">' +
+      '<div class="avatar">' + imgTag(account.avatarUrl, firstChar(name)) + '</div>' +
+      '<div class="stats">' +
+      renderStat(account.followerCount, '粉丝') +
+      renderStat(account.followingCount, '关注') +
+      renderStat(account.likeCount, '获赞') +
+      '</div>' +
+      '</div>' +
+      '<div class="name-row">' +
+      '<h1 class="name">' + esc(name) + '</h1>' +
+      (level ? '<span class="lv">' + esc(level) + '</span>' : '') +
+      '</div>' +
+      (meta.length ? '<div class="meta-row">' + meta.map(function (item) {
+        return '<span>' + esc(item) + '</span>';
+      }).join('') + '</div>' : '') +
+      (account.signature ? '<p class="signature">' + esc(account.signature) + '</p>' : '') +
+      '</header>';
+  }
+
+  function renderTabs() {
+    return '<div class="tabs">' + TAB_ITEMS.map(function (item) {
+      return '<button class="tab' + (state.tab === item[0] ? ' active' : '') +
+        '" data-tab="' + item[0] + '">' + item[1] + '</button>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------------------------------------------------------------- 卡片 */
+
+  function renderCard(card, sectionKey) {
+    var index = ref(card);
+    var kind = sectionKey === 'favorite'
+      ? 'fav'
+      : (sectionKey === 'bangumi' || card.poster === true ? 'bangumi' : 'video');
+    var title = card.title || '';
+
+    var html = '<div class="card card-' + kind + '" data-ref="' + index + '">' +
+      '<div class="card-cover">' +
+      imgTag(card.coverUrl, firstChar(title), true) +
+      badgeHtml(card.badge, kind === 'bangumi' ? 'bl' : 'br') +
+      '</div>' +
+      '<p class="ctitle">' + esc(title) + '</p>';
+
+    if (card.subtitle && kind !== 'bangumi') {
+      html += '<p class="csub">' + esc(card.subtitle) + '</p>';
+    }
+    return html + '</div>';
+  }
+
+  function renderSection(section) {
+    var cards = section.cards || [];
+    if (!cards.length) {
+      return '';
+    }
+    var key = section.key || '';
+    return '<section class="section">' +
+      '<div class="section-head">' +
+      '<h2 class="section-title">' + esc(section.title || SECTION_NAMES[key] || '更多') + '</h2>' +
+      '<button class="more" data-more="' + esc(key) + '">查看更多' + CHEVRON + '</button>' +
+      '</div>' +
+      '<div class="scroller">' + cards.map(function (card) {
+        return renderCard(card, key);
+      }).join('') + '</div>' +
+      '</section>';
+  }
+
+  function renderRow(card) {
+    var index = ref(card);
+    var title = card.title || '';
+    return '<div class="row" data-ref="' + index + '">' +
+      '<div class="row-cover">' +
+      imgTag(card.coverUrl, firstChar(title), true) +
+      badgeHtml(card.badge, 'br') +
+      '</div>' +
+      '<div class="row-body">' +
+      '<p class="row-title">' + esc(title) + '</p>' +
+      (card.subtitle ? '<p class="row-meta">' + esc(card.subtitle) + '</p>' : '') +
+      '</div>' +
+      '</div>';
+  }
+
+  function renderList(cards) {
+    if (!cards || !cards.length) {
+      return '<div class="empty">这里还没有内容</div>';
+    }
+    return '<div class="list">' + cards.map(renderRow).join('') + '</div>';
+  }
+
+  /* ---------------------------------------------------------------- 渲染 */
+
+  function findSection(key) {
+    for (var i = 0; i < state.sections.length; i += 1) {
+      if (state.sections[i].key === key) {
+        return state.sections[i];
+      }
+    }
+    return null;
+  }
+
+  function sectionTitle(key) {
+    var section = findSection(key);
+    if (section && section.title) {
+      return section.title;
+    }
+    return SECTION_NAMES[key] || '更多';
+  }
+
+  function renderTabPanel() {
+    if (state.tab === 'dynamic') {
+      return '<div class="empty">这里还没有动态</div>';
+    }
+    if (state.tab === 'publish') {
+      var video = findSection('video');
+      if (!video || !video.cards || !video.cards.length) {
+        return '<div class="empty">这里还没有投稿</div>';
+      }
+      return renderList(video.cards);
+    }
+    var sections = state.sections.filter(function (section) {
+      return section.cards && section.cards.length;
+    });
+    if (!sections.length) {
+      return '<div class="empty">这里还没有内容</div>';
+    }
+    return sections.map(renderSection).join('');
+  }
+
+  function renderMainPage() {
+    if (state.loading) {
+      return skeletonMain();
+    }
+    if (state.failed) {
+      return stateView();
+    }
+    return renderHero(state.account || {}) + renderTabs() +
+      '<div class="panel">' + renderTabPanel() + '</div>';
+  }
+
+  function renderDetailPage(route) {
+    var title = route.name === 'section' ? sectionTitle(route.key) : '收藏夹';
+    var body;
+    if (state.detailState === 'loading') {
+      body = skeletonList();
+    } else if (state.detailState === 'error') {
+      body = stateView();
+    } else {
+      body = renderList(state.detail ? state.detail.cards : []);
+    }
+    return '<div class="nav">' +
+      '<button class="nav-back" data-back>' + BACK_ICON + '<span>返回</span></button>' +
+      '<div class="nav-title">' + esc(title) + '</div>' +
+      '<div></div>' +
+      '</div>' + body;
+  }
+
+  function render() {
+    refs = [];
+    var route = currentRoute();
+    root.innerHTML = route.name === 'home' ? renderMainPage() : renderDetailPage(route);
+  }
+
+  /* ---------------------------------------------------------------- 路由 */
+
+  function currentRoute() {
+    var match = /^#\/(section|folder)\/([^/?]+)/.exec(window.location.hash || '');
+    if (match) {
+      return { name: match[1], key: decodeURIComponent(match[2]) };
+    }
+    return { name: 'home', key: '' };
+  }
+
+  function routeKey(route) {
+    return route.name + ':' + route.key;
+  }
+
+  function goHome() {
+    if (currentRoute().name === 'home') {
+      return;
+    }
+    window.location.replace('#/home');
+  }
+
+  function handleBack() {
+    if (currentRoute().name === 'home') {
+      return false;
+    }
+    goHome();
+    return true;
+  }
+
+  /* ---------------------------------------------------------------- 数据 */
+
+  function fetchAll() {
+    return Promise.all([
+      Bridge.call('account', {}),
+      Bridge.call('home', { mid: state.mid || 0 })
+    ]).then(function (result) {
+      var account = result[0] || {};
+      var home = result[1] || {};
+      state.account = account;
+      state.sections = home.sections || [];
+      if (home.mid) {
+        state.mid = home.mid;
+      }
+      if (account.mid) {
+        state.mid = account.mid;
+      }
+      state.cache = {};
+    });
+  }
+
+  function load() {
+    state.loading = true;
+    state.failed = false;
+    render();
+    return fetchAll().then(function () {
+      state.loading = false;
+      render();
+    }).catch(function () {
+      state.loading = false;
+      state.failed = true;
+      render();
+    });
+  }
+
+  function ensureMid() {
+    if (state.mid) {
+      return Promise.resolve();
+    }
+    return Bridge.call('account', {}).then(function (account) {
+      if (!account) {
+        return;
+      }
+      state.account = state.account || account;
+      if (account.mid) {
+        state.mid = account.mid;
+      }
+    }).catch(function () {
+      /* 忽略：详情页自行处理失败 */
+    });
+  }
+
+  function loadDetail(route) {
+    var key = routeKey(route);
+    if (state.cache[key]) {
+      state.detail = state.cache[key];
+      state.detailState = 'ready';
+      render();
+      return;
+    }
+
+    state.detail = null;
+    state.detailState = 'loading';
+    render();
+
+    ensureMid().then(function () {
+      var request = route.name === 'section'
+        ? Bridge.call('section', { mid: state.mid || 0, key: route.key })
+        : Bridge.call('folder', { fid: Number(route.key) || 0 });
+      return request.then(function (data) {
+        if (routeKey(currentRoute()) !== key) {
+          return;
+        }
+        state.detail = { cards: (data && data.cards) || [] };
+        state.cache[key] = state.detail;
+        state.detailState = 'ready';
+        render();
+      });
+    }).catch(function () {
+      if (routeKey(currentRoute()) !== key) {
+        return;
+      }
+      state.detailState = 'error';
+      render();
+    });
+  }
+
+  function retry() {
+    var route = currentRoute();
+    if (route.name === 'home') {
+      load();
+      return;
+    }
+    delete state.cache[routeKey(route)];
+    loadDetail(route);
+  }
+
+  function openCard(card) {
+    if (!card) {
+      return;
+    }
+    var url = String(card.url || '');
+
+    var fid = /fid=(\d+)/.exec(url);
+    if (fid) {
+      window.location.hash = '#/folder/' + fid[1];
+      return;
+    }
+
+    var isBangumi = card.poster === true || url.indexOf('bangumi/play/ep') !== -1 || /\/ss\d+/.test(url);
+    if (isBangumi) {
+      var season = /\/ss(\d+)/.exec(url);
+      var episode = /\/ep(\d+)/.exec(url);
+      Bridge.call('bangumi', {
+        seasonId: season ? Number(season[1]) : 0,
+        epId: episode ? Number(episode[1]) : 0
+      }).catch(function () {
+        toast('打开番剧失败');
+      });
+      return;
+    }
+
+    Bridge.call('open', { url: url }).catch(function () {
+      toast('打开失败');
+    });
+  }
+
+  /* ---------------------------------------------------------------- 事件 */
+
+  function selectTab(tab) {
+    if (state.tab === tab) {
+      return;
+    }
+    state.tab = tab;
+    render();
+    scrollTop();
+  }
+
+  function onClick(event) {
+    var target = closestEl(event.target, '[data-tab],[data-more],[data-ref],[data-retry],[data-back]');
+    if (!target) {
+      return;
+    }
+    if (target.hasAttribute('data-tab')) {
+      selectTab(target.getAttribute('data-tab'));
+      return;
+    }
+    if (target.hasAttribute('data-more')) {
+      window.location.hash = '#/section/' + encodeURIComponent(target.getAttribute('data-more'));
+      return;
+    }
+    if (target.hasAttribute('data-ref')) {
+      openCard(refs[Number(target.getAttribute('data-ref'))]);
+      return;
+    }
+    if (target.hasAttribute('data-retry')) {
+      retry();
+      return;
+    }
+    if (target.hasAttribute('data-back')) {
+      goHome();
+    }
+  }
+
+  function onRouteChange() {
+    var route = currentRoute();
+    if (route.name === 'home') {
+      state.detail = null;
+      state.detailState = 'idle';
+      render();
+    } else {
+      loadDetail(route);
+    }
+    scrollTop();
+  }
+
+  /* ------------------------------------------------------- 下拉刷新（自实现） */
+
+  function showTip(text, offset) {
+    tipText.textContent = text;
+    tip.classList.add('show');
+    tip.style.transform = 'translate(-50%, ' + offset + 'px)';
+  }
+
+  function hideTip() {
+    tip.classList.remove('show', 'ready');
+    tip.style.transform = '';
+    tipText.textContent = '下拉刷新';
+  }
+
+  function updateTip(distance) {
+    if (distance <= 0) {
+      hideTip();
+      return;
+    }
+    tip.classList.add('show');
+    tip.classList.toggle('ready', distance >= PULL_THRESHOLD);
+    tipText.textContent = distance >= PULL_THRESHOLD ? '松手刷新' : '下拉刷新';
+    tip.style.transform = 'translate(-50%, ' + Math.round(distance) + 'px)';
+  }
+
+  function doRefresh() {
+    if (refreshing) {
+      return;
+    }
+    refreshing = true;
+    showTip('刷新中…', 12);
+    fetchAll().then(function () {
+      refreshing = false;
+      hideTip();
+      render();
+    }).catch(function () {
+      refreshing = false;
+      hideTip();
+      toast('刷新失败，请稍后重试');
+    });
+  }
+
+  function bindPull() {
+    var startX = 0;
+    var startY = 0;
+    var distance = 0;
+    var tracking = false;
+    var vertical = false;
+
+    document.addEventListener('touchstart', function (event) {
+      if (event.touches.length !== 1) {
+        return;
+      }
+      if (currentRoute().name !== 'home' || state.loading || state.failed || refreshing) {
+        return;
+      }
+      if (window.pageYOffset > 0) {
+        return;
+      }
+      tracking = true;
+      vertical = false;
+      distance = 0;
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function (event) {
+      if (!tracking) {
+        return;
+      }
+      var dx = event.touches[0].clientX - startX;
+      var dy = event.touches[0].clientY - startY;
+      if (!vertical) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) {
+          return;
+        }
+        vertical = Math.abs(dy) > Math.abs(dx) * 1.2;
+        if (!vertical) {
+          tracking = false;
+          return;
+        }
+      }
+      if (dy <= 0 || window.pageYOffset > 0) {
+        distance = 0;
+        hideTip();
+        return;
+      }
+      distance = Math.min(dy * 0.55, PULL_MAX);
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+      updateTip(distance);
+    }, { passive: false });
+
+    document.addEventListener('touchend', function () {
+      if (!tracking) {
+        return;
+      }
+      tracking = false;
+      if (distance >= PULL_THRESHOLD) {
+        doRefresh();
+      } else {
+        hideTip();
+      }
+      distance = 0;
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', function () {
+      if (!tracking) {
+        return;
+      }
+      tracking = false;
+      distance = 0;
+      hideTip();
+    }, { passive: true });
+  }
+
+  /* ---------------------------------------------------------------- 启动 */
+
+  function boot() {
+    Bridge.onError(function (message) {
+      if (state.loading) {
+        return;
+      }
+      toast(message);
+    });
+    Bridge.onBack(handleBack);
+    bindPull();
+    root.addEventListener('click', onClick);
+    document.addEventListener('error', function (event) {
+      var el = event.target;
+      if (!el || el.tagName !== 'IMG' || el.getAttribute('data-fb-done')) {
+        return;
+      }
+      el.setAttribute('data-fb-done', '1');
+      var fallback = document.createElement('span');
+      fallback.className = 'img-fb';
+      fallback.textContent = el.getAttribute('data-fb') || 'B';
+      if (el.parentNode) {
+        el.parentNode.replaceChild(fallback, el);
+      }
+    }, true);
+    window.addEventListener('hashchange', onRouteChange);
+
+    if (!window.location.hash) {
+      try {
+        window.history.replaceState(null, '', '#/home');
+      } catch (err) {
+        window.location.hash = '#/home';
+      }
+    }
+
+    var route = currentRoute();
+    if (route.name === 'home') {
+      load();
+    } else {
+      state.loading = false;
+      loadDetail(route);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
