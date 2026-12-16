@@ -35,6 +35,7 @@
     account: null,
     sections: [],
     tab: 'home',
+    homeScrollY: 0,
     loading: true,
     failed: false,
     errorMessage: '',
@@ -559,6 +560,10 @@
   }
 
   function load() {
+    if (refreshing) {
+      refreshing = false;
+      hideTip();
+    }
     var requestVersion = ++homeRequestVersion;
     state.loading = true;
     state.failed = false;
@@ -704,6 +709,7 @@
       return;
     }
     state.tab = tab;
+    state.homeScrollY = 0;
     render();
     scrollTop();
   }
@@ -718,6 +724,9 @@
       return;
     }
     if (target.hasAttribute('data-more')) {
+      if (currentRoute().name === 'home') {
+        state.homeScrollY = Math.max(0, window.pageYOffset || 0);
+      }
       window.location.hash = '#/section/' + encodeURIComponent(target.getAttribute('data-more'));
       return;
     }
@@ -749,6 +758,7 @@
       state.detail = null;
       state.detailState = 'idle';
       render();
+      window.scrollTo(0, state.homeScrollY || 0);
     } else {
       loadDetail(route);
     }
