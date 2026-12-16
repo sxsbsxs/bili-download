@@ -804,3 +804,85 @@ img { display: block; max-width: 100%; border: 0; }
   .skeleton { animation: none; }
   .folder-item:active, .anime-item:active, .video-row:active, .retry-button:active { transform: none; }
 }
+
+/* Profile description expansion */
+.profile-signature {
+  max-height: 36px;
+  transition: max-height .22s ease;
+}
+.profile-signature.expanded {
+  display: block;
+  max-height: 320px;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+.signature-toggle {
+  display: inline-flex;
+  min-height: 36px;
+  margin: 2px 0 0 -7px;
+  padding: 0 7px;
+  align-items: center;
+  border-radius: 6px;
+  color: var(--pink-strong);
+  font-size: 11px;
+  font-weight: 600;
+}
+.signature-toggle:active { background: var(--pink-soft); }
+
+/* Reading position and quick return */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 80;
+  height: 2px;
+  background: transparent;
+  pointer-events: none;
+}
+.scroll-progress > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--pink);
+  box-shadow: 0 0 5px rgba(251,114,153,.30);
+  transition: width .08s linear;
+}
+.scroll-top {
+  position: fixed;
+  right: max(17px, calc((100vw - 700px) / 2 + 18px));
+  bottom: calc(26px + var(--safe-bottom));
+  z-index: 50;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(20,22,25,.06);
+  border-radius: 50%;
+  background: rgba(255,255,255,.96);
+  color: #50565e;
+  box-shadow: 0 4px 16px rgba(25,30,35,.13);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(9px) scale(.92);
+  transition: opacity .18s ease, transform .18s ease, color .18s ease, background .18s ease;
+  backdrop-filter: blur(9px);
+}
+.scroll-top svg { width: 21px; height: 21px; }
+.scroll-top.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+.scroll-top:active { background: var(--pink-soft); color: var(--pink-strong); transform: scale(.94); }
+
+@media (hover: hover) and (pointer: fine) {
+  .folder-item:hover .folder-art,
+  .anime-item:hover .anime-art,
+  .video-row:hover .video-poster {
+    box-shadow: 0 5px 16px rgba(24,28,32,.09);
+  }
+  .shortcut:hover .shortcut-icon { background: var(--pink-soft); color: var(--pink-strong); }
+}
