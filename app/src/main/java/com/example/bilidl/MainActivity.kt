@@ -1294,7 +1294,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             if (::detailCommentInput.isInitialized) detailCommentInput.hint = "登录后参与评论"
             refreshAccountUi()
             renderDetailComments()
-            (supportFragmentManager.findFragmentByTag("bilivdl-profile") as? ProfileFragment)?.refreshAccount()
+            (supportFragmentManager.findFragmentByTag("bilidl-html-app") as? HtmlAppFragment)?.refreshProfile()
             (supportFragmentManager.findFragmentById(com.sxsbsxs.bilivdl.ui.R.id.fragment_container) as? UserSpaceFragment)?.refreshProfile()
             toast("B站登录会话已失效，请重新扫码授权")
             if (::loginPage.isInitialized) {
@@ -6334,15 +6334,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     }
 
     override fun navigateToDiscover() {
-        val current = supportFragmentManager.findFragmentById(
-            com.sxsbsxs.bilivdl.ui.R.id.fragment_container
-        )
-        if (current?.tag != "bilivdl-home") {
-            selectTab(0)
-            supportFragmentManager.executePendingTransactions()
-        }
-        (supportFragmentManager.findFragmentByTag("bilivdl-home") as? HomeFragment)
-            ?.expandSearch()
+        selectTab(0)
+        (supportFragmentManager.findFragmentByTag("bilidl-html-app") as? HtmlAppFragment)
+            ?.openSearch()
     }
 
     /**
@@ -7434,11 +7428,10 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             else -> Unit
         }
 
-        // Route the shared text into the visible Compose search field. The legacy
-        // EditText below is intentionally invisible and must not receive shares.
+        // Route shared links into the HTML search screen; pasted URLs use the same
+        // native Bilibili parser as the regular search flow.
         selectTab(0)
-        supportFragmentManager.executePendingTransactions()
-        (supportFragmentManager.findFragmentByTag("bilivdl-home") as? HomeFragment)
+        (supportFragmentManager.findFragmentByTag("bilidl-html-app") as? HtmlAppFragment)
             ?.submitSharedLink(sharedText)
     }
 
@@ -7448,7 +7441,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             activeReplyPageClose != null -> activeReplyPageClose?.invoke()
             loginPage.visibility == View.VISIBLE -> hideLogin()
             detailPage != null -> closeVideoDetail()
-            (supportFragmentManager.findFragmentByTag("bilivdl-home") as? HomeFragment)
+            (supportFragmentManager.findFragmentByTag("bilidl-html-app") as? HtmlAppFragment)
                 ?.collapseSearchIfExpanded() == true -> Unit
             supportFragmentManager.backStackEntryCount > 0 -> supportFragmentManager.popBackStack()
             else -> super.onBackPressed()
@@ -7473,105 +7466,43 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     // ---------------- 底部导航 ----------------
     private fun selectTab(i: Int): Boolean {
         val selectedTab = i.coerceIn(0, 2)
-        val previousTab = selectedTabIndex
         selectedTabIndex = selectedTab
-        // Preserve the selected tab if Android recreates the activity while editing settings.
         if (prefs.getInt(STATE_SELECTED_TAB, -1) != selectedTab) {
             prefs.edit().putInt(STATE_SELECTED_TAB, selectedTab).apply()
         }
-        val targetId = when (selectedTab) {
-            0 -> com.sxsbsxs.bilivdl.ui.R.id.nav_home
-            1 -> com.sxsbsxs.bilivdl.ui.R.id.nav_downloads
-            else -> com.sxsbsxs.bilivdl.ui.R.id.nav_profile
-        }
-        val containerId = com.sxsbsxs.bilivdl.ui.R.id.fragment_container
 
-        // Check the menu item directly. Setting selectedItemId here dispatches
-        // OnItemSelectedListener again and recursively re-enters selectTab().
+        val containerId = com.sxsbsxs.bilivdl.ui.R.id.fragment_container
         val navigation = mainContainer.findViewById<BottomNavigationView>(
             com.sxsbsxs.bilivdl.ui.R.id.bottom_navigation
         )
-        // A tab switch must always restore the app shell and its navigation.
-        // Keep the navigation above tab content and explicitly recover visibility
-        // in case a previous full-screen route or window transition hid it.
+        // The HTML shell owns the complete three-tab navigation now.
+        navigation.visibility = View.GONE
         mainContainer.visibility = View.VISIBLE
-        navigation.visibility = View.VISIBLE
-        navigation.alpha = 1f
-        navigation.isEnabled = true
-        navigation.isClickable = true
-        navigation.isFocusable = true
-        navigation.translationZ = dp(12).toFloat()
-        navigation.menu.findItem(targetId).isChecked = true
-        navigation.bringToFront()
-        navigation.requestLayout()
 
-        val tag = when (selectedTab) {
-            0 -> "bilivdl-home"
-            1 -> "bilivdl-downloads"
-            else -> "bilivdl-profile"
-        }
-        val fragmentManager = supportFragmentManager
-        fragmentManager.executePendingTransactions()
-
-        // User-space pages are pushed on the back stack above the selected tab.
-        // Pop that route before switching tabs so it cannot remain over a tab or
-        // unexpectedly reappear when the user presses Back.
-        // findFragmentById() is ambiguous when all three tab fragments stay
-        // attached in one container: it may return the most recently added hidden
-        // fragment. Resolve the actually visible route instead.
-        val current = fragmentManager.fragments.firstOrNull { fragment ->
-            fragment.isAdded && fragment.id == containerId && !fragment.isHidden
-        }
-        if (current?.tag?.startsWith("bilivdl-user-space-") == true &&
-            fragmentManager.backStackEntryCount > 0
-        ) {
-            fragmentManager.popBackStackImmediate(
-                null,
-                androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
-            )
+        val manager = supportFragmentManager
+        manager.executePendingTransactions()
+        while (manager.backStackEntryCount > 0) {
+            if (!manager.popBackStackImmediate()) break
         }
 
-        val target = fragmentManager.findFragmentByTag(tag) ?: when (selectedTab) {
-            0 -> HomeFragment()
-            1 -> DownloadsFragment()
-            else -> ProfileFragment()
-        }
-        val visibleTab = fragmentManager.fragments.firstOrNull { fragment ->
-            fragment.isAdded && fragment.id == containerId && !fragment.isHidden
-        }
-        if (visibleTab?.tag == tag) {
-            // A detail overlay can hide the shell without hiding the selected
-            // fragment. Explicitly refresh downloads when returning to the same tab.
-            if (selectedTab == 1) (visibleTab as? DownloadsFragment)?.refreshTasks()
-            navigation.visibility = View.VISIBLE
-            navigation.bringToFront()
+        val htmlFragment = manager.findFragmentByTag("bilidl-html-app") as? HtmlAppFragment
+        if (htmlFragment != null && htmlFragment.isAdded) {
+            manager.fragments
+                .filter { it.isAdded && it.id == containerId && it !== htmlFragment }
+                .forEach { fragment ->
+                    manager.beginTransaction().remove(fragment).commitNowAllowingStateLoss()
+                }
+            htmlFragment.selectTab(selectedTab)
             return true
         }
 
-        // Keep each top-level tab attached and only change visibility. This
-        // preserves its view tree, adapter data, scroll position and input state.
-        val movingForward = selectedTab > previousTab
-        val transaction = fragmentManager.beginTransaction()
-            .setCustomAnimations(
-                if (movingForward) com.sxsbsxs.bilivdl.ui.R.anim.nav_enter_from_right
-                else com.sxsbsxs.bilivdl.ui.R.anim.nav_enter_from_left,
-                if (movingForward) com.sxsbsxs.bilivdl.ui.R.anim.nav_exit_to_left
-                else com.sxsbsxs.bilivdl.ui.R.anim.nav_exit_to_right
-            )
+        manager.beginTransaction()
             .setReorderingAllowed(true)
-        fragmentManager.fragments
-            .filter { it.isAdded && it.id == containerId && it !== target && !it.isHidden }
-            .forEach { transaction.hide(it) }
-
-        if (target.isAdded) {
-            transaction.show(target)
-        } else {
-            transaction.add(containerId, target, tag)
-        }
-        transaction.commit()
-        navigation.visibility = View.VISIBLE
-        navigation.bringToFront()
-        navigation.requestLayout()
+            .replace(containerId, HtmlAppFragment(), "bilidl-html-app")
+            .commitNow()
+        (manager.findFragmentByTag("bilidl-html-app") as? HtmlAppFragment)
+            ?.selectTab(selectedTab)
+        navigation.visibility = View.GONE
         return true
     }
 
