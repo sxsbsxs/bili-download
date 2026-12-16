@@ -183,73 +183,77 @@ class HtmlAppFragment : Fragment() {
         fun request(requestId: String, action: String, payload: String) {
             val args = runCatching { JSONObject(payload.ifBlank { "{}" }) }
                 .getOrDefault(JSONObject())
-            runCatching {
-                when (action) {
-                    "home" -> loadHome(requestId, args)
-                    "search" -> search(requestId, args)
-                    "downloads" -> loadDownloads(requestId)
-                    "search_history" -> host.loadSearchHistory { history ->
-                        receive(requestId, JSONObject().put("items", JSONArray(history)))
+            val activity = fragment.activity ?: return
+            activity.runOnUiThread {
+                if (!fragment.isAdded) return@runOnUiThread
+                runCatching {
+                    when (action) {
+                        "home" -> loadHome(requestId, args)
+                        "search" -> search(requestId, args)
+                        "downloads" -> loadDownloads(requestId)
+                        "search_history" -> host.loadSearchHistory { history ->
+                            receive(requestId, JSONObject().put("items", JSONArray(history)))
+                        }
+                        "account" -> loadAccount(requestId)
+                        "setting" -> updateSetting(requestId, args)
+                        "open_video" -> {
+                            host.openVideo(videoFromJson(args))
+                            receive(requestId, JSONObject().put("opened", true))
+                        }
+                        "task_action" -> taskAction(requestId, args)
+                        "clear_completed" -> {
+                            host.clearCompletedDownloads()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "retry_failed" -> {
+                            host.retryFailedDownloads()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "clear_history" -> {
+                            host.clearDownloadHistory()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "login" -> {
+                            host.requestLogin()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "logout" -> {
+                            host.requestLogout()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "account_center" -> {
+                            host.openAccountCenter()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "choose_directory" -> {
+                            host.chooseDownloadDirectory()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "repository" -> {
+                            host.openRepository()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "check_updates" -> {
+                            host.checkForUpdates()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "clear_cache" -> {
+                            host.clearTemporaryCache()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "local_resources" -> {
+                            host.openLocalResourceCenter()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        "open_search" -> {
+                            host.openSearchPage()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
+                        else -> receive(requestId, error = "不支持的操作：$action")
                     }
-                    "account" -> loadAccount(requestId)
-                    "setting" -> updateSetting(requestId, args)
-                    "open_video" -> {
-                        host.openVideo(videoFromJson(args))
-                        receive(requestId, JSONObject().put("opened", true))
-                    }
-                    "task_action" -> taskAction(requestId, args)
-                    "clear_completed" -> {
-                        host.clearCompletedDownloads()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "retry_failed" -> {
-                        host.retryFailedDownloads()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "clear_history" -> {
-                        host.clearDownloadHistory()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "login" -> {
-                        host.requestLogin()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "logout" -> {
-                        host.requestLogout()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "account_center" -> {
-                        host.openAccountCenter()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "choose_directory" -> {
-                        host.chooseDownloadDirectory()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "repository" -> {
-                        host.openRepository()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "check_updates" -> {
-                        host.checkForUpdates()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "clear_cache" -> {
-                        host.clearTemporaryCache()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "local_resources" -> {
-                        host.openLocalResourceCenter()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    "open_search" -> {
-                        host.openSearchPage()
-                        receive(requestId, JSONObject().put("ok", true))
-                    }
-                    else -> receive(requestId, error = "不支持的操作：$action")
+                }.onFailure {
+                    receive(requestId, error = it.message ?: "操作失败")
                 }
-            }.onFailure {
-                receive(requestId, error = it.message ?: "操作失败")
             }
         }
 
