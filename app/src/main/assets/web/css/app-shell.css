@@ -229,3 +229,14 @@ h1,h2,h3,p{margin:0}
 .task-detail-row span { color:var(--subtle); }
 .task-detail-row strong { max-width:65%;overflow-wrap:anywhere;font-weight:600;text-align:right; }
 .task-error-message { padding:9px 10px;border-radius:7px;background:#fff4f4;color:#cb5364!important;overflow-wrap:anywhere; }
+
+/* Advanced settings controls */
+.setting-text-row,.setting-template-row{flex-wrap:wrap}
+.setting-text-row .setting-copy,.setting-template-row .setting-copy{flex:1 0 100%;padding-bottom:3px}
+.setting-text{width:100%;min-width:0;height:36px;padding:0 10px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);font-size:11px}
+.setting-text:focus{border-color:var(--pink);outline:0;box-shadow:0 0 0 2px rgba(251,114,153,.12)}
+.setting-text::placeholder{color:#a7adb4}
+.setting-template-row .setting-text{flex:1 1 190px}
+.small-save{min-height:34px;padding:0 12px;flex:0 0 auto;border-radius:18px;background:var(--pink-soft);color:var(--pink-strong);font-size:11px;font-weight:650}
+.small-save:active{background:#f9dce6}
+.settings-group .setting-row:has(.setting-template-row){align-items:flex-start}
