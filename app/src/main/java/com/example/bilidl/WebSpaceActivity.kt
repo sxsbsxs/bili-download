@@ -87,7 +87,7 @@ class WebSpaceActivity : ComponentActivity() {
                         setRequestProperty(
                             "User-Agent",
                             request.requestHeaders["User-Agent"]
-                                ?: view.settings.userAgentString
+                                ?: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36"
                         )
                         setRequestProperty(
                             "Accept",
