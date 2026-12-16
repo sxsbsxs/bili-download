@@ -21,22 +21,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #17181a;
-    --surface: #1c1d20;
-    --surface-soft: #24262a;
-    --ink: #e7e9ec;
-    --muted: #a3a8af;
-    --subtle: #858b93;
-    --line: #2a2c30;
-    --line-strong: #36393e;
-    --skeleton: #292c31;
-    --badge: rgba(0, 0, 0, .72);
-    --toast: rgba(55, 58, 63, .96);
-  }
-}
+
 
 * { box-sizing: border-box; }
 
