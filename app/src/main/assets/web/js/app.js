@@ -15,6 +15,9 @@
     ' fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var BACK_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2.8 5 8l5 5.2"' +
     ' fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var EMPTY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"' +
+    ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.8h7l4 4v12.4' +
+    'H7a2 2 0 0 1-2-2V5.8a2 2 0 0 1 2-2Z"/><path d="M14 3.8v4h4M8.5 12h7M8.5 15.5h5"/></svg>';
 
   var SECTION_NAMES = { video: '投稿', favorite: '收藏', bangumi: '追番', coin: '投币', like: '点赞' };
   var TAB_ITEMS = [['home', '主页'], ['dynamic', '动态'], ['publish', '投稿']];
@@ -26,6 +29,8 @@
     tab: 'home',
     loading: true,
     failed: false,
+    errorMessage: '',
+    detailError: '',
     detail: null,
     detailState: 'idle',
     cache: {}
@@ -150,12 +155,12 @@
         '<div class="sk sk-line sk-mt sk-short"></div>' +
         '</div>';
     }
-    return '<div class="scroller">' + items + '</div>';
+    return '<div class="sk-grid">' + items + '</div>';
   }
 
   function skeletonSection() {
     return '<section class="section">' +
-      '<div class="sk sk-head"></div>' +
+      '<div class="section-head"><div class="sk sk-head"></div></div>' +
       skeletonCards(4) +
       '</section>';
   }
@@ -179,11 +184,11 @@
   }
 
   function skeletonList() {
-    var row = '<div class="row">' +
+    var row = '<div class="sk-list-row">' +
       '<div class="sk sk-thumb-row"></div>' +
-      '<div class="row-body">' +
+      '<div class="sk-row-lines">' +
       '<div class="sk sk-line"></div>' +
-      '<div class="sk sk-line sk-mt sk-short"></div>' +
+      '<div class="sk sk-line sk-short"></div>' +
       '</div>' +
       '</div>';
     var rows = '';
@@ -193,10 +198,16 @@
     return '<div class="list">' + rows + '</div>';
   }
 
-  function stateView() {
+  function stateView(title, detail) {
+    var message = String(detail || '').trim();
+    if (message.length > 120) {
+      message = message.slice(0, 120) + '…';
+    }
     return '<div class="state">' +
-      '<div class="state-icon">!</div>' +
-      '<button class="retry" data-retry>加载失败，点击重试</button>' +
+      '<div class="state-icon">' + EMPTY_ICON + '</div>' +
+      '<div class="state-title">' + esc(title || '加载失败') + '</div>' +
+      '<p class="state-copy">' + esc(message || '请检查网络连接后重试。') + '</p>' +
+      '<button class="retry" data-retry>重新加载</button>' +
       '</div>';
   }
 
@@ -211,21 +222,24 @@
 
   function renderHero(account) {
     var name = account.name || '我的';
-    var level = account.level || account.level === 0 ? 'LV' + account.level : '';
-    var meta = [];
-    if (account.mid) {
-      meta.push('UID ' + account.mid);
+    var levelValue = Number(account.level);
+    var level = isFinite(levelValue) && levelValue > 0 ? 'LV' + levelValue : '';
+    var tags = [];
+    var vipLabel = String(account.vipLabel || (account.vip ? '大会员' : '')).trim();
+    var officialTitle = String(account.officialTitle || '').trim();
+
+    if (vipLabel) {
+      tags.push('<span class="profile-tag vip">' + esc(vipLabel) + '</span>');
     }
-    var ip = account.ipLocation || account.ip ? String(account.ipLocation || account.ip).trim() : '';
-    if (ip) {
-      meta.push('IP属地：' + ip);
+    if (officialTitle) {
+      tags.push('<span class="profile-tag official">' + esc(officialTitle) + '</span>');
     }
 
     return '<header class="hero">' +
       '<div class="hero-cover">' + imgTag(account.coverUrl, firstChar(name)) + '</div>' +
       '<div class="profile-row">' +
       '<div class="avatar">' + imgTag(account.avatarUrl, firstChar(name)) + '</div>' +
-      '<div class="stats">' +
+      '<div class="stats" aria-label="账号数据">' +
       renderStat(account.followerCount, '粉丝') +
       renderStat(account.followingCount, '关注') +
       renderStat(account.likeCount, '获赞') +
@@ -234,19 +248,20 @@
       '<div class="name-row">' +
       '<h1 class="name">' + esc(name) + '</h1>' +
       (level ? '<span class="lv">' + esc(level) + '</span>' : '') +
+      tags.join('') +
       '</div>' +
-      (meta.length ? '<div class="meta-row">' + meta.map(function (item) {
-        return '<span>' + esc(item) + '</span>';
-      }).join('') + '</div>' : '') +
+      (account.mid ? '<div class="meta-row"><span class="meta-item">UID ' + esc(account.mid) +
+        '</span></div>' : '') +
       (account.signature ? '<p class="signature">' + esc(account.signature) + '</p>' : '') +
       '</header>';
   }
 
   function renderTabs() {
-    return '<div class="tabs">' + TAB_ITEMS.map(function (item) {
-      return '<button class="tab' + (state.tab === item[0] ? ' active' : '') +
-        '" data-tab="' + item[0] + '" aria-selected="' + (state.tab === item[0] ? 'true' : 'false') +
-        '" role="tab">' + item[1] + '</button>';
+    return '<div class="tabs" role="tablist" aria-label="个人空间">' + TAB_ITEMS.map(function (item) {
+      var active = state.tab === item[0];
+      return '<button class="tab' + (active ? ' active' : '') +
+        '" data-tab="' + item[0] + '" role="tab" aria-selected="' + (active ? 'true' : 'false') +
+        '">' + item[1] + '</button>';
     }).join('') + '</div>';
   }
 
@@ -279,12 +294,19 @@
       return '';
     }
     var key = section.key || '';
+    var layout = key === 'bangumi' ? 'grid-bangumi' : (key === 'favorite' ? 'grid-fav' : 'grid-video');
+    var total = Number(section.total);
+    var count = isFinite(total) && total > 0
+      ? '<span class="section-count">' + esc(shrink(total)) + '</span>'
+      : '';
     return '<section class="section">' +
       '<div class="section-head">' +
-      '<h2 class="section-title">' + esc(section.title || SECTION_NAMES[key] || '更多') + '</h2>' +
-      '<button class="more" data-more="' + esc(key) + '">查看更多' + CHEVRON + '</button>' +
+      '<div class="section-head-main"><h2 class="section-title">' +
+      esc(section.title || SECTION_NAMES[key] || '更多') + '</h2>' + count + '</div>' +
+      '<button class="more" data-more="' + esc(key) + '" aria-label="查看更多' +
+      esc(section.title || SECTION_NAMES[key] || '内容') + '">查看更多' + CHEVRON + '</button>' +
       '</div>' +
-      '<div class="scroller">' + cards.map(function (card) {
+      '<div class="section-grid ' + layout + '">' + cards.map(function (card) {
         return renderCard(card, key);
       }).join('') + '</div>' +
       '</section>';
@@ -308,7 +330,8 @@
 
   function renderList(cards) {
     if (!cards || !cards.length) {
-      return '<div class="empty">这里还没有内容</div>';
+      return '<div class="empty"><div class="empty-icon">' + EMPTY_ICON + '</div>' +
+        '<div class="empty-title">这里还没有内容</div></div>';
     }
     return '<div class="list">' + cards.map(renderRow).join('') + '</div>';
   }
@@ -334,7 +357,9 @@
 
   function renderTabPanel() {
     if (state.tab === 'dynamic') {
-      return '<div class="empty">这里还没有动态</div>';
+      return '<div class="empty"><div class="empty-icon">' + EMPTY_ICON + '</div>' +
+        '<div class="empty-title">动态列表暂未接入</div>' +
+        '<p class="empty-copy">当前个人空间页面已接入账号资料、投稿、收藏和追番内容。</p></div>';
     }
     if (state.tab === 'publish') {
       var video = findSection('video');
@@ -347,7 +372,8 @@
       return section.cards && section.cards.length;
     });
     if (!sections.length) {
-      return '<div class="empty">这里还没有内容</div>';
+      return '<div class="empty"><div class="empty-icon">' + EMPTY_ICON + '</div>' +
+        '<div class="empty-title">暂无公开内容</div></div>';
     }
     return sections.map(renderSection).join('');
   }
@@ -357,7 +383,7 @@
       return skeletonMain();
     }
     if (state.failed) {
-      return stateView();
+      return stateView('个人空间加载失败', state.errorMessage);
     }
     return renderHero(state.account || {}) + renderTabs() +
       '<div class="panel">' + renderTabPanel() + '</div>';
@@ -369,7 +395,7 @@
     if (state.detailState === 'loading') {
       body = skeletonList();
     } else if (state.detailState === 'error') {
-      body = stateView();
+      body = stateView('列表加载失败', state.detailError);
     } else {
       body = renderList(state.detail ? state.detail.cards : []);
     }
@@ -439,13 +465,16 @@
   function load() {
     state.loading = true;
     state.failed = false;
+    state.errorMessage = '';
     render();
     return fetchAll().then(function () {
       state.loading = false;
+      state.errorMessage = '';
       render();
-    }).catch(function () {
+    }).catch(function (error) {
       state.loading = false;
       state.failed = true;
+      state.errorMessage = error && error.message ? error.message : '网络请求失败';
       render();
     });
   }
@@ -477,6 +506,7 @@
     }
 
     state.detail = null;
+    state.detailError = '';
     state.detailState = 'loading';
     render();
 
@@ -493,10 +523,11 @@
         state.detailState = 'ready';
         render();
       });
-    }).catch(function () {
+    }).catch(function (error) {
       if (routeKey(currentRoute()) !== key) {
         return;
       }
+      state.detailError = error && error.message ? error.message : '网络请求失败';
       state.detailState = 'error';
       render();
     });
