@@ -283,7 +283,7 @@ class HtmlAppFragment : Fragment() {
                             put("videos", JSONArray().apply { videos.forEach { put(videoJson(it)) } })
                             put("page", page)
                             put("channel", channel)
-                            put("hasMore", channel == "recommend" || channel == "popular" && videos.size >= 20)
+                            put("hasMore", (channel == "recommend" || channel == "popular") && videos.size >= 20)
                         })
                     },
                     onFailure = { receive(requestId, error = it.message ?: "视频加载失败") }
