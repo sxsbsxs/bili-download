@@ -975,8 +975,6 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
 
-        val safeTopInset = ViewCompat.getRootWindowInsets(window.decorView)
-            ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
         val playerOverlayHost = FrameLayout(this).apply {
             clipChildren = true
             clipToPadding = true
@@ -989,7 +987,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             playerOverlayHost,
             FrameLayout.LayoutParams(match, initialPlayerHeight).apply {
                 gravity = Gravity.TOP
-                topMargin = dp(52) + safeTopInset
+                topMargin = dp(52)
             }
         )
         playerOverlayHost.addView(playerSurface, FrameLayout.LayoutParams(match, match))
