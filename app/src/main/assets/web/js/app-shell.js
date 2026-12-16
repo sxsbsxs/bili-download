@@ -253,7 +253,8 @@
     ].map(function(s){return '<button class="search-option'+(state.searchOrder===s[0]?' active':'')+'" data-order="'+s[0]+'">'+s[1]+'</button>';}).join('')+'</div>';
     var input='<section class="search-panel"><form class="search-form" id="searchForm">' +
       '<label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" value="'+esc(state.searchQuery)+'" placeholder="输入标题、UP 主或粘贴 B 站链接" autocomplete="off"></label>' +
-      '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+'</section>';
+      '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+
+      '<div id="historyArea" class="search-history"></div></section>';
     var results='';
     if(state.searchLoading&&!state.searchResults.length)results=loadingGrid();
     else if(state.searchError&&!state.searchResults.length)results=errorPanel('搜索失败',state.searchError,'retry-search');
@@ -268,14 +269,21 @@
     request('search_history',{}).then(function(data){
       state.history=Array.isArray(data.items)?data.items:[];
       var panel=document.getElementById('historyArea');
-      if(panel)panel.innerHTML=state.history.map(function(v){return '<button class="search-option" data-history="'+esc(v)+'">'+esc(v)+'</button>';}).join('');
+      if(panel)panel.innerHTML=state.history.length
+        ? '<div class="search-history-heading"><span>最近搜索</span><button data-clear-history>清空</button></div>' +
+          '<div class="search-history-items">' + state.history.slice(0,8).map(function(v){
+            return '<button class="search-history-chip" data-history="'+esc(v)+'">'+esc(v)+'</button>';
+          }).join('') + '</div>' : '';
     }).catch(function(){});
   }
   function search(reset) {
     if(state.searchLoading&&!reset)return;
     var token=++state.searchToken;
     if(!state.searchQuery.trim()){toast('请输入搜索内容');return;}
-    if(reset){state.searchResults=[];state.searchPage=1;state.searchHasMore=true;state.searchError='';}
+    if(reset){
+      state.searchResults=[];state.searchPage=1;state.searchHasMore=true;state.searchError='';
+      request('save_search_history',{query:state.searchQuery}).catch(function(){});
+    }
     if(!state.searchHasMore&&!reset)return;
     state.searchLoading=true;renderSearch();
     request('search',{query:state.searchQuery,page:reset?1:state.searchPage+1,category:state.searchCategory,order:state.searchOrder,duration:state.searchDuration})
@@ -352,9 +360,30 @@
       state.tasksLoading=false;toast(error.message||'下载列表加载失败');renderDownloads();
     });
   }
+  function showTaskDetails(id) {
+    var task=state.tasks.find(function(item){return item.id===id;});
+    if(!task){toast('任务信息已不存在');return;}
+    var rows=[
+      ['状态',statusLabel(task)],
+      ['画质',task.quality||'—'],
+      ['UP 主',task.uploader||'—'],
+      ['进度',Math.max(0,Math.min(100,Number(task.progress)||0))+'%'],
+      ['已下载',fmtSize(task.downloadedBytes)||'—'],
+      ['总大小',fmtSize(task.totalBytes)||'—'],
+      ['实时速度',Number(task.speed)>0?fmtSize(task.speed)+'/s':'—'],
+      ['成品大小',fmtSize(task.outputBytes)||task.size||'—']
+    ];
+    var table=rows.map(function(row){return '<div class="task-detail-row"><span>'+esc(row[0])+'</span><strong>'+esc(row[1])+'</strong></div>';}).join('');
+    modalLayer.hidden=false;
+    modalLayer.innerHTML='<div class="modal-card task-detail-modal"><h2>下载任务详情</h2>' +
+      '<p class="task-detail-modal-title">'+esc(task.title)+'</p><div class="task-detail-table">'+table+'</div>' +
+      (task.detail?'<p class="task-error-message">'+esc(task.detail)+'</p>':'')+
+      '<div class="modal-actions"><button class="primary" data-modal-close>完成</button></div></div>';
+  }
   function taskAction(action,id,extra) {
+    if(action==='details'){showTaskDetails(id);return;}
     request('task_action',Object.assign({action:action,id:id},extra||{})).then(function(){
-      if(action!=='details'&&action!=='open'&&action!=='share'&&action!=='reparse'){
+      if(action!=='open'&&action!=='share'&&action!=='reparse'){
         setTimeout(loadDownloads,300);
       }
     }).catch(function(error){toast(error.message||'操作失败');});
@@ -370,7 +399,16 @@
   function renderProfile() {
     header.innerHTML=headerTitle('我的','账号与应用设置',
       '<button class="header-tool" data-refresh>'+ICON.refresh+'</button>');
-    if(state.profileLoading&&!state.account)return;
+    if(state.profileLoading&&!state.account){
+      content.innerHTML='<section class="profile-card"><div class="skeleton" style="width:54px;height:54px;border-radius:50%"></div>' +
+        '<div style="flex:1"><div class="skeleton" style="width:104px;height:14px"></div>' +
+        '<div class="skeleton" style="width:160px;height:10px;margin-top:9px"></div></div></section>' +
+        '<div class="settings-group"><div class="settings-heading">下载偏好</div>' +
+        Array(6).fill('<div class="setting-row"><div class="skeleton" style="width:120px;height:12px"></div><div class="skeleton" style="width:76px;height:30px"></div></div>').join('') +
+        '</div><div class="settings-group"><div class="settings-heading">关于 BiliDl</div>' +
+        '<div class="setting-row"><div class="skeleton" style="width:120px;height:12px"></div></div></div>';
+      return;
+    }
     var a=state.account||{name:'未登录',status:'尚未连接 B 站账号',loggedIn:false};
     var avatar=imageUrl(a.avatar);
     var avatarHtml=avatar?'<img src="'+esc(avatar)+'" alt="">':esc((a.name||'B').charAt(0));
@@ -481,6 +519,10 @@
     }
     if(t.hasAttribute('data-history')){
       state.searchQuery=t.getAttribute('data-history');renderSearch();search(true);return;
+    }
+    if(t.hasAttribute('data-clear-history')){
+      request('clear_search_history',{}).then(function(){state.history=[];loadHistory();toast('已清空搜索历史');})
+        .catch(function(e){toast(e.message||'清空失败');});return;
     }
     if(t.hasAttribute('data-video')){openVideo(t.getAttribute('data-video'));return;}
     if(t.hasAttribute('data-download-filter')){
