@@ -214,3 +214,18 @@ h1,h2,h3,p{margin:0}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* Search history and native-task information, styled entirely in HTML */
+.search-history { margin-top: 12px; }
+.search-history-heading { display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--subtle);font-size:11px; }
+.search-history-heading button { min-height:30px;padding:0 7px;color:var(--subtle);font-size:11px; }
+.search-history-items { display:flex;flex-wrap:wrap;gap:7px; }
+.search-history-chip { max-width:100%;min-height:30px;padding:0 11px;overflow:hidden;border-radius:16px;background:var(--surface-raised);color:var(--muted);font-size:11px;text-overflow:ellipsis;white-space:nowrap; }
+.search-history-chip:active { background:var(--pink-soft);color:var(--pink-strong); }
+.task-detail-modal { max-height:82dvh;overflow:auto; }
+.task-detail-modal-title { display:-webkit-box;overflow:hidden;color:var(--ink)!important;font-weight:600;-webkit-box-orient:vertical;-webkit-line-clamp:2; }
+.task-detail-table { margin-top:13px;border-top:1px solid var(--line); }
+.task-detail-row { display:flex;min-height:39px;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);font-size:11px; }
+.task-detail-row span { color:var(--subtle); }
+.task-detail-row strong { max-width:65%;overflow-wrap:anywhere;font-weight:600;text-align:right; }
+.task-error-message { padding:9px 10px;border-radius:7px;background:#fff4f4;color:#cb5364!important;overflow-wrap:anywhere; }
