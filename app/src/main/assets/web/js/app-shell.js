@@ -437,10 +437,11 @@
     var codec=selectRow('优先视频编码','只影响同画质下的编码选择','preferred_video_codec',['自动（兼容优先）','AVC / H.264','HEVC / H.265','AV1'],s.preferredVideoCodecIndex||0);
     var batch=selectRow('批量画质不一致','视频无法达到所选清晰度时的处理方式','batch_quality_mismatch',['自动降级','询问后继续','跳过该视频'],s.batchQualityMismatchIndex||0);
     var source=selectRow('下载线路','自动探测会尝试可用的 B 站 CDN','download_source_mode',['默认线路','自动探测','自定义 Host'],s.downloadSourceMode===undefined?1:s.downloadSourceMode);
+    var duplicate=selectRow('同名文件处理','目标文件已存在时的操作','duplicate_file_policy',['自动添加序号','保留原文件名'],s.duplicateFilePolicyIndex||0);
     var mp4=textSelectRow('MP4 容器扩展名','仅修改保存扩展名，不改变编码','mp4_output_extension',['mp4','m4v','mpeg4'],s.mp4OutputExtension||'mp4');
     var flv=textSelectRow('FLV 容器扩展名','仅修改保存扩展名，不改变编码','flv_output_extension',['flv','blv','hlv'],s.flvOutputExtension||'flv');
     var network=s.wifiOnly;
-    var basic='<section class="settings-group"><div class="settings-heading">下载偏好</div>'+quality+concurrency+codec+batch+source+
+    var basic='<section class="settings-group"><div class="settings-heading">下载偏好</div>'+quality+concurrency+codec+batch+source+duplicate+
       switchRow('仅 Wi-Fi 下载','移动网络下不自动开始下载','wifi_only',!!network)+
       switchRow('自动刷新失效地址','遇到 CDN 地址失效时尝试重新获取','auto_refresh_expired_urls',s.autoRefreshExpiredUrls!==false)+
       switchRow('默认下载封面','保存视频时同时保存封面','default_download_cover',!!s.defaultDownloadCover)+
@@ -450,7 +451,7 @@
     var customHost='<section class="settings-group"><div class="settings-heading">自定义下载 Host</div>' +
       '<div class="setting-row setting-text-row"><div class="setting-copy"><strong>CDN Host</strong><span>只接受 bilivideo.com 或 akamaized.net 域名</span></div>' +
       '<div class="setting-control"><input class="setting-text" id="customSourceHost" value="'+esc(s.downloadSourceHost||'')+'" placeholder="upos-sz-mirrorali.bilivideo.com"></div>' +
-      '<button class="small-save" data-save-setting="download_source_custom_host">保存</button></div></section>';
+      '<button class="small-save" data-save-setting="download_source_custom_host" data-input-id="customSourceHost">保存</button></div></section>';
     var retries=selectRow('失败重试次数','自动重试次数','download_retry_count',['不重试','1 次','3 次','5 次'],({0:0,1:1,3:2,5:3})[s.downloadRetryCount]||0);
     var template='<section class="settings-group"><div class="settings-heading">文件命名</div>' +
       '<div class="setting-row setting-template-row"><div class="setting-copy"><strong>视频文件名模板</strong><span>支持 {AV号}、{视频标题}、{分P标题}、{UP主名称}、{分P序号}</span></div>' +
@@ -487,17 +488,21 @@
   }
   function updateSetting(key,value) {
     request('setting',{key:key,value:value}).then(function(){
-      if(key==='quality')state.settings.qualityIndex=value;
-      else if(key==='concurrent')state.settings.concurrencyIndex=value;
-      else if(key==='wifi_only')state.settings.wifiOnly=value;
-      else if(key==='auto_check_update')state.settings.autoCheckUpdate=value;
-      else if(key==='auto_refresh_expired_urls')state.settings.autoRefreshExpiredUrls=value;
-      else if(key==='default_download_cover')state.settings.defaultDownloadCover=value;
-      else if(key==='default_download_danmaku')state.settings.defaultDownloadDanmaku=value;
-      else if(key==='default_download_subtitles')state.settings.defaultDownloadSubtitles=value;
-      else if(key==='download_retry_count')state.settings.downloadRetryCount=value;
+      var fields={
+        quality:'qualityIndex',concurrent:'concurrencyIndex',wifi_only:'wifiOnly',
+        auto_check_update:'autoCheckUpdate',auto_refresh_expired_urls:'autoRefreshExpiredUrls',
+        default_download_cover:'defaultDownloadCover',default_download_danmaku:'defaultDownloadDanmaku',
+        default_download_subtitles:'defaultDownloadSubtitles',download_retry_count:'downloadRetryCount',
+        preferred_video_codec:'preferredVideoCodecIndex',batch_quality_mismatch:'batchQualityMismatchIndex',
+        download_source_mode:'downloadSourceMode',duplicate_file_policy:'duplicateFilePolicyIndex',
+        mp4_output_extension:'mp4OutputExtension',flv_output_extension:'flvOutputExtension',
+        download_source_custom_host:'downloadSourceHost',
+        file_name_template_video:'videoNameTemplate',file_name_template_audio:'audioNameTemplate',
+        file_name_template_mixed:'mixedNameTemplate'
+      };
+      if(state.settings&&fields[key])state.settings[fields[key]]=value;
       toast('设置已保存');
-    }).catch(function(error){toast(error.message||'设置保存失败');loadProfile();});
+    }).catch(function(error){toast(error.message||'设置保存失败');});
   }
 
   function handleAction(action) {
@@ -568,6 +573,13 @@
     }
     if(t.hasAttribute('data-modal-close')){closeModal();return;}
     if(t.hasAttribute('data-action')){handleAction(t.getAttribute('data-action'));return;}
+    if(t.hasAttribute('data-save-setting')){
+      var settingKey=t.getAttribute('data-save-setting');
+      var inputId=t.getAttribute('data-input-id');
+      var field=inputId?document.getElementById(inputId):null;
+      if(!field){toast('设置输入框不可用');return;}
+      updateSetting(settingKey,String(field.value||'').trim());return;
+    }
     if(t.hasAttribute('data-toggle-setting')){
       var key=t.getAttribute('data-toggle-setting'),current=t.getAttribute('data-value')==='1';
       updateSetting(key,!current);t.classList.toggle('on',!current);t.setAttribute('data-value',!current?'1':'0');t.setAttribute('aria-checked',String(!current));return;
