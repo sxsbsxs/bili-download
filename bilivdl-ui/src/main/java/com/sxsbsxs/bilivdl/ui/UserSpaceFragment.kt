@@ -268,7 +268,7 @@ class UserSpaceFragment : Fragment() {
         }
     }
 
-    private inner class UserSpaceBridge {
+    inner class UserSpaceBridge {
         @JavascriptInterface
         fun action(name: String, value: String) {
             runOnUiThreadSafe {
