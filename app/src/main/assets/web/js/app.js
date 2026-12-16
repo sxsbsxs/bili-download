@@ -781,8 +781,8 @@
       window.scrollTo(0, state.homeScrollY || 0);
     } else {
       loadDetail(route);
+      scrollTop();
     }
-    scrollTop();
   }
 
   /* ------------------------------------------------------- 下拉刷新（自实现） */
