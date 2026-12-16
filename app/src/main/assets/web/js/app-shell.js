@@ -186,7 +186,7 @@
   }
   function videoCard(video,index) {
     var cover=imageUrl(video.cover);
-    var image=cover?'<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">':
+    var image=cover?'<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async" data-image-type="video">':
       '<div class="empty-state" style="min-height:100%;padding:0"><span>暂无封面</span></div>';
     return '<article class="video-card" data-video="'+index+'" role="button" tabindex="0">' +
       '<div class="video-cover">'+image+(video.duration?'<span class="video-duration">'+esc(video.duration)+'</span>':'')+'</div>' +
@@ -313,7 +313,7 @@
   function renderTask(task,index) {
     var pct=Math.max(0,Math.min(100,Number(task.progress)||0));
     var cover=imageUrl(task.cover);
-    var image=cover?'<img src="'+esc(cover)+'" alt="" loading="lazy">':'';
+    var image=cover?'<img src="'+esc(cover)+'" alt="" loading="lazy" data-image-type="task">':'';
     var actions='';
     if(task.status==='downloading'||task.status==='queued')actions+='<button class="task-action" data-task-action="pause" data-task-id="'+esc(task.id)+'">'+ICON.pause+'暂停</button>';
     if(task.status==='paused'||task.status==='failed')actions+='<button class="task-action" data-task-action="resume" data-task-id="'+esc(task.id)+'">'+ICON.play+'继续</button>';
@@ -422,7 +422,7 @@
     }
     var a=state.account||{name:'未登录',status:'尚未连接 B 站账号',loggedIn:false};
     var avatar=imageUrl(a.avatar);
-    var avatarHtml=avatar?'<img src="'+esc(avatar)+'" alt="">':esc((a.name||'B').charAt(0));
+    var avatarHtml=avatar?'<img src="'+esc(avatar)+'" alt="" data-image-type="avatar">':esc((a.name||'B').charAt(0));
     var card='<section class="profile-card"><div class="profile-avatar">'+avatarHtml+'</div>' +
       '<div class="profile-account"><strong>'+esc(a.name||'B站用户')+'</strong><span>'+esc(a.status||'')+'</span></div>' +
       '<button class="profile-state '+(a.loggedIn?'logged':'')+'" data-action="'+(a.loggedIn?'account-center':'login')+'">'+(a.loggedIn?'账号中心':'授权登录')+'</button></section>';
@@ -632,6 +632,19 @@
   window.BiliHtmlSubmitSharedLink=function(value){openSearch(value);search(true);};
   window.BiliHtmlRefreshProfile=function(){if(state.tab===2)loadProfile();};
   window.BiliHtmlRefreshDownloads=function(){if(state.tab===1)loadDownloads();};
+  document.addEventListener('error',function(event){
+    var img=event.target;
+    if(!img||img.tagName!=='IMG'||img.getAttribute('data-fallback-done'))return;
+    img.setAttribute('data-fallback-done','1');
+    if(!img.parentNode)return;
+    var fallback=document.createElement('span');
+    var type=img.getAttribute('data-image-type');
+    fallback.className='image-missing '+(type==='avatar'?'avatar-missing':'');
+    fallback.textContent=type==='avatar'
+      ? ((state.account&&state.account.name)||'B').trim().charAt(0)
+      : '封面暂不可用';
+    img.parentNode.appendChild(fallback);
+  },true);
   window.addEventListener('scroll',onScroll,{passive:true});
   window.setInterval(function(){
     if(state.tab===1&&state.view==='downloads'&&!state.tasksLoading)loadDownloads();
