@@ -1136,7 +1136,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         }
     }
 
-    private inner class VideoDetailBridge(private val videoAid: Long) {
+    inner class VideoDetailBridge(private val videoAid: Long) {
         @JavascriptInterface
         fun action(name: String, payload: String) {
             val args = runCatching { JSONObject(payload.ifBlank { "{}" }) }
