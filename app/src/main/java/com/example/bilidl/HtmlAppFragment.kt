@@ -174,7 +174,7 @@ class HtmlAppFragment : Fragment() {
         view.post { if (webView === view) view.evaluateJavascript(script, null) }
     }
 
-    private inner class HtmlBridge(private val fragment: HtmlAppFragment) {
+    inner class HtmlBridge(private val fragment: HtmlAppFragment) {
         @JavascriptInterface
         fun setSearchExpanded(expanded: Boolean) {
             fragment.markSearchExpanded(expanded)
@@ -189,6 +189,12 @@ class HtmlAppFragment : Fragment() {
                 if (!fragment.isAdded) return@runOnUiThread
                 runCatching {
                     when (action) {
+                        "tab_selected" -> {
+                            (activity as? MainActivity)?.persistHtmlTabSelection(
+                                args.optInt("index", 0).coerceIn(0, 2)
+                            )
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
                         "home" -> loadHome(requestId, args)
                         "search" -> search(requestId, args)
                         "downloads" -> loadDownloads(requestId)
