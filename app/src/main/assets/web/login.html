@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff">
+<meta name="color-scheme" content="light">
+<title>BiliDl 扫码登录</title>
+<style>
+:root{color-scheme:light;--pink:#fb7299;--pink-dark:#e85d87;--ink:#20242a;--muted:#6e7780;--subtle:#969da5;--line:#eceef0;--canvas:#f6f7f8;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--canvas);color:var(--ink);font-family:Roboto,"Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}button{font:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.topbar{height:calc(54px + var(--safe-top));padding:var(--safe-top) 12px 0;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line)}
+.back{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:#59616a}.back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.back:active{background:#fff0f5;color:var(--pink-dark)}
+.topbar strong{font-size:16px;font-weight:750}
+main{max-width:520px;margin:0 auto;padding:24px 18px calc(30px + var(--safe-bottom))}
+.intro{text-align:center}.eyebrow{color:var(--pink-dark);font-size:11px;font-weight:750;letter-spacing:.4px}.intro h1{margin:8px 0 7px;font-size:22px;font-weight:800;letter-spacing:-.5px}.intro p{margin:0 auto;max-width:300px;color:var(--muted);font-size:12px;line-height:19px}
+.qr-card{margin:23px auto 0;padding:18px 16px 16px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 3px 16px rgba(24,29,34,.035)}
+.qr-frame{position:relative;display:grid;width:min(74vw,260px);aspect-ratio:1;margin:0 auto;place-items:center;overflow:hidden;border:1px solid #f0f1f2;border-radius:13px;background:#fff}
+.qr-frame img{width:100%;height:100%;padding:6px;object-fit:contain;image-rendering:pixelated}
+.qr-overlay{position:absolute;inset:0;display:flex;padding:20px;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:rgba(255,255,255,.96);color:var(--muted);text-align:center}
+.spinner{width:25px;height:25px;border:2px solid #f1d9e1;border-top-color:var(--pink);border-radius:50%;animation:spin .85s linear infinite}
+.qr-overlay strong{font-size:13px;font-weight:650}.qr-overlay span{color:var(--subtle);font-size:10px;line-height:16px}
+.qr-overlay.expired{background:rgba(255,255,255,.97)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status{min-height:22px;margin-top:16px;color:var(--muted);font-size:12px;text-align:center;line-height:19px}.status.error{color:#d65c6b}
+.status-mark{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--pink);vertical-align:1px}.status.error .status-mark{background:#d65c6b}
+.actions{display:flex;flex-direction:column;gap:10px;margin-top:17px}
+.primary{min-height:44px;border-radius:23px;background:var(--pink);color:#fff;font-size:13px;font-weight:700}.primary:active{background:var(--pink-dark)}
+.secondary{min-height:42px;border:1px solid #f0c8d5;border-radius:22px;background:#fff;color:var(--pink-dark);font-size:12px;font-weight:650}.secondary:active{background:#fff2f6}
+.hint{margin-top:17px;padding:12px 13px;border-radius:10px;background:#fff;color:var(--muted);font-size:11px;line-height:18px}
+.privacy{margin-top:16px;color:var(--subtle);font-size:10px;line-height:17px;text-align:center}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+</style>
+</head>
+<body>
+<header class="topbar"><button class="back" data-action="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><strong>登录哔哩哔哩</strong></header>
+<main>
+<section class="intro"><div class="eyebrow">SECURE AUTHORIZATION</div><h1>扫码授权登录</h1><p>使用哔哩哔哩 App 扫描二维码并确认，授权后即可访问账号允许的内容与清晰度。</p></section>
+<section class="qr-card">
+<div class="qr-frame" id="qrFrame"><img id="qrImage" alt="B站登录二维码" hidden><div class="qr-overlay" id="qrOverlay"><div class="spinner" id="spinner"></div><strong id="overlayTitle">正在获取二维码</strong><span id="overlayHint">正在连接 B 站登录服务…</span></div></div>
+<div class="status" id="loginStatus"><span class="status-mark"></span>正在获取二维码…</div>
+<div class="actions"><button class="primary" data-action="refresh">刷新二维码</button><button class="secondary" data-action="open-app-login">在哔哩哔哩 App 中打开登录</button></div>
+</section>
+<div class="hint">只有一台手机？可以截图保存二维码，再打开哔哩哔哩 App 的「扫一扫」，从相册选择刚保存的二维码。</div>
+<p class="privacy">授权信息仅保存在本机，用于访问你账号允许的内容。无需手动复制 Cookie。</p>
+</main>
+<script>
+(function(){
+'use strict';
+var image=document.getElementById('qrImage'),overlay=document.getElementById('qrOverlay'),spinner=document.getElementById('spinner'),overlayTitle=document.getElementById('overlayTitle'),overlayHint=document.getElementById('overlayHint'),status=document.getElementById('loginStatus');
+function act(name){try{if(window.BiliLoginHost&&window.BiliLoginHost.action)window.BiliLoginHost.action(name);}catch(e){}}
+function update(data){
+ data=data||{};
+ if(data.qrData){image.src=data.qrData;image.hidden=false;overlay.hidden=true;}
+ else{image.removeAttribute('src');image.hidden=true;overlay.hidden=false;overlay.classList.toggle('expired',!!data.expired);spinner.hidden=!!data.expired;overlayTitle.textContent=data.expired?'二维码已过期':(data.loading?'正在获取二维码':'二维码暂不可用');overlayHint.textContent=data.overlayText||'点击刷新，重新获取二维码';}
+ status.classList.toggle('error',!!data.error);
+ status.innerHTML='<span class="status-mark"></span>';
+ status.appendChild(document.createTextNode(String(data.status||'等待扫码…')));
+}
+document.addEventListener('click',function(event){var b=event.target.closest('[data-action]');if(b)act(b.getAttribute('data-action'));});
+window.BiliLogin={update:update};
+})();
+</script>
+</body>
+</html>
