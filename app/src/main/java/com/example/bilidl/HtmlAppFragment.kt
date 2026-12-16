@@ -116,6 +116,14 @@ class HtmlAppFragment : Fragment() {
         webView?.evaluateJavascript("window.BiliHtmlOpenSearch && window.BiliHtmlOpenSearch();", null)
     }
 
+    fun refreshProfile() {
+        webView?.evaluateJavascript("window.BiliHtmlRefreshProfile && window.BiliHtmlRefreshProfile();", null)
+    }
+
+    fun refreshTasks() {
+        webView?.evaluateJavascript("window.BiliHtmlRefreshDownloads && window.BiliHtmlRefreshDownloads();", null)
+    }
+
     fun submitSharedLink(value: String) {
         val clean = value.trim()
         if (clean.isEmpty()) return
