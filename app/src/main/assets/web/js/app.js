@@ -174,8 +174,21 @@
   function skeletonSection() {
     return '<section class="section">' +
       '<div class="section-head"><div class="sk sk-head"></div></div>' +
-      skeletonCards(4) +
-      '</section>';
+      '<div class="sk-grid">' +
+      '<div class="sk-card"><div class="sk sk-thumb"></div>' +
+      '<div class="sk sk-line sk-mt"></div><div class="sk sk-line sk-mt sk-short"></div></div>' +
+      '<div class="sk-card"><div class="sk sk-thumb"></div>' +
+      '<div class="sk sk-line sk-mt"></div><div class="sk sk-line sk-mt sk-short"></div></div>' +
+      '</div></section>';
+  }
+
+  function skeletonQuickNav() {
+    var items = '';
+    for (var i = 0; i < 5; i += 1) {
+      items += '<div class="sk-quick-item"><div class="sk sk-quick-icon"></div>' +
+        '<div class="sk sk-quick-label"></div></div>';
+    }
+    return '<div class="sk-quick-nav">' + items + '</div>';
   }
 
   function skeletonMain() {
@@ -192,6 +205,8 @@
       '<div class="sk-tabs"><div class="sk sk-tab"></div><div class="sk sk-tab"></div>' +
       '<div class="sk sk-tab"></div></div>' +
       '</div>' +
+      skeletonQuickNav() +
+      skeletonSection() +
       skeletonSection() +
       skeletonSection();
   }
@@ -346,20 +361,26 @@
       return '';
     }
     var key = section.key || '';
-    var layout = key === 'bangumi' ? 'grid-bangumi' : (key === 'favorite' ? 'grid-fav' : 'grid-video');
+    var previewLimit = key === 'favorite' ? 4 : (key === 'bangumi' ? 3 : 3);
+    var previewCards = cards.slice(0, previewLimit);
     var total = Number(section.total);
     var hasAccurateTotal = key === 'favorite' || key === 'bangumi';
     var count = hasAccurateTotal && isFinite(total) && total > 0
       ? '<span class="section-count">' + esc(shrink(total)) + '</span>'
       : '';
-    return '<section class="section">' +
+    var hasMore = cards.length > previewLimit ||
+      (hasAccurateTotal && isFinite(total) && total > cards.length);
+    var content = (key === 'favorite' || key === 'bangumi')
+      ? renderCardGrid(previewCards, key)
+      : '<div class="section-preview-list">' + previewCards.map(renderRow).join('') + '</div>';
+    return '<section class="section section-' + esc(key) + '">' +
       '<div class="section-head">' +
       '<div class="section-head-main"><h2 class="section-title">' +
       esc(section.title || SECTION_NAMES[key] || '更多') + '</h2>' + count + '</div>' +
-      '<button class="more" data-more="' + esc(key) + '" aria-label="查看更多' +
-      esc(section.title || SECTION_NAMES[key] || '内容') + '">查看更多' + CHEVRON + '</button>' +
+      (hasMore ? '<button class="more" data-more="' + esc(key) + '" aria-label="查看更多' +
+        esc(section.title || SECTION_NAMES[key] || '内容') + '">查看更多' + CHEVRON + '</button>' : '') +
       '</div>' +
-      renderCardGrid(cards, key) +
+      content +
       '</section>';
   }
 
@@ -415,8 +436,7 @@
       }
       return '<section class="section tab-content-section">' +
         '<div class="section-head"><div class="section-head-main">' +
-        '<h2 class="section-title">全部投稿</h2>' +
-        '<span class="section-count">' + esc(shrink(video.total || video.cards.length)) + '</span>' +
+        '<h2 class="section-title">最近投稿</h2>' +
         '</div></div>' + renderList(video.cards) + '</section>';
     }
     if (state.tab === 'favorite') {
