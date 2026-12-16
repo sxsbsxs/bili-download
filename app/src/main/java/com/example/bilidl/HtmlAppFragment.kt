@@ -7,9 +7,13 @@ import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.fragment.app.Fragment
+import java.io.FilterInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import com.sxsbsxs.bilivdl.ui.BiliVdlAccount
 import com.sxsbsxs.bilivdl.ui.BiliVdlDownloadTask
 import com.sxsbsxs.bilivdl.ui.BiliVdlSettings
@@ -85,6 +89,80 @@ class HtmlAppFragment : Fragment() {
                     return true
                 }
                 return true
+            }
+
+            /** Use the same Bilibili image-CDN Referer policy as the personal-space WebView. */
+            override fun shouldInterceptRequest(
+                view: WebView,
+                request: WebResourceRequest
+            ): WebResourceResponse? {
+                val uri = request.url
+                val host = uri.host.orEmpty().lowercase()
+                val isBiliImageCdn = host == "hdslb.com" ||
+                    host.endsWith(".hdslb.com") ||
+                    host == "biliimg.com" ||
+                    host.endsWith(".biliimg.com")
+                val accept = request.requestHeaders["Accept"].orEmpty()
+                if (uri.scheme != "https" || request.method != "GET" ||
+                    request.isForMainFrame || !isBiliImageCdn ||
+                    !accept.contains("image", ignoreCase = true)
+                ) {
+                    return super.shouldInterceptRequest(view, request)
+                }
+
+                val connection = runCatching {
+                    (URL(uri.toString()).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = true
+                        connectTimeout = 8_000
+                        readTimeout = 12_000
+                        useCaches = true
+                        setRequestProperty("Referer", "https://www.bilibili.com/")
+                        setRequestProperty(
+                            "User-Agent",
+                            request.requestHeaders["User-Agent"]
+                                ?: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36"
+                        )
+                        setRequestProperty(
+                            "Accept",
+                            accept
+                        )
+                        setRequestProperty("Accept-Encoding", "identity")
+                    }
+                }.getOrNull() ?: return null
+
+                return runCatching {
+                    val status = connection.responseCode
+                    val input = if (status in 200..299) connection.inputStream else connection.errorStream
+                    if (input == null) {
+                        connection.disconnect()
+                        null
+                    } else {
+                        val headers = connection.headerFields.mapNotNull { (key, values) ->
+                            if (key.isNullOrBlank() || values.isNullOrEmpty()) null
+                            else key to values.joinToString(", ")
+                        }.toMap()
+                        val managedStream = object : FilterInputStream(input) {
+                            override fun close() {
+                                try {
+                                    super.close()
+                                } finally {
+                                    connection.disconnect()
+                                }
+                            }
+                        }
+                        WebResourceResponse(
+                            connection.contentType?.substringBefore(';') ?: "image/*",
+                            "UTF-8",
+                            status,
+                            connection.responseMessage?.takeIf { it.isNotBlank() } ?: "OK",
+                            headers,
+                            managedStream
+                        )
+                    }
+                }.getOrElse {
+                    connection.disconnect()
+                    null
+                }
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
