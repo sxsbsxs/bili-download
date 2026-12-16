@@ -241,7 +241,7 @@ class HtmlAppFragment : Fragment() {
         super.onDestroyView()
     }
 
-    private fun receive(requestId: String, result: JSONObject?, error: String? = null) {
+    private fun receive(requestId: String, result: JSONObject? = null, error: String? = null) {
         val view = webView ?: return
         val json = (result ?: JSONObject()).toString()
         val script = if (error == null) {
