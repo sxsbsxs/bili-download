@@ -26,7 +26,8 @@ var root=document.getElementById('space'),toastNode=document.getElementById('toa
 function esc(v){return String(v===null||v===undefined?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function img(v){var s=String(v||'').trim();if(s.indexOf('//')===0)return 'https:'+s;if(/^http:\/\//i.test(s))return 'https://'+s.slice(7);return /^https:\/\//i.test(s)?s:'';}
 function count(v){var n=Number(v)||0;if(n>=1e8)return(n/1e8).toFixed(1).replace(/\.0$/,'')+'亿';if(n>=1e4)return(n/1e4).toFixed(1).replace(/\.0$/,'')+'万';return String(Math.max(0,Math.round(n)));}
-function act(name,value){try{if(window.BiliUserSpaceHost&&window.BiliUserSpaceHost.action)window.BiliUserSpaceHost.action(name,String(value===undefined?'':value));}catch(e){}}\nfunction toast(message){if(!message)return;toastNode.textContent=String(message);toastNode.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastNode.classList.remove('show');},2200);}
+function act(name,value){try{if(window.BiliUserSpaceHost&&window.BiliUserSpaceHost.action)window.BiliUserSpaceHost.action(name,String(value===undefined?'':value));}catch(e){}}
+function toast(message){if(!message)return;toastNode.textContent=String(message);toastNode.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastNode.classList.remove('show');},2200);}
 function render(){
  if(!state.profile){root.innerHTML=(state.loading?'<section class="skeleton-card"><div class="skeleton" style="height:170px"></div><div class="skeleton skeleton-line" style="width:55%"></div><div class="skeleton skeleton-line" style="width:80%"></div><div class="skeleton skeleton-row"></div></section>':'<section class="section"><div class="status '+(state.statusError?'error':'')+'">'+esc(state.status||'暂无资料')+'</div><button class="load-more" data-action="refresh">重新加载</button></section>');return;}
  var p=state.profile,cover=img(p.coverUrl),avatar=img(p.avatarUrl);
@@ -38,9 +39,17 @@ function render(){
  if(state.status&&state.videos.length)html+='<div class="status '+(state.statusError?'error':'')+'">'+esc(state.status)+'</div>';
  if(state.hasMore||state.loading)html+='<button class="load-more" data-action="load-more">'+(state.loading?'正在加载…':'加载更多投稿')+'</button>';
  html+='</section>';
- root.innerHTML=html;\nif(state.statusError&&!state.videos.length){var retry=document.createElement('button');retry.className='load-more';retry.setAttribute('data-action','refresh');retry.textContent='点击重试';root.appendChild(retry);}\nif(state.toast)toast(state.toast);\nvar scrollY=window.scrollY;requestAnimationFrame(function(){window.scrollTo(0,scrollY);});\nsetTimeout(maybeAutoLoad,80);\n}
+ root.innerHTML=html;
+if(state.statusError&&!state.videos.length){var retry=document.createElement('button');retry.className='load-more';retry.setAttribute('data-action','refresh');retry.textContent='点击重试';root.appendChild(retry);}
+if(state.toast)toast(state.toast);
+var scrollY=window.scrollY;requestAnimationFrame(function(){window.scrollTo(0,scrollY);});
+setTimeout(maybeAutoLoad,80);
+}
 document.addEventListener('click',function(event){var t=event.target.closest('[data-action],[data-video]');if(!t)return;if(t.hasAttribute('data-video')){act('open-video',t.getAttribute('data-video'));return;}act(t.getAttribute('data-action'));});
-var autoLoading=false;\nfunction maybeAutoLoad(){if(autoLoading||!state.hasMore||state.loading||!state.profile)return;if(document.documentElement.scrollHeight<=window.innerHeight+100){autoLoading=true;act('load-more');setTimeout(function(){autoLoading=false;},650);}}\nwindow.addEventListener('scroll',function(){if(autoLoading||!state.hasMore||state.loading)return;if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-380){autoLoading=true;act('load-more');setTimeout(function(){autoLoading=false;},650);}});\nvar touchStartY=0;document.addEventListener('touchstart',function(e){if(window.scrollY<=0&&e.touches.length===1)touchStartY=e.touches[0].clientY;},{passive:true});document.addEventListener('touchend',function(e){if(touchStartY>0&&e.changedTouches.length===1&&e.changedTouches[0].clientY-touchStartY>95)act('refresh');touchStartY=0;},{passive:true});
+var autoLoading=false;
+function maybeAutoLoad(){if(autoLoading||!state.hasMore||state.loading||!state.profile)return;if(document.documentElement.scrollHeight<=window.innerHeight+100){autoLoading=true;act('load-more');setTimeout(function(){autoLoading=false;},650);}}
+window.addEventListener('scroll',function(){if(autoLoading||!state.hasMore||state.loading)return;if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-380){autoLoading=true;act('load-more');setTimeout(function(){autoLoading=false;},650);}});
+var touchStartY=0;document.addEventListener('touchstart',function(e){if(window.scrollY<=0&&e.touches.length===1)touchStartY=e.touches[0].clientY;},{passive:true});document.addEventListener('touchend',function(e){if(touchStartY>0&&e.changedTouches.length===1&&e.changedTouches[0].clientY-touchStartY>95)act('refresh');touchStartY=0;},{passive:true});
 window.BiliUserSpace={update:function(data){data=data||{};state.profile=data.profile||state.profile;state.videos=Array.isArray(data.videos)?data.videos:state.videos;state.status=data.status||'';state.statusError=!!data.statusError;state.loading=!!data.loading;state.hasMore=!!data.hasMore;state.followPending=!!data.followPending;state.loggedIn=!!data.loggedIn;state.toast=data.toast||'';render();}};
 })();
 </script></body></html>
