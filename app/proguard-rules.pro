@@ -13,3 +13,9 @@
 
 # Media3 uses service and extension entry points discovered by Android.
 -keep class androidx.media3.** extends android.app.Service
+
+# WebView discovers @JavascriptInterface methods through reflection. Keep the
+# annotated bridge methods and their names in the minified release APK.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
