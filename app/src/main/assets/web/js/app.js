@@ -245,7 +245,8 @@
   function renderTabs() {
     return '<div class="tabs">' + TAB_ITEMS.map(function (item) {
       return '<button class="tab' + (state.tab === item[0] ? ' active' : '') +
-        '" data-tab="' + item[0] + '">' + item[1] + '</button>';
+        '" data-tab="' + item[0] + '" aria-selected="' + (state.tab === item[0] ? 'true' : 'false') +
+        '" role="tab">' + item[1] + '</button>';
     }).join('') + '</div>';
   }
 
@@ -258,7 +259,8 @@
       : (sectionKey === 'bangumi' || card.poster === true ? 'bangumi' : 'video');
     var title = card.title || '';
 
-    var html = '<div class="card card-' + kind + '" data-ref="' + index + '">' +
+    var html = '<div class="card card-' + kind + '" data-ref="' + index +
+      '" role="button" tabindex="0" aria-label="' + esc(title || '打开内容') + '">' +
       '<div class="card-cover">' +
       imgTag(card.coverUrl, firstChar(title), true) +
       badgeHtml(card.badge, kind === 'bangumi' ? 'bl' : 'br') +
@@ -291,7 +293,8 @@
   function renderRow(card) {
     var index = ref(card);
     var title = card.title || '';
-    return '<div class="row" data-ref="' + index + '">' +
+    return '<div class="row" data-ref="' + index +
+      '" role="button" tabindex="0" aria-label="' + esc(title || '打开内容') + '">' +
       '<div class="row-cover">' +
       imgTag(card.coverUrl, firstChar(title), true) +
       badgeHtml(card.badge, 'br') +
@@ -717,6 +720,17 @@
     Bridge.onBack(handleBack);
     bindPull();
     root.addEventListener('click', onClick);
+    root.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' && event.key !== ' ') {
+        return;
+      }
+      var target = closestEl(event.target, '[data-ref]');
+      if (!target) {
+        return;
+      }
+      event.preventDefault();
+      openCard(refs[Number(target.getAttribute('data-ref'))]);
+    });
     document.addEventListener('error', function (event) {
       var el = event.target;
       if (!el || el.tagName !== 'IMG' || el.getAttribute('data-fb-done')) {
