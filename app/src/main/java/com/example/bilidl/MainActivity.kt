@@ -91,6 +91,14 @@ import com.example.bilidl.data.repository.DownloadTaskRecoveryPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import java.io.FilterInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 /*
  * ===== 给后端开发者（GPT）的说明 =====
@@ -486,6 +494,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         commentsHasMore = false
         commentsTotalCount = video.commentCount.takeIf { it > 0L } ?: -1L
         detailComments.clear()
+        detailRelatedVideos.clear()
+        detailRelatedStatus = "正在加载相关推荐…"
+        detailHtmlWebView?.let { oldWebView ->
+            oldWebView.removeJavascriptInterface("BiliVideoDetail")
+            oldWebView.stopLoading()
+            oldWebView.loadUrl("about:blank")
+            oldWebView.destroy()
+        }
+        detailHtmlWebView = null
+        detailPlayerOverlayHost = null
         danmakuRequestToken++
         currentPlayer?.release()
         currentPlayer = null
@@ -511,8 +529,20 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             page,
             false
         )
-        val composeView = androidx.compose.ui.platform.ComposeView(this)
-        page.addView(composeView, FrameLayout.LayoutParams(match, match))
+        val detailWebView = WebView(this).apply {
+            setBackgroundColor(Color.WHITE)
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = false
+            settings.allowFileAccess = true
+            settings.allowContentAccess = false
+            settings.setSupportZoom(false)
+            settings.builtInZoomControls = false
+            settings.displayZoomControls = false
+            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
+        page.addView(detailWebView, FrameLayout.LayoutParams(match, match))
 
         // Keep the playback viewport close to 16:9 across phones, foldables and tablets.
         // Recompute on width changes so unfolding or rotating the device keeps the player balanced.
@@ -943,122 +973,310 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
 
-        val uiRevision = androidx.compose.runtime.mutableIntStateOf(0)
-        refreshDetailCompose = { uiRevision.intValue++ }
-        composeView.setViewCompositionStrategy(
-            androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnDetachedFromWindow
-        )
-        composeView.setContent {
-            uiRevision.intValue
-            val commentDraftState = androidx.compose.runtime.remember(video.aid) {
-                androidx.compose.runtime.mutableStateOf("")
+        val safeTopInset = ViewCompat.getRootWindowInsets(window.decorView)
+            ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
+        val playerOverlayHost = FrameLayout(this).apply {
+            clipChildren = true
+            clipToPadding = true
+            setBackgroundColor(Color.BLACK)
+        }
+        detailPlayerOverlayHost = playerOverlayHost
+        val initialPlayerHeight = (resources.displayMetrics.widthPixels * 9f / 16f).toInt()
+            .coerceIn(dp(180), dp(320))
+        page.addView(
+            playerOverlayHost,
+            FrameLayout.LayoutParams(match, initialPlayerHeight).apply {
+                gravity = Gravity.TOP
+                topMargin = dp(52) + safeTopInset
             }
-            val commentDraft = commentDraftState.value
-            val currentVideo = parsedVideo?.takeIf { it.aid == video.aid } ?: video
-            com.sxsbsxs.bilivdl.ui.BiliVideoDetailScreen(
-                video = currentVideo.toBiliVdlUiVideo(),
-                playerSurface = playerSurface,
-                playbackStatus = playbackStatusView,
-                commentsList = commentsList,
-                relatedSection = relatedSection,
-                comments = detailComments.map { item ->
-                    com.sxsbsxs.bilivdl.ui.BiliVdlComment(
-                        id = item.id,
-                        user = item.userName,
-                        text = item.message,
-                        likes = item.likeCount,
-                        replyCount = item.replyCount,
-                        liked = item.likedByMe,
-                        avatarUrl = item.avatarUrl,
-                        userMid = item.userMid,
-                        ownedByMe = currentUserMid > 0L && item.userMid == currentUserMid,
-                        timeText = if (item.createTime > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(item.createTime * 1000L, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else "",
-                        isUploader = currentVideo.ownerMid > 0L && item.userMid == currentVideo.ownerMid,
-                        isPinned = item.isPinned,
-                        floor = item.floor,
-                        location = item.location,
-                        emotes = item.emotes
-                    )
-                },
-                commentsInput = commentDraft,
-                commentsStatus = detailCommentsStatus?.text?.toString().orEmpty(),
-                commentsCount = commentsTotalCount,
-                commentsHasMore = commentsHasMore,
-                commentsLoading = commentsLoading,
-                loggedIn = loggedIn,
-                qualityLabel = qualityLabelForSelection(currentVideo),
-                speedLabel = "倍速 " + (currentPlayer?.playbackParameters?.speed ?: 1f) + "x",
-                danmakuVisible = detailDanmakuVisible,
-                commentsSortLabel = if (commentsSort == 2) "按热度" else "按时间",
-                onBack = { closeVideoDetail() },
-                onUploader = { if (currentVideo.ownerMid > 0L) openUserSpacePage(currentVideo.ownerMid) },
-                onFollow = {
-                    if (currentVideo.ownerMid > 0L) {
-                        modifyUserRelation(currentVideo.ownerMid, true) { result ->
-                            result.onSuccess { toast("已关注UP主") }
-                                .onFailure { error -> toast(error.message ?: "关注失败") }
-                        }
-                    }
-                },
-                onLike = { performVideoLike(parsedVideo ?: video) },
-                onDislike = { performVideoDislike(parsedVideo ?: video) },
-                onCoin = { showCoinDialog(parsedVideo ?: video) },
-                onFavorite = { showFavoriteFolderPicker(parsedVideo ?: video) },
-                onShare = { showVideoMoreActions(parsedVideo ?: video) },
-                onQuality = { showAvailableQualities() },
-                onSpeed = { speedButton.performClick() },
-                onDownload = { onDownloadClicked() },
-                onParts = { showAvailablePages() },
-                onSelectPage = { pageNumber ->
-                    val currentVideo = parsedVideo ?: video
-                    currentVideo.pages.firstOrNull { it.pageNumber == pageNumber }?.let { selectedPage ->
-                        onParseClicked(pageUrl(currentVideo, selectedPage))
-                    }
-                },
-                onDanmaku = { danmakuButton.performClick() },
-                onDanmakuSettings = { showDanmakuDisplaySettings() },
-                onMore = { showVideoMoreActions(parsedVideo ?: video) },
-                onSendDanmaku = { showDanmakuComposer(parsedVideo ?: video) },
-                onCommentsInput = { commentDraftState.value = it },
-                onSendComment = {
-                    detailCommentInput.setText(commentDraft)
-                    sendDetailComment(parsedVideo ?: video)
-                    commentDraftState.value = ""
-                },
-                onCommentsSort = { detailCommentSortButton?.performClick() },
-                onCommentLike = { uiComment ->
-                    detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
-                        performCommentLike(parsedVideo ?: video, comment)
-                    }
-                },
-                onCommentReply = { uiComment ->
-                    detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
-                        showCommentReplySheet(parsedVideo ?: video, comment)
-                    }
-                },
-                onCommentUser = { uiComment ->
-                    if (uiComment.userMid > 0L) openUserSpacePage(uiComment.userMid)
-                },
-                onCommentMore = { uiComment ->
-                    detailComments.firstOrNull { it.id == uiComment.id }?.let { comment ->
-                        val current = parsedVideo ?: video
-                        if (currentUserMid > 0L && comment.userMid == currentUserMid) {
-                            confirmDeleteComment(current, comment) {
-                                detailComments.removeAll { it.id == comment.id }
-                                commentsTotalCount = commentsTotalCount.takeIf { it >= 0L }?.minus(1L)?.coerceAtLeast(0L) ?: -1L
-                                renderDetailComments()
-                            }
-                        } else {
-                            showCommentReportDialog(current, comment)
-                        }
-                    }
-                },
-                onLoadMoreComments = {
-                    if (!commentsLoading && commentsHasMore) loadVideoComments(parsedVideo ?: video, false)
-                }
-            )
+        )
+        playerOverlayHost.addView(playerSurface, FrameLayout.LayoutParams(match, match))
+        playbackStatusView.apply {
+            setTextColor(Color.WHITE)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            setBackgroundColor(Color.parseColor("#99000000"))
+            isClickable = false
+            isFocusable = false
+        }
+        playerOverlayHost.addView(
+            playbackStatusView,
+            FrameLayout.LayoutParams(match, wrap, Gravity.BOTTOM)
+        )
+        detailSpeedButton = speedButton
+        detailDanmakuButton = danmakuButton
+        detailHtmlWebView = detailWebView
+        detailWebView.addJavascriptInterface(VideoDetailBridge(video.aid), "BiliVideoDetail")
+        detailWebView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView,
+                request: WebResourceRequest
+            ): WebResourceResponse? = interceptBiliImageRequest(request)
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                refreshHtmlVideoDetail()
+            }
+        }
+        detailWebView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            playerOverlayHost.translationY = -scrollY.toFloat()
+        }
+        detailRelatedVideos.clear()
+        detailRelatedStatus = "正在加载相关推荐…"
+        refreshDetailCompose = { refreshHtmlVideoDetail() }
+        detailWebView.loadUrl("file:///android_asset/web/video-detail.html")
+        page.post {
+            val width = page.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            val height = (width * 9f / 16f).toInt().coerceIn(dp(180), dp(320))
+            playerOverlayHost.layoutParams = playerOverlayHost.layoutParams.apply { this.height = height }
+            playerSurface.layoutParams = playerSurface.layoutParams.apply { this.height = height }
         }
         return page
+    }
+
+
+    private fun refreshHtmlVideoDetail() {
+        val webView = detailHtmlWebView ?: return
+        val video = parsedVideo ?: return
+        val commentsJson = JSONArray()
+        detailComments.forEach { comment ->
+            val emotesJson = JSONObject()
+            comment.emotes.forEach { (key, value) -> emotesJson.put(key, value) }
+            commentsJson.put(JSONObject().apply {
+                put("id", comment.id.toString())
+                put("userName", comment.userName)
+                put("avatarUrl", comment.avatarUrl.orEmpty())
+                put("message", comment.message)
+                put("likeCount", comment.likeCount)
+                put("replyCount", comment.replyCount)
+                put("likedByMe", comment.likedByMe)
+                put("userMid", comment.userMid.toString())
+                put("floor", comment.floor)
+                put("location", comment.location)
+                put("isPinned", comment.isPinned)
+                put("ownedByMe", currentUserMid > 0L && comment.userMid == currentUserMid)
+                put("isUploader", video.ownerMid > 0L && comment.userMid == video.ownerMid)
+                put(
+                    "timeText",
+                    if (comment.createTime > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(
+                        comment.createTime * 1000L,
+                        System.currentTimeMillis(),
+                        android.text.format.DateUtils.MINUTE_IN_MILLIS
+                    ).toString() else ""
+                )
+                put("emotes", emotesJson)
+            })
+        }
+        val relatedJson = JSONArray()
+        detailRelatedVideos.forEach { item ->
+            relatedJson.put(JSONObject().apply {
+                put("aid", item.aid.toString())
+                put("bvid", item.bvid)
+                put("title", item.title)
+                put("author", item.author)
+                put("coverUrl", item.coverUrl.orEmpty())
+                put("duration", item.duration)
+                put("viewCount", item.viewCount)
+                put("danmakuCount", item.danmakuCount)
+            })
+        }
+        val pagesJson = JSONArray()
+        video.pages.forEach { item ->
+            pagesJson.put(JSONObject().apply {
+                put("pageNumber", item.pageNumber)
+                put("cid", item.cid.toString())
+                put("part", item.part)
+                put("durationSeconds", item.durationSeconds)
+            })
+        }
+        val commentsStatus = when {
+            commentsLoading && detailComments.isEmpty() -> "正在加载评论…"
+            detailComments.isEmpty() -> detailCommentsStatus?.text?.toString().orEmpty().ifBlank { "暂无评论" }
+            commentsLoading -> "正在加载更多评论…"
+            commentsHasMore -> ""
+            else -> "已显示全部评论"
+        }
+        val payload = JSONObject().apply {
+            put("aid", video.aid.toString())
+            put("bvid", video.bvid.orEmpty())
+            put("cid", video.cid.toString())
+            put("page", video.page)
+            put("title", video.title)
+            put("uploader", video.uploader)
+            put("ownerMid", video.ownerMid.toString())
+            put("ownerAvatarUrl", video.ownerAvatarUrl.orEmpty())
+            put("coverUrl", video.coverUrl.orEmpty())
+            put("description", video.description)
+            put("viewCount", video.viewCount)
+            put("danmakuCount", video.danmakuCount)
+            put("likeCount", video.likeCount)
+            put("coinCount", video.coinCount)
+            put("favoriteCount", video.favoriteCount)
+            put("commentCount", commentsTotalCount.takeIf { it >= 0L } ?: video.commentCount)
+            put("publishDate", if (video.publishTime > 0L) formatPublishDate(video.publishTime) else "")
+            put("categoryName", video.categoryName)
+            put("tags", JSONArray(video.tags))
+            put("pages", pagesJson)
+            put("userLiked", video.userLiked)
+            put("userFavorited", video.userFavorited)
+            put("loggedIn", loggedIn)
+            put("qualityLabel", qualityLabelForSelection(video))
+            put("speedLabel", (currentPlayer?.playbackParameters?.speed ?: 1f).toString() + "x")
+            put("danmakuVisible", detailDanmakuVisible)
+            put("commentsSort", if (commentsSort == 2) "按热度" else "按时间")
+            put("commentsLoading", commentsLoading)
+            put("commentsHasMore", commentsHasMore)
+            put("commentsStatus", commentsStatus)
+            put("comments", commentsJson)
+            put("related", relatedJson)
+            put("relatedStatus", detailRelatedStatus)
+        }
+        val script = "window.BiliDetail&&window.BiliDetail.update(JSON.parse(" +
+            JSONObject.quote(payload.toString()) + "));"
+        webView.post {
+            if (detailHtmlWebView === webView) webView.evaluateJavascript(script, null)
+        }
+    }
+
+    private inner class VideoDetailBridge(private val videoAid: Long) {
+        @JavascriptInterface
+        fun action(name: String, payload: String) {
+            val args = runCatching { JSONObject(payload.ifBlank { "{}" }) }
+                .getOrDefault(JSONObject())
+            runOnUiThread {
+                val video = parsedVideo?.takeIf { it.aid == videoAid } ?: return@runOnUiThread
+                runCatching {
+                    when (name) {
+                        "back" -> closeVideoDetail()
+                        "follow" -> {
+                            if (video.ownerMid > 0L) modifyUserRelation(video.ownerMid, true) { result ->
+                                result.onSuccess {
+                                    toast("已关注UP主")
+                                    refreshHtmlVideoDetail()
+                                }.onFailure { error -> toast(error.message ?: "关注失败") }
+                            }
+                        }
+                        "like" -> performVideoLike(video)
+                        "dislike" -> performVideoDislike(video)
+                        "coin" -> showCoinDialog(video)
+                        "favorite" -> showFavoriteFolderPicker(video)
+                        "share", "more" -> showVideoMoreActions(video)
+                        "quality" -> showAvailableQualities()
+                        "speed" -> detailSpeedButton?.performClick()
+                        "download" -> onDownloadClicked()
+                        "parts" -> showAvailablePages()
+                        "select-page" -> {
+                            val selectedPage = video.pages.firstOrNull {
+                                it.pageNumber == args.optInt("page", -1)
+                            }
+                            if (selectedPage != null) onParseClicked(pageUrl(video, selectedPage))
+                        }
+                        "danmaku" -> detailDanmakuButton?.performClick()
+                        "danmaku-settings" -> showDanmakuDisplaySettings()
+                        "send-danmaku" -> showDanmakuComposer(video)
+                        "comment-draft" -> detailCommentInput.setText(args.optString("text"))
+                        "send-comment" -> {
+                            detailCommentInput.setText(args.optString("text"))
+                            sendDetailComment(video)
+                        }
+                        "sort-comments" -> {
+                            commentsSort = if (commentsSort == 2) 0 else 2
+                            loadVideoComments(video, true)
+                        }
+                        "load-more-comments" -> {
+                            if (!commentsLoading && commentsHasMore) loadVideoComments(video, false)
+                            else if (!commentsLoading && detailComments.isEmpty()) loadVideoComments(video, true)
+                        }
+                        "comment-like", "comment-reply", "comment-more" -> {
+                            val id = args.optLong("id")
+                            val comment = detailComments.firstOrNull { it.id == id } ?: return@runCatching
+                            when (name) {
+                                "comment-like" -> performCommentLike(video, comment)
+                                "comment-reply" -> showCommentReplySheet(video, comment)
+                                "comment-more" -> {
+                                    if (currentUserMid > 0L && comment.userMid == currentUserMid) {
+                                        confirmDeleteComment(video, comment) {
+                                            detailComments.removeAll { it.id == comment.id }
+                                            commentsTotalCount = commentsTotalCount.takeIf { it >= 0L }
+                                                ?.minus(1L)?.coerceAtLeast(0L) ?: -1L
+                                            renderDetailComments()
+                                        }
+                                    } else {
+                                        showCommentReportDialog(video, comment)
+                                    }
+                                }
+                            }
+                        }
+                        "comment-user" -> {
+                            val mid = args.optLong("mid")
+                            if (mid > 0L) openUserSpacePage(mid)
+                        }
+                        "related-video" -> {
+                            val bvid = args.optString("bvid")
+                            val aid = args.optLong("aid")
+                            val identity = bvid.takeIf { it.isNotBlank() } ?: "av" + aid
+                            if (identity.isNotBlank()) onParseClicked("https://www.bilibili.com/video/" + identity)
+                        }
+                        "login" -> requestLogin()
+                        else -> toast("不支持的操作：" + name)
+                    }
+                }.onFailure { error -> toast(error.message ?: "操作失败") }
+            }
+        }
+    }
+
+    private fun interceptBiliImageRequest(request: WebResourceRequest): WebResourceResponse? {
+        val uri = request.url
+        val host = uri.host.orEmpty().lowercase()
+        val isImageCdn = host == "hdslb.com" || host.endsWith(".hdslb.com") ||
+            host == "biliimg.com" || host.endsWith(".biliimg.com")
+        val accept = request.requestHeaders["Accept"].orEmpty()
+        if (uri.scheme != "https" || request.method != "GET" || request.isForMainFrame ||
+            !isImageCdn || !accept.contains("image", ignoreCase = true)
+        ) return null
+        val connection = runCatching {
+            (URL(uri.toString()).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 8_000
+                readTimeout = 12_000
+                useCaches = true
+                setRequestProperty("Referer", "https://www.bilibili.com/")
+                setRequestProperty(
+                    "User-Agent",
+                    request.requestHeaders["User-Agent"]
+                        ?: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36"
+                )
+                setRequestProperty("Accept", accept)
+                setRequestProperty("Accept-Encoding", "identity")
+            }
+        }.getOrNull() ?: return null
+        return runCatching {
+            val status = connection.responseCode
+            val input = if (status in 200..299) connection.inputStream else connection.errorStream
+            if (input == null) {
+                connection.disconnect()
+                null
+            } else {
+                val headers = connection.headerFields.mapNotNull { (key, values) ->
+                    if (key.isNullOrBlank() || values.isNullOrEmpty()) null
+                    else key to values.joinToString(", ")
+                }.toMap()
+                val managedStream = object : FilterInputStream(input) {
+                    override fun close() {
+                        try { super.close() } finally { connection.disconnect() }
+                    }
+                }
+                WebResourceResponse(
+                    connection.contentType?.substringBefore(';') ?: "image/*",
+                    "UTF-8",
+                    status,
+                    connection.responseMessage?.takeIf { it.isNotBlank() } ?: "OK",
+                    headers,
+                    managedStream
+                )
+            }
+        }.getOrElse {
+            connection.disconnect()
+            null
+        }
     }
 
     private fun showVideoMoreActions(video: BiliVideo) {
@@ -2159,6 +2377,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             setOnClickListener(null)
         }
 
+        refreshDetailCompose?.invoke()
         backgroundExecutor.execute {
             try {
                 val result = repositoryWithSavedCookie().getVideoComments(
@@ -2211,6 +2430,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (detailComments.isEmpty()) {
                         android.util.Log.w("BiliDlComments", "Public comments could not be loaded", error)
                     }
+                    refreshDetailCompose?.invoke()
                 }
             }
         }
@@ -2826,6 +3046,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
 
     private fun loadRelatedVideos(video: BiliVideo) {
         if (!::detailRelatedContainer.isInitialized) return
+        detailRelatedVideos.clear()
+        detailRelatedStatus = "正在加载相关推荐…"
+        refreshDetailCompose?.invoke()
         detailRelatedContainer.removeAllViews()
         detailRelatedContainer.addView(TextView(this).apply {
             text = "正在加载相关推荐…"
@@ -2840,6 +3063,9 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (detailPage == null || parsedVideo?.aid != video.aid) return@runOnUiThread
                     detailRelatedContainer.removeAllViews()
                     val visibleRelated = related.filterNot { it.aid == video.aid }.take(8)
+                    detailRelatedVideos.clear()
+                    detailRelatedVideos.addAll(visibleRelated)
+                    detailRelatedStatus = if (visibleRelated.isEmpty()) "暂无相关推荐" else ""
                     visibleRelated.forEach { item ->
                         detailRelatedContainer.addView(
                             buildRelatedCard(item),
@@ -2851,12 +3077,16 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
                     if (visibleRelated.isEmpty()) {
                         detailRelatedContainer.addView(createRelatedRetryView("暂无相关推荐 · 点击重试", video))
                     }
+                    refreshDetailCompose?.invoke()
                 }
             } catch (_: Exception) {
                 runOnUiThread {
                     if (detailPage != null && parsedVideo?.aid == video.aid) {
                         detailRelatedContainer.removeAllViews()
+                        detailRelatedVideos.clear()
+                        detailRelatedStatus = "相关推荐暂不可用 · 点击可重试"
                         detailRelatedContainer.addView(createRelatedRetryView("相关推荐暂不可用 · 点击重试", video))
+                        refreshDetailCompose?.invoke()
                     }
                 }
             }
@@ -3138,6 +3368,18 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         detailPlayerView = null
         detailPlaybackStatus = null
         detailQualityLabel = null
+        detailSpeedButton = null
+        detailDanmakuButton = null
+        detailHtmlWebView?.let { webView ->
+            webView.removeJavascriptInterface("BiliVideoDetail")
+            webView.stopLoading()
+            webView.loadUrl("about:blank")
+            webView.destroy()
+        }
+        detailHtmlWebView = null
+        detailPlayerOverlayHost = null
+        detailRelatedVideos.clear()
+        detailRelatedStatus = "正在加载相关推荐…"
         detailPage?.let { rootFrame.removeView(it) }
         detailPage = null
         refreshDetailCompose = null
@@ -5583,6 +5825,12 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private lateinit var rootFrame: FrameLayout
     private lateinit var mainContainer: LinearLayout
     private var detailPage: View? = null
+    private var detailHtmlWebView: WebView? = null
+    private var detailPlayerOverlayHost: FrameLayout? = null
+    private var detailSpeedButton: MaterialButton? = null
+    private var detailDanmakuButton: MaterialButton? = null
+    private val detailRelatedVideos = ArrayList<BiliSearchVideo>()
+    private var detailRelatedStatus = "正在加载相关推荐…"
     private var activeReplyPageClose: (() -> Unit)? = null
     private var refreshDetailCompose: (() -> Unit)? = null
     private var detailPlayerView: PlayerView? = null
