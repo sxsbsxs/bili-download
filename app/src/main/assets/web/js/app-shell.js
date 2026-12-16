@@ -476,7 +476,6 @@
       '<button class="setting-link" data-action="choose-directory"><span>下载保存目录</span><em>'+esc(s.downloadPath||'Download/BiliDl')+' '+ICON.chevron+'</em></button>'+
       retries+switchRow('自动检查更新','启动时检查 GitHub Releases','auto_check_update',updates)+
       '<button class="setting-link" data-action="clear-cache"><span>清理临时缓存</span><em>释放临时空间 '+ICON.chevron+'</em></button>'+
-      '<button class="setting-link" data-action="local-resources"><span>本地媒体</span><em>查看已下载文件 '+ICON.chevron+'</em></button>'+
       '</section>';
     var about='<section class="settings-group"><div class="settings-heading">关于 BiliDl</div>'+
       '<button class="setting-link" data-action="repository"><span>GitHub 项目</span><em>查看源代码 '+ICON.chevron+'</em></button>'+
