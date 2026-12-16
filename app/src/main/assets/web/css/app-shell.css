@@ -240,3 +240,8 @@ h1,h2,h3,p{margin:0}
 .small-save{min-height:34px;padding:0 12px;flex:0 0 auto;border-radius:18px;background:var(--pink-soft);color:var(--pink-strong);font-size:11px;font-weight:650}
 .small-save:active{background:#f9dce6}
 .settings-group .setting-row:has(.setting-template-row){align-items:flex-start}
+
+/* Missing Bilibili CDN artwork keeps card geometry intact. */
+.task-cover,.profile-avatar{position:relative}
+.image-missing{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#edf0f2;color:#9ba2aa;font-size:10px;letter-spacing:.1px}
+.avatar-missing{border-radius:50%;background:#f7e8ee;color:#d46b8d;font-size:20px;font-weight:750}
