@@ -795,3 +795,137 @@ button {
     transition: none;
   }
 }
+
+
+/* ==========================================================================
+   交互细节与移动端适配
+   ========================================================================== */
+
+button,
+.card,
+.row {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease, opacity 160ms ease,
+    transform 160ms ease;
+}
+
+button:focus-visible,
+.card:focus-visible,
+.row:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 3px;
+}
+
+.tab,
+.more,
+.nav-back,
+.retry {
+  min-height: 44px;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.more {
+  padding: 0 2px 0 8px;
+  border-radius: 8px;
+}
+
+.card,
+.row {
+  cursor: pointer;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.card:active,
+.row:active {
+  opacity: 0.76;
+  transform: scale(0.985);
+}
+
+.more:active,
+.nav-back:active,
+.retry:active,
+.tab:active {
+  opacity: 0.68;
+}
+
+.card-cover,
+.row-cover {
+  background: var(--sk);
+}
+
+.card-cover img,
+.row-cover img {
+  transition: transform 220ms ease;
+}
+
+.card:active .card-cover img,
+.row:active .row-cover img {
+  transform: scale(1.025);
+}
+
+.section + .section {
+  margin-top: 2px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  min-height: 92px;
+  align-items: center;
+}
+
+.row-cover {
+  width: 124px;
+  height: 70px;
+  border-radius: 7px;
+}
+
+.card-cover {
+  border-radius: 7px;
+}
+
+.ctitle,
+.row-title {
+  color: var(--text);
+}
+
+@media (min-width: 600px) {
+  body {
+    max-width: 720px;
+    margin: 0 auto;
+    border-right: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .hero-cover {
+    height: 220px;
+  }
+
+  .scroller {
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .card,
+  .row,
+  .card-cover img,
+  .row-cover img {
+    transition: none;
+  }
+
+  .card:active,
+  .row:active {
+    transform: none;
+  }
+}
