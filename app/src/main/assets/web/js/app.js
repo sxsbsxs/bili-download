@@ -47,6 +47,9 @@
   var refs = [];
   var toastTimer = 0;
   var refreshing = false;
+  var homeRequestVersion = 0;
+  var detailRequestVersion = 0;
+  var activeDetailRequest = {};
 
   /* ------------------------------------------------------------------ 工具 */
 
@@ -136,8 +139,9 @@
     if (!src) {
       return '<span class="img-fb">' + esc(fallback) + '</span>';
     }
-    return '<img src="' + esc(src) + '" alt=""' + (lazy ? ' loading="lazy"' : '') +
-      ' data-fb="' + esc(fallback) + '">';
+    return '<img src="' + esc(src) + '" alt=""' +
+      (lazy ? ' loading="lazy"' : ' fetchpriority="high"') +
+      ' decoding="async" data-fb="' + esc(fallback) + '">';
   }
 
   function badgeHtml(badge, position) {
@@ -273,8 +277,7 @@
     return '<div class="tabs" role="tablist" aria-label="个人空间">' + TAB_ITEMS.map(function (item) {
       var active = state.tab === item[0];
       var label = item[1];
-      var countSection = item[0] === 'publish' ? findSection('video') :
-        (item[0] === 'favorite' ? findSection('favorite') : null);
+      var countSection = item[0] === 'favorite' ? findSection('favorite') : null;
       var count = countSection && Number(countSection.total) > 0
         ? '<span class="tab-count">' + esc(shrink(countSection.total)) + '</span>'
         : '';
@@ -297,10 +300,11 @@
       available.map(function (section) {
         var key = section.key;
         var count = Number(section.total);
+        var accurateCount = (key === 'favorite' || key === 'bangumi') && count > 0;
         return '<button class="quick-item" data-more="' + esc(key) + '">' +
           '<span class="quick-icon">' + (SECTION_ICONS[key] || SECTION_ICONS.video) + '</span>' +
           '<span class="quick-label">' + esc(SECTION_NAMES[key] || section.title) + '</span>' +
-          (count > 0 ? '<span class="quick-count">' + esc(shrink(count)) + '</span>' : '') +
+          (accurateCount ? '<span class="quick-count">' + esc(shrink(count)) + '</span>' : '') +
           '</button>';
       }).join('') + '</nav>';
   }
@@ -343,7 +347,8 @@
     var key = section.key || '';
     var layout = key === 'bangumi' ? 'grid-bangumi' : (key === 'favorite' ? 'grid-fav' : 'grid-video');
     var total = Number(section.total);
-    var count = isFinite(total) && total > 0
+    var hasAccurateTotal = key === 'favorite' || key === 'bangumi';
+    var count = hasAccurateTotal && isFinite(total) && total > 0
       ? '<span class="section-count">' + esc(shrink(total)) + '</span>'
       : '';
     return '<section class="section">' +
@@ -489,10 +494,23 @@
 
   function currentRoute() {
     var match = /^#\/(section|folder)\/([^/?]+)/.exec(window.location.hash || '');
-    if (match) {
-      return { name: match[1], key: decodeURIComponent(match[2]) };
+    if (!match) {
+      return { name: 'home', key: '' };
     }
-    return { name: 'home', key: '' };
+    var key;
+    try {
+      key = decodeURIComponent(match[2]);
+    } catch (error) {
+      return { name: 'home', key: '' };
+    }
+    if (match[1] === 'section') {
+      return Object.prototype.hasOwnProperty.call(SECTION_NAMES, key)
+        ? { name: 'section', key: key }
+        : { name: 'home', key: '' };
+    }
+    return /^\d+$/.test(key) && Number(key) > 0
+      ? { name: 'folder', key: key }
+      : { name: 'home', key: '' };
   }
 
   function routeKey(route) {
@@ -523,28 +541,41 @@
     ]).then(function (result) {
       var account = result[0] || {};
       var home = result[1] || {};
-      state.account = account;
-      state.sections = home.sections || [];
-      if (home.mid) {
-        state.mid = home.mid;
-      }
-      if (account.mid) {
-        state.mid = account.mid;
-      }
-      state.cache = {};
+      return {
+        account: account,
+        sections: Array.isArray(home.sections) ? home.sections : [],
+        mid: Number(home.mid || account.mid || state.mid) || 0
+      };
     });
   }
 
+  function applyHomeData(data) {
+    state.account = data.account || {};
+    state.sections = data.sections || [];
+    if (data.mid > 0) {
+      state.mid = data.mid;
+    }
+    state.cache = {};
+  }
+
   function load() {
+    var requestVersion = ++homeRequestVersion;
     state.loading = true;
     state.failed = false;
     state.errorMessage = '';
     render();
-    return fetchAll().then(function () {
+    return fetchAll().then(function (data) {
+      if (requestVersion !== homeRequestVersion) {
+        return;
+      }
+      applyHomeData(data);
       state.loading = false;
       state.errorMessage = '';
       render();
     }).catch(function (error) {
+      if (requestVersion !== homeRequestVersion) {
+        return;
+      }
       state.loading = false;
       state.failed = true;
       state.errorMessage = error && error.message ? error.message : '网络请求失败';
@@ -571,9 +602,13 @@
 
   function loadDetail(route) {
     var key = routeKey(route);
+    var requestVersion = ++detailRequestVersion;
+    activeDetailRequest[key] = requestVersion;
+
     if (state.cache[key]) {
       state.detail = state.cache[key];
       state.detailState = 'ready';
+      state.detailError = '';
       render();
       return;
     }
@@ -584,20 +619,23 @@
     render();
 
     ensureMid().then(function () {
-      var request = route.name === 'section'
+      if (activeDetailRequest[key] !== requestVersion || routeKey(currentRoute()) !== key) {
+        return null;
+      }
+      return route.name === 'section'
         ? Bridge.call('section', { mid: state.mid || 0, key: route.key })
         : Bridge.call('folder', { fid: Number(route.key) || 0 });
-      return request.then(function (data) {
-        if (routeKey(currentRoute()) !== key) {
-          return;
-        }
-        state.detail = { cards: (data && data.cards) || [] };
-        state.cache[key] = state.detail;
-        state.detailState = 'ready';
-        render();
-      });
+    }).then(function (data) {
+      if (!data || activeDetailRequest[key] !== requestVersion || routeKey(currentRoute()) !== key) {
+        return;
+      }
+      state.detail = { cards: Array.isArray(data.cards) ? data.cards : [] };
+      state.cache[key] = state.detail;
+      state.detailState = 'ready';
+      state.detailError = '';
+      render();
     }).catch(function (error) {
-      if (routeKey(currentRoute()) !== key) {
+      if (activeDetailRequest[key] !== requestVersion || routeKey(currentRoute()) !== key) {
         return;
       }
       state.detailError = error && error.message ? error.message : '网络请求失败';
@@ -622,33 +660,46 @@
     }
     var url = String(card.url || '');
 
-    var fid = /fid=(\d+)/.exec(url);
+    if (!url) {
+      toast('这个内容暂时无法打开');
+      return;
+    }
+
+    var fid = /(?:[?&])fid=(\d+)/.exec(url);
     if (fid) {
       window.location.hash = '#/folder/' + fid[1];
       return;
     }
 
-    var isBangumi = card.poster === true || url.indexOf('bangumi/play/ep') !== -1 || /\/ss\d+/.test(url);
+    var isBangumi = card.poster === true || /\/bangumi\/play\/(?:ep|ss)\d+/i.test(url);
     if (isBangumi) {
       var season = /\/ss(\d+)/.exec(url);
       var episode = /\/ep(\d+)/.exec(url);
       Bridge.call('bangumi', {
         seasonId: season ? Number(season[1]) : 0,
         epId: episode ? Number(episode[1]) : 0
-      }).catch(function () {
-        toast('打开番剧失败');
+      }).catch(function (error) {
+        toast(error && error.message ? error.message : '打开番剧失败');
       });
       return;
     }
 
-    Bridge.call('open', { url: url }).catch(function () {
-      toast('打开失败');
+    if (!/^https:\/\/(?:www\.)?bilibili\.com\//i.test(url) &&
+        !/^https:\/\/space\.bilibili\.com\//i.test(url)) {
+      toast('内容链接格式不正确');
+      return;
+    }
+    Bridge.call('open', { url: url }).catch(function (error) {
+      toast(error && error.message ? error.message : '打开失败');
     });
   }
 
   /* ---------------------------------------------------------------- 事件 */
 
   function selectTab(tab) {
+    if (TAB_ITEMS.every(function (item) { return item[0] !== tab; })) {
+      return;
+    }
     if (state.tab === tab) {
       return;
     }
@@ -730,19 +781,27 @@
   }
 
   function doRefresh() {
-    if (refreshing) {
+    if (refreshing || currentRoute().name !== 'home') {
       return;
     }
     refreshing = true;
+    var requestVersion = ++homeRequestVersion;
     showTip('刷新中…', 12);
-    fetchAll().then(function () {
+    fetchAll().then(function (data) {
+      if (requestVersion !== homeRequestVersion) {
+        return;
+      }
+      applyHomeData(data);
       refreshing = false;
       hideTip();
       render();
-    }).catch(function () {
+    }).catch(function (error) {
+      if (requestVersion !== homeRequestVersion) {
+        return;
+      }
       refreshing = false;
       hideTip();
-      toast('刷新失败，请稍后重试');
+      toast(error && error.message ? error.message : '刷新失败，请稍后重试');
     });
   }
 
