@@ -27,7 +27,7 @@ class WebSpaceActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val view = WebView(this)
         webView = view
-        view.setBackgroundColor(0xFFF6F7F8.toInt())
+        view.setBackgroundColor(0xFFFFFFFF.toInt())
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
