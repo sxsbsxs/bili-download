@@ -180,6 +180,9 @@ class HtmlAppFragment : Fragment() {
                     "home" -> loadHome(requestId, args)
                     "search" -> search(requestId, args)
                     "downloads" -> loadDownloads(requestId)
+                    "search_history" -> host.loadSearchHistory { history ->
+                        receive(requestId, JSONObject().put("items", JSONArray(history)))
+                    }
                     "account" -> loadAccount(requestId)
                     "setting" -> updateSetting(requestId, args)
                     "open_video" -> {
