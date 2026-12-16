@@ -7463,6 +7463,15 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         selectTab((selectedTabIndex + delta).coerceIn(0, 2))
     }
 
+    /** Persist the active HTML tab so activity recreation restores the same page. */
+    fun persistHtmlTabSelection(index: Int) {
+        val safeIndex = index.coerceIn(0, 2)
+        selectedTabIndex = safeIndex
+        if (::prefs.isInitialized && prefs.getInt(STATE_SELECTED_TAB, -1) != safeIndex) {
+            prefs.edit().putInt(STATE_SELECTED_TAB, safeIndex).apply()
+        }
+    }
+
     // ---------------- 底部导航 ----------------
     private fun selectTab(i: Int): Boolean {
         val selectedTab = i.coerceIn(0, 2)
