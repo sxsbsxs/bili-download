@@ -194,6 +194,11 @@ class HtmlAppFragment : Fragment() {
                         "search_history" -> host.loadSearchHistory { history ->
                             receive(requestId, JSONObject().put("items", JSONArray(history)))
                         }
+                        "save_search_history" -> {
+                            val query = args.optString("query").trim()
+                            if (query.isNotBlank()) host.saveSearchHistory(query)
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
                         "account" -> loadAccount(requestId)
                         "setting" -> updateSetting(requestId, args)
                         "open_video" -> {
