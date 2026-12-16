@@ -199,6 +199,10 @@ class HtmlAppFragment : Fragment() {
                             if (query.isNotBlank()) host.saveSearchHistory(query)
                             receive(requestId, JSONObject().put("ok", true))
                         }
+                        "clear_search_history" -> {
+                            host.clearSearchHistory()
+                            receive(requestId, JSONObject().put("ok", true))
+                        }
                         "account" -> loadAccount(requestId)
                         "setting" -> updateSetting(requestId, args)
                         "open_video" -> {
