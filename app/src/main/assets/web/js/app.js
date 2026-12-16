@@ -7,6 +7,8 @@
   var tip = document.getElementById('pullTip');
   var tipText = tip.querySelector('[data-tip-text]');
   var toastNode = document.getElementById('toast');
+  var scrollTopButton = document.getElementById('scrollTop');
+  var scrollProgress = document.getElementById('scrollProgressFill');
 
   var NAMES = { favorite: '收藏', bangumi: '追番', coin: '最近投币', like: '最近点赞', video: '投稿' };
   var ORDER = ['favorite', 'bangumi', 'coin', 'like', 'video'];
@@ -24,7 +26,7 @@
   };
 
   var state = {
-    mid:0, account:null, sections:[], tab:'home', homeY:0,
+    mid:0, account:null, sections:[], tab:'home', homeY:0, signatureExpanded:false,
     loading:true, failed:false, error:'', detail:null,
     detailState:'idle', detailError:'', cache:{},
     homeToken:0, routeToken:0, refreshing:false
@@ -107,6 +109,9 @@
 
   function renderProfile(account) {
     var name = account.name || 'B站用户';
+    var signature = String(account.signature || '这个人还没有填写简介');
+    var canExpandSignature = signature.length > 52;
+    var signatureClass = state.signatureExpanded ? ' expanded' : '';
     var level = Number(account.level);
     var vip = String(account.vipLabel || (account.vip ? '大会员' : '')).trim();
     var official = String(account.officialTitle || '').trim();
@@ -127,7 +132,9 @@
       renderStat(account.followingCount,'关注') + renderStat(account.likeCount,'获赞') + '</div></div>' +
       '<div class="profile-name-line"><h1>' + esc(name) + '</h1>' + tags + '</div>' +
       '<div class="profile-uid">UID ' + esc(account.mid || state.mid || '') + '</div>' +
-      '<p class="profile-signature">' + esc(account.signature || '这个人还没有填写简介') + '</p>' +
+      '<p class="profile-signature' + signatureClass + '">' + esc(signature) + '</p>' +
+      (canExpandSignature ? '<button class="signature-toggle" data-signature-toggle>' +
+        (state.signatureExpanded ? '收起简介' : '展开简介') + '</button>' : '') +
       '</div></header>';
   }
 
@@ -431,9 +438,14 @@
     else{delete state.cache[routeKey(r)];loadDetail(r);}
   }
   function onClick(event) {
-    var target=closest(event.target,'[data-tab],[data-more],[data-ref],[data-retry],[data-back],[data-refresh]');
+    var target=closest(event.target,'[data-tab],[data-more],[data-ref],[data-retry],[data-back],[data-refresh],[data-signature-toggle]');
     if(!target)return;
     if(target.hasAttribute('data-tab')){selectTab(target.getAttribute('data-tab'));return;}
+    if(target.hasAttribute('data-signature-toggle')){
+      var y=window.pageYOffset||0;
+      state.signatureExpanded=!state.signatureExpanded;
+      render();window.scrollTo(0,y);return;
+    }
     if(target.hasAttribute('data-more')){
       saveHomeY();window.location.hash='#/section/'+encodeURIComponent(target.getAttribute('data-more'));return;
     }
@@ -448,6 +460,20 @@
     if(!target)return;
     event.preventDefault();openCard(refs[Number(target.getAttribute('data-ref'))]);
   }
+  function onScroll() {
+    var y=window.pageYOffset||document.documentElement.scrollTop||0;
+    if(scrollTopButton)scrollTopButton.classList.toggle('visible',y>420);
+    if(scrollProgress){
+      var doc=document.documentElement;
+      var max=Math.max(1,doc.scrollHeight-window.innerHeight);
+      scrollProgress.style.width=Math.min(100,Math.max(0,y/max*100))+'%';
+    }
+  }
+  function scrollToTop() {
+    try{window.scrollTo({top:0,behavior:'smooth'});}
+    catch(err){window.scrollTo(0,0);}
+  }
+
   function onRouteChange() {
     var r=route();
     if(r.name==='home'){
@@ -536,6 +562,9 @@
     root.addEventListener('click',onClick);
     root.addEventListener('keydown',onKey);
     window.addEventListener('hashchange',onRouteChange);
+    window.addEventListener('scroll',onScroll,{passive:true});
+    if(scrollTopButton)scrollTopButton.addEventListener('click',scrollToTop);
+    onScroll();
     bindPull();bindImages();
     if(!window.location.hash){
       try{window.history.replaceState(null,'','#/home');}
