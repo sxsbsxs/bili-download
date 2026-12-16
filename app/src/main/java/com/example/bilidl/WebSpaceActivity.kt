@@ -6,11 +6,15 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import org.json.JSONObject
+import java.io.FilterInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * HTML 版「我的 B 站」：页面渲染交给 assets/web，数据仍由 [BiliRepository] 提供。
@@ -49,6 +53,88 @@ class WebSpaceActivity : ComponentActivity() {
                 if (url.startsWith("file://")) return false
                 openInApp(url)
                 return true
+            }
+
+            /**
+             * Bilibili 图片 CDN 对 WebView 的直接图片请求可能缺少 Referer。
+             * 仅代理已知图片域名的 HTTPS 图片 GET 请求，页面/API 仍走 WebView 原生网络栈。
+             */
+            override fun shouldInterceptRequest(
+                view: WebView,
+                request: WebResourceRequest
+            ): WebResourceResponse? {
+                val uri = request.url
+                val host = uri.host.orEmpty().lowercase()
+                val isBiliImageCdn = host == "hdslb.com" ||
+                    host.endsWith(".hdslb.com") ||
+                    host == "biliimg.com" ||
+                    host.endsWith(".biliimg.com")
+                val acceptsImage = request.requestHeaders["Accept"]
+                    ?.contains("image", ignoreCase = true) == true
+                if (uri.scheme != "https" || request.method != "GET" ||
+                    request.isForMainFrame || !isBiliImageCdn || !acceptsImage
+                ) {
+                    return super.shouldInterceptRequest(view, request)
+                }
+
+                val connection = runCatching {
+                    (URL(uri.toString()).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = true
+                        connectTimeout = 8_000
+                        readTimeout = 12_000
+                        useCaches = true
+                        setRequestProperty("Referer", "https://space.bilibili.com/")
+                        setRequestProperty(
+                            "User-Agent",
+                            request.requestHeaders["User-Agent"]
+                                ?: view.settings.userAgentString
+                        )
+                        setRequestProperty(
+                            "Accept",
+                            request.requestHeaders["Accept"] ?: "image/avif,image/webp,image/*,*/*;q=0.8"
+                        )
+                    }
+                }.getOrNull() ?: return null
+
+                return runCatching {
+                    val status = connection.responseCode
+                    val input = if (status in 200..299) {
+                        connection.inputStream
+                    } else {
+                        connection.errorStream
+                    }
+                    if (input == null) {
+                        connection.disconnect()
+                        null
+                    } else {
+                        val responseHeaders = connection.headerFields
+                            .mapNotNull { (key, value) ->
+                                if (key.isNullOrBlank() || value.isNullOrEmpty()) null
+                                else key to value.joinToString(", ")
+                            }
+                            .toMap()
+                        val managedStream = object : FilterInputStream(input) {
+                            override fun close() {
+                                try {
+                                    super.close()
+                                } finally {
+                                    connection.disconnect()
+                                }
+                            }
+                        }
+                        WebResourceResponse(
+                            connection.contentType?.substringBefore(';') ?: "image/*",
+                            "UTF-8",
+                            status,
+                            connection.responseMessage?.takeIf { it.isNotBlank() } ?: "OK",
+                            responseHeaders,
+                            managedStream
+                        )
+                    }
+                }.getOrElse {
+                    connection.disconnect()
+                    null
+                }
             }
         }
         setContentView(
