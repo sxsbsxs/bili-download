@@ -249,7 +249,7 @@ img { display: block; max-width: 100%; border: 0; }
   bottom: 0;
   width: 25px;
   height: 3px;
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background: var(--pink);
   content: "";
   transform: translateX(50%);
