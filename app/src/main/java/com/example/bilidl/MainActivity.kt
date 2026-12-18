@@ -2550,11 +2550,14 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
     private fun showCommentReplySheet(video: BiliVideo, rootComment: BiliComment) {
         var replyPageVisible = true
         var replyRequestToken = 0
+        val replySheetHeight = minOf(
+            dp(720),
+            (resources.displayMetrics.heightPixels * 0.86f).toInt()
+        ).coerceAtLeast(dp(420))
         val replyPage = FrameLayout(this).apply {
-            setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
+            setBackgroundColor(Color.argb(112, 18, 22, 28))
             isClickable = true
             isFocusable = true
-            elevation = dp(8).toFloat()
         }
         fun closeReplyPage() {
             if (!replyPageVisible) return
@@ -2563,12 +2566,31 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             (replyPage.parent as? ViewGroup)?.removeView(replyPage)
             activeReplyPageClose = null
         }
+        replyPage.setOnClickListener { closeReplyPage() }
         activeReplyPageClose = { closeReplyPage() }
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface))
-            setPadding(dp(16), dp(8), dp(16), dp(16))
+            background = shape(
+                BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.surface),
+                22,
+                BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_subtle)
+            )
+            elevation = dp(18).toFloat()
+            isClickable = true
+            setOnClickListener { /* Keep taps inside the sheet from dismissing it. */ }
+            setPadding(dp(16), dp(7), dp(16), dp(12))
         }
+        val dragHandle = View(this).apply {
+            background = shape(
+                BiliVdlUiKit.color(this@MainActivity, com.sxsbsxs.bilivdl.ui.R.color.outline_control),
+                99
+            )
+            contentDescription = "回复面板拖拽把手"
+        }
+        body.addView(dragHandle, LinearLayout.LayoutParams(dp(36), dp(4)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(6)
+        })
         val replyHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -2879,7 +2901,42 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
         body.addView(send, LinearLayout.LayoutParams(match, dp(48)).apply {
             topMargin = dp(8)
         })
-        replyPage.addView(body, FrameLayout.LayoutParams(match, match))
+        replyPage.addView(
+            body,
+            FrameLayout.LayoutParams(match, replySheetHeight, Gravity.BOTTOM)
+        )
+        replyPage.addOnTouchListener(object : View.OnTouchListener {
+            private var downY = 0f
+            private var dragging = false
+            override fun onTouch(view: View, event: android.view.MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        downY = event.rawY
+                        dragging = true
+                        return true
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        if (!dragging) return false
+                        val offset = (event.rawY - downY).coerceAtLeast(0f)
+                        body.translationY = offset
+                        return true
+                    }
+                    android.view.MotionEvent.ACTION_UP,
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        if (!dragging) return false
+                        dragging = false
+                        if (body.translationY > dp(96)) {
+                            closeReplyPage()
+                        } else {
+                            body.animate().translationY(0f).setDuration(180).start()
+                        }
+                        return true
+                    }
+                }
+                return false
+            }
+        })
+
         rootFrame.addView(replyPage, FrameLayout.LayoutParams(match, match))
         replyPage.bringToFront()
         rootFrame.requestLayout()
