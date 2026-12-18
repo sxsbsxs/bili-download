@@ -30,6 +30,7 @@
 
   --pink: var(--md-primary);
   --pink-strong: var(--md-primary-strong);
+  --pink-dark: var(--md-primary-strong);
   --pink-soft: var(--md-primary-container);
   --ink: var(--md-on-surface);
   --muted: var(--md-on-surface-variant);
@@ -96,6 +97,7 @@
   --skeleton: var(--md-surface-high);
   --safe-top: env(safe-area-inset-top, 0px);
   --dark-overlay: var(--md-scrim);
+  --safe: var(--safe-top);
 
   /* Semantic accents and overlays used by profile media and feedback. */
   --md-white: #ffffff;
@@ -114,6 +116,9 @@
   --md-level-bg: #ff8b3d;
   --md-level-fg: #ffffff;
   --md-warning-on-container: #ffe0bd;
+  --md-primary-border: color-mix(in srgb, var(--md-primary) 26%, var(--md-outline));
+  --md-info-container: #f1f3fb;
+  --md-info: #6876a8;
   --md-vip-fg: #df5f86;
   --md-official-bg: #eaf6fb;
   --md-official-fg: #2587a8;
@@ -188,6 +193,9 @@
     --md-vip-fg: #f08aac;
     --md-level-bg: #80512b;
     --md-level-fg: #ffe0bd;
+    --md-primary-border: color-mix(in srgb, var(--md-primary) 30%, var(--md-outline));
+    --md-info-container: #303546;
+    --md-info: #aab6ec;
     --md-official-bg: #203b47;
     --md-official-fg: #9ad7e9;
     --md-item-arrow: var(--md-on-surface-variant);
