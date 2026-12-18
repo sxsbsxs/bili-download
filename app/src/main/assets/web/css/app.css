@@ -877,32 +877,31 @@ img { display: block; max-width: 100%; border: 0; }
 
 /* System dark appearance for the standalone personal-space WebView */
 @media (prefers-color-scheme: dark) {
-  /* Theme values come from css/tokens.css. */
-  html, body, .profile, .page-content, .detail-content { background: var(--canvas); color: var(--ink); }
-  .shortcut-strip, .content-section, .video-list, .video-row, .tab-content,
-  .empty-state, .error-state, .sk-profile, .sk-rows { background: var(--canvas); }
-  .space-tabs, .detail-bar { background: var(--md-glass-surface); border-color: var(--line); }
-  .detail-heading { background: var(--raised); }
-  .profile-avatar { border-color: var(--canvas); background: var(--md-surface-high); }
-  .shortcut-icon { background: var(--raised); color: var(--muted); }
-  .shortcut > span:last-child { color: var(--muted); }
-  .content-section + .content-section, .shortcut-strip, .sk-section { border-color: var(--line); }
-  .video-row + .video-row, .tab-content .video-row:first-child { border-color: var(--line); }
-  .profile-bio, .profile-meta, .section-heading > span, .detail-heading span { color: var(--muted); }
-  .back-button, .detail-refresh, .item-arrow { color: var(--muted); }
-  .back-button:active, .detail-refresh:active { color: var(--pink-strong); background: var(--pink-soft); }
-  .profile-banner { background: linear-gradient(125deg, var(--md-banner-start) 0%, var(--md-banner-middle) 52%, var(--md-banner-end) 100%); }
-  .profile-banner > .image-fallback { background: linear-gradient(125deg, var(--md-banner-fallback-start) 0%, var(--md-banner-fallback-middle) 54%, var(--md-banner-end) 100%); }
-  .banner-shade { background: var(--md-banner-shade); }
-  .shortcut-icon, .folder-art, .anime-art, .video-poster, .thumb-shell { box-shadow: none; }
-  .image-fallback { background: var(--md-image-placeholder-bg); color: var(--md-image-placeholder-fg); }
-  .avatar-fallback { background: var(--md-avatar-placeholder-bg); color: var(--md-primary); }
-  .level-tag { background: var(--md-level-bg); color: var(--md-level-fg); }
-  .official-tag { background: var(--md-official-bg); color: var(--md-official-fg); }
-  .empty-symbol, .error-symbol { background: var(--raised); color: var(--muted); }
-  .retry-button { background: var(--pink); color: var(--md-on-primary); }
-  .pull-tip, .toast { background: var(--md-toast-surface); color: var(--ink); border: 1px solid var(--line); }
-  .scroll-top { border-color: var(--line); background: var(--md-scroll-surface); color: var(--muted); }
-  .scroll-top:active { background: var(--pink-soft); color: var(--pink-strong); }
-  .profile-avatar, .sk-avatar { border-color: var(--canvas); }
+  :root:not([data-theme="light"]) /* Theme values come from css/tokens.css. */
+  html, :root:not([data-theme="light"]) body, :root:not([data-theme="light"]) .profile, :root:not([data-theme="light"]) .page-content, :root:not([data-theme="light"]) .detail-content{ background: var(--canvas); color: var(--ink); }
+  :root:not([data-theme="light"]) .shortcut-strip, :root:not([data-theme="light"]) .content-section, :root:not([data-theme="light"]) .video-list, :root:not([data-theme="light"]) .video-row, :root:not([data-theme="light"]) .tab-content, :root:not([data-theme="light"]) .empty-state, :root:not([data-theme="light"]) .error-state, :root:not([data-theme="light"]) .sk-profile, :root:not([data-theme="light"]) .sk-rows{ background: var(--canvas); }
+  :root:not([data-theme="light"]) .space-tabs, :root:not([data-theme="light"]) .detail-bar{ background: var(--md-glass-surface); border-color: var(--line); }
+  :root:not([data-theme="light"]) .detail-heading{ background: var(--raised); }
+  :root:not([data-theme="light"]) .profile-avatar{ border-color: var(--canvas); background: var(--md-surface-high); }
+  :root:not([data-theme="light"]) .shortcut-icon{ background: var(--raised); color: var(--muted); }
+  :root:not([data-theme="light"]) .shortcut > span:last-child{ color: var(--muted); }
+  :root:not([data-theme="light"]) .content-section + .content-section, :root:not([data-theme="light"]) .shortcut-strip, :root:not([data-theme="light"]) .sk-section{ border-color: var(--line); }
+  :root:not([data-theme="light"]) .video-row + .video-row, :root:not([data-theme="light"]) .tab-content .video-row:first-child{ border-color: var(--line); }
+  :root:not([data-theme="light"]) .profile-bio, :root:not([data-theme="light"]) .profile-meta, :root:not([data-theme="light"]) .section-heading > span, :root:not([data-theme="light"]) .detail-heading span{ color: var(--muted); }
+  :root:not([data-theme="light"]) .back-button, :root:not([data-theme="light"]) .detail-refresh, :root:not([data-theme="light"]) .item-arrow{ color: var(--muted); }
+  :root:not([data-theme="light"]) .back-button:active, :root:not([data-theme="light"]) .detail-refresh:active{ color: var(--pink-strong); background: var(--pink-soft); }
+  :root:not([data-theme="light"]) .profile-banner{ background: linear-gradient(125deg, var(--md-banner-start) 0%, var(--md-banner-middle) 52%, var(--md-banner-end) 100%); }
+  :root:not([data-theme="light"]) .profile-banner > .image-fallback{ background: linear-gradient(125deg, var(--md-banner-fallback-start) 0%, var(--md-banner-fallback-middle) 54%, var(--md-banner-end) 100%); }
+  :root:not([data-theme="light"]) .banner-shade{ background: var(--md-banner-shade); }
+  :root:not([data-theme="light"]) .shortcut-icon, :root:not([data-theme="light"]) .folder-art, :root:not([data-theme="light"]) .anime-art, :root:not([data-theme="light"]) .video-poster, :root:not([data-theme="light"]) .thumb-shell{ box-shadow: none; }
+  :root:not([data-theme="light"]) .image-fallback{ background: var(--md-image-placeholder-bg); color: var(--md-image-placeholder-fg); }
+  :root:not([data-theme="light"]) .avatar-fallback{ background: var(--md-avatar-placeholder-bg); color: var(--md-primary); }
+  :root:not([data-theme="light"]) .level-tag{ background: var(--md-level-bg); color: var(--md-level-fg); }
+  :root:not([data-theme="light"]) .official-tag{ background: var(--md-official-bg); color: var(--md-official-fg); }
+  :root:not([data-theme="light"]) .empty-symbol, :root:not([data-theme="light"]) .error-symbol{ background: var(--raised); color: var(--muted); }
+  :root:not([data-theme="light"]) .retry-button{ background: var(--pink); color: var(--md-on-primary); }
+  :root:not([data-theme="light"]) .pull-tip, :root:not([data-theme="light"]) .toast{ background: var(--md-toast-surface); color: var(--ink); border: 1px solid var(--line); }
+  :root:not([data-theme="light"]) .scroll-top{ border-color: var(--line); background: var(--md-scroll-surface); color: var(--muted); }
+  :root:not([data-theme="light"]) .scroll-top:active{ background: var(--pink-soft); color: var(--pink-strong); }
+  :root:not([data-theme="light"]) .profile-avatar, :root:not([data-theme="light"]) .sk-avatar{ border-color: var(--canvas); }
 }
