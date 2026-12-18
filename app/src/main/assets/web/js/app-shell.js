@@ -144,7 +144,7 @@
     catch(error){}
   }
   function headerSearch() {
-    return '<button class="header-search" data-open-search">' + ICON.search +
+    return '<button class="header-search" data-open-search>' + ICON.search +
       '<span>搜索视频 / 创作者 / 粘贴分享链接</span></button>';
   }
   function homeHeader() {
@@ -217,11 +217,14 @@
       : '<span class="video-cover-placeholder">封面暂不可用</span>';
     var author=String(video.author||'B站用户').trim();
     var play=String(video.play||'').trim();
+    var viewIcon='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10s2.8-5 8-5 8 5 8 5-2.8 5-8 5-8-5-8-5Z"/><circle cx="10" cy="10" r="2.2"/></svg>';
+    var authorIcon='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6.5" r="3"/><path d="M3.5 17a6.5 6.5 0 0 1 13 0"/></svg>';
     return '<article class="video-grid-card" data-video="'+index+'" role="button" tabindex="0" aria-label="打开视频：'+esc(video.title||'未命名视频')+'">' +
-      '<div class="video-grid-cover">'+image+(video.duration?'<span class="video-duration">'+esc(video.duration)+'</span>':'')+'</div>' +
+      '<div class="video-grid-cover">'+image+
+      '<div class="video-cover-badges">'+(play?'<span class="video-cover-views">'+viewIcon+'<span>'+esc(play)+'</span></span>':'')+
+      (video.duration?'<span class="video-duration">'+esc(video.duration)+'</span>':'')+'</div></div>' +
       '<h3 class="video-grid-title">'+esc(video.title||'未命名视频')+'</h3>' +
-      '<div class="video-grid-meta"><span class="video-grid-author">创作者 · '+esc(author)+'</span>' +
-      (play?'<span class="video-grid-play">播放量 '+esc(play)+'</span>':'')+'</div></article>';
+      '<div class="video-grid-meta"><span class="video-grid-author">'+authorIcon+'<span>'+esc(author)+'</span></span></div></article>';
   }
   function homeLoadingGrid(heading) {
     var cards='';
