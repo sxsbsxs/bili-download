@@ -35,7 +35,7 @@
   --pink-soft: var(--md-primary-container);
   --ink: var(--md-on-surface);
   --muted: var(--md-on-surface-variant);
-  --subtle: #89919b;
+  --subtle: var(--md-on-surface-variant);
   --line: var(--md-outline-variant);
   --line-strong: var(--md-outline);
   --canvas: var(--md-surface);
