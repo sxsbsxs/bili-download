@@ -407,7 +407,7 @@
     }else if(task.status==='paused'||task.status==='failed'){
       primaryAction='resume';primaryLabel='继续';primaryIcon=ICON.play;
     }else if(task.status==='completed'&&task.saved){
-      primaryAction='open';primaryLabel='打开视频';primaryIcon=ICON.play;
+      primaryAction='details';primaryLabel='下载详情';primaryIcon=ICON.info;
     }
     var ringClass=task.status==='failed'?'failed':(task.status==='completed'?'completed':'');
     var menuOpen=String(state.openTaskMenuId||'')===String(task.id);
@@ -426,6 +426,9 @@
     var duration=seconds>0?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'';
     var meta=[task.quality,task.uploader,duration].filter(function(value){return String(value||'').trim();}).map(function(value){return '<span>'+esc(value)+'</span>';}).join('<i aria-hidden="true">·</i>');
     var shareIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg>';
+    var primaryControl=task.status==='completed'
+      ? '<span class="task-completed-mark" role="img" aria-label="已完成"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span>'
+      : '<button class="task-primary-action task-progress-action '+ringClass+'" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'" aria-label="'+esc(primaryLabel)+'" title="'+esc(primaryLabel)+'" style="--task-progress:'+pct+'%"><span class="task-ring-inner"><span class="task-action-icon">'+primaryIcon+'</span></span></button>';
     var actions=task.status==='completed'&&task.saved
       ? '<button class="task-inline-action primary" data-task-action="open" data-task-id="'+esc(task.id)+'">'+ICON.play+'<span>打开视频</span></button><button class="task-inline-action" data-task-action="share" data-task-id="'+esc(task.id)+'">'+shareIcon+'<span>分享</span></button>'
       : '';
@@ -434,7 +437,7 @@
       '<div class="task-main"><div class="task-title-row"><h3 class="task-title">'+esc(task.title||'下载任务')+'</h3>' +
       '<span class="task-state '+esc(task.status)+'">'+statusLabel(task)+'</span></div>' +
       '<div class="task-meta">'+meta+'</div></div>' +
-      '<button class="task-primary-action task-progress-action '+ringClass+'" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'" aria-label="'+esc(primaryLabel)+'" title="'+esc(primaryLabel)+'" style="--task-progress:'+pct+'%"><span class="task-ring-inner"><span class="task-action-icon">'+primaryIcon+'</span></span></button></div>' +
+      primaryControl+'</div>' +
       '<div class="task-transfer-line"><strong>'+esc(transferLabel)+'</strong><span>'+esc(speedLabel)+'</span></div>' +
       '<div class="task-progress '+progressClass+'" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>' +
       '<div class="task-progress-meta"><span class="task-stage">'+(showStage?esc(stage):esc(task.status==='completed'?'文件已保存':statusLabel(task)))+'</span><strong>'+pct+'%</strong>' +

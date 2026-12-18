@@ -1069,3 +1069,22 @@ body { background: var(--bd-page); }
   .task-menu .task-menu-danger { color: #f08d98; }
   .task-error-inline { border-color: #60343b; background: #39262b; color: #f08d98; }
 }
+
+.task-completed-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid #dcefe3;
+  border-radius: 50%;
+  background: #eef8f1;
+  color: #27875f;
+}
+.task-completed-mark svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 360px) {
+  .task-completed-mark { width: 36px; height: 36px; flex-basis: 36px; }
+}
+@media (prefers-color-scheme: dark) {
+  .task-completed-mark { border-color: #345844; background: #233a2c; color: #71c995; }
+}
