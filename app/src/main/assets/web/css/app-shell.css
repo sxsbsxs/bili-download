@@ -1701,7 +1701,7 @@ h1, h2, h3, p { margin: 0; }
     --profile-surface: var(--md-surface-card);
   }
   .profile-overview, .profile-shortcuts, .profile-shortcuts-skeleton,
-  .settings-disclosure, .download-manage-menu { background: var(--md-surface-card); }
+  .settings-disclosure { background: var(--md-surface-card); }
   .profile-metrics, .profile-metric + .profile-metric,
   .profile-shortcut + .profile-shortcut,
   .settings-disclosure[open] .settings-disclosure-summary,
@@ -1754,9 +1754,6 @@ h1, h2, h3, p { margin: 0; }
 .task-state.completed { color: var(--md-success); }
 .task-state.failed { color: var(--md-error); }
 .task-state.paused { color: var(--md-on-surface-variant); }
-.download-manage-button { min-height: 44px; color: var(--md-on-surface-variant); }
-.download-manage-menu button { min-height: 44px; }
-.download-manage-menu button:disabled { color: var(--md-on-surface-variant); }
 .header-search, .header-action, .header-tool { min-height: 44px; }
 .header-search { height: 44px; }
 .header-action { width: 44px; height: 44px; }
