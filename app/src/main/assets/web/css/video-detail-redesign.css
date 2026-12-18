@@ -73,13 +73,13 @@ html, body, .page-video-detail { background: #f0eff5; color: #202127; }
   box-shadow: 0 3px 12px rgba(39,38,54,.04);
 }
 .page-video-detail .detail-tab { min-height: 47px; font-size: 12px; color: #6f7681; }
-.page-video-detail .detail-tab.active { color: #4d628e; }
+.page-video-detail .detail-tab.active { color: #d84e7b; }
 .page-video-detail .detail-tab.active::after { height: 2px; background: #667da9; }
 .page-video-detail .detail-section-heading h2,
 .page-video-detail .section-heading h2 { color: #272b32; font-size: 14px; font-weight: 740; }
 .page-video-detail .pill { background: #efeff5; color: #687282; }
 .page-video-detail .description { color: #515965; font-size: 12px; line-height: 20px; }
-.page-video-detail .text-link { color: #526a9b; font-size: 11px; }
+.page-video-detail .text-link { color: #d84e7b; font-size: 11px; }
 .page-video-detail .detail-controls-section { padding-top: 15px; }
 .page-video-detail .detail-options {
   margin-top: 2px;
@@ -97,7 +97,7 @@ html, body, .page-video-detail { background: #f0eff5; color: #202127; }
   color: #626c7a;
   font-size: 10px;
 }
-.page-video-detail .control:active { border-color: #d4d8e4; background: #e9eaf1; color: #455b85; }
+.page-video-detail .control:active { border-color: #d4d8e4; background: #e9eaf1; color: #a93e67; }
 .page-video-detail .comments-section, .page-video-detail .related-section { padding-top: 15px; }
 .page-video-detail .section-heading { min-height: 31px; }
 .page-video-detail .section-heading h2 { font-size: 15px; }
@@ -113,7 +113,7 @@ html, body, .page-video-detail { background: #f0eff5; color: #202127; }
   color: #30343a;
   font-size: 12px;
 }
-.page-video-detail .comment-compose button.comment-send-button { width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 50%; background: #e9e9f0; color: #536994; }
+.page-video-detail .comment-compose button.comment-send-button { width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 50%; background: #e9e9f0; color: #d84e7b; }
 .page-video-detail .comment-send-button svg { width: 18px; height: 18px; }
 .page-video-detail .comment { padding-block: 14px; border-color: #e9e7ee; }
 .page-video-detail .comment-avatar { width: 34px; height: 34px; background: #e7e7ee; }

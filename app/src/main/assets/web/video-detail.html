@@ -32,6 +32,7 @@ dislike:'<svg viewBox="0 0 24 24"><path d="M7 14V3H4v11zM7 14l5 7c2 0 3-2 2-4l-1
 coin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 8h5a2 2 0 0 1 0 4H9m0 0h6a2 2 0 0 1 0 4H9m2-10v12"/></svg>',
 favorite:'<svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg>',
 share:'<svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg>',
+download:'<svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>',
 reply:'<svg viewBox="0 0 24 24"><path d="m9 8-5 4 5 4v-3h4a6 6 0 0 1 6 6 7 7 0 0 0-7-8H9z"/></svg>',
 heart:'<svg viewBox="0 0 24 24"><path d="M20.8 8.8c0 4.2-8.8 10-8.8 10s-8.8-5.8-8.8-10A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8z"/></svg>',
 send:'<svg viewBox="0 0 24 24"><path d="m21 3-7.2 18-3.9-7.9L2 9.2 21 3zM9.9 13.1 21 3"/></svg>',
@@ -66,7 +67,7 @@ if(tags.length)html+='<div class="pill-row">'+tags.map(function(tag){return '<sp
 html+='<div id="description" class="description collapsed">'+esc(data.description||'暂无简介')+'</div><button class="text-link" data-action="expand-description">展开简介</button></section>';
 html+='<section class="detail-section detail-controls-section"><div class="detail-section-heading"><h2>播放设置</h2></div><details class="detail-options"><summary><span>播放设置与互动</span><span class="detail-options-chevron" aria-hidden="true"></span></summary><div class="controls"><button class="control" data-action="quality">清晰度 · '+esc(data.qualityLabel||'自动')+'</button><button class="control" data-action="speed">倍速 · '+esc(data.speedLabel||'1.0x')+'</button><button class="control" data-action="parts">分P（'+(data.pages||[]).length+'）</button><button class="control" data-action="danmaku">'+(data.danmakuVisible?'弹幕已开':'弹幕已关')+'</button><button class="control" data-action="danmaku-settings">弹幕设置</button><button class="control" data-action="send-danmaku">发送弹幕</button><button class="control" data-action="more">更多操作</button></div></details></section>';
 root.innerHTML=html+renderComments()+renderRelated()+
-  '<div class="detail-download-dock"><button class="detail-download-cta" data-action="download">'+ICON.send+'<span>下载视频</span></button></div>';
+  '<div class="detail-download-dock"><button class="detail-download-cta" data-action="download">'+ICON.download+'<span>下载视频</span></button></div>';
 }
 function showParts(){var pages=Array.isArray(data.pages)?data.pages:[];if(!pages.length){notify('当前视频没有可切换的分P');return;}modal.hidden=false;modal.innerHTML='<div class="modal-card"><h3>选择分P</h3><div class="part-list">'+pages.map(function(p){return '<button class="part-option '+(Number(p.pageNumber)===Number(data.page)?'active':'')+'" data-select-page="'+esc(p.pageNumber)+'">'+esc('P'+p.pageNumber+' · '+p.part)+'</button>';}).join('')+'</div><button class="modal-close" data-close-modal>取消</button></div>';}
 function closeModal(){modal.hidden=true;modal.innerHTML='';}

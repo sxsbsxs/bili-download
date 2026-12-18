@@ -239,9 +239,9 @@
     return '<section class="home-parse-panel" aria-label="解析 B 站资源">'+
       '<div class="home-parse-heading"><div><h1>解析资源</h1><p>粘贴分享链接，或搜索视频与 UP 主</p></div></div>'+
       '<form id="homeParseForm" class="home-parse-form">'+
-        '<label class="home-parse-input-wrap">'+ICON.search+
+        '<div class="home-parse-input-wrap">'+ICON.search+
           '<input id="homeParseInput" type="search" autocomplete="off" enterkeyhint="search" aria-label="B站链接或搜索关键词" placeholder="粘贴 B 站链接 / BV 号 / 视频标题">'+
-          '<button type="button" class="home-paste-button" data-paste-clipboard>粘贴</button></label>'+
+          '<button type="button" class="home-paste-button" data-paste-clipboard>粘贴</button></div>'+
         '<div class="home-parse-controls">'+
           '<label class="home-parse-kind"><span>搜索类型</span><select id="homeParseCategory" data-home-category aria-label="搜索类型">'+kinds+'</select></label>'+
           '<button class="home-parse-submit" type="submit">解析 / 搜索</button>'+

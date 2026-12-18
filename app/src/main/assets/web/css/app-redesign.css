@@ -9,7 +9,7 @@
   --bd-line: #e4e3ea;
   --bd-accent: #fb7299;
   --bd-accent-deep: #d84e7b;
-  --bd-blue: #536994;
+  --bd-blue: #d84e7b;
   --bd-green: #27875f;
   --bd-red: #c64c5b;
 }
@@ -470,7 +470,7 @@ body { background: var(--bd-page); }
   padding: 17px;
   border: 1px solid rgba(255,255,255,.92);
   border-radius: 22px;
-  background: linear-gradient(135deg,#fff9fc 0%,#f5f0fa 62%,#eff2f9 100%);
+  background: linear-gradient(135deg,#ffffff 0%,#fbfbfd 100%);
   box-shadow: 0 4px 17px rgba(39,38,54,.045);
 }
 .profile-identity { gap: 12px; }
@@ -543,4 +543,60 @@ body { background: var(--bd-page); }
 @media (prefers-reduced-motion: reduce) {
   .video-grid-card, .video-grid-cover img, .nav-item, .home-parse-submit { transition: none; }
   .skeleton::after { animation: none; }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bd-page: #151619;
+    --bd-surface: #202227;
+    --bd-surface-strong: #202227;
+    --bd-ink: #edf0f3;
+    --bd-muted: #a8afb9;
+    --bd-line: #393d45;
+    --bd-blue: #f08aac;
+  }
+  html, body, .app-root, .home-screen, .downloads-screen, .profile-screen { background: var(--bd-page); color: var(--bd-ink); }
+  .app-header { background: rgba(21,22,25,.96); }
+  .header-brand span, .header-brand svg { color: var(--bd-ink); }
+  .header-search, .header-action, .bottom-nav { border-color: #3b3f47; background: rgba(32,34,39,.96); color: #c0c5ce; }
+  .nav-item { color: #b0b6c0; }
+  .nav-item.active { background: #383b46; color: #f59ab7; }
+  .home-parse-panel, .home-toolbar, .task-card, .profile-overview, .profile-shortcuts, .settings-disclosure, .search-results, .search-panel {
+    border-color: #393d45;
+    background: #202227;
+    box-shadow: none;
+  }
+  .home-parse-heading h1, .home-feed-heading h1, .home-feed-heading h2, .video-grid-title, .task-title,
+  .profile-overview .profile-account strong, .profile-settings .settings-section-title, .settings-disclosure-copy strong,
+  .setting-copy strong, .search-result-heading strong { color: #edf0f3; }
+  .home-parse-heading p, .video-grid-author, .setting-copy span, .settings-disclosure-copy small, .search-result-heading span { color: #a8afb9; }
+  .home-parse-input-wrap { border-color: #555a65; background: #292c33; color: #c0c5ce; }
+  .home-parse-input-wrap input { color: #edf0f3; }
+  .home-parse-input-wrap input::placeholder { color: #939ba7; }
+  .home-parse-kind { background: #292c33; }
+  .home-parse-kind select { color: #edf0f3; }
+  .channel-chip { color: #b5bbc4; }
+  .channel-chip.active { color: #f59ab7; }
+  .video-grid-cover { border-color: #393d45; background: #292c33; }
+  .video-grid-title { color: #edf0f3; }
+  .download-summary, .download-toolbar, .download-filter, .download-content { background: transparent; }
+  .download-summary { border-color: #393d45; }
+  .download-stat strong { color: #edf0f3; }
+  .download-stat + .download-stat { border-color: #393d45; }
+  .download-stat.running strong, .download-toolbar-copy strong { color: #f59ab7; }
+  .download-toolbar-copy span { color: #a8afb9; }
+  .task-card { background: #202227; }
+  .task-progress { background: #393d45; }
+  .task-primary-action, .task-more-button, .setting-select { border-color: #434852; background: #292c33; color: #e0e3e8; }
+  .profile-overview { background: #202227; }
+  .profile-overview .profile-avatar { background: #30343b; }
+  .profile-metrics, .profile-metric + .profile-metric { border-color: #393d45; }
+  .profile-metric strong { color: #edf0f3; }
+  .profile-shortcut-icon { background: #30343b; color: #f59ab7; }
+  .setting-link { border-color: #393d45; }
+  .load-more { border-color: #393d45; background: #202227; color: #c0c5ce; }
+  .search-field, .search-input-wrap { border-color: #4a4f59; background: #292c33; }
+  .search-input { color: #edf0f3; }
+  .search-option { background: #30333b; color: #c0c5ce; }
+  .search-option.active { background: #5a2c40; color: #ffd9e5; }
+  .search-results { background: #202227; }
 }
