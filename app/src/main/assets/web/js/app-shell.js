@@ -144,7 +144,7 @@
   }
   function headerSearch() {
     return '<button class="header-search" data-open-search">' + ICON.search +
-      '<span>搜索视频 / UP 主 / 粘贴分享链接</span></button>';
+      '<span>搜索视频 / 创作者 / 粘贴分享链接</span></button>';
   }
   function homeHeader() {
     return '<div class="header-main">' + headerSearch() +
@@ -216,7 +216,7 @@
       '<div class="video-grid-cover">'+image+(video.duration?'<span class="video-duration">'+esc(video.duration)+'</span>':'')+'</div>' +
       '<h3 class="video-grid-title">'+esc(video.title||'未命名视频')+'</h3>' +
       '<div class="video-grid-meta"><span class="video-grid-author">创作者 · '+esc(author)+'</span>' +
-      (play?'<span class="video-grid-play">播放 '+esc(play)+'</span>':'')+'</div></article>';
+      (play?'<span class="video-grid-play">播放量 '+esc(play)+'</span>':'')+'</div></article>';
   }
   function homeLoadingGrid(heading) {
     var cards='';
@@ -229,12 +229,14 @@
       return '<button class="channel-chip'+(state.channel===ch.id?' active':'')+'" data-channel="'+esc(ch.id)+'"'+
         (state.channel===ch.id?' aria-current="page"':'')+'>'+esc(ch.label)+'</button>';
     }).join('')+'</nav>';
+    var activeChannel=channelList.find(function(ch){return ch.id===state.channel;});
+    var homeHeading=state.channel==='recommend'?'为你推荐':(activeChannel?activeChannel.label+'内容':'视频内容');
     var body='';
-    if(state.feedLoading&&state.feed.length===0)body=homeLoadingGrid();
+    if(state.feedLoading&&state.feed.length===0)body=homeLoadingGrid(homeHeading);
     else if(state.feedError&&state.feed.length===0)body=errorPanel('视频暂时无法加载',state.feedError,'refresh');
     else if(!state.feed.length)body=empty('暂时没有视频','稍后再试，或切换其他分区。','重新加载','refresh');
     else body='<section class="home-feed-section" aria-label="推荐视频">' +
-      '<div class="home-feed-heading"><h2>为你推荐</h2></div>' +
+      '<div class="home-feed-heading"><h2>'+esc(homeHeading)+'</h2></div>' +
       '<div class="video-grid">'+state.feed.map(homeVideoCard).join('')+'</div></section>' +
       (state.feedHasMore?'<button class="load-more" data-load-more>'+ (state.feedLoading?'正在加载…':'继续加载')+'</button>':'<div class="inline-status">已经到底了</div>');
     content.innerHTML=channels+body;
@@ -285,7 +287,7 @@
       ['totalrank','综合排序'],['click','最多播放'],['pubdate','最新发布']
     ].map(function(s){return '<button class="search-option'+(state.searchOrder===s[0]?' active':'')+'" data-order="'+s[0]+'">'+s[1]+'</button>';}).join('')+'</div>';
     var input='<section class="search-panel"><form class="search-form" id="searchForm">' +
-      '<label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" value="'+esc(state.searchQuery)+'" placeholder="输入标题、UP 主或粘贴 B 站链接" autocomplete="off"></label>' +
+      '<label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" value="'+esc(state.searchQuery)+'" placeholder="输入标题、创作者或粘贴 B 站链接" autocomplete="off"></label>' +
       '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+
       '<div id="historyArea" class="search-history"></div></section>';
     var results='';
