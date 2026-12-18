@@ -231,21 +231,12 @@
     return '<section class="home-feed-section"><div class="home-feed-heading"><h1>'+esc(heading||'为你推荐')+'</h1></div><div class="video-grid home-skeleton-grid" aria-label="正在加载视频">'+cards+'</div></section>';
   }
   function homeParsePanel() {
-    var kinds='<option value="video"'+(state.searchCategory==='video'?' selected':'')+'>视频</option>'+
-      '<option value="all"'+(state.searchCategory==='all'?' selected':'')+'>综合</option>'+
-      '<option value="media_bangumi"'+(state.searchCategory==='media_bangumi'?' selected':'')+'>番剧</option>'+
-      '<option value="media_ft"'+(state.searchCategory==='media_ft'?' selected':'')+'>影视</option>'+
-      '<option value="bili_user"'+(state.searchCategory==='bili_user'?' selected':'')+'>用户</option>';
-    return '<section class="home-parse-panel" aria-label="解析 B 站资源">'+
-      '<div class="home-parse-heading"><div><h1>解析资源</h1><p>粘贴分享链接，或搜索视频与 UP 主</p></div></div>'+
-      '<form id="homeParseForm" class="home-parse-form">'+
-        '<div class="home-parse-input-wrap">'+ICON.search+
-          '<input id="homeParseInput" type="search" autocomplete="off" enterkeyhint="search" aria-label="B站链接或搜索关键词" placeholder="粘贴 B 站链接 / BV 号 / 视频标题">'+
-          '<button type="button" class="home-paste-button" data-paste-clipboard>粘贴</button></div>'+
-        '<div class="home-parse-controls">'+
-          '<label class="home-parse-kind"><span>搜索类型</span><select id="homeParseCategory" data-home-category aria-label="搜索类型">'+kinds+'</select></label>'+
-          '<button class="home-parse-submit" type="submit">解析 / 搜索</button>'+
-        '</div>'+
+    return '<section class="home-parse-panel" aria-label="粘贴 B 站链接">' +
+      '<form id="homeParseForm" class="home-parse-form">' +
+        '<div class="home-parse-input-wrap">' + ICON.search +
+          '<input id="homeParseInput" type="search" autocomplete="off" enterkeyhint="search" aria-label="B站链接或搜索关键词" placeholder="粘贴 B 站链接、BV 号或搜索关键词">' +
+          '<button type="button" class="home-paste-button" data-paste-clipboard aria-label="粘贴剪贴板内容">粘贴</button></div>' +
+        '<button class="home-parse-submit" type="submit">解析</button>' +
       '</form></section>';
   }
   function renderHome() {
@@ -256,7 +247,7 @@
         (state.channel===ch.id?' aria-current="page"':'')+'>'+esc(ch.label)+'</button>';
     }).join('')+'</nav>';
     var activeChannel=channelList.find(function(ch){return ch.id===state.channel;});
-    var homeHeading=state.channel==='recommend'?'为你推荐':(activeChannel?activeChannel.label+'内容':'视频内容');
+    var homeHeading=state.channel==='recommend'?'推荐':(activeChannel?activeChannel.label:'视频');
     var feedHeading='<div class="home-feed-heading"><h2>'+esc(homeHeading)+'</h2>'+
       '<button class="home-refresh" data-refresh aria-label="刷新推荐视频">'+ICON.refresh+'</button></div>';
     var body='';
@@ -265,20 +256,19 @@
     else if(!state.feed.length)body='<section class="home-feed-section">'+feedHeading+empty('暂时没有视频','稍后再试，或切换其他分区。','重新加载','refresh')+'</section>';
     else body='<section class="home-feed-section" aria-label="推荐视频">'+feedHeading+
       '<div class="video-grid">'+state.feed.map(homeVideoCard).join('')+'</div></section>'+
-      (state.feedHasMore?'<button class="load-more" data-load-more>'+(state.feedLoading?'正在加载…':'继续加载更多视频')+'</button>':'<div class="inline-status">已经到底了</div>');
+      (state.feedHasMore?'<button class="load-more" data-load-more>'+(state.feedLoading?'正在加载…':'加载更多')+'</button>':'<div class="inline-status">已经到底了</div>');
     content.innerHTML='<div class="home-screen">'+parsePanel+channels+body+'</div>';
     var form=document.getElementById('homeParseForm');
     if(form)form.addEventListener('submit',function(event){
       event.preventDefault();
       var input=document.getElementById('homeParseInput');
-      var category=document.getElementById('homeParseCategory');
       var query=input?String(input.value||'').trim():'';
-      if(!query){toast('粘贴 B 站链接或输入搜索关键词');if(input)input.focus();return;}
-      state.searchCategory=category?category.value:'video';
+      if(!query){toast('请粘贴 B 站链接或输入关键词');if(input)input.focus();return;}
       openSearch(query);
       search(true);
     });
   }
+
   function loadFeed(reset) {
     if(state.feedLoading&&!reset)return;
     var token=++state.feedToken;
@@ -316,17 +306,17 @@
     setSearchExpanded(false);render();
   }
   function renderSearch() {
-    header.innerHTML=headerTitle('搜索','视频、番剧、影视与创作者',
-      '<button class="header-tool" data-close-search>'+ICON.back+'返回</button>');
+    header.innerHTML=headerTitle('搜索','',
+      '<button class="header-tool" data-close-search aria-label="返回首页">'+ICON.back+'返回</button>');
     var cats='<div class="search-options search-categories" role="tablist" aria-label="搜索内容类型">'+categoryNames.map(function(c){
       var selected=state.searchCategory===c.id;
       return '<button class="search-option'+(selected?' active':'')+'" data-category="'+esc(c.id)+'" role="tab" aria-selected="'+(selected?'true':'false')+'">'+esc(c.label)+'</button>';
     }).join('')+'</div>';
     var sort='<div class="search-options search-sorting" role="group" aria-label="结果排序">'+[
-      ['totalrank','综合排序'],['click','最多播放'],['pubdate','最新发布']
+      ['totalrank','综合'],['click','最多播放'],['pubdate','最新发布']
     ].map(function(s){var selected=state.searchOrder===s[0];return '<button class="search-option'+(selected?' active':'')+'" data-order="'+s[0]+'" aria-pressed="'+(selected?'true':'false')+'">'+s[1]+'</button>';}).join('')+'</div>';
     var input='<section class="search-panel"><form class="search-form" id="searchForm">' +
-      '<div class="search-field"><label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" type="search" aria-label="搜索 B 站视频、创作者或分享链接" enterkeyhint="search" value="'+esc(state.searchQuery)+'" placeholder="标题、UP 主或粘贴 B 站链接…" autocomplete="off"></label>' +
+      '<div class="search-field"><label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" type="search" aria-label="搜索 B 站视频、创作者或分享链接" enterkeyhint="search" value="'+esc(state.searchQuery)+'" placeholder="搜索视频 / UP 主，或粘贴分享链接" autocomplete="off"></label>' +
       '<button class="search-clear" type="button" data-clear-search aria-label="清除搜索内容"'+(state.searchQuery?'':' hidden')+'>'+ICON.close+'</button></div>' +
       '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+
       '<div id="historyArea" class="search-history"></div></section>';
@@ -335,16 +325,23 @@
     else if(state.searchError&&!state.searchResults.length)results=errorPanel('搜索失败',state.searchError,'retry-search');
     else if(!state.searchResults.length)results=empty('搜索 B 站内容','输入关键词，或直接粘贴 B 站分享链接。');
     else results='<div class="video-feed search-feed">'+state.searchResults.map(videoRow).join('')+'</div>'+
-      (state.searchHasMore?'<button class="load-more" data-search-more>'+(state.searchLoading?'加载中…':'加载更多搜索结果')+'</button>':'<div class="inline-status">已经到底了</div>');
-    content.innerHTML='<div class="search-screen">'+input+'<section class="search-results" aria-label="搜索结果"><div class="search-result-heading"><strong>搜索结果</strong><span>'+ (state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results+'</section></div>';
+      (state.searchHasMore?'<button class="load-more" data-search-more>'+(state.searchLoading?'加载中…':'加载更多')+'</button>':'<div class="inline-status">已经到底了</div>');
+    content.innerHTML='<div class="search-screen">'+input+
+      '<section class="search-results" aria-label="搜索结果"><div class="search-result-heading"><strong>'+(state.searchQuery?'搜索结果':'最近内容')+'</strong><span>'+(state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results+'</section></div>';
     var form=document.getElementById('searchForm');
-    if(form)form.addEventListener('submit',function(e){e.preventDefault();var field=document.getElementById('searchInput');state.searchQuery=field?field.value.trim():'';search(true);});
+    if(form)form.addEventListener('submit',function(e){
+      e.preventDefault();
+      var field=document.getElementById('searchInput');
+      state.searchQuery=field?field.value.trim():'';
+      search(true);
+    });
     var searchField=document.getElementById('searchInput');
     if(searchField)searchField.addEventListener('input',function(){
       state.searchQuery=this.value;
       var clearButton=content.querySelector('[data-clear-search]');
       if(clearButton)clearButton.hidden=!this.value;
     });
+    if(!state.searchQuery)loadHistory();
   }
   function loadHistory() {
     request('search_history',{}).then(function(data){
@@ -406,10 +403,7 @@
       primaryAction='pause';primaryLabel='暂停';primaryIcon=ICON.pause;
     }else if(task.status==='paused'||task.status==='failed'){
       primaryAction='resume';primaryLabel='继续';primaryIcon=ICON.play;
-    }else if(task.status==='completed'&&task.saved){
-      primaryAction='details';primaryLabel='下载详情';primaryIcon=ICON.info;
     }
-    var ringClass=task.status==='failed'?'failed':(task.status==='completed'?'completed':'');
     var menuOpen=String(state.openTaskMenuId||'')===String(task.id);
     var menu='<div class="task-menu" data-task-menu role="group" aria-label="更多任务操作"'+(menuOpen?'':' hidden')+'>' +
       '<button data-task-action="details" data-task-id="'+esc(task.id)+'">下载详情</button>';
@@ -428,20 +422,20 @@
     var shareIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg>';
     var primaryControl=task.status==='completed'
       ? '<span class="task-completed-mark" role="img" aria-label="已完成"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span>'
-      : '<button class="task-primary-action task-progress-action '+ringClass+'" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'" aria-label="'+esc(primaryLabel)+'" title="'+esc(primaryLabel)+'" style="--task-progress:'+pct+'%"><span class="task-ring-inner"><span class="task-action-icon">'+primaryIcon+'</span></span></button>';
+      : '<button class="task-primary-action task-progress-action '+(task.status==='failed'?'failed':'')+'" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'" aria-label="'+esc(primaryLabel)+'" title="'+esc(primaryLabel)+'" style="--task-progress:'+pct+'%"><span class="task-action-icon">'+primaryIcon+'</span></button>';
     var actions=task.status==='completed'&&task.saved
-      ? '<button class="task-inline-action primary" data-task-action="open" data-task-id="'+esc(task.id)+'">'+ICON.play+'<span>打开视频</span></button><button class="task-inline-action" data-task-action="share" data-task-id="'+esc(task.id)+'">'+shareIcon+'<span>分享</span></button>'
+      ? '<button class="task-inline-action primary" data-task-action="open" data-task-id="'+esc(task.id)+'">'+ICON.play+'<span>打开</span></button><button class="task-inline-action" data-task-action="share" data-task-id="'+esc(task.id)+'">'+shareIcon+'<span>分享</span></button>'
       : '';
     return '<article class="task-card" data-task-status="'+esc(task.status)+'">' +
       '<div class="task-head"><div class="task-cover">'+image+'</div>' +
       '<div class="task-main"><div class="task-title-row"><h3 class="task-title">'+esc(task.title||'下载任务')+'</h3>' +
       '<span class="task-state '+esc(task.status)+'">'+statusLabel(task)+'</span></div>' +
-      '<div class="task-meta">'+meta+'</div></div>' +
-      primaryControl+'</div>' +
-      '<div class="task-transfer-line"><strong>'+esc(transferLabel)+'</strong><span>'+esc(speedLabel)+'</span></div>' +
+      '<div class="task-meta">'+meta+'</div>' +
       '<div class="task-progress '+progressClass+'" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>' +
-      '<div class="task-progress-meta"><span class="task-stage">'+(showStage?esc(stage):esc(task.status==='completed'?'文件已保存':statusLabel(task)))+'</span><strong>'+pct+'%</strong>' +
-      '<div class="task-more-wrap"><button class="task-more-button" data-task-menu-toggle data-task-id="'+esc(task.id)+'" aria-label="更多操作" aria-haspopup="true" aria-expanded="'+(menuOpen?'true':'false')+'">'+ICON.more+'</button>'+menu+'</div></div>' +
+      '<div class="task-transfer-line"><strong>'+esc(transferLabel)+'</strong><span>'+esc(speedLabel)+'</span></div>' +
+      '<div class="task-stage">'+(showStage?esc(stage):esc(task.status==='completed'?'文件已保存':statusLabel(task)))+'</div>' +
+      '</div><div class="task-actions">'+primaryControl+
+      '<div class="task-more-wrap"><button class="task-more-button" data-task-menu-toggle data-task-id="'+esc(task.id)+'" aria-label="更多操作" aria-haspopup="true" aria-expanded="'+(menuOpen?'true':'false')+'">'+ICON.more+'</button>'+menu+'</div></div></div>' +
       (task.status==='failed'&&stage?'<p class="task-error-inline" role="alert"><strong>失败原因</strong><span>'+esc(stage)+'</span></p>':'')+
       (actions?'<div class="task-inline-actions">'+actions+'</div>':'')+
       '</article>';
@@ -462,33 +456,37 @@
     return '<div class="task-list task-list-loading" aria-label="正在读取下载任务" aria-busy="true">'+rows+'</div>';
   }
   function renderDownloads() {
-    header.innerHTML=headerTitle('下载','任务进度与已保存文件');
+    header.innerHTML=headerTitle('下载','',
+      '<button class="header-tool" data-refresh aria-label="刷新下载任务">'+ICON.refresh+'</button>');
     var downloading=state.tasks.filter(function(t){return t.status==='downloading'||t.status==='queued';}).length;
     var completed=state.tasks.filter(function(t){return t.status==='completed';}).length;
     var failed=state.tasks.filter(function(t){return t.status==='failed';}).length;
     var totalSpeed=state.tasks.reduce(function(sum,task){return sum+(task.status==='downloading'?Math.max(0,Number(task.speed)||0):0);},0);
-    var summary='<div class="download-summary" aria-label="下载状态概览">' +
-      '<div class="download-summary-state"><span>正在下载</span><strong>'+downloading+' <small>项</small></strong></div>' +
+    var summary='<section class="download-summary" aria-label="下载状态概览">' +
+      '<div class="download-summary-state"><span>正在下载</span><strong>'+downloading+'<small>项</small></strong></div>' +
       '<div class="download-summary-speed"><span>总速度</span><strong>'+(totalSpeed>0?esc(fmtSize(totalSpeed)+'/s'):'—')+'</strong></div>' +
-      '<div class="download-summary-result"><span>已完成</span><strong>'+completed+'</strong><i>·</i><span>失败</span><strong>'+failed+'</strong></div></div>';
+      '<div class="download-summary-result"><span>已完成 <b>'+completed+'</b></span><i></i><span>失败 <b>'+failed+'</b></span></div></section>';
     var filters=[['all','全部'],['downloading','进行中'],['completed','已完成'],['failed','失败'],['paused','已暂停']];
     var tabs='<div class="download-filter" role="tablist" aria-label="下载任务筛选">'+filters.map(function(f){
       return '<button class="filter-chip'+(state.downloadFilter===f[0]?' active':'')+'" data-download-filter="'+f[0]+'" role="tab" aria-selected="'+(state.downloadFilter===f[0]?'true':'false')+'">'+f[1]+'</button>';
     }).join('')+'</div>';
     var contextualAction=state.downloadFilter==='failed'&&failed
-      ? '<button class="download-toolbar-action" data-action="retry-failed">重试失败</button>'
+      ? '<button class="download-toolbar-action" data-action="retry-failed">全部重试</button>'
       : (state.downloadFilter==='completed'&&completed
-        ? '<button class="download-toolbar-action" data-action="clear-completed">清理已完成</button>' : '');
-    var tools='<div class="download-toolbar"><div class="download-toolbar-copy"><strong>'+(state.downloadFilter==='all'?'全部任务':(state.downloadFilter==='downloading'?'正在进行':(state.downloadFilter==='completed'?'已完成':(state.downloadFilter==='failed'?'失败任务':'已暂停'))))+'</strong><span>'+state.tasks.length+' 个</span></div>'+contextualAction+'</div>';
+        ? '<button class="download-toolbar-action" data-action="clear-completed">清理记录</button>' : '');
+    var title=state.downloadFilter==='all'?'全部任务':(state.downloadFilter==='downloading'?'正在进行':(state.downloadFilter==='completed'?'已完成':(state.downloadFilter==='failed'?'失败任务':'已暂停')));
     var list=filteredTasks();
     if(state.openTaskMenuId!==null&&!list.some(function(task){return String(task.id)===String(state.openTaskMenuId);}))state.openTaskMenuId=null;
+    var tools='<div class="download-toolbar"><strong>'+title+'</strong><span>'+list.length+' 项</span>'+contextualAction+'</div>';
     var staleError=state.tasksError&&state.tasks.length?'<div class="inline-status" role="alert">任务列表更新失败：'+esc(state.tasksError)+' <button data-refresh>重试</button></div>':'';
     var body=state.tasksLoading&&!state.tasks.length?loadingTaskRows():
       (state.tasksError&&!state.tasks.length?errorPanel('下载任务读取失败',state.tasksError,'refresh'):
-      (!list.length?empty('没有找到下载任务',state.downloadFilter==='all'?'从首页选择视频并解析后，下载任务会出现在这里。':'这个分类暂时没有任务。',state.downloadFilter==='all'?'去解析视频':'','go-home'):
+      (!list.length?empty('这里还没有任务',state.downloadFilter==='all'?'从首页选择视频，下载任务会显示在这里。':'这个分类暂时没有任务。',state.downloadFilter==='all'?'去首页':'','go-home'):
         '<div class="task-list">'+list.map(renderTask).join('')+'</div>'));
-    content.innerHTML='<div class="downloads-screen"><section class="download-overview" aria-label="下载概览">'+summary+tabs+tools+'</section><section class="download-content" aria-label="下载任务">'+staleError+body+'</section></div>';
+    content.innerHTML='<div class="downloads-screen">'+summary+tabs+tools+
+      '<section class="download-content" aria-label="下载任务">'+staleError+body+'</section></div>';
   }
+
   function loadDownloads() {
     if(state.tasksLoading)return;
     state.tasksLoading=true;state.tasksError='';if(state.view==='downloads'&&state.tab===1)renderDownloads();
@@ -599,10 +597,10 @@
       '</section>';
 
     var shortcuts='<section class="profile-content-section"><h2 class="profile-section-heading">下载管理</h2>' +
-      '<nav class="profile-shortcuts" aria-label="下载任务快捷筛选">' +
-      '<button class="profile-shortcut" data-action="download-all"><span class="profile-shortcut-icon">'+ICON.history+'</span><span class="profile-shortcut-copy"><strong>全部任务</strong><small>查看下载队列与任务记录</small></span>'+ICON.chevron+'</button>' +
-      '<button class="profile-shortcut" data-action="download-completed"><span class="profile-shortcut-icon">'+ICON.play+'</span><span class="profile-shortcut-copy"><strong>已完成</strong><small>打开或分享已保存的视频</small></span>'+ICON.chevron+'</button>' +
-      '<button class="profile-shortcut" data-action="download-failed"><span class="profile-shortcut-icon">'+ICON.close+'</span><span class="profile-shortcut-copy"><strong>失败任务</strong><small>查看失败原因并重新处理</small></span>'+ICON.chevron+'</button>' +
+      '<nav class="profile-shortcuts" aria-label="下载任务快捷入口">' +
+      '<button class="profile-shortcut" data-action="download-all"><span class="profile-shortcut-icon">'+ICON.history+'</span><span class="profile-shortcut-copy"><strong>全部任务</strong><small>'+state.tasks.length+' 条下载记录</small></span>'+ICON.chevron+'</button>' +
+      '<button class="profile-shortcut" data-action="download-completed"><span class="profile-shortcut-icon">'+ICON.play+'</span><span class="profile-shortcut-copy"><strong>已完成</strong><small>'+savedTasks.length+' 个已保存文件</small></span>'+ICON.chevron+'</button>' +
+      '<button class="profile-shortcut" data-action="download-failed"><span class="profile-shortcut-icon">'+ICON.close+'</span><span class="profile-shortcut-copy"><strong>失败任务</strong><small>'+state.tasks.filter(function(task){return task.status==='failed';}).length+' 条待处理记录</small></span>'+ICON.chevron+'</button>' +
       '</nav></section>';
 
     var s=state.settings||{};
