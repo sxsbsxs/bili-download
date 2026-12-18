@@ -1835,3 +1835,39 @@ textarea:focus-visible, [role="button"]:focus-visible, summary:focus-visible {
 @media (prefers-color-scheme: dark) {
   .download-toolbar-action { color: var(--md-primary-strong) !important; }
 }
+
+
+/* Touch and contrast finalisation — keep the existing rose/neutral system. */
+.search-option, .filter-chip, .search-history-chip {
+  min-height: 44px;
+}
+.search-submit {
+  min-height: 44px;
+  height: 44px;
+}
+.search-history-heading button {
+  min-height: 44px;
+}
+.setting-select, .setting-text {
+  min-height: 44px;
+  height: 44px;
+}
+.settings-disclosure-body .setting-select,
+.settings-disclosure-body .setting-text { min-height: 44px; height: 44px; }
+.small-save { min-height: 44px; }
+.modal-actions button { min-height: 44px; }
+.header-tool { min-width: 44px; min-height: 44px; }
+.download-toolbar button { min-height: 44px; color: var(--md-on-surface-variant); }
+.download-stat span, .download-toolbar span,
+.search-result-heading span, .search-history-heading button,
+.search-input::placeholder, .task-cover-placeholder,
+.setting-text::placeholder, .setting-footer,
+.header-search { color: var(--md-on-surface-variant); }
+.header-search { min-height: 44px; }
+@media (prefers-color-scheme: dark) {
+  .download-stat span, .download-toolbar span,
+  .search-result-heading span, .search-history-heading button,
+  .search-input::placeholder, .task-cover-placeholder,
+  .setting-text::placeholder, .setting-footer,
+  .header-search { color: var(--md-on-surface-variant); }
+}
