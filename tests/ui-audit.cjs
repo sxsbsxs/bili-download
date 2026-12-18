@@ -132,6 +132,10 @@ async function newPage(browser,name) {
     viewport:{width:393,height:852},deviceScaleFactor:2,isMobile:true,hasTouch:true,
     colorScheme:'light',reducedMotion:'reduce'
   });
+  await context.route('https://audit.invalid/**',route=>route.fulfill({
+    status:200,contentType:'image/svg+xml',
+    body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#9aa8b7"/></svg>'
+  }));
   await context.addInitScript(initBridge,{videos,tasks,account,settings,sections,spaceCards});
   const page=await context.newPage();
   page.setDefaultTimeout(15000);
@@ -152,7 +156,23 @@ async function shot(page,name,selector,fullPage) {
       dialogCount:document.querySelectorAll('.modal-card:not([hidden]),.modal:not([hidden]),[role="dialog"]:not([hidden])').length};
   });
   const file=path.join(OUT,name+'.png');
+  let navDisplay=null;
+  if(fullPage){
+    navDisplay=await page.evaluate(()=>{
+      const nav=document.getElementById('bottomNav');
+      if(!nav)return null;
+      const previous=nav.style.display;
+      nav.style.display='none';
+      return previous;
+    });
+  }
   await page.screenshot({path:file,fullPage:!!fullPage,animations:'disabled'});
+  if(fullPage && navDisplay!==null){
+    await page.evaluate(previous=>{
+      const nav=document.getElementById('bottomNav');
+      if(nav)nav.style.display=previous;
+    },navDisplay);
+  }
   captures.push({name,file:path.basename(file),page:page.__auditName,fullPage:!!fullPage,
     ...metrics,errors:page.__auditErrors.slice()});
 }
@@ -300,7 +320,7 @@ async function auditPersonalSpace(browser) {
   await a.context.close();
 
   const error=await newPage(browser,'index.html: section error');
-  await error.page.goto(file,{waitUntil:'load'});
+  await error.page.goto(file+'?auditError=section',{waitUntil:'load'});
   await error.page.waitForSelector('.profile');
   await error.page.locator('.shortcut[data-more="video"]').click();
   await error.page.waitForSelector('.detail-content .error-state');
@@ -385,9 +405,11 @@ async function auditVideoDetail(browser) {
   await page.locator('[data-action="expand-description"]').click();
   await shot(page,'33-video-detail-description-expanded','#detailContent',false);
   await page.locator('[data-detail-tab="comments"]').click();
+  await page.locator('#detail-comments').scrollIntoViewIfNeeded();
   await shot(page,'34-video-detail-comments','#detail-comments',false);
   await shot(page,'35-video-detail-comments-full','#detail-comments',true);
   await page.locator('[data-detail-tab="related"]').click();
+  await page.locator('#detail-related').scrollIntoViewIfNeeded();
   await paint(page,['.related-cover']);
   await shot(page,'36-video-detail-related','#detail-related',true);
   await page.locator('.detail-options summary').click();
