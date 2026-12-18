@@ -184,3 +184,85 @@
 @media (prefers-reduced-motion: reduce) {
   .page-video-detail .detail-options-chevron { transition: none; }
 }
+
+/* Bilibili video detail information tabs, placed directly under the player. */
+.page-video-detail .detail-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  min-height: 46px;
+  padding-inline: 16px;
+  align-items: stretch;
+  gap: 25px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255,255,255,.98);
+}
+.page-video-detail .detail-tab {
+  position: relative;
+  display: inline-flex;
+  min-height: 46px;
+  padding: 0 1px;
+  align-items: center;
+  gap: 4px;
+  color: #646d76;
+  font-size: 12px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.page-video-detail .detail-tab span {
+  color: var(--subtle);
+  font-size: 10px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.page-video-detail .detail-tab.active {
+  color: var(--pink-dark);
+  font-weight: 720;
+}
+.page-video-detail .detail-tab.active::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pink);
+  content: "";
+}
+.page-video-detail #detail-intro,
+.page-video-detail #detail-comments,
+.page-video-detail #detail-related { scroll-margin-top: 54px; }
+.page-video-detail .detail-overview-section {
+  margin-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.page-video-detail .comment-reply-button {
+  min-height: 36px;
+  padding: 0 11px;
+  gap: 6px;
+  border: 1px solid #eceef0;
+  border-radius: 18px;
+  background: #f7f8f9;
+  color: #68717a;
+  font-size: 11px;
+  font-weight: 600;
+}
+.page-video-detail .comment-reply-button svg { width: 14px; height: 14px; }
+.page-video-detail .comment-actions { gap: 10px; }
+.page-video-detail .comment-actions button:not(.comment-reply-button) {
+  min-height: 36px;
+  padding-inline: 5px;
+}
+.page-video-detail .related-section { margin-bottom: 16px; }
+@media (prefers-color-scheme: dark) {
+  .page-video-detail .detail-tabs {
+    background: rgba(27,29,33,.98);
+    border-color: var(--line);
+  }
+  .page-video-detail .comment-reply-button {
+    border-color: var(--line);
+    background: #24272d;
+    color: var(--muted);
+  }
+}
