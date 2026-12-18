@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff"><meta name="color-scheme" content="light"><meta name="referrer" content="strict-origin-when-cross-origin"><title>B站用户空间</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#151619" media="(prefers-color-scheme: dark)"><meta name="color-scheme" content="light dark"><meta name="referrer" content="strict-origin-when-cross-origin"><title>B站用户空间</title>
 <style>
-:root{color-scheme:light;--pink:#fb7299;--pink-dark:#e85d87;--ink:#20242a;--muted:#707983;--subtle:#999fa7;--line:#eceef0;--canvas:#f5f6f7;--safe:env(safe-area-inset-top,0px)}
+:root{color-scheme:light dark;--pink:#fb7299;--pink-dark:#e85d87;--ink:#20242a;--muted:#707983;--subtle:#999fa7;--line:#eceef0;--canvas:#f5f6f7;--safe:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--canvas);color:var(--ink);font-family:Roboto,"Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 .topbar{height:52px;padding:0 10px;position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:9px;background:#fff;border-bottom:1px solid var(--line)}.topbar button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#56606a}.topbar button:active{background:#fff0f5;color:var(--pink-dark)}.topbar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.topbar strong{flex:1;font-size:15px;font-weight:750}.topbar small{font-size:10px;color:var(--subtle)}
 main{max-width:860px;margin:0 auto;padding-bottom:30px}
@@ -16,6 +16,24 @@ main{max-width:860px;margin:0 auto;padding-bottom:30px}
 .skeleton{overflow:hidden;position:relative;border-radius:6px;background:#e9ecef}.skeleton:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:shine 1.25s infinite}.skeleton-card{padding:16px;background:#fff}.skeleton-line{height:12px;margin-top:10px}.skeleton-row{height:74px;margin-top:12px}@keyframes shine{to{transform:translateX(100%)}}
 @media(min-width:600px){.cover{height:220px}.profile{padding-inline:22px}.thumb{width:160px;height:90px}.section{border-radius:10px}}
 @media(prefers-reduced-motion:reduce){.skeleton:after{animation:none}}
+
+@media(prefers-color-scheme:dark){
+:root{--pink:#f08aac;--pink-dark:#f59ab7;--ink:#edf0f3;--muted:#b1b8c1;--subtle:#929aa5;--line:#30343b;--canvas:#151619}
+html,body{background:var(--canvas);color:var(--ink)}
+.topbar{background:#1c1e23;border-color:var(--line)}.topbar button{color:var(--muted)}
+.profile{background:var(--canvas)}.cover{background:linear-gradient(125deg,#222832,#392632 55%,#252a33)}
+.avatar{border-color:var(--canvas);background:#2b3037}
+.signature{color:var(--muted)}
+.section{background:var(--canvas);border-color:var(--line)}
+.section-heading h2,.name-line strong,.stat strong,.video-copy strong{color:var(--ink)}
+.stat,.stats{border-color:var(--line)}
+.level{background:#5a2c40;color:#ffd9e5}.vip{background:#493622;color:#e4bb7e}.official{background:#203b47;color:#9ad7e9}
+.follow.secondary{background:transparent;border-color:#714055;color:var(--pink-dark)}
+.batch{border-color:var(--line);color:var(--muted)}
+.thumb{background:#282b31}.video{border-color:var(--line)}
+.load-more{background:#282b31;color:var(--muted)}.load-more:active{background:#5a2c40;color:#ffd9e5}
+.skeleton{background:#2a2d33}.skeleton-card{background:var(--canvas)}
+}
 </style></head><body>
 <header class="topbar"><button data-action="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><strong>UP 主空间</strong><small>个人主页</small><button data-action="refresh" aria-label="刷新"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/></svg></button></header>
 <main id="space"><section class="skeleton-card"><div class="skeleton" style="height:170px"></div><div class="skeleton skeleton-line" style="width:55%"></div><div class="skeleton skeleton-line" style="width:80%"></div><div class="skeleton skeleton-row"></div><div class="skeleton skeleton-row"></div></section></main><div id="toast" class="toast" role="status" aria-live="polite"></div>
