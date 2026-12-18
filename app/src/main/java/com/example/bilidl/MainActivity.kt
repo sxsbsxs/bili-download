@@ -2905,7 +2905,7 @@ class MainActivity : FragmentActivity(), BiliVdlUiHost {
             body,
             FrameLayout.LayoutParams(match, replySheetHeight, Gravity.BOTTOM)
         )
-        replyPage.addOnTouchListener(object : View.OnTouchListener {
+        dragHandle.setOnTouchListener(object : View.OnTouchListener {
             private var downY = 0f
             private var dragging = false
             override fun onTouch(view: View, event: android.view.MotionEvent): Boolean {
