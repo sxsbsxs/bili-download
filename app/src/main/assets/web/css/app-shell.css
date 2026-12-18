@@ -984,7 +984,7 @@ h1, h2, h3, p { margin: 0; }
   border: 0;
   border-radius: 12px;
   background: #f0f2f5;
-  color: #757d88;
+  color: var(--md-on-surface-variant);
 }
 .header-search span { font-size: 14px; }
 .header-action { width: 42px; height: 42px; }
@@ -1167,7 +1167,7 @@ h1, h2, h3, p { margin: 0; }
   font-weight: 720;
 }
 .download-stat span {
-  color: #858e98;
+  color: var(--md-on-surface-variant);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -1214,7 +1214,7 @@ h1, h2, h3, p { margin: 0; }
 .download-toolbar button {
   min-height: 34px;
   padding-inline: 8px;
-  color: #777f89;
+  color: var(--md-on-surface-variant);
   font-size: 12px;
 }
 .task-list {
@@ -1382,7 +1382,7 @@ h1, h2, h3, p { margin: 0; }
   .download-summary { padding-inline: 10px; }
   .download-stat { padding-inline: 6px; gap: 5px; }
   .download-stat strong { font-size: 18px; }
-  .download-stat span { font-size: 11px; }
+  .download-stat span { font-size: 11px; color: var(--md-on-surface-variant); }
   .task-list { padding-inline: 9px; }
   .task-card { padding: 11px; }
   .task-cover { width: 96px; }
@@ -1431,11 +1431,11 @@ h1, h2, h3, p { margin: 0; }
 .profile-overview {
   display: flex;
   margin: 12px;
-  padding: 17px 16px 15px;
+  padding: var(--space-4);
   flex-direction: column;
-  gap: 15px;
+  gap: var(--space-3);
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: #fff;
   box-shadow: none;
 }
@@ -1474,7 +1474,7 @@ h1, h2, h3, p { margin: 0; }
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   gap: 0;
-  padding-top: 13px;
+  padding-top: var(--space-3);
   border-top: 1px solid #edf0f3;
 }
 .profile-metric {
@@ -1505,12 +1505,12 @@ h1, h2, h3, p { margin: 0; }
 .profile-stats-note {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   color: var(--md-on-surface-variant);
   font-size: 11.5px;
 }
 .profile-stats-note button {
-  min-height: 36px;
+  min-height: 44px;
   padding-inline: 4px;
   color: var(--md-primary);
   font-size: 11.5px;
@@ -1522,20 +1522,20 @@ h1, h2, h3, p { margin: 0; }
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
   margin: 0 12px;
-  padding: 9px 5px;
-  border-radius: 14px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-md);
   background: #fff;
 }
 .profile-shortcut {
   display: flex;
   min-width: 0;
   min-height: 68px;
-  padding: 7px 4px;
+  padding: var(--space-2) var(--space-1);
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  color: #58616c;
+  gap: var(--space-2);
+  color: var(--md-on-surface-variant);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -1563,7 +1563,7 @@ h1, h2, h3, p { margin: 0; }
 .profile-shortcut:active .profile-shortcut-icon { color: var(--md-primary); }
 
 .settings-section-title {
-  margin: 20px 16px 4px;
+  margin: var(--space-5) var(--space-4) var(--space-1);
   color: #252a30;
   font-size: 16px;
   line-height: 22px;
@@ -1571,19 +1571,19 @@ h1, h2, h3, p { margin: 0; }
 }
 .settings-disclosure {
   display: block;
-  margin: 9px 12px 0;
+  margin: var(--space-2) var(--space-3) 0;
   overflow: hidden;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: #fff;
 }
 .settings-disclosure-summary {
   display: flex;
-  min-height: 62px;
-  padding: 10px 16px;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--space-4);
   cursor: pointer;
   list-style: none;
   -webkit-tap-highlight-color: transparent;
@@ -1594,7 +1594,7 @@ h1, h2, h3, p { margin: 0; }
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
 }
 .settings-disclosure-copy strong {
   color: #2a3037;
@@ -1613,7 +1613,7 @@ h1, h2, h3, p { margin: 0; }
 .settings-disclosure-chevron {
   width: 8px;
   height: 8px;
-  margin: -4px 3px 0 0;
+  margin: -4px 4px 0 0;
   flex: 0 0 auto;
   border-right: 1.6px solid var(--md-on-surface-variant);
   border-bottom: 1.6px solid var(--md-on-surface-variant);
@@ -1627,12 +1627,12 @@ h1, h2, h3, p { margin: 0; }
 .settings-disclosure[open] .settings-disclosure-summary {
   border-bottom: 1px solid #f0f2f4;
 }
-.settings-disclosure-body { padding-bottom: 4px; }
+.settings-disclosure-body { padding-bottom: var(--space-1); }
 .settings-disclosure-body .setting-row:first-child,
 .settings-disclosure-body .setting-link:first-child { border-top: 0; }
 .settings-disclosure-body .setting-row {
-  min-height: 62px;
-  padding: 10px 15px;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
 }
 .settings-disclosure-body .setting-copy strong {
   font-size: 13.5px;
@@ -1647,7 +1647,7 @@ h1, h2, h3, p { margin: 0; }
   font-size: 12px;
 }
 .settings-disclosure-body .setting-link {
-  min-height: 54px;
+  min-height: 56px;
 }
 .settings-disclosure-body .setting-link span { font-size: 13.5px; }
 .settings-disclosure-body .setting-link em { font-size: 11.5px; }
@@ -1660,24 +1660,24 @@ h1, h2, h3, p { margin: 0; }
 }
 .profile-loading { min-height: 164px; }
 .profile-avatar-skeleton { width: 60px; height: 60px; flex: 0 0 auto; border-radius: 50%; }
-.profile-copy-skeleton { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 9px; }
+.profile-copy-skeleton { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: var(--space-2); }
 .profile-copy-skeleton span:first-child { width: 116px; height: 17px; }
 .profile-copy-skeleton span:last-child { width: 160px; height: 12px; }
 .profile-metric-skeleton { height: 35px; border-radius: 6px; }
 .profile-shortcuts-skeleton {
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 10px;
-  margin: 0 12px;
-  padding: 14px 8px;
+  gap: var(--space-2);
+  margin: 0 var(--space-3);
+  padding: var(--space-4) var(--space-2);
   border-radius: 14px;
   background: #fff;
 }
 .profile-shortcuts-skeleton span { height: 42px; border-radius: 7px; }
 .settings-disclosure-skeleton {
   display: grid;
-  gap: 9px;
-  margin: 10px 12px;
+  gap: var(--space-2);
+  margin: var(--space-3) var(--space-3);
 }
 .settings-disclosure-skeleton span { height: 58px; border-radius: 12px; }
 
@@ -1689,12 +1689,12 @@ h1, h2, h3, p { margin: 0; }
 
 /* Small-screen account identity and stats stay on one readable path. */
 @media (max-width: 380px) {
-  .profile-overview { margin: 10px; padding: 15px 13px 13px; }
+  .profile-overview { margin: var(--space-3); padding: var(--space-3); }
   .profile-overview .profile-avatar { width: 54px; height: 54px; }
   .profile-overview .profile-state { padding-inline: 10px; }
-  .profile-shortcuts { margin-inline: 10px; }
-  .settings-disclosure { margin-inline: 10px; }
-  .settings-section-title { margin-inline: 14px; }
+  .profile-shortcuts { margin-inline: var(--space-3); }
+  .settings-disclosure { margin-inline: var(--space-3); }
+  .settings-section-title { margin-inline: var(--space-4); }
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -1808,10 +1808,10 @@ textarea:focus-visible, [role="button"]:focus-visible, summary:focus-visible {
 /* Failure detail is visible on the task itself, with the full record still in Details. */
 .task-error-inline {
   display: -webkit-box;
-  margin: 9px 0 0;
-  padding: 8px 10px;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--md-error-container);
   color: var(--md-error);
   font-size: 12px;
