@@ -234,7 +234,7 @@
     else if(state.feedError&&state.feed.length===0)body=errorPanel('视频暂时无法加载',state.feedError,'refresh');
     else if(!state.feed.length)body=empty('暂时没有视频','稍后再试，或切换其他分区。','重新加载','refresh');
     else body='<section class="home-feed-section" aria-label="推荐视频">' +
-      '<div class="home-feed-heading"><h2>为你推荐</h2><span>'+state.feed.length+' 个视频</span></div>' +
+      '<div class="home-feed-heading"><h2>为你推荐</h2></div>' +
       '<div class="video-grid">'+state.feed.map(homeVideoCard).join('')+'</div></section>' +
       (state.feedHasMore?'<button class="load-more" data-load-more>'+ (state.feedLoading?'正在加载…':'继续加载')+'</button>':'<div class="inline-status">已经到底了</div>');
     content.innerHTML=channels+body;
@@ -481,7 +481,7 @@
     var menu=card.querySelector('[data-task-menu]');
     if(!menu)return;
     var id=button.getAttribute('data-task-id');
-    var shouldOpen=String(state.openTaskMenuId||'')!==String(id);
+    var shouldOpen=state.openTaskMenuId===null||String(state.openTaskMenuId)!==String(id);
     closeTaskMenus();
     if(shouldOpen)state.openTaskMenuId=id;
     menu.hidden=!shouldOpen;
@@ -511,12 +511,12 @@
       var size=Number(task.outputBytes)||0;
       if(size>0)savedBytes+=size;else unknownSizes=true;
     });
-    var storageValue=!state.profileStatsReady?'统计中':
+    var storageValue=!state.profileStatsReady?(state.profileStatsLoading?'统计中':'暂不可用'):
       (!savedTasks.length?'0 B':(unknownSizes?'部分未知':(fmtSize(savedBytes)||'0 B')));
     var runningCount=state.tasks.filter(function(task){
       return task.status==='downloading'||task.status==='queued';
     }).length;
-    var runningValue=state.profileStatsLoading&&!state.profileStatsReady?'…':String(runningCount);
+    var runningValue=!state.profileStatsReady?(state.profileStatsLoading?'…':'—'):String(runningCount);
     var accountStatus=a.status|| (a.loggedIn?'B 站账号已连接':'尚未连接 B 站账号');
     var card='<section class="profile-overview">' +
       '<div class="profile-identity"><div class="profile-avatar">'+avatarHtml+'</div>' +
