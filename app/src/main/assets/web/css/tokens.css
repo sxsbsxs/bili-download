@@ -91,7 +91,7 @@
   --subtle: var(--md-on-surface-variant);
   --line: var(--md-outline-variant);
   --line-strong: var(--md-outline);
-  --canvas: var(--md-surface-card);
+  --canvas: var(--md-surface);
   --raised: var(--md-surface-low);
   --skeleton: var(--md-surface-high);
   --safe-top: env(safe-area-inset-top, 0px);
