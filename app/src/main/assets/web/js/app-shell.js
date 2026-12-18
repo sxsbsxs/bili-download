@@ -389,7 +389,8 @@
 
   function statusLabel(task) { return statusNames[task.status]||'等待中'; }
   function renderTask(task,index) {
-    var pct=Math.max(0,Math.min(100,Number(task.progress)||0));
+    var rawPct=Math.max(0,Math.min(100,Number(task.progress)||0));
+    var pct=task.status==='completed'?100:rawPct;
     var cover=imageUrl(task.cover);
     var image=cover
       ? '<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async" data-image-type="task">'
@@ -404,6 +405,7 @@
     }else if(task.status==='completed'&&task.saved){
       primaryAction='open';primaryLabel='打开视频';primaryIcon=ICON.play;
     }
+    var ringClass=task.status==='failed'?'failed':(task.status==='completed'?'completed':'');
     var menuOpen=String(state.openTaskMenuId||'')===String(task.id);
     var menu='<div class="task-menu" data-task-menu role="group" aria-label="更多任务操作"'+(menuOpen?'':' hidden')+'>' +
       '<button data-task-action="details" data-task-id="'+esc(task.id)+'">下载详情</button>';
@@ -416,11 +418,11 @@
       '<div class="task-head"><div class="task-cover">'+image+'</div>' +
       '<div class="task-main"><div class="task-title-row"><h3 class="task-title">'+esc(task.title||'下载任务')+'</h3>' +
       '<span class="task-state '+esc(task.status)+'">'+statusLabel(task)+'</span></div>' +
-      '<div class="task-meta"><span>'+esc(task.quality||'')+'</span><span>'+esc(task.uploader||'')+'</span></div></div></div>' +
+      '<div class="task-meta"><span>'+esc(task.quality||'')+'</span><span>'+esc(task.uploader||'')+'</span></div></div>' +
+      '<button class="task-primary-action task-progress-action '+ringClass+'" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'" aria-label="'+esc(primaryLabel)+'" title="'+esc(primaryLabel)+'" style="--task-progress:'+pct+'%"><span class="task-ring-inner"><span class="task-action-icon">'+primaryIcon+'</span></span></button></div>' +
       (task.status==='failed'&&task.detail?'<p class="task-error-inline" role="alert">失败原因：'+esc(task.detail)+'</p>':'')+
       '<div class="task-progress '+progressClass+'" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>' +
-      '<div class="task-progress-meta"><span class="task-speed">'+esc(progressText)+'</span><strong>'+pct+'%</strong></div>' +
-      '<div class="task-actions"><button class="task-primary-action" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'" aria-label="'+esc(primaryLabel)+'" title="'+esc(primaryLabel)+'"><span class="task-action-icon">'+primaryIcon+'</span><span class="task-action-label">'+esc(primaryLabel)+'</span></button>' +
+      '<div class="task-progress-meta"><span class="task-speed">'+esc(progressText)+'</span><strong>'+pct+'%</strong>' +
       '<div class="task-more-wrap"><button class="task-more-button" data-task-menu-toggle data-task-id="'+esc(task.id)+'" aria-label="更多操作" aria-haspopup="true" aria-expanded="'+(menuOpen?'true':'false')+'">'+ICON.more+'</button>'+menu+'</div></div></article>';
   }
   function filteredTasks() {
