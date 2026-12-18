@@ -19,7 +19,9 @@
     empty:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg>',
     chevron:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>',
     close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
-    trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7"/></svg>'
+    trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7"/></svg>',
+    folder:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h6l2 2h8v7.5a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 17.5zM4 10h16"/></svg>',
+    history:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v4.5l3 1.5"/></svg>'
   };
 
   var state = {
@@ -48,6 +50,9 @@
     account:null,
     settings:null,
     profileLoading:false,
+    profileStatsLoading:false,
+    profileStatsReady:false,
+    profileStatsError:'',
     history:[],
     busy:false
   };
@@ -206,7 +211,7 @@
     return '<article class="video-grid-card" data-video="'+index+'" role="button" tabindex="0" aria-label="打开视频：'+esc(video.title||'未命名视频')+'">' +
       '<div class="video-grid-cover">'+image+(video.duration?'<span class="video-duration">'+esc(video.duration)+'</span>':'')+'</div>' +
       '<h3 class="video-grid-title">'+esc(video.title||'未命名视频')+'</h3>' +
-      '<div class="video-grid-meta"><span class="video-grid-author">UP · '+esc(author)+'</span>' +
+      '<div class="video-grid-meta"><span class="video-grid-author">创作者 · '+esc(author)+'</span>' +
       (play?'<span class="video-grid-play">播放 '+esc(play)+'</span>':'')+'</div></article>';
   }
   function homeLoadingGrid() {
@@ -267,7 +272,7 @@
     setSearchExpanded(false);render();
   }
   function renderSearch() {
-    header.innerHTML=headerTitle('搜索','视频、番剧、影视与 UP 主',
+    header.innerHTML=headerTitle('搜索','视频、番剧、影视与创作者',
       '<button class="header-tool" data-close-search>'+ICON.back+'返回</button>');
     var cats='<div class="search-options">'+categoryNames.map(function(c){
       return '<button class="search-option'+(state.searchCategory===c.id?' active':'')+'" data-category="'+c.id+'">'+c.label+'</button>';
@@ -385,8 +390,11 @@
     var tabs='<div class="download-filter" role="tablist" aria-label="下载任务筛选">'+filters.map(function(f){
       return '<button class="filter-chip'+(state.downloadFilter===f[0]?' active':'')+'" data-download-filter="'+f[0]+'" role="tab" aria-selected="'+(state.downloadFilter===f[0]?'true':'false')+'">'+f[1]+'</button>';
     }).join('')+'</div>';
-    var tools='<div class="download-toolbar"><span>全部 '+state.tasks.length+' 项</span><div>' +
-      '<button data-action="retry-failed">重试失败</button><button data-action="clear-completed">清理完成</button></div></div>';
+    var tools='<div class="download-toolbar"><span>共 '+state.tasks.length+' 个任务</span>' +
+      '<div class="download-manage-wrap"><button class="download-manage-button" data-download-manage-toggle aria-haspopup="menu" aria-expanded="false">管理 '+ICON.more+'</button>' +
+      '<div class="download-manage-menu" data-download-manage-menu role="menu" hidden>' +
+      '<button role="menuitem" data-download-manage-action="retry-failed"'+(failed?'':' disabled')+'>重试失败任务</button>' +
+      '<button role="menuitem" data-download-manage-action="clear-completed"'+(completed?'':' disabled')+'>清理已完成任务</button></div></div></div>';
     var list=filteredTasks();
     var body=state.tasksLoading&&!state.tasks.length?'<div class="inline-status">正在读取下载任务…</div>':
       (!list.length?empty('没有找到下载任务',state.downloadFilter==='all'?'从首页打开视频并选择下载后，任务会出现在这里。':'这个分类暂时没有任务。'):
@@ -411,7 +419,7 @@
     var rows=[
       ['状态',statusLabel(task)],
       ['画质',task.quality||'—'],
-      ['UP 主',task.uploader||'—'],
+      ['作者',task.uploader||'—'],
       ['进度',Math.max(0,Math.min(100,Number(task.progress)||0))+'%'],
       ['已下载',fmtSize(task.downloadedBytes)||'—'],
       ['总大小',fmtSize(task.totalBytes)||'—'],
@@ -444,6 +452,20 @@
     Array.prototype.forEach.call(content.querySelectorAll('[data-task-menu]'),function(menu){menu.hidden=true;});
     Array.prototype.forEach.call(content.querySelectorAll('[data-task-menu-toggle]'),function(button){button.setAttribute('aria-expanded','false');});
   }
+  function closeDownloadsMenu() {
+    var menu=content.querySelector('[data-download-manage-menu]');
+    var button=content.querySelector('[data-download-manage-toggle]');
+    if(menu)menu.hidden=true;
+    if(button)button.setAttribute('aria-expanded','false');
+  }
+  function toggleDownloadsMenu(button) {
+    var menu=content.querySelector('[data-download-manage-menu]');
+    if(!menu)return;
+    var shouldOpen=menu.hidden;
+    closeDownloadsMenu();
+    menu.hidden=!shouldOpen;
+    button.setAttribute('aria-expanded',shouldOpen?'true':'false');
+  }
   function toggleTaskMenu(button) {
     var card=button.closest('.task-card');
     if(!card)return;
@@ -456,24 +478,51 @@
   }
 
   function renderProfile() {
-    header.innerHTML=headerTitle('我的','账号与应用设置',
-      '<button class="header-tool" data-refresh>'+ICON.refresh+'</button>');
+    header.innerHTML=headerTitle('我的','',
+      '<button class="header-tool" data-refresh aria-label="刷新账号与统计">'+ICON.refresh+'</button>');
     if(state.profileLoading&&!state.account){
-      content.innerHTML='<section class="profile-card"><div class="skeleton" style="width:54px;height:54px;border-radius:50%"></div>' +
-        '<div style="flex:1"><div class="skeleton" style="width:104px;height:14px"></div>' +
-        '<div class="skeleton" style="width:160px;height:10px;margin-top:9px"></div></div></section>' +
-        '<div class="settings-group"><div class="settings-heading">下载偏好</div>' +
-        Array(6).fill('<div class="setting-row"><div class="skeleton" style="width:120px;height:12px"></div><div class="skeleton" style="width:76px;height:30px"></div></div>').join('') +
-        '</div><div class="settings-group"><div class="settings-heading">关于 BiliDl</div>' +
-        '<div class="setting-row"><div class="skeleton" style="width:120px;height:12px"></div></div></div>';
+      content.innerHTML='<section class="profile-overview profile-loading">' +
+        '<div class="profile-identity"><div class="skeleton profile-avatar-skeleton"></div>' +
+        '<div class="profile-copy-skeleton"><span class="skeleton"></span><span class="skeleton"></span></div></div>' +
+        '<div class="profile-metrics"><div class="skeleton profile-metric-skeleton"></div><div class="skeleton profile-metric-skeleton"></div></div></section>' +
+        '<div class="profile-shortcuts-skeleton"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>' +
+        '<div class="settings-section-title">下载设置</div>' +
+        '<div class="settings-disclosure-skeleton"><span class="skeleton"></span><span class="skeleton"></span></div>';
       return;
     }
+
     var a=state.account||{name:'未登录',status:'尚未连接 B 站账号',loggedIn:false};
     var avatar=imageUrl(a.avatar);
     var avatarHtml=avatar?'<img src="'+esc(avatar)+'" alt="" data-image-type="avatar">':esc((a.name||'B').charAt(0));
-    var card='<section class="profile-card"><div class="profile-avatar">'+avatarHtml+'</div>' +
-      '<div class="profile-account"><strong>'+esc(a.name||'B站用户')+'</strong><span>'+esc(a.status||'')+'</span></div>' +
-      '<button class="profile-state '+(a.loggedIn?'logged':'')+'" data-action="'+(a.loggedIn?'account-center':'login')+'">'+(a.loggedIn?'账号中心':'授权登录')+'</button></section>';
+    var savedTasks=state.tasks.filter(function(task){return !!task.saved;});
+    var savedBytes=0,unknownSizes=false;
+    savedTasks.forEach(function(task){
+      var size=Number(task.outputBytes)||0;
+      if(size>0)savedBytes+=size;else unknownSizes=true;
+    });
+    var storageValue=!state.profileStatsReady?'统计中':
+      (!savedTasks.length?'0 B':(unknownSizes?'部分未知':(fmtSize(savedBytes)||'0 B')));
+    var runningCount=state.tasks.filter(function(task){
+      return task.status==='downloading'||task.status==='queued';
+    }).length;
+    var runningValue=state.profileStatsLoading&&!state.profileStatsReady?'…':String(runningCount);
+    var accountStatus=a.status|| (a.loggedIn?'B 站账号已连接':'尚未连接 B 站账号');
+    var card='<section class="profile-overview">' +
+      '<div class="profile-identity"><div class="profile-avatar">'+avatarHtml+'</div>' +
+      '<div class="profile-account"><strong>'+esc(a.name||'B站用户')+'</strong><span>'+esc(accountStatus)+'</span></div>' +
+      '<button class="profile-state '+(a.loggedIn?'logged':'')+'" data-action="'+(a.loggedIn?'account-center':'login')+'">'+(a.loggedIn?'账号中心':'授权登录')+'</button></div>' +
+      '<div class="profile-metrics">' +
+      '<div class="profile-metric"><strong>'+esc(storageValue)+'</strong><span>已保存占用 · '+savedTasks.length+' 个文件</span></div>' +
+      '<div class="profile-metric"><strong>'+esc(runningValue)+'</strong><span>进行中任务</span></div></div>' +
+      (state.profileStatsError?'<p class="profile-stats-note">下载统计暂不可用，<button data-refresh>重新读取</button></p>':'')+
+      '</section>';
+
+    var shortcuts='<nav class="profile-shortcuts" aria-label="常用入口">' +
+      '<button class="profile-shortcut" data-action="local-resources"><span class="profile-shortcut-icon">'+ICON.folder+'</span><span>本地文件</span></button>' +
+      '<button class="profile-shortcut" data-action="download-history"><span class="profile-shortcut-icon">'+ICON.history+'</span><span>下载历史</span></button>' +
+      '<button class="profile-shortcut" data-action="clear-cache"><span class="profile-shortcut-icon">'+ICON.trash+'</span><span>清理缓存</span></button>' +
+      '</nav>';
+
     var s=state.settings||{};
     function selectRow(label,desc,key,options,index){
       return '<div class="setting-row"><div class="setting-copy"><strong>'+esc(label)+'</strong><span>'+esc(desc||'')+'</span></div>' +
@@ -491,49 +540,63 @@
         options.map(function(value){return '<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(value)+'</option>';}).join('') +
         '</select></div></div>';
     }
+    function disclosure(title,summary,body,open){
+      return '<details class="settings-disclosure"'+(open?' open':'')+'><summary class="settings-disclosure-summary">' +
+        '<span class="settings-disclosure-copy"><strong>'+esc(title)+'</strong><small>'+esc(summary)+'</small></span>' +
+        '<span class="settings-disclosure-chevron" aria-hidden="true"></span></summary><div class="settings-disclosure-body">'+body+'</div></details>';
+    }
+
     var quality=selectRow('默认画质','下载时优先选择的清晰度','quality',qualityNames,s.qualityIndex||0);
-    var concurrency=selectRow('下载连接数','当前默认 128；高连接数可能增加 CDN 限流风险','concurrent',connectionNames,s.concurrencyIndex===undefined?8:s.concurrencyIndex);
+    var concurrency=selectRow('下载连接数','连接越多不一定越快，过高可能被限流','concurrent',connectionNames,s.concurrencyIndex===undefined?8:s.concurrencyIndex);
+    var duplicate=selectRow('同名文件处理','保存位置存在同名文件时','duplicate_file_policy',['自动添加序号','保留原文件名'],s.duplicateFilePolicyIndex||0);
+    var basic=disclosure('下载偏好','默认画质、连接数、文件冲突',quality+concurrency+
+      switchRow('仅 Wi-Fi 下载','移动网络下不自动开始下载','wifi_only',!!s.wifiOnly)+duplicate,true);
+
     var codec=selectRow('优先视频编码','只影响同画质下的编码选择','preferred_video_codec',['自动（兼容优先）','AVC / H.264','HEVC / H.265','AV1'],s.preferredVideoCodecIndex||0);
     var batch=selectRow('批量画质不一致','视频无法达到所选清晰度时的处理方式','batch_quality_mismatch',['自动降级','询问后继续','跳过该视频'],s.batchQualityMismatchIndex||0);
-    var source=selectRow('下载线路','自动探测会尝试可用的 B 站 CDN','download_source_mode',['默认线路','自动探测','自定义 Host'],s.downloadSourceMode===undefined?1:s.downloadSourceMode);
-    var duplicate=selectRow('同名文件处理','目标文件已存在时的操作','duplicate_file_policy',['自动添加序号','保留原文件名'],s.duplicateFilePolicyIndex||0);
-    var mp4=textSelectRow('MP4 容器扩展名','仅修改保存扩展名，不改变编码','mp4_output_extension',['mp4','m4v','mpeg4'],s.mp4OutputExtension||'mp4');
-    var flv=textSelectRow('FLV 容器扩展名','仅修改保存扩展名，不改变编码','flv_output_extension',['flv','blv','hlv'],s.flvOutputExtension||'flv');
-    var network=s.wifiOnly;
-    var basic='<section class="settings-group"><div class="settings-heading">下载偏好</div>'+quality+concurrency+codec+batch+source+duplicate+
-      switchRow('仅 Wi-Fi 下载','移动网络下不自动开始下载','wifi_only',!!network)+
-      switchRow('自动刷新失效地址','遇到 CDN 地址失效时尝试重新获取','auto_refresh_expired_urls',s.autoRefreshExpiredUrls!==false)+
+    var mp4=textSelectRow('MP4 容器扩展名','只修改保存扩展名，不改变编码','mp4_output_extension',['mp4','m4v','mpeg4'],s.mp4OutputExtension||'mp4');
+    var flv=textSelectRow('FLV 容器扩展名','只修改保存扩展名，不改变编码','flv_output_extension',['flv','blv','hlv'],s.flvOutputExtension||'flv');
+    var media=disclosure('媒体与文件','编码、附加内容、文件名',
+      codec+batch+
       switchRow('默认下载封面','保存视频时同时保存封面','default_download_cover',!!s.defaultDownloadCover)+
       switchRow('默认下载弹幕','保存时附带弹幕数据','default_download_danmaku',!!s.defaultDownloadDanmaku)+
       switchRow('默认下载字幕','有字幕时同时保存字幕文件','default_download_subtitles',!!s.defaultDownloadSubtitles)+
-      mp4+flv+'</section>';
-    var customHost='<section class="settings-group"><div class="settings-heading">自定义下载 Host</div>' +
-      '<div class="setting-row setting-text-row"><div class="setting-copy"><strong>CDN Host</strong><span>只接受 bilivideo.com 或 akamaized.net 域名</span></div>' +
-      '<div class="setting-control"><input class="setting-text" id="customSourceHost" value="'+esc(s.downloadSourceHost||'')+'" placeholder="upos-sz-mirrorali.bilivideo.com"></div>' +
-      '<button class="small-save" data-save-setting="download_source_custom_host" data-input-id="customSourceHost">保存</button></div></section>';
-    var retries=selectRow('失败重试次数','自动重试次数','download_retry_count',['不重试','1 次','3 次','5 次'],({0:0,1:1,3:2,5:3})[s.downloadRetryCount]||0);
-    var template='<section class="settings-group"><div class="settings-heading">文件命名</div>' +
-      '<div class="setting-row setting-template-row"><div class="setting-copy"><strong>视频文件名模板</strong><span>支持 {AV号}、{视频标题}、{分P标题}、{UP主名称}、{分P序号}</span></div>' +
-      '<input class="setting-text template-input" id="videoNameTemplate" value="'+esc(s.videoNameTemplate||'AV{AID}-{VideoName}-{Page}')+'" data-template-value="file_name_template_video"></div>' +
+      mp4+flv+
+      '<div class="setting-row setting-template-row"><div class="setting-copy"><strong>视频文件名模板</strong><span>支持 AV 号、标题、分 P 标题和序号变量</span></div>' +
+      '<input class="setting-text template-input" id="videoNameTemplate" value="'+esc(s.videoNameTemplate||'AV{AID}-{VideoName}-{Page}')+'" data-template-value="file_name_template_video"></div>'+
       '<div class="setting-row setting-template-row"><div class="setting-copy"><strong>音频文件名模板</strong><span>独立设置音频保存名称</span></div>' +
-      '<input class="setting-text template-input" id="audioNameTemplate" value="'+esc(s.audioNameTemplate||'AV{AID}-{VideoName}-音频-{Page}')+'" data-template-value="file_name_template_audio"></div>' +
-      '<div class="setting-row setting-template-row"><div class="setting-copy"><strong>音视频合并文件名模板</strong><span>用于合并后的成品文件</span></div>' +
-      '<input class="setting-text template-input" id="mixedNameTemplate" value="'+esc(s.mixedNameTemplate||'AV{AID}-{VideoName}-{Page}')+'" data-template-value="file_name_template_mixed"></div></section>';
+      '<input class="setting-text template-input" id="audioNameTemplate" value="'+esc(s.audioNameTemplate||'AV{AID}-{VideoName}-音频-{Page}')+'" data-template-value="file_name_template_audio"></div>'+
+      '<div class="setting-row setting-template-row"><div class="setting-copy"><strong>合并文件名模板</strong><span>用于音视频合并后的成品</span></div>' +
+      '<input class="setting-text template-input" id="mixedNameTemplate" value="'+esc(s.mixedNameTemplate||'AV{AID}-{VideoName}-{Page}')+'" data-template-value="file_name_template_mixed"></div>',false);
+
+    var source=selectRow('下载线路','自动选择可用的 B 站视频服务器','download_source_mode',['默认线路','自动探测','自定义服务器'],s.downloadSourceMode===undefined?1:s.downloadSourceMode);
+    var retries=selectRow('失败重试次数','下载中断后自动重试','download_retry_count',['不重试','1 次','3 次','5 次'],({0:0,1:1,3:2,5:3})[s.downloadRetryCount]||0);
+    var network=disclosure('连接与重试','下载线路、地址刷新、失败恢复',
+      source+
+      switchRow('自动刷新失效地址','下载地址失效时重新获取','auto_refresh_expired_urls',s.autoRefreshExpiredUrls!==false)+
+      retries+
+      (Number(s.downloadSourceMode)===2
+        ? '<div class="setting-row setting-text-row"><div class="setting-copy"><strong>自定义服务器地址</strong><span>只支持 bilivideo.com 或 akamaized.net 域名</span></div>' +
+          '<div class="setting-control"><input class="setting-text" id="customSourceHost" value="'+esc(s.downloadSourceHost||'')+'" placeholder="upos-sz-mirrorali.bilivideo.com"></div>' +
+          '<button class="small-save" data-save-setting="download_source_custom_host" data-input-id="customSourceHost">保存</button></div>'
+        : ''),false);
+
     var updates=s.autoCheckUpdate!==false;
-    var storage='<section class="settings-group"><div class="settings-heading">存储与维护</div>'+
+    var storage=disclosure('保存与维护','文件目录和应用维护',
       '<button class="setting-link" data-action="choose-directory"><span>下载保存目录</span><em>'+esc(s.downloadPath||'Download/BiliDl')+' '+ICON.chevron+'</em></button>'+
-      retries+switchRow('自动检查更新','启动时检查 GitHub Releases','auto_check_update',updates)+
-      '<button class="setting-link" data-action="clear-cache"><span>清理临时缓存</span><em>释放临时空间 '+ICON.chevron+'</em></button>'+
-      '</section>';
-    var about='<section class="settings-group"><div class="settings-heading">关于 BiliDl</div>'+
+      switchRow('自动检查更新','启动时检查 GitHub Releases','auto_check_update',updates)+
+      '<button class="setting-link" data-action="clear-cache"><span>清理临时缓存</span><em>不会删除已保存的视频 '+ICON.chevron+'</em></button>',false);
+    var about=disclosure('关于 BiliDl','项目与版本',
       '<button class="setting-link" data-action="repository"><span>GitHub 项目</span><em>查看源代码 '+ICON.chevron+'</em></button>'+
-      '<button class="setting-link" data-action="check-updates"><span>检查应用更新</span><em>查看最新版本 '+ICON.chevron+'</em></button>'+
-      '</section><div class="setting-footer">BiliDl · B站视频下载器<br>界面由 HTML 渲染，下载与媒体处理由 Android 原生服务执行。</div>';
-    content.innerHTML=card+basic+(Number(s.downloadSourceMode)===2?customHost:'')+template+storage+about;
+      '<button class="setting-link" data-action="check-updates"><span>检查应用更新</span><em>查看最新版本 '+ICON.chevron+'</em></button>',false);
+    content.innerHTML=card+shortcuts+'<div class="settings-section-title">下载设置</div>'+basic+media+network+storage+about;
   }
   function loadProfile() {
-    if(state.profileLoading)return;
-    state.profileLoading=true;renderProfile();
+    if(state.profileLoading||state.profileStatsLoading)return;
+    state.profileLoading=true;
+    state.profileStatsLoading=true;
+    state.profileStatsError='';
+    renderProfile();
     request('account',{}).then(function(data){
       state.account=data.account||{};
       state.settings=data.settings||{};
@@ -543,6 +606,17 @@
       state.profileLoading=false;
       if(!state.account)state.account={name:'账号信息暂不可用',status:error.message||'读取失败',loggedIn:false};
       if(state.view==='profile'&&state.tab===2){toast(error.message||'读取设置失败');renderProfile();}
+    });
+    request('downloads',{}).then(function(data){
+      state.tasks=Array.isArray(data.tasks)?data.tasks:[];
+      state.profileStatsReady=true;
+      state.profileStatsLoading=false;
+      state.profileStatsError='';
+      if(state.view==='profile'&&state.tab===2)renderProfile();
+    }).catch(function(error){
+      state.profileStatsLoading=false;
+      state.profileStatsError=error.message||'读取下载统计失败';
+      if(state.view==='profile'&&state.tab===2)renderProfile();
     });
   }
   function updateSetting(key,value) {
@@ -576,7 +650,8 @@
       case 'repository':request('repository',{}).catch(function(e){toast(e.message);});break;
       case 'check-updates':request('check_updates',{}).catch(function(e){toast(e.message);});break;
       case 'clear-cache':confirmAction('清理临时缓存','清理临时缓存不会删除已下载的视频文件。',function(){request('clear_cache',{}).then(function(){toast('已执行缓存清理');}).catch(function(e){toast(e.message);});});break;
-      case 'local-resources':switchTab(1);state.downloadFilter='completed';loadDownloads();break;
+      case 'local-resources':request('local_resources',{}).catch(function(e){toast(e.message||'打开本地文件失败');});break;
+      case 'download-history':state.downloadFilter='completed';switchTab(1);break;
       case 'clear-completed':confirmAction('清理已完成任务','这会移除已完成任务记录，不会删除已保存的视频文件。',function(){request('clear_completed',{}).then(loadDownloads).catch(function(e){toast(e.message);});});break;
       case 'retry-failed':request('retry_failed',{}).then(loadDownloads).catch(function(e){toast(e.message);});break;
     }
@@ -591,6 +666,7 @@
     var t=event.target.closest('button,article,[data-video]');
     if(!t)return;
     if(!t.closest('.task-actions'))closeTaskMenus();
+    if(!t.closest('.download-manage-wrap'))closeDownloadsMenu();
     if(t.hasAttribute('data-tab')){switchTab(t.getAttribute('data-tab'));return;}
     if(t.hasAttribute('data-refresh')){handleAction('refresh');return;}
     if(t.hasAttribute('data-open-search')){openSearch();return;}
@@ -621,6 +697,8 @@
       var input=document.getElementById('customSourceHost');
       updateSetting(t.getAttribute('data-save-setting'),input?input.value.trim():'');return;
     }
+    if(t.hasAttribute('data-download-manage-toggle')){toggleDownloadsMenu(t);return;}
+    if(t.hasAttribute('data-download-manage-action')){var manageAction=t.getAttribute('data-download-manage-action');closeDownloadsMenu();handleAction(manageAction);return;}
     if(t.hasAttribute('data-task-menu-toggle')){toggleTaskMenu(t);return;}
     if(t.hasAttribute('data-task-action')){
       closeTaskMenus();taskAction(t.getAttribute('data-task-action'),t.getAttribute('data-task-id'));return;
