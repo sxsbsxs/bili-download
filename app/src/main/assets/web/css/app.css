@@ -685,14 +685,25 @@ img { display: block; max-width: 100%; border: 0; }
 .content-image { opacity: .01; transition: opacity .18s ease; }
 .content-image.loaded { opacity: 1; }
 
-/* Loading skeletons */
+/* Loading skeletons — shared sweep motion used by the app shell. */
 .skeleton {
+  position: relative;
   display: block;
+  overflow: hidden;
   background: var(--skeleton);
   border-radius: var(--radius-sm);
-  animation: skeleton-pulse 1.5s ease-in-out infinite;
 }
-@keyframes skeleton-pulse { 0%,100% { opacity: .58; } 50% { opacity: .98; } }
+.skeleton::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--md-skeleton-shine), transparent);
+  content: "";
+  transform: translateX(-100%);
+  animation: skeleton-shimmer 1.4s infinite;
+}
+@keyframes skeleton-shimmer {
+  to { transform: translateX(100%); }
+}
 .sk-profile { background: var(--md-white); }
 .sk-banner { height: 178px; border-radius: 0; }
 .sk-profile-inner { position: relative; display: flex; padding: 0 16px 16px; flex-direction: column; }
@@ -788,7 +799,7 @@ img { display: block; max-width: 100%; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none; scroll-behavior: auto; }
-  .skeleton { animation: none; }
+  .skeleton::after { animation: none; }
   .folder-item:active, .anime-item:active, .video-row:active, .retry-button:active { transform: none; }
 }
 
