@@ -372,7 +372,7 @@
       '<div class="task-main"><div class="task-title-row"><h3 class="task-title">'+esc(task.title||'下载任务')+'</h3>' +
       '<span class="task-state '+esc(task.status)+'">'+statusLabel(task)+'</span></div>' +
       '<div class="task-meta"><span>'+esc(task.quality||'')+'</span><span>'+esc(task.uploader||'')+'</span></div></div></div>' +
-      (task.status==='failed'&&task.detail?'<p class="task-error-inline">失败原因：'+esc(task.detail)+'</p>':'')+
+      (task.status==='failed'&&task.detail?'<p class="task-error-inline" role="alert">失败原因：'+esc(task.detail)+'</p>':'')+
       '<div class="task-progress '+progressClass+'" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>' +
       '<div class="task-progress-meta"><span class="task-speed">'+esc(progressText)+'</span><strong>'+pct+'%</strong></div>' +
       '<div class="task-actions"><button class="task-primary-action" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'">'+primaryIcon+'<span>'+primaryLabel+'</span></button>' +
@@ -406,11 +406,12 @@
       '<button data-download-manage-action="clear-completed"'+(completed?'':' disabled')+'>清理已完成任务</button></div></div></div>';
     var list=filteredTasks();
     if(state.openTaskMenuId!==null&&!list.some(function(task){return String(task.id)===String(state.openTaskMenuId);}))state.openTaskMenuId=null;
+    var staleError=state.tasksError&&state.tasks.length?'<div class="inline-status" role="alert">任务列表更新失败：'+esc(state.tasksError)+' <button data-refresh>重试</button></div>':'';
     var body=state.tasksLoading&&!state.tasks.length?'<div class="inline-status">正在读取下载任务…</div>':
       (state.tasksError&&!state.tasks.length?errorPanel('下载任务读取失败',state.tasksError,'refresh'):
       (!list.length?empty('没有找到下载任务',state.downloadFilter==='all'?'从首页打开视频并选择下载后，任务会出现在这里。':'这个分类暂时没有任务。'):
         '<div class="task-list">'+list.map(renderTask).join('')+'</div>'));
-    content.innerHTML=summary+tabs+tools+body;
+    content.innerHTML=summary+tabs+tools+staleError+body;
   }
   function loadDownloads() {
     if(state.tasksLoading)return;
@@ -517,7 +518,7 @@
       if(size>0)savedBytes+=size;else unknownSizes=true;
     });
     var storageValue=!state.profileStatsReady?(state.profileStatsLoading?'统计中':'暂不可用'):
-      (!savedTasks.length?'0 B':(unknownSizes?'部分未知':(fmtSize(savedBytes)||'0 B')));
+      (!savedTasks.length?'0 B':(unknownSizes?(savedBytes>0?'≥ '+fmtSize(savedBytes):'部分未知'):(fmtSize(savedBytes)||'0 B')));
     var runningCount=state.tasks.filter(function(task){
       return task.status==='downloading'||task.status==='queued';
     }).length;
