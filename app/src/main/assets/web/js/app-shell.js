@@ -149,7 +149,7 @@
   }
   function homeHeader() {
     return '<div class="header-main">' +
-      '<div class="header-brand" aria-label="BiliDl 首页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 6 2M16 4l2-2"/><rect x="3" y="5" width="18" height="15" rx="4"/><path d="M8.5 10v5M15.5 10v5"/></svg></div>' +
+      '<div class="header-brand" aria-label="BiliDl 首页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 6 2M16 4l2-2"/><rect x="3" y="5" width="18" height="15" rx="4"/><path d="M8.5 10v5M15.5 10v5"/></svg><span>BiliDl</span></div>' +
       headerSearch() +
       '<button class="header-action" data-refresh aria-label="刷新首页">' + ICON.refresh + '</button></div>';
   }
@@ -159,7 +159,10 @@
   }
   function updateNav() {
     Array.prototype.forEach.call(bottomNav.querySelectorAll('[data-tab]'),function(item){
-      item.classList.toggle('active',Number(item.getAttribute('data-tab'))===state.tab);
+      var active=Number(item.getAttribute('data-tab'))===state.tab;
+      item.classList.toggle('active',active);
+      if(active)item.setAttribute('aria-current','page');
+      else item.removeAttribute('aria-current');
     });
   }
   function switchTab(index) {
@@ -290,7 +293,8 @@
       ['totalrank','综合排序'],['click','最多播放'],['pubdate','最新发布']
     ].map(function(s){var selected=state.searchOrder===s[0];return '<button class="search-option'+(selected?' active':'')+'" data-order="'+s[0]+'" aria-pressed="'+(selected?'true':'false')+'">'+s[1]+'</button>';}).join('')+'</div>';
     var input='<section class="search-panel"><form class="search-form" id="searchForm">' +
-      '<label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" value="'+esc(state.searchQuery)+'" placeholder="输入标题、创作者或粘贴 B 站链接" autocomplete="off"></label>' +
+      '<div class="search-field"><label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" type="search" aria-label="搜索 B 站视频、创作者或分享链接" enterkeyhint="search" value="'+esc(state.searchQuery)+'" placeholder="标题、UP 主或粘贴 B 站链接…" autocomplete="off"></label>' +
+      '<button class="search-clear" type="button" data-clear-search aria-label="清除搜索内容"'+(state.searchQuery?'':' hidden')+'>'+ICON.close+'</button></div>' +
       '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+
       '<div id="historyArea" class="search-history"></div></section>';
     var results='';
@@ -302,6 +306,12 @@
     content.innerHTML='<div class="search-screen">'+input+'<section class="search-results" aria-label="搜索结果"><div class="search-result-heading"><strong>搜索结果</strong><span>'+ (state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results+'</section></div>';
     var form=document.getElementById('searchForm');
     if(form)form.addEventListener('submit',function(e){e.preventDefault();var field=document.getElementById('searchInput');state.searchQuery=field?field.value.trim():'';search(true);});
+    var searchField=document.getElementById('searchInput');
+    if(searchField)searchField.addEventListener('input',function(){
+      state.searchQuery=this.value;
+      var clearButton=content.querySelector('[data-clear-search]');
+      if(clearButton)clearButton.hidden=!this.value;
+    });
   }
   function loadHistory() {
     request('search_history',{}).then(function(data){
@@ -364,8 +374,8 @@
     var menuOpen=String(state.openTaskMenuId||'')===String(task.id);
     var menu='<div class="task-menu" data-task-menu role="group" aria-label="更多任务操作"'+(menuOpen?'':' hidden')+'>' +
       '<button data-task-action="details" data-task-id="'+esc(task.id)+'">下载详情</button>';
-    if(task.status==='failed')menu+='<button role="menuitem" data-task-action="reparse" data-task-id="'+esc(task.id)+'">重新解析</button>';
-    if(task.status==='completed'&&task.saved)menu+='<button role="menuitem" data-task-action="share" data-task-id="'+esc(task.id)+'">分享文件</button>';
+    if(task.status==='failed')menu+='<button data-task-action="reparse" data-task-id="'+esc(task.id)+'">重新解析</button>';
+    if(task.status==='completed'&&task.saved)menu+='<button data-task-action="share" data-task-id="'+esc(task.id)+'">分享文件</button>';
     menu+='<button class="task-menu-danger" data-confirm-delete="'+esc(task.id)+'" data-has-file="'+(task.saved?'1':'0')+'">删除任务</button></div>';
     var progressText=Number(task.speed)>0?fmtSize(task.speed)+'/s':statusLabel(task);
     var progressClass=task.status==='completed'?'completed':'';
@@ -377,7 +387,7 @@
       (task.status==='failed'&&task.detail?'<p class="task-error-inline" role="alert">失败原因：'+esc(task.detail)+'</p>':'')+
       '<div class="task-progress '+progressClass+'" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>' +
       '<div class="task-progress-meta"><span class="task-speed">'+esc(progressText)+'</span><strong>'+pct+'%</strong></div>' +
-      '<div class="task-actions"><button class="task-primary-action" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'" aria-label="'+esc(primaryLabel)+'" title="'+esc(primaryLabel)+'">'+primaryIcon+'</button>' +
+      '<div class="task-actions"><button class="task-primary-action" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'" aria-label="'+esc(primaryLabel)+'" title="'+esc(primaryLabel)+'"><span class="task-action-icon">'+primaryIcon+'</span><span class="task-action-label">'+esc(primaryLabel)+'</span></button>' +
       '<div class="task-more-wrap"><button class="task-more-button" data-task-menu-toggle data-task-id="'+esc(task.id)+'" aria-label="更多操作" aria-haspopup="true" aria-expanded="'+(menuOpen?'true':'false')+'">'+ICON.more+'</button>'+menu+'</div></div></article>';
   }
   function filteredTasks() {
@@ -386,6 +396,13 @@
       if(state.downloadFilter==='downloading')return t.status==='downloading'||t.status==='queued';
       return t.status===state.downloadFilter;
     });
+  }
+  function loadingTaskRows() {
+    var rows='';
+    for(var i=0;i<3;i++){
+      rows+='<article class="task-card task-skeleton" aria-hidden="true"><div class="task-head"><span class="task-cover skeleton"></span><div class="task-main"><span class="skeleton task-skeleton-title"></span><span class="skeleton task-skeleton-meta"></span></div></div><span class="skeleton task-skeleton-progress"></span><div class="task-actions"><span class="skeleton task-skeleton-action"></span></div></article>';
+    }
+    return '<div class="task-list task-list-loading" aria-label="正在读取下载任务" aria-busy="true">'+rows+'</div>';
   }
   function renderDownloads() {
     header.innerHTML=headerTitle('下载','任务进度与已保存文件');
@@ -408,7 +425,7 @@
     var list=filteredTasks();
     if(state.openTaskMenuId!==null&&!list.some(function(task){return String(task.id)===String(state.openTaskMenuId);}))state.openTaskMenuId=null;
     var staleError=state.tasksError&&state.tasks.length?'<div class="inline-status" role="alert">任务列表更新失败：'+esc(state.tasksError)+' <button data-refresh>重试</button></div>':'';
-    var body=state.tasksLoading&&!state.tasks.length?'<div class="inline-status">正在读取下载任务…</div>':
+    var body=state.tasksLoading&&!state.tasks.length?loadingTaskRows():
       (state.tasksError&&!state.tasks.length?errorPanel('下载任务读取失败',state.tasksError,'refresh'):
       (!list.length?empty('没有找到下载任务',state.downloadFilter==='all'?'从首页打开视频并选择下载后，任务会出现在这里。':'这个分类暂时没有任务。'):
         '<div class="task-list">'+list.map(renderTask).join('')+'</div>'));
@@ -675,6 +692,13 @@
     if(t.hasAttribute('data-refresh')){handleAction('refresh');return;}
     if(t.hasAttribute('data-open-search')){openSearch();return;}
     if(t.hasAttribute('data-close-search')){closeSearch();return;}
+    if(t.hasAttribute('data-clear-search')){
+      state.searchQuery='';
+      var searchInput=document.getElementById('searchInput');
+      if(searchInput){searchInput.value='';searchInput.focus();}
+      t.hidden=true;
+      return;
+    }
     if(t.hasAttribute('data-channel')){
       state.channel=t.getAttribute('data-channel');loadFeed(true);renderHome();return;
     }

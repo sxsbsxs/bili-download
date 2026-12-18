@@ -1,17 +1,17 @@
 /* BiliDL Personal Space — complete visual system */
 :root {
   color-scheme: light dark;
-  --pink: #bb4c70;
-  --pink-strong: #a83f62;
-  --pink-soft: #f8e2ea;
-  --ink: #18191c;
-  --muted: #61666d;
-  --subtle: #969ba2;
-  --line: #eceef0;
-  --line-strong: #e3e6e9;
-  --canvas: #ffffff;
-  --raised: #f6f7f8;
-  --skeleton: #eceef0;
+  --pink: var(--md-primary);
+  --pink-strong: var(--md-primary-strong);
+  --pink-soft: var(--md-primary-container);
+  --ink: var(--md-on-surface);
+  --muted: var(--md-on-surface-variant);
+  --subtle: var(--md-on-surface-variant);
+  --line: var(--md-outline-variant);
+  --line-strong: var(--md-outline);
+  --canvas: var(--md-surface);
+  --raised: var(--md-surface-low);
+  --skeleton: var(--md-surface-high);
   --dark-overlay: rgba(18, 20, 24, .58);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }

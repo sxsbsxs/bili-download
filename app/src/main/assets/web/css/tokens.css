@@ -4,22 +4,22 @@
 :root {
   color-scheme: light dark;
 
-  --md-primary: #bb4c70;
-  --md-primary-strong: #a83f62;
-  --md-on-primary: #ffffff;
-  --md-primary-container: #f8e2ea;
+  --md-primary: #fb7299;
+  --md-primary-strong: #bf3f6d;
+  --md-on-primary: #202329;
+  --md-primary-container: #fff0f5;
   --md-on-primary-container: #59263a;
   --md-on-dark: #ffffff;
 
-  --md-surface: #f7f8fa;
-  --md-surface-low: #f1f3f5;
+  --md-surface: #ffffff;
+  --md-surface-low: #f7f8fa;
   --md-surface-card: #ffffff;
-  --md-surface-high: #eceef1;
-  --md-surface-highest: #e5e8ec;
+  --md-surface-high: #f0f2f4;
+  --md-surface-highest: #e8ebee;
   --md-on-surface: #202329;
-  --md-on-surface-variant: #646c76;
-  --md-outline: #dce1e6;
-  --md-outline-variant: #e9edf1;
+  --md-on-surface-variant: #68717a;
+  --md-outline: #e1e5e9;
+  --md-outline-variant: #edf0f2;
 
   --md-success: #27875f;
   --md-success-container: #e7f4ed;
