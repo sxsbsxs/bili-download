@@ -55,7 +55,6 @@
     profileStatsReady:false,
     profileStatsError:'',
     openTaskMenuId:null,
-    downloadManageOpen:false,
     history:[],
     busy:false
   };
@@ -163,7 +162,6 @@
   function switchTab(index) {
     state.tab=Math.max(0,Math.min(2,Number(index)||0));
     state.openTaskMenuId=null;
-    state.downloadManageOpen=false;
     state.view=state.tab===0?'home':(state.tab===1?'downloads':'profile');
     setSearchExpanded(false);
     request('tab_selected',{index:state.tab}).catch(function(){});
@@ -386,8 +384,7 @@
     });
   }
   function renderDownloads() {
-    header.innerHTML=headerTitle('下载','任务进度与已保存文件',
-      '<button class="header-tool" data-refresh aria-label="刷新下载任务">'+ICON.refresh+'</button>');
+    header.innerHTML=headerTitle('下载','任务进度与已保存文件');
     var downloading=state.tasks.filter(function(t){return t.status==='downloading'||t.status==='queued';}).length;
     var completed=state.tasks.filter(function(t){return t.status==='completed';}).length;
     var failed=state.tasks.filter(function(t){return t.status==='failed';}).length;
@@ -399,11 +396,11 @@
     var tabs='<div class="download-filter" role="tablist" aria-label="下载任务筛选">'+filters.map(function(f){
       return '<button class="filter-chip'+(state.downloadFilter===f[0]?' active':'')+'" data-download-filter="'+f[0]+'" role="tab" aria-selected="'+(state.downloadFilter===f[0]?'true':'false')+'">'+f[1]+'</button>';
     }).join('')+'</div>';
-    var tools='<div class="download-toolbar"><span>共 '+state.tasks.length+' 个任务</span>' +
-      '<div class="download-manage-wrap"><button class="download-manage-button" data-download-manage-toggle aria-haspopup="true" aria-expanded="'+(state.downloadManageOpen?'true':'false')+'">管理 '+ICON.more+'</button>' +
-      '<div class="download-manage-menu" data-download-manage-menu role="group" aria-label="下载管理操作"'+(state.downloadManageOpen?'':' hidden')+'>' +
-      '<button data-download-manage-action="retry-failed"'+(failed?'':' disabled')+'>重试失败任务</button>' +
-      '<button data-download-manage-action="clear-completed"'+(completed?'':' disabled')+'>清理已完成任务</button></div></div></div>';
+    var contextualAction=state.downloadFilter==='failed'&&failed
+      ? '<button class="download-toolbar-action" data-action="retry-failed">重试失败</button>'
+      : (state.downloadFilter==='completed'&&completed
+        ? '<button class="download-toolbar-action" data-action="clear-completed">清理已完成</button>' : '');
+    var tools='<div class="download-toolbar"><span>共 '+state.tasks.length+' 个任务</span>'+contextualAction+'</div>';
     var list=filteredTasks();
     if(state.openTaskMenuId!==null&&!list.some(function(task){return String(task.id)===String(state.openTaskMenuId);}))state.openTaskMenuId=null;
     var staleError=state.tasksError&&state.tasks.length?'<div class="inline-status" role="alert">任务列表更新失败：'+esc(state.tasksError)+' <button data-refresh>重试</button></div>':'';
@@ -465,22 +462,6 @@
     Array.prototype.forEach.call(content.querySelectorAll('[data-task-menu]'),function(menu){menu.hidden=true;});
     Array.prototype.forEach.call(content.querySelectorAll('[data-task-menu-toggle]'),function(button){button.setAttribute('aria-expanded','false');});
   }
-  function closeDownloadsMenu() {
-    state.downloadManageOpen=false;
-    var menu=content.querySelector('[data-download-manage-menu]');
-    var button=content.querySelector('[data-download-manage-toggle]');
-    if(menu)menu.hidden=true;
-    if(button)button.setAttribute('aria-expanded','false');
-  }
-  function toggleDownloadsMenu(button) {
-    var menu=content.querySelector('[data-download-manage-menu]');
-    if(!menu)return;
-    var shouldOpen=!state.downloadManageOpen;
-    closeDownloadsMenu();
-    state.downloadManageOpen=shouldOpen;
-    menu.hidden=!shouldOpen;
-    button.setAttribute('aria-expanded',shouldOpen?'true':'false');
-  }
   function toggleTaskMenu(button) {
     var card=button.closest('.task-card');
     if(!card)return;
@@ -495,8 +476,7 @@
   }
 
   function renderProfile() {
-    header.innerHTML=headerTitle('我的','',
-      '<button class="header-tool" data-refresh aria-label="刷新账号与统计">'+ICON.refresh+'</button>');
+    header.innerHTML=headerTitle('我的','');
     if(state.profileLoading&&!state.account){
       content.innerHTML='<section class="profile-overview profile-loading">' +
         '<div class="profile-identity"><div class="skeleton profile-avatar-skeleton"></div>' +
@@ -686,7 +666,6 @@
     var t=event.target.closest('button,article,[data-video]');
     if(!t)return;
     if(!t.closest('.task-actions'))closeTaskMenus();
-    if(!t.closest('.download-manage-wrap'))closeDownloadsMenu();
     if(t.hasAttribute('data-tab')){switchTab(t.getAttribute('data-tab'));return;}
     if(t.hasAttribute('data-refresh')){handleAction('refresh');return;}
     if(t.hasAttribute('data-open-search')){openSearch();return;}
@@ -717,8 +696,6 @@
       var input=document.getElementById('customSourceHost');
       updateSetting(t.getAttribute('data-save-setting'),input?input.value.trim():'');return;
     }
-    if(t.hasAttribute('data-download-manage-toggle')){toggleDownloadsMenu(t);return;}
-    if(t.hasAttribute('data-download-manage-action')){var manageAction=t.getAttribute('data-download-manage-action');closeDownloadsMenu();handleAction(manageAction);return;}
     if(t.hasAttribute('data-task-menu-toggle')){toggleTaskMenu(t);return;}
     if(t.hasAttribute('data-task-action')){
       closeTaskMenus();taskAction(t.getAttribute('data-task-action'),t.getAttribute('data-task-id'));return;
@@ -762,15 +739,11 @@
     var target=event.target;
     if(event.key==='Escape'){
       var taskMenu=target&&target.closest('[data-task-menu]');
-      var downloadMenu=target&&target.closest('[data-download-manage-menu]');
       var taskToggle=target&&target.closest('[data-task-menu-toggle]');
-      var downloadToggle=target&&target.closest('[data-download-manage-toggle]');
-      if(taskMenu||downloadMenu||(taskToggle&&taskToggle.getAttribute('aria-expanded')==='true')||
-         (downloadToggle&&downloadToggle.getAttribute('aria-expanded')==='true')){
+      if(taskMenu||(taskToggle&&taskToggle.getAttribute('aria-expanded')==='true')){
         event.preventDefault();
-        var returnTo=taskMenu?taskMenu.parentNode.querySelector('[data-task-menu-toggle]'):
-          (downloadMenu?content.querySelector('[data-download-manage-toggle]'):(taskToggle||downloadToggle));
-        closeTaskMenus();closeDownloadsMenu();
+        var returnTo=taskMenu?taskMenu.parentNode.querySelector('[data-task-menu-toggle]'):taskToggle;
+        closeTaskMenus();
         if(returnTo&&returnTo.focus)returnTo.focus();
         return;
       }
