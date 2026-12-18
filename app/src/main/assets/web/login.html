@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fff">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151619" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <title>BiliDl 扫码登录</title>
 <style>
-:root{color-scheme:light;--pink:#fb7299;--pink-dark:#e85d87;--ink:#20242a;--muted:#6e7780;--subtle:#969da5;--line:#eceef0;--canvas:#f6f7f8;}
+:root{color-scheme:light dark;--pink:#fb7299;--pink-dark:#e85d87;--ink:#20242a;--muted:#6e7780;--subtle:#969da5;--line:#eceef0;--canvas:#f6f7f8;}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--canvas);color:var(--ink);font-family:Roboto,"Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}button{font:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 .topbar{height:54px;padding:0 12px;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid var(--line)}
@@ -31,6 +32,20 @@ main{max-width:520px;margin:0 auto;padding:24px 18px 30px}
 .hint{margin-top:17px;padding:12px 13px;border-radius:10px;background:#fff;color:var(--muted);font-size:11px;line-height:18px}
 .privacy{margin-top:16px;color:var(--subtle);font-size:10px;line-height:17px;text-align:center}
 @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+@media(prefers-color-scheme:dark){
+:root{--pink:#f08aac;--pink-dark:#f59ab7;--ink:#edf0f3;--muted:#b1b8c1;--subtle:#929aa5;--line:#30343b;--canvas:#151619}
+html,body{background:var(--canvas);color:var(--ink)}
+.topbar{background:#1c1e23;border-color:var(--line)}
+.back{color:var(--muted)}.back:active{background:#5a2c40;color:#ffd9e5}
+.qr-card{background:#202227;border-color:var(--line);box-shadow:0 4px 18px rgba(0,0,0,.22)}
+.qr-frame{border-color:#383c44;background:#fff}
+.qr-overlay,.qr-overlay.expired{background:rgba(26,28,32,.97);color:var(--muted)}
+.spinner{border-color:#684052;border-top-color:var(--pink)}
+.secondary{border-color:#714055;background:transparent;color:var(--pink-dark)}
+.secondary:active{background:#382632}
+.hint{background:#202227;color:var(--muted)}
+}
 </style>
 </head>
 <body>
