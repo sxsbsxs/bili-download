@@ -113,6 +113,7 @@
   --md-neutral-strong: #444a51;
   --md-level-bg: #ff8b3d;
   --md-level-fg: #ffffff;
+  --md-warning-on-container: #ffe0bd;
   --md-vip-fg: #df5f86;
   --md-official-bg: #eaf6fb;
   --md-official-fg: #2587a8;
@@ -185,6 +186,8 @@
     --md-banner-refresh-active: rgba(20,22,26,.5);
     --md-neutral-strong: var(--md-on-surface-variant);
     --md-vip-fg: #f08aac;
+    --md-level-bg: #80512b;
+    --md-level-fg: #ffe0bd;
     --md-official-bg: #203b47;
     --md-official-fg: #9ad7e9;
     --md-item-arrow: var(--md-on-surface-variant);
