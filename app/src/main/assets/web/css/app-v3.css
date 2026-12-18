@@ -571,3 +571,29 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   }
   .task-primary-action.task-progress-action::before { inset:3px !important; }
 }
+
+
+/* Legacy min-width on the original action button made the ellipsis oval. */
+.task-more-wrap {
+  width:28px !important;
+  min-width:28px !important;
+  max-width:28px !important;
+  flex:0 0 28px !important;
+}
+.task-more-button {
+  display:flex !important;
+  width:28px !important;
+  min-width:28px !important;
+  max-width:28px !important;
+  height:28px !important;
+  min-height:28px !important;
+  max-height:28px !important;
+  flex:0 0 28px !important;
+  padding:0 !important;
+  border-radius:50% !important;
+}
+.task-more-button svg {
+  width:16px !important;
+  height:16px !important;
+  flex:0 0 16px !important;
+}
