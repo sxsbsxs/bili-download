@@ -15,6 +15,7 @@
     download:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>',
     play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 10 6-10 6z"/></svg>',
     pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></svg>',
+    info:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>',
     more:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
     empty:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg>',
     chevron:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>',
@@ -352,7 +353,7 @@
       : '<span class="task-cover-placeholder">暂无封面</span>';
     var primaryAction='details';
     var primaryLabel='查看详情';
-    var primaryIcon='';
+    var primaryIcon=ICON.info;
     if(task.status==='downloading'||task.status==='queued'){
       primaryAction='pause';primaryLabel='暂停';primaryIcon=ICON.pause;
     }else if(task.status==='paused'||task.status==='failed'){
@@ -376,7 +377,7 @@
       (task.status==='failed'&&task.detail?'<p class="task-error-inline" role="alert">失败原因：'+esc(task.detail)+'</p>':'')+
       '<div class="task-progress '+progressClass+'" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>' +
       '<div class="task-progress-meta"><span class="task-speed">'+esc(progressText)+'</span><strong>'+pct+'%</strong></div>' +
-      '<div class="task-actions"><button class="task-primary-action" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'">'+primaryIcon+'<span>'+primaryLabel+'</span></button>' +
+      '<div class="task-actions"><button class="task-primary-action" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'" aria-label="'+esc(primaryLabel)+'" title="'+esc(primaryLabel)+'">'+primaryIcon+'</button>' +
       '<div class="task-more-wrap"><button class="task-more-button" data-task-menu-toggle data-task-id="'+esc(task.id)+'" aria-label="更多操作" aria-haspopup="true" aria-expanded="'+(menuOpen?'true':'false')+'">'+ICON.more+'</button>'+menu+'</div></div></article>';
   }
   function filteredTasks() {

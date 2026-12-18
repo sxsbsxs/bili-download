@@ -192,3 +192,60 @@
   .header-brand svg { width: 24px; height: 24px; }
   .header-search { padding-inline: 11px; font-size: 10px; }
 }
+
+
+/* Accent discipline: rose is reserved for the screen's main action and selected states. */
+.search-submit {
+  border: 1px solid var(--md-outline);
+  background: var(--md-surface-card);
+  color: var(--md-on-surface);
+  box-shadow: none;
+}
+.search-submit:active {
+  background: var(--md-surface-high);
+  color: var(--md-on-surface);
+  transform: scale(.98);
+}
+.task-primary-action {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--md-surface-low);
+  color: var(--md-on-surface);
+}
+.task-primary-action svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.task-primary-action:active {
+  background: var(--md-surface-high);
+  border-color: var(--md-outline);
+  color: var(--md-on-surface);
+  transform: scale(.97);
+}
+.primary-button {
+  border: 1px solid var(--md-outline);
+  background: var(--md-surface-high);
+  color: var(--md-on-surface);
+  box-shadow: none;
+}
+.primary-button:active {
+  background: var(--md-surface-highest);
+  color: var(--md-on-surface);
+  transform: scale(.98);
+}
+.download-toolbar-action { color: var(--md-on-surface); }
+.download-toolbar-action:active { background: var(--md-surface-high); }
+.small-save {
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-low);
+  color: var(--md-on-surface-variant);
+}

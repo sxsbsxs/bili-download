@@ -266,3 +266,98 @@
     color: var(--muted);
   }
 }
+
+
+/* Icon-led secondary actions; only the actual download CTA keeps the rose fill. */
+.page-video-detail .follow-button {
+  display: inline-flex;
+  min-height: 38px;
+  padding: 0 12px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+}
+.page-video-detail .follow-button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.page-video-detail .follow-button:active {
+  background: #f2f3f5;
+  color: var(--ink);
+}
+.page-video-detail .comment-compose button.comment-send-button {
+  display: grid;
+  width: 42px;
+  min-width: 42px;
+  flex: 0 0 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f2f3f5;
+  color: var(--ink);
+}
+.page-video-detail .comment-send-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.page-video-detail .comment-send-button:active {
+  background: #e8ebef;
+}
+.page-user-space .follow {
+  display: inline-flex;
+  min-height: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+}
+.page-user-space .follow.secondary {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+.page-user-space .follow svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-color-scheme: dark) {
+  .page-video-detail .follow-button,
+  .page-video-detail .comment-compose button.comment-send-button,
+  .page-user-space .follow,
+  .page-user-space .follow.secondary {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--ink);
+  }
+  .page-video-detail .follow-button:active,
+  .page-video-detail .comment-send-button:active {
+    background: #292d33;
+  }
+}
