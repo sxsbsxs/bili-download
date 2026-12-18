@@ -157,22 +157,31 @@ async function shot(page,name,selector,fullPage) {
     ...metrics,errors:page.__auditErrors.slice()});
 }
 async function paint(page,selectors) {
-  await page.evaluate(({selectors,covers})=>{
-    let i=0;
+  await page.evaluate(({selectors})=>{
+    const palettes=[
+      ['#304d78','#8c9ab8'],['#a75e67','#e7b4a5'],['#344d56','#89a59b'],
+      ['#7b5f42','#d9ad78'],['#5a527f','#b4a1cf'],['#3c647d','#93c0d4'],
+      ['#6c4d50','#c68a88'],['#505f3d','#a6b883']
+    ];
+    let index=0;
     selectors.forEach(selector=>document.querySelectorAll(selector).forEach(node=>{
-      if(node.tagName==='IMG'){node.src=covers[i++%covers.length];node.style.objectFit='cover';return;}
-      const img=node.querySelector('img');
-      if(img){img.src=covers[i++%covers.length];img.style.cssText='display:block;width:100%;height:100%;object-fit:cover';return;}
-      const place=node.querySelector('.video-cover-placeholder,.task-cover-placeholder,.image-fallback,.image-missing');
-      if(place)place.remove();
-      const replacement=document.createElement('img');
-      replacement.src=covers[i++%covers.length];replacement.alt='';
-      replacement.style.cssText='display:block;width:100%;height:100%;object-fit:cover';
-      node.insertBefore(replacement,node.firstChild);
+      const pair=palettes[index++%palettes.length];
+      const gradient='linear-gradient(135deg,'+pair[0]+' 0%,'+pair[1]+' 100%)';
+      if(node.tagName==='IMG'){
+        node.removeAttribute('src');
+        node.removeAttribute('srcset');
+        node.removeAttribute('onerror');
+        node.setAttribute('data-fallback-done','1');
+        node.style.background=gradient;
+        node.style.objectFit='cover';
+        return;
+      }
+      node.querySelectorAll('img,.video-cover-placeholder,.task-cover-placeholder,.image-fallback,.image-missing').forEach(child=>child.remove());
+      node.style.background=gradient;
+      node.style.backgroundSize='cover';
     }));
-  },{selectors,covers});
+  },{selectors});
 }
-
 async function auditAppShell(browser) {
   const file=pathToFileURL(path.join(WEB,'app.html')).href;
   const a=await newPage(browser,'app.html: main shell');
