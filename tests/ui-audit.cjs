@@ -273,6 +273,10 @@ async function auditPersonalSpace(browser) {
   await page.waitForSelector('.tab-content');
   await paint(page,['.content-image']);
   await shot(page,'20-personal-space-favorites','#content',true);
+  // The shortcut strip exists only on the home tab, not inside publish/favorites.
+  await page.locator('.space-tab[data-tab="home"]').click();
+  await page.waitForSelector('.shortcut-strip .shortcut[data-more="video"]');
+  await shot(page,'21-personal-space-home-shortcuts','#content',false);
   await page.locator('.shortcut[data-more="video"]').click();
   await page.waitForSelector('.detail-content');
   await paint(page,['.content-image']);
@@ -386,12 +390,21 @@ async function auditVideoDetail(browser) {
 
 async function main() {
   const browser=await chromium.launch({headless:true,args:['--no-sandbox','--allow-file-access-from-files']});
+  const suiteFailures=[];
+  async function runSuite(name,fn) {
+    try { await fn(browser); console.log('AUDIT_SUITE_OK '+name); }
+    catch(error) {
+      const message=String(error&&error.stack||error);
+      suiteFailures.push({name,error:message});
+      console.error('AUDIT_SUITE_FAILED '+name+'\\n'+message);
+    }
+  }
   try {
-    await auditAppShell(browser);
-    await auditPersonalSpace(browser);
-    await auditLogin(browser);
-    await auditUserSpace(browser);
-    await auditVideoDetail(browser);
+    await runSuite('main-shell',auditAppShell);
+    await runSuite('personal-space',auditPersonalSpace);
+    await runSuite('qr-login',auditLogin);
+    await runSuite('up-user-space',auditUserSpace);
+    await runSuite('video-detail',auditVideoDetail);
   } finally { await browser.close(); }
   const report={
     generatedAt:new Date().toISOString(),
@@ -399,6 +412,7 @@ async function main() {
     htmlFilesAudited:['app.html','index.html','login.html','user-space.html','video-detail.html'],
     mainShellViews:['home','search','downloads','profile'],
     screenshotCount:captures.length,
+    suiteFailures,
     screenshots:captures
   };
   fs.writeFileSync(path.join(OUT,'coverage.json'),JSON.stringify(report,null,2));
@@ -413,6 +427,9 @@ async function main() {
   );
   const errors=captures.filter(x=>x.errors.length);
   console.log(JSON.stringify({screenshotCount:captures.length,errors:errors.length,output:OUT},null,2));
-  if(errors.length){console.error(JSON.stringify(errors.map(x=>({name:x.name,errors:x.errors}))));process.exitCode=1;}
+  if(errors.length||suiteFailures.length){
+    console.error(JSON.stringify({suiteFailures:suiteFailures.map(x=>x.name),pageErrors:errors.map(x=>x.name)}));
+    process.exitCode=1;
+  }
 }
 main().catch(e=>{console.error(e&&e.stack||e);process.exit(1);});

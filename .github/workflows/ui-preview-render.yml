@@ -23,6 +23,8 @@ jobs:
       - name: Render every HTML page and interactive state
         env:
           UI_AUDIT_OUTPUT: /tmp/bilidl-ui-audit
+        id: audit
+        continue-on-error: true
         run: node tests/ui-audit.cjs
       - name: Upload complete HTML UI audit
         if: always()
@@ -32,7 +34,7 @@ jobs:
           path: /tmp/bilidl-ui-audit/*
           if-no-files-found: warn
       - name: Publish screenshots and audit report
-        if: success()
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -43,3 +45,9 @@ jobs:
           git add screenshots
           git commit -m "Publish complete BiliDl HTML UI audit"
           git push --force origin HEAD:ui-preview-rendered-20261219
+
+      - name: Mark UI audit result
+        if: always() && steps.audit.outcome == 'failure'
+        run: |
+          echo "One or more UI audit suites failed. Inspect coverage.md and the screenshots artifact."
+          exit 1
