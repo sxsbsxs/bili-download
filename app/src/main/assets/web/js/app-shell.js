@@ -291,10 +291,10 @@
       '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+
       '<div id="historyArea" class="search-history"></div></section>';
     var results='';
-    if(state.searchLoading&&!state.searchResults.length)results=homeLoadingGrid('搜索结果');
+    if(state.searchLoading&&!state.searchResults.length)results=loadingRows();
     else if(state.searchError&&!state.searchResults.length)results=errorPanel('搜索失败',state.searchError,'retry-search');
     else if(!state.searchResults.length)results=empty('搜索 B 站内容','输入关键词，或直接粘贴 B 站分享链接。');
-    else results='<section class="home-feed-section search-feed-section" aria-label="搜索结果"><div class="video-grid search-video-grid">'+state.searchResults.map(homeVideoCard).join('')+'</div></section>'+
+    else results='<div class="video-feed search-feed">'+state.searchResults.map(videoRow).join('')+'</div>'+
       (state.searchHasMore?'<button class="load-more" data-search-more>'+(state.searchLoading?'加载中…':'加载更多搜索结果')+'</button>':'<div class="inline-status">已经到底了</div>');
     content.innerHTML=input+'<div class="search-result-heading"><strong>搜索结果</strong><span>'+ (state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results;
     var form=document.getElementById('searchForm');
@@ -530,10 +530,10 @@
       (state.profileStatsError?'<p class="profile-stats-note">下载统计暂不可用，<button data-refresh>重新读取</button></p>':'')+
       '</section>';
 
-    var shortcuts='<nav class="profile-shortcuts" aria-label="常用入口">' +
-      '<button class="profile-shortcut" data-action="local-resources"><span class="profile-shortcut-icon">'+ICON.folder+'</span><span>本地文件</span></button>' +
-      '<button class="profile-shortcut" data-action="download-history"><span class="profile-shortcut-icon">'+ICON.history+'</span><span>下载历史</span></button>' +
-      '<button class="profile-shortcut" data-action="clear-cache"><span class="profile-shortcut-icon">'+ICON.trash+'</span><span>清理缓存</span></button>' +
+    var shortcuts='<nav class="profile-shortcuts" aria-label="下载任务快捷筛选">' +
+      '<button class="profile-shortcut" data-action="download-all"><span class="profile-shortcut-icon">'+ICON.history+'</span><span>全部任务</span></button>' +
+      '<button class="profile-shortcut" data-action="download-completed"><span class="profile-shortcut-icon">'+ICON.play+'</span><span>已完成</span></button>' +
+      '<button class="profile-shortcut" data-action="download-failed"><span class="profile-shortcut-icon">'+ICON.close+'</span><span>失败任务</span></button>' +
       '</nav>';
 
     var s=state.settings||{};
@@ -661,12 +661,13 @@
       case 'retry-search':search(true);break;
       case 'login':request('login',{}).catch(function(e){toast(e.message);});break;
       case 'account-center':request('account_center',{}).catch(function(e){toast(e.message);});break;
-      case 'choose-directory':request('choose_directory',{}).then(loadProfile).catch(function(e){toast(e.message);});break;
+      case 'choose-directory':request('choose_directory',{}).then(function(){loadProfile();}).catch(function(e){toast(e.message);});break;
       case 'repository':request('repository',{}).catch(function(e){toast(e.message);});break;
       case 'check-updates':request('check_updates',{}).catch(function(e){toast(e.message);});break;
       case 'clear-cache':confirmAction('清理临时缓存','清理临时缓存不会删除已下载的视频文件。',function(){request('clear_cache',{}).then(function(){toast('已执行缓存清理');}).catch(function(e){toast(e.message);});});break;
-      case 'local-resources':request('local_resources',{}).catch(function(e){toast(e.message||'打开本地文件失败');});break;
-      case 'download-history':state.downloadFilter='completed';switchTab(1);break;
+      case 'download-all':state.downloadFilter='all';switchTab(1);break;
+      case 'download-completed':state.downloadFilter='completed';switchTab(1);break;
+      case 'download-failed':state.downloadFilter='failed';switchTab(1);break;
       case 'clear-completed':confirmAction('清理已完成任务','这会移除已完成任务记录，不会删除已保存的视频文件。',function(){request('clear_completed',{}).then(loadDownloads).catch(function(e){toast(e.message);});});break;
       case 'retry-failed':request('retry_failed',{}).then(loadDownloads).catch(function(e){toast(e.message);});break;
     }
