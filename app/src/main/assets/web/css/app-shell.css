@@ -1776,3 +1776,29 @@ h1, h2, h3, p { margin: 0; }
   .profile-copy-skeleton span, .profile-metric-skeleton,
   .profile-shortcuts-skeleton span, .settings-disclosure-skeleton span { background: var(--skeleton); }
 }
+
+
+/* The account badge is informational; authorization lives in the account group. */
+.profile-overview .profile-state {
+  display: inline-flex;
+  min-height: 28px;
+  padding: 0 9px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: #f0f2f4;
+  color: #77818b;
+  font-size: 11px;
+  font-weight: 650;
+}
+.profile-overview .profile-state.logged {
+  background: #edf5f0;
+  color: #43805f;
+}
+.search-feed-section { margin-top: 8px; }
+.search-video-grid { padding-top: 1px; }
+
+@media (prefers-color-scheme: dark) {
+  .profile-overview .profile-state { background: var(--md-surface-high); color: var(--md-on-surface-variant); }
+  .profile-overview .profile-state.logged { background: var(--md-success-container); color: var(--md-success); }
+}
