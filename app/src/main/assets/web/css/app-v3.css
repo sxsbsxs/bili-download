@@ -487,3 +487,54 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .home-parse-submit { width:54px !important; min-width:54px; flex-basis:54px !important; }
   .bottom-nav { padding-inline:18px; }
 }
+
+
+/* Queue refinement: reduce cover dominance and align task actions on phone screens. */
+.task-card { padding:11px 0; }
+.task-head {
+  grid-template-columns:96px minmax(0,1fr) 28px;
+  align-items:start;
+  gap:9px;
+}
+.task-cover { width:96px; aspect-ratio:16/9; border-radius:5px; }
+.task-cover img { display:block; width:100%; height:100%; object-fit:cover; }
+.task-main { gap:4px; }
+.task-title { font-size:12px; line-height:17px; max-height:34px; }
+.task-title-row .task-state { min-height:17px; padding:0 5px; line-height:17px; }
+.task-meta { gap:4px; font-size:10px; line-height:13px; }
+.task-progress { height:3px; margin:2px 0; }
+.task-transfer-line { font-size:10px; line-height:14px; }
+.task-transfer-line strong { font-size:10px; }
+.task-stage { font-size:10px; line-height:13px; min-height:13px; }
+.task-actions { min-height:28px; gap:5px; }
+.task-primary-action { width:26px; height:26px; min-width:26px; min-height:26px; }
+.task-primary-action svg { width:13px; height:13px; }
+.task-completed-mark { width:26px; height:26px; }
+.task-completed-mark svg { width:17px; height:17px; }
+.task-more-wrap { width:26px; height:26px; }
+.task-more-button { width:26px; height:26px; min-height:26px; }
+.task-more-button svg { width:16px; height:16px; }
+.task-error-inline { margin:8px 0 0 105px; padding:7px 8px; font-size:10px; line-height:14px; }
+.task-inline-actions { margin:8px 0 0 105px; }
+.task-inline-action { min-height:32px; font-size:11px; }
+.task-skeleton { min-height:86px; }
+
+.modal-card { width:min(100%, 440px); border-radius:20px 20px 14px 14px; }
+.modal-actions button.danger {
+  border-color:#e9c4c7;
+  background:#fff7f7;
+  color:#bf4652;
+}
+.modal-actions button.danger:active { background:#fdecee; }
+
+@media (max-width:380px) {
+  .task-list { padding-inline:10px; }
+  .task-head { grid-template-columns:88px minmax(0,1fr) 26px; gap:8px; }
+  .task-cover { width:88px; }
+  .task-error-inline, .task-inline-actions { margin-left:96px; }
+}
+@media (min-width:620px) {
+  .task-head { grid-template-columns:112px minmax(0,1fr) 30px; gap:11px; }
+  .task-cover { width:112px; }
+  .task-error-inline, .task-inline-actions { margin-left:123px; }
+}

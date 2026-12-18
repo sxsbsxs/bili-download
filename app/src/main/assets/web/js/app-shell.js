@@ -529,7 +529,7 @@
   }
   function confirmDelete(id,hasFile) {
     var buttons='<button data-modal-close>取消</button><button class="primary" data-delete-record="'+esc(id)+'">只删任务</button>';
-    if(hasFile)buttons+='<button class="primary" data-delete-file="'+esc(id)+'">同时删源文件</button>';
+    if(hasFile)buttons+='<button class="danger" data-delete-file="'+esc(id)+'">同时删源文件</button>';
     modalLayer.hidden=false;
     modalLayer.innerHTML='<div class="modal-card"><h2>删除下载记录</h2><p>可以只删除任务记录，也可以同时删除已保存的视频文件。删除文件后无法恢复。</p><div class="modal-actions">'+buttons+'</div></div>';
   }
