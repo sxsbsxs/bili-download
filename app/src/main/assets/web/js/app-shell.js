@@ -47,6 +47,7 @@
     downloadFilter:'all',
     tasks:[],
     tasksLoading:false,
+    tasksError:'',
     account:null,
     settings:null,
     profileLoading:false,
@@ -371,6 +372,7 @@
       '<div class="task-main"><div class="task-title-row"><h3 class="task-title">'+esc(task.title||'下载任务')+'</h3>' +
       '<span class="task-state '+esc(task.status)+'">'+statusLabel(task)+'</span></div>' +
       '<div class="task-meta"><span>'+esc(task.quality||'')+'</span><span>'+esc(task.uploader||'')+'</span></div></div></div>' +
+      (task.status==='failed'&&task.detail?'<p class="task-error-inline">失败原因：'+esc(task.detail)+'</p>':'')+
       '<div class="task-progress '+progressClass+'" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>' +
       '<div class="task-progress-meta"><span class="task-speed">'+esc(progressText)+'</span><strong>'+pct+'%</strong></div>' +
       '<div class="task-actions"><button class="task-primary-action" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'">'+primaryIcon+'<span>'+primaryLabel+'</span></button>' +
@@ -385,7 +387,7 @@
   }
   function renderDownloads() {
     header.innerHTML=headerTitle('下载','任务进度与已保存文件',
-      '<button class="header-tool" data-refresh>'+ICON.refresh+'</button>');
+      '<button class="header-tool" data-refresh aria-label="刷新下载任务">'+ICON.refresh+'</button>');
     var downloading=state.tasks.filter(function(t){return t.status==='downloading'||t.status==='queued';}).length;
     var completed=state.tasks.filter(function(t){return t.status==='completed';}).length;
     var failed=state.tasks.filter(function(t){return t.status==='failed';}).length;
@@ -405,20 +407,21 @@
     var list=filteredTasks();
     if(state.openTaskMenuId!==null&&!list.some(function(task){return String(task.id)===String(state.openTaskMenuId);}))state.openTaskMenuId=null;
     var body=state.tasksLoading&&!state.tasks.length?'<div class="inline-status">正在读取下载任务…</div>':
+      (state.tasksError&&!state.tasks.length?errorPanel('下载任务读取失败',state.tasksError,'refresh'):
       (!list.length?empty('没有找到下载任务',state.downloadFilter==='all'?'从首页打开视频并选择下载后，任务会出现在这里。':'这个分类暂时没有任务。'):
-        '<div class="task-list">'+list.map(renderTask).join('')+'</div>');
+        '<div class="task-list">'+list.map(renderTask).join('')+'</div>'));
     content.innerHTML=summary+tabs+tools+body;
   }
   function loadDownloads() {
     if(state.tasksLoading)return;
-    state.tasksLoading=true;if(state.view==='downloads'&&state.tab===1)renderDownloads();
+    state.tasksLoading=true;state.tasksError='';if(state.view==='downloads'&&state.tab===1)renderDownloads();
     request('downloads',{}).then(function(data){
       state.tasks=Array.isArray(data.tasks)?data.tasks:[];
-      state.tasksLoading=false;
+      state.tasksLoading=false;state.tasksError='';
       if(state.view==='downloads'&&state.tab===1)renderDownloads();
     }).catch(function(error){
-      state.tasksLoading=false;
-      if(state.view==='downloads'&&state.tab===1){toast(error.message||'下载列表加载失败');renderDownloads();}
+      state.tasksLoading=false;state.tasksError=error.message||'下载列表加载失败';
+      if(state.view==='downloads'&&state.tab===1)renderDownloads();
     });
   }
   function showTaskDetails(id) {
@@ -539,7 +542,7 @@
     var s=state.settings||{};
     function selectRow(label,desc,key,options,index){
       return '<div class="setting-row"><div class="setting-copy"><strong>'+esc(label)+'</strong><span>'+esc(desc||'')+'</span></div>' +
-        '<div class="setting-control"><select class="setting-select" data-setting="'+esc(key)+'">'+
+        '<div class="setting-control"><select class="setting-select" aria-label="'+esc(label)+'" data-setting="'+esc(key)+'">'+
         options.map(function(v,i){return '<option value="'+i+'"'+(i===Number(index)?' selected':'')+'>'+esc(v)+'</option>';}).join('')+
         '</select></div></div>';
     }
@@ -549,7 +552,7 @@
     }
     function textSelectRow(label,desc,key,options,current) {
       return '<div class="setting-row"><div class="setting-copy"><strong>'+esc(label)+'</strong><span>'+esc(desc||'')+'</span></div>' +
-        '<div class="setting-control"><select class="setting-select" data-setting-string="'+esc(key)+'">' +
+        '<div class="setting-control"><select class="setting-select" aria-label="'+esc(label)+'" data-setting-string="'+esc(key)+'">' +
         options.map(function(value){return '<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(value)+'</option>';}).join('') +
         '</select></div></div>';
     }
@@ -578,11 +581,11 @@
       switchRow('默认下载字幕','有字幕时同时保存字幕文件','default_download_subtitles',!!s.defaultDownloadSubtitles)+
       mp4+flv+
       '<div class="setting-row setting-template-row"><div class="setting-copy"><strong>视频文件名模板</strong><span>支持 AV 号、标题、分 P 标题和序号变量</span></div>' +
-      '<input class="setting-text template-input" id="videoNameTemplate" value="'+esc(s.videoNameTemplate||'AV{AID}-{VideoName}-{Page}')+'" data-template-value="file_name_template_video"></div>'+
+      '<input class="setting-text template-input" id="videoNameTemplate" aria-label="视频文件名模板" value="'+esc(s.videoNameTemplate||'AV{AID}-{VideoName}-{Page}')+'" data-template-value="file_name_template_video"></div>'+
       '<div class="setting-row setting-template-row"><div class="setting-copy"><strong>音频文件名模板</strong><span>独立设置音频保存名称</span></div>' +
-      '<input class="setting-text template-input" id="audioNameTemplate" value="'+esc(s.audioNameTemplate||'AV{AID}-{VideoName}-音频-{Page}')+'" data-template-value="file_name_template_audio"></div>'+
+      '<input class="setting-text template-input" id="audioNameTemplate" aria-label="音频文件名模板" value="'+esc(s.audioNameTemplate||'AV{AID}-{VideoName}-音频-{Page}')+'" data-template-value="file_name_template_audio"></div>'+
       '<div class="setting-row setting-template-row"><div class="setting-copy"><strong>合并文件名模板</strong><span>用于音视频合并后的成品</span></div>' +
-      '<input class="setting-text template-input" id="mixedNameTemplate" value="'+esc(s.mixedNameTemplate||'AV{AID}-{VideoName}-{Page}')+'" data-template-value="file_name_template_mixed"></div>',false);
+      '<input class="setting-text template-input" id="mixedNameTemplate" aria-label="合并文件名模板" value="'+esc(s.mixedNameTemplate||'AV{AID}-{VideoName}-{Page}')+'" data-template-value="file_name_template_mixed"></div>',false);
 
     var source=selectRow('下载线路','自动选择可用的 B 站视频服务器','download_source_mode',['默认线路','自动探测','自定义服务器'],s.downloadSourceMode===undefined?1:s.downloadSourceMode);
     var retries=selectRow('失败重试次数','下载中断后自动重试','download_retry_count',['不重试','1 次','3 次','5 次'],({0:0,1:1,3:2,5:3})[s.downloadRetryCount]||0);
@@ -592,7 +595,7 @@
       retries+
       (Number(s.downloadSourceMode)===2
         ? '<div class="setting-row setting-text-row"><div class="setting-copy"><strong>自定义服务器地址</strong><span>只支持 bilivideo.com 或 akamaized.net 域名</span></div>' +
-          '<div class="setting-control"><input class="setting-text" id="customSourceHost" value="'+esc(s.downloadSourceHost||'')+'" placeholder="upos-sz-mirrorali.bilivideo.com"></div>' +
+          '<div class="setting-control"><input class="setting-text" id="customSourceHost" aria-label="自定义下载服务器地址" value="'+esc(s.downloadSourceHost||'')+'" placeholder="upos-sz-mirrorali.bilivideo.com"></div>' +
           '<button class="small-save" data-save-setting="download_source_custom_host" data-input-id="customSourceHost">保存</button></div>'
         : ''),false);
 
