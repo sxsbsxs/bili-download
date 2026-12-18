@@ -293,3 +293,119 @@ html, body, .page-video-detail { background: #f5f6f8; color: #202329; }
   }
   .page-video-detail .detail-download-cta { color: #fff; }
 }
+
+
+/* Comment list: compact Bilibili-style metadata and text-first actions. */
+.page-video-detail .comments-section {
+  padding-top: 14px;
+  padding-bottom: 8px;
+}
+.page-video-detail .comments-section .section-heading {
+  min-height: 30px;
+  margin-bottom: 2px;
+}
+.page-video-detail .comment-compose {
+  margin-top: 10px;
+  margin-bottom: 2px;
+}
+.page-video-detail .comment-compose input {
+  height: 40px;
+  min-height: 40px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.page-video-detail .comment-compose button.comment-send-button {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  flex-basis: 40px;
+  border-radius: 9px;
+  background: #f4f5f6;
+  color: #68717b;
+}
+.page-video-detail .comment {
+  padding-block: 12px;
+}
+.page-video-detail .comment-head {
+  align-items: flex-start;
+  gap: 9px;
+}
+.page-video-detail .comment-avatar {
+  width: 32px;
+  height: 32px;
+}
+.page-video-detail .comment-identity strong {
+  font-size: 11px;
+  line-height: 16px;
+}
+.page-video-detail .comment-meta {
+  gap: 6px;
+  margin-top: 2px;
+  line-height: 13px;
+}
+.page-video-detail .comment-body {
+  margin: 7px 0 0 41px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.page-video-detail .comment-actions {
+  margin: 5px 0 0 41px;
+  gap: 17px;
+}
+.page-video-detail .comment-actions button,
+.page-video-detail .comment-actions button:not(.comment-reply-button) {
+  min-height: 28px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #89919a;
+  font-size: 10px;
+  font-weight: 500;
+}
+.page-video-detail .comment-actions button.active {
+  color: #d84e7b;
+}
+.page-video-detail .comment-actions svg {
+  width: 14px;
+  height: 14px;
+}
+.page-video-detail .comment-reply-button {
+  display: inline-flex;
+  min-height: 28px;
+  padding: 0;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #7d858e;
+  font-size: 10px;
+  font-weight: 500;
+}
+.page-video-detail .comment-reply-button:active {
+  background: transparent;
+  color: #d84e7b;
+}
+.page-video-detail .tag {
+  border-radius: 3px;
+}
+.page-video-detail .more-comments {
+  min-height: 36px;
+  margin-top: 7px;
+  border-radius: 7px;
+}
+@media (prefers-color-scheme: dark) {
+  .page-video-detail .comment-actions button,
+  .page-video-detail .comment-reply-button {
+    color: #9ca4af;
+  }
+  .page-video-detail .comment-actions button.active {
+    color: #fb7299;
+  }
+  .page-video-detail .comment-compose button.comment-send-button {
+    background: #292c33;
+    color: #c5cbd3;
+  }
+}
