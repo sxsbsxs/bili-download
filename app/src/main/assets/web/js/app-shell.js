@@ -391,6 +391,10 @@
   function renderTask(task,index) {
     var rawPct=Math.max(0,Math.min(100,Number(task.progress)||0));
     var pct=task.status==='completed'?100:rawPct;
+    var downloaded=Math.max(0,Number(task.downloadedBytes)||0);
+    var total=Math.max(0,Number(task.totalBytes)||0);
+    var output=Math.max(0,Number(task.outputBytes)||0);
+    var speed=Math.max(0,Number(task.speed)||0);
     var cover=imageUrl(task.cover);
     var image=cover
       ? '<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async" data-image-type="task">'
@@ -410,21 +414,35 @@
     var menu='<div class="task-menu" data-task-menu role="group" aria-label="更多任务操作"'+(menuOpen?'':' hidden')+'>' +
       '<button data-task-action="details" data-task-id="'+esc(task.id)+'">下载详情</button>';
     if(task.status==='failed')menu+='<button data-task-action="reparse" data-task-id="'+esc(task.id)+'">重新解析</button>';
-    if(task.status==='completed'&&task.saved)menu+='<button data-task-action="share" data-task-id="'+esc(task.id)+'">分享文件</button>';
     menu+='<button class="task-menu-danger" data-confirm-delete="'+esc(task.id)+'" data-has-file="'+(task.saved?'1':'0')+'">删除任务</button></div>';
-    var progressText=Number(task.speed)>0?fmtSize(task.speed)+'/s':statusLabel(task);
-    var progressClass=task.status==='completed'?'completed':'';
+    var transferLabel=total>0
+      ? fmtSize(downloaded)+' / '+fmtSize(total)
+      : (output>0?fmtSize(output):(task.size||'等待文件大小'));
+    var speedLabel=speed>0?fmtSize(speed)+'/s':(task.status==='downloading'?'正在连接':'');
+    var stage=String(task.detail||'').trim();
+    var showStage=!!stage&&task.status!=='failed'&&task.status!=='completed'&&stage!==statusLabel(task);
+    var progressClass=task.status==='completed'?'completed':(task.status==='failed'?'failed':'');
+    var seconds=Math.max(0,Number(task.durationSeconds)||0);
+    var duration=seconds>0?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'';
+    var meta=[task.quality,task.uploader,duration].filter(function(value){return String(value||'').trim();}).map(function(value){return '<span>'+esc(value)+'</span>';}).join('<i aria-hidden="true">·</i>');
+    var actions=task.status==='completed'&&task.saved
+      ? '<button class="task-inline-action primary" data-task-action="open" data-task-id="'+esc(task.id)+'">'+ICON.play+'<span>打开视频</span></button><button class="task-inline-action" data-task-action="share" data-task-id="'+esc(task.id)+'">'+ICON.share+'<span>分享</span></button>'
+      : '';
     return '<article class="task-card" data-task-status="'+esc(task.status)+'">' +
       '<div class="task-head"><div class="task-cover">'+image+'</div>' +
       '<div class="task-main"><div class="task-title-row"><h3 class="task-title">'+esc(task.title||'下载任务')+'</h3>' +
       '<span class="task-state '+esc(task.status)+'">'+statusLabel(task)+'</span></div>' +
-      '<div class="task-meta"><span>'+esc(task.quality||'')+'</span><span>'+esc(task.uploader||'')+'</span></div></div>' +
+      '<div class="task-meta">'+meta+'</div></div>' +
       '<button class="task-primary-action task-progress-action '+ringClass+'" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'" aria-label="'+esc(primaryLabel)+'" title="'+esc(primaryLabel)+'" style="--task-progress:'+pct+'%"><span class="task-ring-inner"><span class="task-action-icon">'+primaryIcon+'</span></span></button></div>' +
-      (task.status==='failed'&&task.detail?'<p class="task-error-inline" role="alert">失败原因：'+esc(task.detail)+'</p>':'')+
+      '<div class="task-transfer-line"><strong>'+esc(transferLabel)+'</strong><span>'+esc(speedLabel)+'</span></div>' +
       '<div class="task-progress '+progressClass+'" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>' +
-      '<div class="task-progress-meta"><span class="task-speed">'+esc(progressText)+'</span><strong>'+pct+'%</strong>' +
-      '<div class="task-more-wrap"><button class="task-more-button" data-task-menu-toggle data-task-id="'+esc(task.id)+'" aria-label="更多操作" aria-haspopup="true" aria-expanded="'+(menuOpen?'true':'false')+'">'+ICON.more+'</button>'+menu+'</div></div></article>';
+      '<div class="task-progress-meta"><span class="task-stage">'+(showStage?esc(stage):esc(task.status==='completed'?'文件已保存':statusLabel(task)))+'</span><strong>'+pct+'%</strong>' +
+      '<div class="task-more-wrap"><button class="task-more-button" data-task-menu-toggle data-task-id="'+esc(task.id)+'" aria-label="更多操作" aria-haspopup="true" aria-expanded="'+(menuOpen?'true':'false')+'">'+ICON.more+'</button>'+menu+'</div></div>' +
+      (task.status==='failed'&&stage?'<p class="task-error-inline" role="alert"><strong>失败原因</strong><span>'+esc(stage)+'</span></p>':'')+
+      (actions?'<div class="task-inline-actions">'+actions+'</div>':'')+
+      '</article>';
   }
+
   function filteredTasks() {
     return state.tasks.filter(function(t){
       if(state.downloadFilter==='all')return true;
@@ -444,10 +462,11 @@
     var downloading=state.tasks.filter(function(t){return t.status==='downloading'||t.status==='queued';}).length;
     var completed=state.tasks.filter(function(t){return t.status==='completed';}).length;
     var failed=state.tasks.filter(function(t){return t.status==='failed';}).length;
-    var summary='<div class="download-summary" aria-label="下载统计">' +
-      '<div class="download-stat running"><strong>'+downloading+'</strong><span>进行中</span></div>' +
-      '<div class="download-stat completed"><strong>'+completed+'</strong><span>已完成</span></div>' +
-      '<div class="download-stat failed"><strong>'+failed+'</strong><span>失败</span></div></div>';
+    var totalSpeed=state.tasks.reduce(function(sum,task){return sum+(task.status==='downloading'?Math.max(0,Number(task.speed)||0):0);},0);
+    var summary='<div class="download-summary" aria-label="下载状态概览">' +
+      '<div class="download-summary-state"><span>正在下载</span><strong>'+downloading+' <small>项</small></strong></div>' +
+      '<div class="download-summary-speed"><span>总速度</span><strong>'+(totalSpeed>0?esc(fmtSize(totalSpeed)+'/s'):'—')+'</strong></div>' +
+      '<div class="download-summary-result"><span>已完成</span><strong>'+completed+'</strong><i>·</i><span>失败</span><strong>'+failed+'</strong></div></div>';
     var filters=[['all','全部'],['downloading','进行中'],['completed','已完成'],['failed','失败'],['paused','已暂停']];
     var tabs='<div class="download-filter" role="tablist" aria-label="下载任务筛选">'+filters.map(function(f){
       return '<button class="filter-chip'+(state.downloadFilter===f[0]?' active':'')+'" data-download-filter="'+f[0]+'" role="tab" aria-selected="'+(state.downloadFilter===f[0]?'true':'false')+'">'+f[1]+'</button>';
