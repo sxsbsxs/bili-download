@@ -584,21 +584,26 @@
     }).length;
     var runningValue=!state.profileStatsReady?(state.profileStatsLoading?'…':'—'):String(runningCount);
     var accountStatus=a.status|| (a.loggedIn?'B 站账号已连接':'尚未连接 B 站账号');
+    var accountMeta=(Number(a.mid)>0?'<span class="profile-uid">UID '+esc(a.mid)+'</span>':'')+
+      (a.signature?'<span class="profile-signature">'+esc(a.signature)+'</span>':'');
+    var accountAction=a.loggedIn?'account-center':'login';
     var card='<section class="profile-overview">' +
       '<div class="profile-identity"><div class="profile-avatar">'+avatarHtml+'</div>' +
       '<div class="profile-account"><strong>'+esc(a.name||'B站用户')+'</strong><span>'+esc(accountStatus)+'</span></div>' +
-      '<span class="profile-state '+(a.loggedIn?'logged':'')+'">'+(a.loggedIn?'已登录':'未登录')+'</span></div>' +
+      '<button class="profile-account-action" data-action="'+accountAction+'">'+(a.loggedIn?'账号中心':'授权登录')+ICON.chevron+'</button></div>' +
+      (accountMeta?'<div class="profile-account-meta">'+accountMeta+'</div>':'')+
       '<div class="profile-metrics">' +
       '<div class="profile-metric"><strong>'+esc(storageValue)+'</strong><span>已保存占用 · '+savedTasks.length+' 个文件</span></div>' +
       '<div class="profile-metric"><strong>'+esc(runningValue)+'</strong><span>进行中任务</span></div></div>' +
       (state.profileStatsError?'<p class="profile-stats-note">下载统计暂不可用，<button data-refresh>重新读取</button></p>':'')+
       '</section>';
 
-    var shortcuts='<nav class="profile-shortcuts" aria-label="下载任务快捷筛选">' +
-      '<button class="profile-shortcut" data-action="download-all"><span class="profile-shortcut-icon">'+ICON.history+'</span><span>全部任务</span></button>' +
-      '<button class="profile-shortcut" data-action="download-completed"><span class="profile-shortcut-icon">'+ICON.play+'</span><span>已完成</span></button>' +
-      '<button class="profile-shortcut" data-action="download-failed"><span class="profile-shortcut-icon">'+ICON.close+'</span><span>失败任务</span></button>' +
-      '</nav>';
+    var shortcuts='<section class="profile-content-section"><h2 class="profile-section-heading">下载管理</h2>' +
+      '<nav class="profile-shortcuts" aria-label="下载任务快捷筛选">' +
+      '<button class="profile-shortcut" data-action="download-all"><span class="profile-shortcut-icon">'+ICON.history+'</span><span class="profile-shortcut-copy"><strong>全部任务</strong><small>查看下载队列与任务记录</small></span>'+ICON.chevron+'</button>' +
+      '<button class="profile-shortcut" data-action="download-completed"><span class="profile-shortcut-icon">'+ICON.play+'</span><span class="profile-shortcut-copy"><strong>已完成</strong><small>打开或分享已保存的视频</small></span>'+ICON.chevron+'</button>' +
+      '<button class="profile-shortcut" data-action="download-failed"><span class="profile-shortcut-icon">'+ICON.close+'</span><span class="profile-shortcut-copy"><strong>失败任务</strong><small>查看失败原因并重新处理</small></span>'+ICON.chevron+'</button>' +
+      '</nav></section>';
 
     var s=state.settings||{};
     function selectRow(label,desc,key,options,index){
@@ -624,7 +629,7 @@
     }
 
     var accountAction='<button class="setting-link" data-action="'+(a.loggedIn?'account-center':'login')+'"><span>'+(a.loggedIn?'账号中心':'授权登录')+'</span><em>'+(a.loggedIn?'管理已连接账号':'扫码连接 B 站账号')+' '+ICON.chevron+'</em></button>';
-    var auth=disclosure('B站账号',a.loggedIn?'已连接账号':'尚未授权账号',accountAction,false);
+    var auth='';
     var quality=selectRow('默认画质','下载时优先选择的清晰度','quality',qualityNames,s.qualityIndex||0);
     var concurrency=selectRow('下载连接数','连接越多不一定越快，过高可能被限流','concurrent',connectionNames,s.concurrencyIndex===undefined?8:s.concurrencyIndex);
     var duplicate=selectRow('同名文件处理','保存位置存在同名文件时','duplicate_file_policy',['自动添加序号','保留原文件名'],s.duplicateFilePolicyIndex||0);
@@ -668,7 +673,7 @@
     var about=disclosure('关于 BiliDl','项目与版本',
       '<button class="setting-link" data-action="repository"><span>GitHub 项目</span><em>查看源代码 '+ICON.chevron+'</em></button>'+
       '<button class="setting-link" data-action="check-updates"><span>检查应用更新</span><em>查看最新版本 '+ICON.chevron+'</em></button>',false);
-    content.innerHTML='<div class="profile-screen"><section class="profile-main">'+card+shortcuts+'</section><section class="profile-settings">'+auth+'<h2 class="settings-section-title">下载设置</h2>'+basic+media+network+storage+about+'</section></div>';
+    content.innerHTML='<div class="profile-screen"><section class="profile-main">'+card+shortcuts+'</section><section class="profile-settings"><h2 class="settings-section-title">下载设置</h2>'+basic+media+network+storage+about+'</section></div>';
   }
   function loadProfile() {
     if(state.profileLoading||state.profileStatsLoading)return;
