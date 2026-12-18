@@ -1,4 +1,4 @@
-name: Render mobile UI screenshots
+name: Complete BiliDl HTML UI audit
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  render-ui:
+  render-all-html-ui:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,139 +20,26 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Render app screens with deterministic Bilibili fixtures
+      - name: Render every HTML page and interactive state
         env:
-          WORKSPACE: ${{ github.workspace }}
-        run: |
-          mkdir -p /tmp/bilidl-ui-shots
-          cat > /tmp/render-bilidl.cjs <<'JS'
-          const { chromium } = require(process.env.WORKSPACE + '/node_modules/playwright');
-          const fs = require('fs');
-          const path = require('path');
-          const svgCover = (a,b,c) => 'data:image/svg+xml;base64,' + Buffer.from(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><circle cx="500" cy="95" r="110" fill="#fff" opacity=".13"/><path d="M0 290 Q180 180 330 300 T640 250 V360 H0Z" fill="#fff" opacity=".12"/><text x="30" y="280" font-size="42" font-weight="700" fill="#fff">' + c + '</text></svg>'
-          ).toString('base64');
-          const covers = [
-            svgCover('#304d78','#8c9ab8','BILIBILI'),
-            svgCover('#a75e67','#e7b4a5','ANIMATION'),
-            svgCover('#344d56','#89a59b','TECH'),
-            svgCover('#7b5f42','#d9ad78','LIFE'),
-            svgCover('#5a527f','#b4a1cf','GAME'),
-            svgCover('#3c647d','#93c0d4','MUSIC'),
-            svgCover('#6c4d50','#c68a88','MOVIE'),
-            svgCover('#505f3d','#a6b883','FOOD')
-          ];
-          const videos = Array.from({length:8}, (_,i) => ({
-            title: [
-              '这个季度最值得看的动画作品盘点，制作细节真的太惊艳了',
-              '实测这款设备：日常使用体验与性能表现完整记录',
-              '从入门到进阶，几个容易忽略的剪辑技巧分享',
-              '周末城市漫游记录：发现一家很有意思的小店',
-              '这段游戏实况太精彩了，最后的反转完全没想到',
-              '一首适合循环播放的音乐，现场版本氛围感拉满',
-              '经典电影镜头解析：构图和光影是怎么完成的',
-              '十分钟学会这道家常菜，步骤简单而且很下饭'
-            ][i],
-            cover:covers[i], author:['哔哩哔哩番剧','科技观察员','剪辑研究所','城市漫游计划','游戏日常','音乐现场','电影档案馆','厨房笔记'][i],
-            play:['128.6万','36.2万','8.9万','15.4万','92.1万','6.8万','42.7万','21.3万'][i],
-            duration:['12:36','08:42','16:09','05:31','21:08','04:56','13:27','09:18'][i],
-            bvid:'BV1xx411c7mD', aid:100000+i
-          }));
-          const tasks = [
-            {id:'task-1',title:'完整视频下载任务：测试多连接下载与实时速度展示',status:'downloading',progress:68,downloadedBytes:73400320,totalBytes:107374182,speed:5242880,quality:'1080P',uploader:'科技观察员',durationSeconds:642,detail:'正在下载视频分段',cover:covers[2],saved:false},
-            {id:'task-2',title:'已完成视频：动画季度新番导览',status:'completed',progress:100,downloadedBytes:125829120,totalBytes:125829120,outputBytes:125829120,speed:0,quality:'1080P',uploader:'哔哩哔哩番剧',durationSeconds:756,detail:'',cover:covers[0],saved:true,size:'120 MB'},
-            {id:'task-3',title:'失败任务示例：网络连接中断后的恢复提示',status:'failed',progress:42,downloadedBytes:44040192,totalBytes:104857600,speed:0,quality:'720P',uploader:'剪辑研究所',durationSeconds:969,detail:'HTTP 403：视频地址已失效，请重新解析后再试',cover:covers[1],saved:false}
-          ];
-          (async () => {
-            const browser = await chromium.launch({headless:true,args:['--no-sandbox','--allow-file-access-from-files']});
-            const context = await browser.newContext({viewport:{width:393,height:852},deviceScaleFactor:2,isMobile:true,hasTouch:true});
-            await context.addInitScript(({videos,tasks,covers}) => {
-              window.BiliHost = {
-                setSearchExpanded() {},
-                request(id, action, raw) {
-                  let data = {};
-                  if (action === 'home') data = {videos,page:1,hasMore:true};
-                  else if (action === 'search') data = {videos,page:1,hasMore:true};
-                  else if (action === 'downloads') data = {tasks};
-                  else if (action === 'account') data = {account:{name:'示例哔哩用户',status:'B站账号已连接',loggedIn:true,mid:12345678,signature:'记录喜欢的视频与创作灵感',avatar:''},settings:{qualityIndex:1,concurrencyIndex:8,videoNameTemplate:'AV{AID}-{VideoName}-{Page}',downloadPath:'Download/BiliDl'}};
-                  else if (action === 'search_history') data = {items:['动画推荐','视频剪辑技巧','BV1xx411c7mD']};
-                  else if (action === 'save_search_history') data = {ok:true};
-                  else if (action === 'tab_selected') data = {ok:true};
-                  else if (action === 'task_action') data = {ok:true};
-                  setTimeout(() => window.BiliHtmlReceive(id, JSON.stringify(data)), 0);
-                }
-              };
-            },{videos,tasks,covers});
-            const page = await context.newPage();
-            const captures = [];
-            const paintFixtureCovers = async () => page.evaluate((covers) => {
-              document.querySelectorAll('.video-grid-cover,.video-cover,.task-cover').forEach((wrap,index) => {
-                const placeholder = wrap.querySelector('.video-cover-placeholder,.task-cover-placeholder');
-                if (placeholder) placeholder.remove();
-                if (!wrap.querySelector('img')) {
-                  const img = document.createElement('img');
-                  img.src = covers[index % covers.length];
-                  img.alt = '';
-                  img.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover';
-                  wrap.insertBefore(img,wrap.firstChild);
-                }
-              });
-            }, covers);
-            const capture = async (name,selector,file) => {
-              await page.waitForSelector(selector);
-              const metrics = await page.evaluate((selector) => {
-                const root = document.querySelector(selector);
-                const rect = root ? root.getBoundingClientRect() : null;
-                return {
-                  viewportWidth:document.documentElement.clientWidth,
-                  documentWidth:document.documentElement.scrollWidth,
-                  bodyWidth:document.body.scrollWidth,
-                  containerWidth:rect ? Math.round(rect.width) : null,
-                  pageHeight:document.documentElement.scrollHeight
-                };
-              },selector);
-              captures.push({name,...metrics});
-              await page.screenshot({path:file,fullPage:false});
-            };
-            const file = 'file://' + path.join(process.env.WORKSPACE,'app/src/main/assets/web/app.html');
-            await page.goto(file,{waitUntil:'load'});
-            await page.waitForSelector('.video-grid-card',{timeout:15000});
-            await paintFixtureCovers();
-            await capture('home','.home-screen','/tmp/bilidl-ui-shots/01-home.png');
-            await page.locator('[data-open-search]').click();
-            await page.waitForSelector('#searchInput');
-            await page.locator('#searchInput').fill('动画推荐');
-            await page.locator('#searchForm button[type=submit]').click();
-            await page.waitForSelector('.search-feed .video-row',{timeout:15000});
-            await paintFixtureCovers();
-            await capture('search','.search-screen','/tmp/bilidl-ui-shots/02-search.png');
-            await page.locator('[data-tab="1"]').click();
-            await page.waitForSelector('.task-card',{timeout:15000});
-            await paintFixtureCovers();
-            await capture('downloads','.downloads-screen','/tmp/bilidl-ui-shots/03-downloads.png');
-            await page.locator('[data-tab="2"]').click();
-            await page.waitForSelector('.profile-overview',{timeout:15000});
-            await capture('profile','.profile-screen','/tmp/bilidl-ui-shots/04-profile.png');
-            fs.writeFileSync('/tmp/bilidl-ui-shots/metrics.json',JSON.stringify({viewport:{width:393,height:852},screens:captures},null,2));
-            await browser.close();
-          })().catch(err => { console.error(err); process.exit(1); });
-          JS
-          node /tmp/render-bilidl.cjs
-          cat /tmp/bilidl-ui-shots/metrics.json
-      - name: Upload rendered screenshots
+          UI_AUDIT_OUTPUT: /tmp/bilidl-ui-audit
+        run: node tests/ui-audit.cjs
+      - name: Upload complete HTML UI audit
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bilidl-mobile-ui-render
-          path: /tmp/bilidl-ui-shots/*
-          if-no-files-found: error
-      - name: Publish screenshots on a separate branch
+          name: bilidl-complete-html-ui-audit
+          path: /tmp/bilidl-ui-audit/*
+          if-no-files-found: warn
+      - name: Publish screenshots and audit report
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --orphan ui-preview-rendered-20261219
           git rm -rf . >/dev/null 2>&1 || true
           mkdir -p screenshots
-          cp /tmp/bilidl-ui-shots/*.png /tmp/bilidl-ui-shots/metrics.json screenshots/
+          cp /tmp/bilidl-ui-audit/* screenshots/
           git add screenshots
-          git commit -m "Add rendered BiliDl mobile UI screenshots"
+          git commit -m "Publish complete BiliDl HTML UI audit"
           git push --force origin HEAD:ui-preview-rendered-20261219
