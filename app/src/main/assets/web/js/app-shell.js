@@ -136,15 +136,15 @@
     catch(error){}
   }
   function headerSearch() {
-    return '<button class="header-search" data-open-search>' + ICON.search +
-      '<span>搜索视频、UP 主或粘贴 B 站链接</span></button>';
+    return '<button class="header-search" data-open-search">' + ICON.search +
+      '<span>搜索视频 / UP 主 / 粘贴分享链接</span></button>';
   }
   function homeHeader() {
     return '<div class="header-main">' + headerSearch() +
       '<button class="header-action" data-refresh aria-label="刷新首页">' + ICON.refresh + '</button></div>';
   }
   function headerTitle(title,subtitle,actions) {
-    return '<div class="header-title"><div><h1>'+esc(title)+'</h1><p>'+esc(subtitle||'')+'</p></div>' +
+    return '<div class="header-title"><h1>'+esc(title)+'</h1>' +
       '<div class="header-tools">'+(actions||'')+'</div></div>';
   }
   function updateNav() {
@@ -169,9 +169,9 @@
     if(state.tab===1){renderDownloads();return;}
     renderProfile();
   }
-  function loadingGrid() {
-    var out='<div class="skeleton-grid">';
-    for(var i=0;i<6;i++)out+='<div class="skeleton-card"><div class="skeleton skeleton-cover"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div></div>';
+  function loadingRows() {
+    var out='<div class="video-feed skeleton-feed" aria-label="正在加载视频">';
+    for(var i=0;i<5;i++)out+='<div class="video-row skeleton-row"><div class="skeleton skeleton-cover"></div><div class="skeleton-copy"><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div></div></div>';
     return out+'</div>';
   }
   function empty(title,description,buttonText,action) {
@@ -182,15 +182,19 @@
     return '<div class="error-panel"><strong>'+esc(title)+'</strong><p>'+esc(message)+'</p>'+
       '<button class="primary-button" data-action="'+esc(retryAction||'refresh')+'">重新加载</button></div>';
   }
-  function videoCard(video,index) {
+  function videoRow(video,index) {
     var cover=imageUrl(video.cover);
-    var image=cover?'<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async" data-image-type="video">':
-      '<div class="empty-state" style="min-height:100%;padding:0"><span>暂无封面</span></div>';
-    return '<article class="video-card" data-video="'+index+'" role="button" tabindex="0">' +
+    var image=cover
+      ? '<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async" data-image-type="video">'
+      : '<span class="video-cover-placeholder">封面加载中</span>';
+    var author=String(video.author||'B站用户').trim();
+    var play=String(video.play||'').trim();
+    return '<article class="video-row" data-video="'+index+'" role="button" tabindex="0" aria-label="打开视频：'+esc(video.title||'未命名视频')+'">' +
       '<div class="video-cover">'+image+(video.duration?'<span class="video-duration">'+esc(video.duration)+'</span>':'')+'</div>' +
-      '<div class="video-card-body"><h3 class="video-title">'+esc(video.title||'未命名视频')+'</h3>' +
-      '<div class="video-meta"><span class="author">'+esc(video.author||'B站用户')+'</span>' +
-      '<i class="dot"></i><span class="play">'+esc(video.play||'')+'</span></div></div></article>';
+      '<div class="video-row-copy"><h3 class="video-title">'+esc(video.title||'未命名视频')+'</h3>' +
+      '<div class="video-meta"><span class="author">'+esc(author)+'</span>'+
+      (play?'<span class="meta-divider"></span><span class="play">播放 '+esc(play)+'</span>':'')+
+      '</div></div></article>';
   }
   function renderHome() {
     header.innerHTML=homeHeader();
@@ -199,10 +203,10 @@
         (state.channel===ch.id?' aria-current="page"':'')+'>'+esc(ch.label)+'</button>';
     }).join('')+'</nav>';
     var body='';
-    if(state.feedLoading&&state.feed.length===0)body=loadingGrid();
-    else if(state.feedError&&state.feed.length===0)body=errorPanel('视频加载失败',state.feedError,'refresh');
+    if(state.feedLoading&&state.feed.length===0)body=loadingRows();
+    else if(state.feedError&&state.feed.length===0)body=errorPanel('视频暂时无法加载',state.feedError,'refresh');
     else if(!state.feed.length)body=empty('暂时没有视频','稍后再试，或切换其他分区。','重新加载','refresh');
-    else body='<div class="video-grid">'+state.feed.map(videoCard).join('')+'</div>'+
+    else body='<div class="video-feed">'+state.feed.map(videoRow).join('')+'</div>'+
       (state.feedHasMore?'<button class="load-more" data-load-more>'+ (state.feedLoading?'正在加载…':'继续加载')+'</button>':'<div class="inline-status">已经到底了</div>');
     content.innerHTML=channels+body;
   }
@@ -256,10 +260,10 @@
       '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+
       '<div id="historyArea" class="search-history"></div></section>';
     var results='';
-    if(state.searchLoading&&!state.searchResults.length)results=loadingGrid();
+    if(state.searchLoading&&!state.searchResults.length)results=loadingRows();
     else if(state.searchError&&!state.searchResults.length)results=errorPanel('搜索失败',state.searchError,'retry-search');
     else if(!state.searchResults.length)results=empty('搜索 B 站内容','输入关键词，或直接粘贴 B 站分享链接。');
-    else results='<div class="video-grid">'+state.searchResults.map(videoCard).join('')+'</div>'+
+    else results='<div class="video-feed search-feed">'+state.searchResults.map(videoRow).join('')+'</div>'+
       (state.searchHasMore?'<button class="load-more" data-search-more>'+(state.searchLoading?'加载中…':'加载更多搜索结果')+'</button>':'<div class="inline-status">已经到底了</div>');
     content.innerHTML=input+'<div class="search-result-heading"><strong>搜索结果</strong><span>'+ (state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results;
     var form=document.getElementById('searchForm');
@@ -348,8 +352,8 @@
     var tabs='<div class="download-filter">'+filters.map(function(f){
       return '<button class="filter-chip'+(state.downloadFilter===f[0]?' active':'')+'" data-download-filter="'+f[0]+'">'+f[1]+'</button>';
     }).join('')+'</div>';
-    var tools='<div class="download-toolbar"><span>共 '+state.tasks.length+' 个任务</span><div>' +
-      '<button data-action="retry-failed">重试失败任务</button> <button data-action="clear-completed">清理完成</button></div></div>';
+    var tools='<div class="download-toolbar"><span>全部 '+state.tasks.length+' 项</span><div>' +
+      '<button data-action="retry-failed">重试失败</button><button data-action="clear-completed">清理完成</button></div></div>';
     var list=filteredTasks();
     var body=state.tasksLoading&&!state.tasks.length?'<div class="inline-status">正在读取下载任务…</div>':
       (!list.length?empty('没有找到下载任务',state.downloadFilter==='all'?'从首页打开视频并选择下载后，任务会出现在这里。':'这个分类暂时没有任务。'):
