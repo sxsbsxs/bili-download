@@ -31,7 +31,12 @@ class WebSpaceActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val view = WebView(this)
         webView = view
-        view.setBackgroundColor(0xFFFFFFFF.toInt())
+        val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        view.setBackgroundColor(
+            if (isNightMode) android.graphics.Color.rgb(21, 22, 25)
+            else android.graphics.Color.rgb(245, 246, 248)
+        )
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
