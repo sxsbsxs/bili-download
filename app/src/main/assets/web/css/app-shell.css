@@ -224,7 +224,7 @@ to { transform: translateX(100%); }
 
 .switch { position: relative; width: 44px; height: 26px; flex: 0 0 auto; border: 1px solid var(--md-outline); border-radius: var(--radius-full); background: var(--md-surface-high); transition: background .18s ease, border-color .18s ease; }
 
-.switch::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: var(--radius-full); background: var(--md-on-surface-variant); box-shadow: 0 1px 2px var(--md-control-shadow); content: ""; transition: transform .18s ease, background .18s ease; }
+.switch::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: var(--radius-full); background: var(--md-on-surface-variant); box-shadow: var(--md-control-shadow); content: ""; transition: transform .18s ease, background .18s ease; }
 
 .switch.on { border-color: var(--md-primary); background: var(--md-primary); }
 
@@ -446,7 +446,7 @@ to { transform: translateX(100%); }
 
 .task-more-button:active, .task-more-button[aria-expanded="true"] { background: var(--md-outline-variant); color: var(--md-on-surface); }
 
-.task-menu { position: absolute; top: calc(100% + 7px); right: 0; z-index: 45; width: 164px; padding: var(--space-1); overflow: hidden; border: 1px solid var(--md-outline-variant); border-radius: var(--radius-md); background: var(--md-surface-card); box-shadow: 0 8px 24px var(--elevation-2); }
+.task-menu { position: absolute; top: calc(100% + 7px); right: 0; z-index: 45; width: 164px; padding: var(--space-1); overflow: hidden; border: 1px solid var(--md-outline-variant); border-radius: var(--radius-md); background: var(--md-surface-card); box-shadow: var(--elevation-2); }
 
 .task-menu button + button { border-top: 1px solid var(--md-surface-low); }
 
