@@ -26,7 +26,7 @@ import org.json.JSONObject
  * The app's visible tab shell. HTML owns navigation, layout and interaction;
  * the existing host continues to own Bilibili APIs, downloads, account and media.
  */
-@OptIn(androidx.media3.common.util.UnstableApi::class)
+@androidx.media3.common.util.UnstableApi
 class HtmlAppFragment : Fragment() {
     private var webView: WebView? = null
     private var pageReady = false
@@ -46,7 +46,12 @@ class HtmlAppFragment : Fragment() {
     ): android.view.View {
         val view = WebView(requireContext())
         webView = view
-        view.setBackgroundColor(android.graphics.Color.WHITE)
+        val isNightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        view.setBackgroundColor(
+            if (isNightMode) android.graphics.Color.rgb(21, 22, 25)
+            else android.graphics.Color.rgb(245, 246, 248)
+        )
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
