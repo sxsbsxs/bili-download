@@ -230,7 +230,7 @@
       (state.feedHasMore?'<button class="load-more" data-load-more>'+ (state.feedLoading?'正在加载…':'继续加载')+'</button>':'<div class="inline-status">已经到底了</div>');
     content.innerHTML=channels+body;
   }
-  function loadFeed(reset) {  function loadFeed(reset) {
+  function loadFeed(reset) {
     if(state.feedLoading&&!reset)return;
     var token=++state.feedToken;
     if(reset){state.feed=[];state.feedPage=1;state.feedHasMore=true;state.feedError='';}
@@ -364,7 +364,7 @@
       '<div class="task-actions"><button class="task-primary-action" data-task-action="'+primaryAction+'" data-task-id="'+esc(task.id)+'">'+primaryIcon+'<span>'+primaryLabel+'</span></button>' +
       '<div class="task-more-wrap"><button class="task-more-button" data-task-menu-toggle data-task-id="'+esc(task.id)+'" aria-label="更多操作" aria-expanded="false">'+ICON.more+'</button>'+menu+'</div></div></article>';
   }
-  function filteredTasks() {  function filteredTasks() {
+  function filteredTasks() {
     return state.tasks.filter(function(t){
       if(state.downloadFilter==='all')return true;
       if(state.downloadFilter==='downloading')return t.status==='downloading'||t.status==='queued';
@@ -393,7 +393,7 @@
         '<div class="task-list">'+list.map(renderTask).join('')+'</div>');
     content.innerHTML=summary+tabs+tools+body;
   }
-  function loadDownloads() {  function loadDownloads() {
+  function loadDownloads() {
     if(state.tasksLoading)return;
     state.tasksLoading=true;if(state.view==='downloads'&&state.tab===1)renderDownloads();
     request('downloads',{}).then(function(data){
