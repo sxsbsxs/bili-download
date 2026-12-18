@@ -1795,8 +1795,6 @@ h1, h2, h3, p { margin: 0; }
   background: #edf5f0;
   color: var(--md-success);
 }
-.search-feed-section { margin-top: 8px; }
-.search-video-grid { padding-top: 1px; }
 
 @media (prefers-color-scheme: dark) {
   .profile-overview .profile-state { background: var(--md-surface-high); color: var(--md-on-surface-variant); }
@@ -1863,4 +1861,25 @@ textarea:focus-visible, [role="button"]:focus-visible, summary:focus-visible {
 @media (prefers-color-scheme: dark) {
   .settings-disclosure-body .switch::before { border-color: var(--md-outline); background: var(--md-surface-high); }
   .settings-disclosure-body .switch.on::before { border-color: var(--md-primary); background: var(--md-primary); }
+}
+
+
+/* Failure detail is visible on the task itself, with the full record still in Details. */
+.task-error-inline {
+  display: -webkit-box;
+  margin: 9px 0 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--md-error-container);
+  color: var(--md-error);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.task-error-inline[role="alert"] { font-weight: 560; }
+@media (prefers-color-scheme: dark) {
+  .task-error-inline { background: var(--md-error-container); color: var(--md-error); }
 }
