@@ -1,6 +1,6 @@
 /* BiliDL Personal Space — complete visual system */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --pink: #fb7299;
   --pink-strong: #f05f89;
   --pink-soft: #fff0f4;
@@ -885,4 +885,50 @@ img { display: block; max-width: 100%; border: 0; }
     box-shadow: 0 5px 16px rgba(24,28,32,.09);
   }
   .shortcut:hover .shortcut-icon { background: var(--pink-soft); color: var(--pink-strong); }
+}
+
+
+/* System dark appearance for the standalone personal-space WebView */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pink: #f08aac;
+    --pink-strong: #f59ab7;
+    --pink-soft: #5a2c40;
+    --ink: #edf0f3;
+    --muted: #b1b8c1;
+    --subtle: #929aa5;
+    --line: #30343b;
+    --line-strong: #424750;
+    --canvas: #151619;
+    --raised: #202227;
+    --skeleton: #2a2d33;
+    --dark-overlay: rgba(0,0,0,.66);
+  }
+  html, body, .profile, .page-content, .detail-content { background: var(--canvas); color: var(--ink); }
+  .shortcut-strip, .content-section, .video-list, .video-row, .tab-content,
+  .empty-state, .error-state, .sk-profile, .sk-rows { background: var(--canvas); }
+  .space-tabs, .detail-bar { background: rgba(28,30,34,.96); border-color: var(--line); }
+  .detail-heading { background: var(--raised); }
+  .profile-avatar { border-color: var(--canvas); background: #2b3037; }
+  .shortcut-icon { background: var(--raised); color: var(--muted); }
+  .shortcut > span:last-child { color: var(--muted); }
+  .content-section + .content-section, .shortcut-strip, .sk-section { border-color: var(--line); }
+  .video-row + .video-row, .tab-content .video-row:first-child { border-color: var(--line); }
+  .profile-bio, .profile-meta, .section-heading > span, .detail-heading span { color: var(--muted); }
+  .back-button, .detail-refresh, .item-arrow { color: var(--muted); }
+  .back-button:active, .detail-refresh:active { color: var(--pink-strong); background: var(--pink-soft); }
+  .profile-banner { background: linear-gradient(125deg, #222832 0%, #392632 52%, #252a33 100%); }
+  .profile-banner > .image-fallback { background: linear-gradient(125deg, #252b34 0%, #3a2933 54%, #252a33 100%); }
+  .banner-shade { background: linear-gradient(180deg, rgba(0,0,0,.24) 0%, transparent 34%, rgba(0,0,0,.48) 100%); }
+  .shortcut-icon, .folder-art, .anime-art, .video-poster, .thumb-shell { box-shadow: none; }
+  .image-fallback { background: #292d34; color: #89919b; }
+  .avatar-fallback { background: #472b38; color: #f08aac; }
+  .level-tag { background: #80512b; color: #ffe0bd; }
+  .official-tag { background: #203b47; color: #9ad7e9; }
+  .empty-symbol, .error-symbol { background: var(--raised); color: var(--muted); }
+  .retry-button { background: var(--pink); color: #401529; }
+  .pull-tip, .toast { background: rgba(35,38,44,.96); color: var(--ink); border: 1px solid var(--line); }
+  .scroll-top { border-color: var(--line); background: rgba(32,34,39,.96); color: var(--muted); }
+  .scroll-top:active { background: var(--pink-soft); color: var(--pink-strong); }
+  .profile-avatar, .sk-avatar { border-color: var(--canvas); }
 }
