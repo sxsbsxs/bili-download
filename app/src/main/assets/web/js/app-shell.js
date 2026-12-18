@@ -139,11 +139,9 @@
     return '<button class="header-search" data-open-search>' + ICON.search +
       '<span>搜索视频、UP 主或粘贴 B 站链接</span></button>';
   }
-  function headerBrand() {
-    return '<div class="header-main"><div class="brand-mark"><span class="brand-icon">' +
-      '<svg viewBox="0 0 24 24"><path d="M7 7 5 4m12 3 2-3M4 8h16v11H4z"/><path d="M9 12v3m6-3v3"/></svg>' +
-      '</span><span class="brand-name">Bili<em>Dl</em></span></div>' +
-      headerSearch() + '<button class="header-action" data-refresh aria-label="刷新">' + ICON.refresh + '</button></div>';
+  function homeHeader() {
+    return '<div class="header-main">' + headerSearch() +
+      '<button class="header-action" data-refresh aria-label="刷新首页">' + ICON.refresh + '</button></div>';
   }
   function headerTitle(title,subtitle,actions) {
     return '<div class="header-title"><div><h1>'+esc(title)+'</h1><p>'+esc(subtitle||'')+'</p></div>' +
@@ -195,19 +193,18 @@
       '<i class="dot"></i><span class="play">'+esc(video.play||'')+'</span></div></div></article>';
   }
   function renderHome() {
-    header.innerHTML=headerBrand();
-    var channels='<div class="home-toolbar">'+channelList.map(function(ch){
-      return '<button class="channel-chip'+(state.channel===ch.id?' active':'')+'" data-channel="'+esc(ch.id)+'">'+esc(ch.label)+'</button>';
-    }).join('')+'</div>';
-    var heading='<div class="feed-heading"><h2>'+esc((channelList.find(function(c){return c.id===state.channel;})||{}).label||'推荐')+'</h2>' +
-      '<span>'+(state.feedLoading?'正在更新…':state.feed.length?'为你发现':'')+'</span></div>';
+    header.innerHTML=homeHeader();
+    var channels='<nav class="home-toolbar" aria-label="视频分区">'+channelList.map(function(ch){
+      return '<button class="channel-chip'+(state.channel===ch.id?' active':'')+'" data-channel="'+esc(ch.id)+'"'+
+        (state.channel===ch.id?' aria-current="page"':'')+'>'+esc(ch.label)+'</button>';
+    }).join('')+'</nav>';
     var body='';
     if(state.feedLoading&&state.feed.length===0)body=loadingGrid();
     else if(state.feedError&&state.feed.length===0)body=errorPanel('视频加载失败',state.feedError,'refresh');
     else if(!state.feed.length)body=empty('暂时没有视频','稍后再试，或切换其他分区。','重新加载','refresh');
     else body='<div class="video-grid">'+state.feed.map(videoCard).join('')+'</div>'+
       (state.feedHasMore?'<button class="load-more" data-load-more>'+ (state.feedLoading?'正在加载…':'继续加载')+'</button>':'<div class="inline-status">已经到底了</div>');
-    content.innerHTML=channels+heading+body;
+    content.innerHTML=channels+body;
   }
   function loadFeed(reset) {
     if(state.feedLoading&&!reset)return;
