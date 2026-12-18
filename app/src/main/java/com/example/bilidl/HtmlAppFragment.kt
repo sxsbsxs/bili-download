@@ -26,6 +26,7 @@ import org.json.JSONObject
  * The app's visible tab shell. HTML owns navigation, layout and interaction;
  * the existing host continues to own Bilibili APIs, downloads, account and media.
  */
+@OptIn(androidx.media3.common.util.UnstableApi::class)
 class HtmlAppFragment : Fragment() {
     private var webView: WebView? = null
     private var pageReady = false
