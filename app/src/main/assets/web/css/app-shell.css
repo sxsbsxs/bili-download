@@ -955,3 +955,12 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+
+/* Task card title/status split and one-line progress readout */
+.task-title-row{display:flex;min-width:0;align-items:flex-start;justify-content:space-between;gap:8px}
+.task-title-row .task-title{min-width:0;flex:1}
+.task-title-row .task-state{flex:0 0 auto}
+.task-progress-meta{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:10px}
+.task-progress-meta .task-detail{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task-progress-meta strong{flex:0 0 auto;color:var(--md-on-surface-variant);font-size:10px;font-weight:680;font-variant-numeric:tabular-nums}
