@@ -10,6 +10,7 @@
 <title>BiliDl 视频详情</title>
 <link rel="stylesheet" href="css/tokens.css">
 <style>
+
 * {
   box-sizing: border-box;
 }
@@ -749,16 +750,16 @@ button {
 }
 
 @media (prefers-color-scheme: dark) {
-:root:not([data-theme="light"]) {
+:root:not([data-theme="light"]){
     --detail-card-surface: var(--md-surface-card);
     --detail-control-surface: var(--md-surface-high);
   }
 
-  .detail-topbar, .detail-section {
+  :root:not([data-theme="light"]) .detail-topbar, :root:not([data-theme="light"]) .detail-section{
     border-color: var(--md-outline-variant);
   }
 
-  .avatar, .comment-avatar {
+  :root:not([data-theme="light"]) .avatar, :root:not([data-theme="light"]) .comment-avatar{
     background: var(--md-primary-container);
     border-color: var(--md-surface-card);
   }
