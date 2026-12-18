@@ -144,8 +144,7 @@
     catch(error){}
   }
   function headerSearch() {
-    return '<button class="header-search" data-open-search aria-label="搜索视频或粘贴 B 站分享链接">' + ICON.search +
-      '<span>搜索视频，或粘贴 B 站分享链接</span></button>';
+    return '<button class="header-search" data-open-search aria-label="打开搜索">' + ICON.search + '</button>';
   }
   function homeHeader() {
     return '<div class="header-main">' +
@@ -231,15 +230,34 @@
     for(var i=0;i<6;i++)cards+='<div class="video-grid-skeleton"><span class="skeleton skeleton-grid-cover"></span><span class="skeleton skeleton-grid-title"></span><span class="skeleton skeleton-grid-meta"></span></div>';
     return '<section class="home-feed-section"><div class="home-feed-heading"><h1>'+esc(heading||'为你推荐')+'</h1></div><div class="video-grid home-skeleton-grid" aria-label="正在加载视频">'+cards+'</div></section>';
   }
+  function homeParsePanel() {
+    var kinds='<option value="video"'+(state.searchCategory==='video'?' selected':'')+'>视频</option>'+
+      '<option value="all"'+(state.searchCategory==='all'?' selected':'')+'>综合</option>'+
+      '<option value="media_bangumi"'+(state.searchCategory==='media_bangumi'?' selected':'')+'>番剧</option>'+
+      '<option value="media_ft"'+(state.searchCategory==='media_ft'?' selected':'')+'>影视</option>'+
+      '<option value="bili_user"'+(state.searchCategory==='bili_user'?' selected':'')+'>用户</option>';
+    return '<section class="home-parse-panel" aria-label="解析 B 站资源">'+
+      '<div class="home-parse-heading"><div><h1>解析资源</h1><p>粘贴分享链接，或搜索视频与 UP 主</p></div></div>'+
+      '<form id="homeParseForm" class="home-parse-form">'+
+        '<label class="home-parse-input-wrap">'+ICON.search+
+          '<input id="homeParseInput" type="search" autocomplete="off" enterkeyhint="search" aria-label="B站链接或搜索关键词" placeholder="粘贴 B 站链接 / BV 号 / 视频标题">'+
+          '<button type="button" class="home-paste-button" data-paste-clipboard>粘贴</button></label>'+
+        '<div class="home-parse-controls">'+
+          '<label class="home-parse-kind"><span>搜索类型</span><select id="homeParseCategory" data-home-category aria-label="搜索类型">'+kinds+'</select></label>'+
+          '<button class="home-parse-submit" type="submit">解析 / 搜索</button>'+
+        '</div>'+
+      '</form></section>';
+  }
   function renderHome() {
     header.innerHTML=homeHeader();
+    var parsePanel=homeParsePanel();
     var channels='<nav class="home-toolbar" aria-label="视频分区">'+channelList.map(function(ch){
       return '<button class="channel-chip'+(state.channel===ch.id?' active':'')+'" data-channel="'+esc(ch.id)+'"'+
         (state.channel===ch.id?' aria-current="page"':'')+'>'+esc(ch.label)+'</button>';
     }).join('')+'</nav>';
     var activeChannel=channelList.find(function(ch){return ch.id===state.channel;});
     var homeHeading=state.channel==='recommend'?'为你推荐':(activeChannel?activeChannel.label+'内容':'视频内容');
-    var feedHeading='<div class="home-feed-heading"><h1>'+esc(homeHeading)+'</h1>'+
+    var feedHeading='<div class="home-feed-heading"><h2>'+esc(homeHeading)+'</h2>'+
       '<button class="home-refresh" data-refresh aria-label="刷新推荐视频">'+ICON.refresh+'</button></div>';
     var body='';
     if(state.feedLoading&&state.feed.length===0)body=homeLoadingGrid(homeHeading);
@@ -248,7 +266,18 @@
     else body='<section class="home-feed-section" aria-label="推荐视频">'+feedHeading+
       '<div class="video-grid">'+state.feed.map(homeVideoCard).join('')+'</div></section>'+
       (state.feedHasMore?'<button class="load-more" data-load-more>'+(state.feedLoading?'正在加载…':'继续加载更多视频')+'</button>':'<div class="inline-status">已经到底了</div>');
-    content.innerHTML='<div class="home-screen">'+channels+body+'</div>';
+    content.innerHTML='<div class="home-screen">'+parsePanel+channels+body+'</div>';
+    var form=document.getElementById('homeParseForm');
+    if(form)form.addEventListener('submit',function(event){
+      event.preventDefault();
+      var input=document.getElementById('homeParseInput');
+      var category=document.getElementById('homeParseCategory');
+      var query=input?String(input.value||'').trim():'';
+      if(!query){toast('粘贴 B 站链接或输入搜索关键词');if(input)input.focus();return;}
+      state.searchCategory=category?category.value:'video';
+      openSearch(query);
+      search(true);
+    });
   }
   function loadFeed(reset) {
     if(state.feedLoading&&!reset)return;
@@ -695,6 +724,16 @@
     if(t.hasAttribute('data-tab')){switchTab(t.getAttribute('data-tab'));return;}
     if(t.hasAttribute('data-refresh')){handleAction('refresh');return;}
     if(t.hasAttribute('data-open-search')){openSearch();return;}
+    if(t.hasAttribute('data-paste-clipboard')){
+      var pasteInput=document.getElementById('homeParseInput');
+      request('read_clipboard',{}).then(function(data){
+        var pasted=String(data&&data.text||'').trim();
+        if(!pasted){toast('剪贴板没有可粘贴的文本');return;}
+        if(pasteInput){pasteInput.value=pasted;pasteInput.focus();}
+        toast('已粘贴剪贴板内容');
+      }).catch(function(error){toast(error.message||'读取剪贴板失败');});
+      return;
+    }
     if(t.hasAttribute('data-close-search')){closeSearch();return;}
     if(t.hasAttribute('data-clear-search')){
       state.searchQuery='';
@@ -756,6 +795,9 @@
   }
   function onChange(event) {
     var t=event.target;
+    if(t&&t.matches('[data-home-category]')){
+      state.searchCategory=t.value;
+    }
     if(t&&t.matches('[data-setting]')){
       var key=t.getAttribute('data-setting'),value=Number(t.value);
       if(key==='download_retry_count')value=[0,1,3,5][value]||0;

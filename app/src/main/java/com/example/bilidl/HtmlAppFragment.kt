@@ -282,6 +282,15 @@ class HtmlAppFragment : Fragment() {
                         "home" -> loadHome(requestId, args)
                         "search" -> search(requestId, args)
                         "downloads" -> loadDownloads(requestId)
+                        "read_clipboard" -> {
+                            val clipboard = activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                                as? android.content.ClipboardManager
+                            val clip = clipboard?.primaryClip
+                            val text = if (clip != null && clip.itemCount > 0) {
+                                clip.getItemAt(0).coerceToText(activity)?.toString().orEmpty()
+                            } else ""
+                            receive(requestId, JSONObject().put("text", text))
+                        }
                         "search_history" -> host.loadSearchHistory { history ->
                             receive(requestId, JSONObject().put("items", JSONArray(history)))
                         }

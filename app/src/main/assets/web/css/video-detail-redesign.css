@@ -1,0 +1,176 @@
+/* BiliDl video detail — BiliTools-inspired hierarchy on a neutral canvas. */
+html, body, .page-video-detail { background: #f0eff5; color: #202127; }
+.page-video-detail { min-height: 100dvh; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.page-video-detail .detail-topbar {
+  height: 52px;
+  padding-inline: 10px;
+  border-bottom: 1px solid #e4e3ea;
+  background: rgba(240,239,245,.96);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.page-video-detail .player-placeholder { background: #08090b; }
+.page-video-detail #detailContent { padding: 0 0 16px; }
+.page-video-detail .detail-section {
+  margin: 10px 12px 0;
+  padding: 17px 16px;
+  border: 1px solid rgba(255,255,255,.94);
+  border-radius: 20px;
+  background: #fbfaff;
+  box-shadow: 0 3px 14px rgba(39,38,54,.035);
+}
+.page-video-detail .detail-overview-section { margin-top: 12px; }
+.page-video-detail .detail-video-heading .video-title {
+  color: #202127;
+  font-size: 17px;
+  line-height: 25px;
+  font-weight: 760;
+}
+.page-video-detail .stats { margin-top: 9px; gap: 6px 15px; color: #7e8590; font-size: 10px; }
+.page-video-detail .detail-stat strong { color: #444b55; font-size: 11px; }
+.page-video-detail .detail-identifiers { margin-top: 6px; color: #8d939d; font-size: 10px; }
+.page-video-detail .owner-row { margin-top: 15px; padding-top: 13px; border-top: 1px solid #e7e5ec; }
+.page-video-detail .avatar { width: 42px; height: 42px; background: #e6e6ee; }
+.page-video-detail .owner-copy strong { color: #343a43; font-size: 12px; }
+.page-video-detail .owner-copy span { color: #8b919b; font-size: 10px; }
+.page-video-detail .follow-button {
+  display: inline-flex;
+  min-height: 34px;
+  padding: 0 12px;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 999px;
+  background: #fb7299;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 680;
+}
+.page-video-detail .follow-button svg { width: 15px; height: 15px; }
+.page-video-detail .action-row {
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px solid #e7e5ec;
+  gap: 4px;
+}
+.page-video-detail .action-item { min-height: 45px; justify-content: center; gap: 4px; color: #667083; }
+.page-video-detail .action-item svg { width: 20px; height: 20px; }
+.page-video-detail .action-item span { font-size: 9px; }
+.page-video-detail .action-item.active { color: #d94f7d; }
+.page-video-detail .detail-tabs {
+  position: sticky;
+  top: 52px;
+  z-index: 20;
+  display: flex;
+  min-height: 48px;
+  margin: 10px 12px 0;
+  padding: 0 14px;
+  align-items: stretch;
+  gap: 24px;
+  border: 1px solid rgba(255,255,255,.95);
+  border-radius: 15px;
+  background: rgba(251,250,255,.97);
+  box-shadow: 0 3px 12px rgba(39,38,54,.04);
+}
+.page-video-detail .detail-tab { min-height: 47px; font-size: 12px; color: #6f7681; }
+.page-video-detail .detail-tab.active { color: #4d628e; }
+.page-video-detail .detail-tab.active::after { height: 2px; background: #667da9; }
+.page-video-detail .detail-section-heading h2,
+.page-video-detail .section-heading h2 { color: #272b32; font-size: 14px; font-weight: 740; }
+.page-video-detail .pill { background: #efeff5; color: #687282; }
+.page-video-detail .description { color: #515965; font-size: 12px; line-height: 20px; }
+.page-video-detail .text-link { color: #526a9b; font-size: 11px; }
+.page-video-detail .detail-controls-section { padding-top: 15px; }
+.page-video-detail .detail-options {
+  margin-top: 2px;
+  border: 1px solid #e7e5ec;
+  border-radius: 14px;
+  background: #f4f3f8;
+}
+.page-video-detail .detail-options > summary { min-height: 48px; padding-inline: 13px; color: #4d5663; font-size: 12px; }
+.page-video-detail .detail-options .controls { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 0; padding: 0 10px 10px; }
+.page-video-detail .control {
+  min-height: 40px;
+  border: 1px solid #e2e1e8;
+  border-radius: 10px;
+  background: #fbfaff;
+  color: #626c7a;
+  font-size: 10px;
+}
+.page-video-detail .control:active { border-color: #d4d8e4; background: #e9eaf1; color: #455b85; }
+.page-video-detail .comments-section, .page-video-detail .related-section { padding-top: 15px; }
+.page-video-detail .section-heading { min-height: 31px; }
+.page-video-detail .section-heading h2 { font-size: 15px; }
+.page-video-detail .section-heading .count { color: #4f648f; font-size: 11px; }
+.page-video-detail .sort-button { min-height: 30px; border-radius: 999px; background: #efeff5; color: #647087; }
+.page-video-detail .comment-compose { margin-top: 12px; }
+.page-video-detail .comment-compose input {
+  height: 42px;
+  min-height: 42px;
+  border: 1px solid #e4e3ea;
+  border-radius: 999px;
+  background: #f2f1f6;
+  color: #30343a;
+  font-size: 12px;
+}
+.page-video-detail .comment-compose button.comment-send-button { width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 50%; background: #e9e9f0; color: #536994; }
+.page-video-detail .comment-send-button svg { width: 18px; height: 18px; }
+.page-video-detail .comment { padding-block: 14px; border-color: #e9e7ee; }
+.page-video-detail .comment-avatar { width: 34px; height: 34px; background: #e7e7ee; }
+.page-video-detail .comment-identity strong { color: #586273; font-size: 10px; }
+.page-video-detail .comment-meta { color: #999eaa; font-size: 9px; }
+.page-video-detail .comment-body { margin-left: 42px; color: #343a43; font-size: 13px; line-height: 21px; }
+.page-video-detail .comment-actions { margin-left: 42px; gap: 10px; }
+.page-video-detail .comment-actions button { min-height: 30px; font-size: 10px; }
+.page-video-detail .comment-reply-button { min-height: 30px; padding: 0 10px; border: 1px solid #e6e5ec; border-radius: 999px; background: #f2f1f6; color: #687282; }
+.page-video-detail .related-item { gap: 11px; padding-block: 12px; border-color: #e9e7ee; }
+.page-video-detail .related-cover { width: 128px; height: 72px; border-radius: 9px; background: #e4e4eb; }
+.page-video-detail .related-copy strong { color: #30343a; font-size: 12px; line-height: 18px; }
+.page-video-detail .related-copy span { color: #8a909b; font-size: 9px; }
+.page-video-detail .detail-download-dock {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 35;
+  display: flex;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  justify-content: center;
+  border-top: 1px solid rgba(223,222,231,.8);
+  background: rgba(246,245,249,.94);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.page-video-detail .detail-download-cta {
+  display: flex;
+  width: 100%;
+  max-width: 560px;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #fb7299;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 740;
+  box-shadow: 0 4px 13px rgba(251,114,153,.2);
+}
+.page-video-detail .detail-download-cta svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.page-video-detail .detail-download-cta:active { background: #d84e7b; transform: scale(.99); }
+.page-video-detail .modal-card { border-radius: 22px 22px 0 0; }
+@media (max-width: 360px) {
+  .page-video-detail .detail-section { margin-inline: 9px; padding-inline: 13px; }
+  .page-video-detail .detail-tabs { margin-inline: 9px; padding-inline: 11px; gap: 17px; }
+  .page-video-detail .related-cover { width: 112px; height: 63px; }
+}
+@media (prefers-color-scheme: dark) {
+  .page-video-detail, html:has(.page-video-detail), .page-video-detail .detail-download-dock { background: #151619; }
+  .page-video-detail .detail-topbar { background: rgba(25,26,30,.97); border-color: #383b44; }
+  .page-video-detail .detail-section, .page-video-detail .detail-tabs { background: #202227; border-color: #383b44; }
+  .page-video-detail .detail-video-heading .video-title, .page-video-detail .section-heading h2 { color: #edf0f3; }
+  .page-video-detail .owner-copy strong, .page-video-detail .comment-body, .page-video-detail .related-copy strong { color: #d5d8de; }
+  .page-video-detail .detail-options { background: #282b31; border-color: #424650; }
+  .page-video-detail .control, .page-video-detail .comment-compose input, .page-video-detail .comment-reply-button { background: #282b31; border-color: #424650; color: #c2c6ce; }
+}
