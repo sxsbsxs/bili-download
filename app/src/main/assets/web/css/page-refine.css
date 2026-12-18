@@ -135,3 +135,52 @@
 @media (prefers-reduced-motion: reduce) {
   .page-user-space .spinner, .page-video-detail .skeleton::after { animation: none; }
 }
+
+/* Progressive disclosure: make the single primary download action obvious. */
+.page-video-detail .detail-download-cta {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 720;
+}
+.page-video-detail .detail-options {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.page-video-detail .detail-options > summary {
+  display: flex;
+  min-height: 46px;
+  padding: 0 13px;
+  align-items: center;
+  justify-content: space-between;
+  color: #4f5861;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 650;
+}
+.page-video-detail .detail-options > summary::-webkit-details-marker { display: none; }
+.page-video-detail .detail-options-chevron {
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform .16s ease;
+}
+.page-video-detail .detail-options[open] .detail-options-chevron { transform: rotate(225deg); }
+.page-video-detail .detail-options .controls {
+  margin: 0;
+  padding: 0 10px 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-video-detail .detail-options-chevron { transition: none; }
+}
