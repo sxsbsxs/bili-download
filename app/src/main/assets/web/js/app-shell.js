@@ -238,7 +238,7 @@
       '<div class="home-feed-heading"><h2>'+esc(homeHeading)+'</h2></div>' +
       '<div class="video-grid">'+state.feed.map(homeVideoCard).join('')+'</div></section>' +
       (state.feedHasMore?'<button class="load-more" data-load-more>'+ (state.feedLoading?'正在加载…':'继续加载')+'</button>':'<div class="inline-status">已经到底了</div>');
-    content.innerHTML=channels+body;
+    content.innerHTML='<div class="home-screen">'+channels+body+'</div>';
   }
   function loadFeed(reset) {
     if(state.feedLoading&&!reset)return;
@@ -279,12 +279,13 @@
   function renderSearch() {
     header.innerHTML=headerTitle('搜索','视频、番剧、影视与创作者',
       '<button class="header-tool" data-close-search>'+ICON.back+'返回</button>');
-    var cats='<div class="search-options">'+categoryNames.map(function(c){
-      return '<button class="search-option'+(state.searchCategory===c.id?' active':'')+'" data-category="'+c.id+'">'+c.label+'</button>';
+    var cats='<div class="search-options search-categories" role="tablist" aria-label="搜索内容类型">'+categoryNames.map(function(c){
+      var selected=state.searchCategory===c.id;
+      return '<button class="search-option'+(selected?' active':'')+'" data-category="'+esc(c.id)+'" role="tab" aria-selected="'+(selected?'true':'false')+'">'+esc(c.label)+'</button>';
     }).join('')+'</div>';
-    var sort='<div class="search-options">'+[
+    var sort='<div class="search-options search-sorting" role="group" aria-label="结果排序">'+[
       ['totalrank','综合排序'],['click','最多播放'],['pubdate','最新发布']
-    ].map(function(s){return '<button class="search-option'+(state.searchOrder===s[0]?' active':'')+'" data-order="'+s[0]+'">'+s[1]+'</button>';}).join('')+'</div>';
+    ].map(function(s){var selected=state.searchOrder===s[0];return '<button class="search-option'+(selected?' active':'')+'" data-order="'+s[0]+'" aria-pressed="'+(selected?'true':'false')+'">'+s[1]+'</button>';}).join('')+'</div>';
     var input='<section class="search-panel"><form class="search-form" id="searchForm">' +
       '<label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" value="'+esc(state.searchQuery)+'" placeholder="输入标题、创作者或粘贴 B 站链接" autocomplete="off"></label>' +
       '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+
@@ -295,7 +296,7 @@
     else if(!state.searchResults.length)results=empty('搜索 B 站内容','输入关键词，或直接粘贴 B 站分享链接。');
     else results='<div class="video-feed search-feed">'+state.searchResults.map(videoRow).join('')+'</div>'+
       (state.searchHasMore?'<button class="load-more" data-search-more>'+(state.searchLoading?'加载中…':'加载更多搜索结果')+'</button>':'<div class="inline-status">已经到底了</div>');
-    content.innerHTML=input+'<div class="search-result-heading"><strong>搜索结果</strong><span>'+ (state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results;
+    content.innerHTML='<div class="search-screen">'+input+'<section class="search-results" aria-label="搜索结果"><div class="search-result-heading"><strong>搜索结果</strong><span>'+ (state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results+'</section></div>';
     var form=document.getElementById('searchForm');
     if(form)form.addEventListener('submit',function(e){e.preventDefault();var field=document.getElementById('searchInput');state.searchQuery=field?field.value.trim():'';search(true);});
   }
@@ -408,7 +409,7 @@
       (state.tasksError&&!state.tasks.length?errorPanel('下载任务读取失败',state.tasksError,'refresh'):
       (!list.length?empty('没有找到下载任务',state.downloadFilter==='all'?'从首页打开视频并选择下载后，任务会出现在这里。':'这个分类暂时没有任务。'):
         '<div class="task-list">'+list.map(renderTask).join('')+'</div>'));
-    content.innerHTML=summary+tabs+tools+staleError+body;
+    content.innerHTML='<div class="downloads-screen"><section class="download-overview" aria-label="下载概览">'+summary+tabs+tools+'</section><section class="download-content" aria-label="下载任务">'+staleError+body+'</section></div>';
   }
   function loadDownloads() {
     if(state.tasksLoading)return;
@@ -478,13 +479,14 @@
   function renderProfile() {
     header.innerHTML=headerTitle('我的','');
     if(state.profileLoading&&!state.account){
-      content.innerHTML='<section class="profile-overview profile-loading">' +
+      content.innerHTML='<div class="profile-screen"><section class="profile-main">' +
+        '<section class="profile-overview profile-loading">' +
         '<div class="profile-identity"><div class="skeleton profile-avatar-skeleton"></div>' +
         '<div class="profile-copy-skeleton"><span class="skeleton"></span><span class="skeleton"></span></div></div>' +
         '<div class="profile-metrics"><div class="skeleton profile-metric-skeleton"></div><div class="skeleton profile-metric-skeleton"></div></div></section>' +
         '<div class="profile-shortcuts-skeleton"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>' +
-        '<div class="settings-section-title">下载设置</div>' +
-        '<div class="settings-disclosure-skeleton"><span class="skeleton"></span><span class="skeleton"></span></div>';
+        '</section><section class="profile-settings"><h2 class="settings-section-title">下载设置</h2>' +
+        '<div class="settings-disclosure-skeleton"><span class="skeleton"></span><span class="skeleton"></span></div></section></div>';
       return;
     }
 
@@ -588,7 +590,7 @@
     var about=disclosure('关于 BiliDl','项目与版本',
       '<button class="setting-link" data-action="repository"><span>GitHub 项目</span><em>查看源代码 '+ICON.chevron+'</em></button>'+
       '<button class="setting-link" data-action="check-updates"><span>检查应用更新</span><em>查看最新版本 '+ICON.chevron+'</em></button>',false);
-    content.innerHTML=card+shortcuts+auth+'<div class="settings-section-title">下载设置</div>'+basic+media+network+storage+about;
+    content.innerHTML='<div class="profile-screen"><section class="profile-main">'+card+shortcuts+'</section><section class="profile-settings">'+auth+'<h2 class="settings-section-title">下载设置</h2>'+basic+media+network+storage+about+'</section></div>';
   }
   function loadProfile() {
     if(state.profileLoading||state.profileStatsLoading)return;
