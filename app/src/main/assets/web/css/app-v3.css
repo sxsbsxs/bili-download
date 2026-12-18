@@ -538,3 +538,36 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .task-cover { width:112px; }
   .task-error-inline, .task-inline-actions { margin-left:123px; }
 }
+
+
+/* Override the legacy 42px progress ring used by the original download screen. */
+.task-primary-action.task-progress-action {
+  width:30px !important;
+  height:30px !important;
+  min-width:30px !important;
+  min-height:30px !important;
+  flex:0 0 30px !important;
+  padding:2px !important;
+}
+.task-primary-action.task-progress-action::before {
+  inset:3px !important;
+}
+.task-actions { gap:4px; }
+.task-more-wrap { width:28px !important; height:28px !important; }
+.task-more-button {
+  width:28px !important;
+  height:28px !important;
+  min-height:28px !important;
+  padding:0 !important;
+}
+.task-transfer-line { min-height:16px; margin-top:4px; }
+.task-progress-meta { min-height:20px; margin-top:2px; }
+.task-stage { line-height:13px; }
+@media (max-width:380px) {
+  .task-primary-action.task-progress-action {
+    width:28px !important; height:28px !important;
+    min-width:28px !important; min-height:28px !important;
+    flex-basis:28px !important;
+  }
+  .task-primary-action.task-progress-action::before { inset:3px !important; }
+}

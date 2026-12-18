@@ -196,21 +196,10 @@ async function paint(page,selectors) {
         node.style.objectFit='cover';
         return;
       }
-      node.style.backgroundImage='url("'+source+'")';
+      node.style.background='linear-gradient(135deg,'+pair[0]+' 0%,'+pair[1]+' 100%)';
       node.style.backgroundSize='cover';
       node.style.backgroundPosition='center';
-      node.querySelectorAll('.video-cover-placeholder,.task-cover-placeholder,.image-fallback,.image-missing').forEach(child=>child.remove());
-      const old=node.querySelector('img');
-      if(old){
-        old.removeAttribute('onerror');
-        old.removeAttribute('srcset');
-        old.style.opacity='0';
-        old.style.position='absolute';
-        old.style.inset='0';
-        old.style.width='100%';
-        old.style.height='100%';
-        old.style.pointerEvents='none';
-      }
+      node.querySelectorAll('.video-cover-placeholder,.task-cover-placeholder,.image-fallback,.image-missing,img').forEach(child=>child.remove());
     }));
   },{selectors});
 }
