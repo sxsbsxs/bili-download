@@ -227,7 +227,7 @@
   function homeLoadingGrid(heading) {
     var cards='';
     for(var i=0;i<6;i++)cards+='<div class="video-grid-skeleton"><span class="skeleton skeleton-grid-cover"></span><span class="skeleton skeleton-grid-title"></span><span class="skeleton skeleton-grid-meta"></span></div>';
-    return '<section class="home-feed-section"><div class="home-feed-heading"><h1>'+esc(heading||'为你推荐')+'</h1></div><div class="video-grid home-skeleton-grid" aria-label="正在加载视频">'+cards+'</div></section>';
+    return '<section class="home-feed-section"><div class="video-grid home-skeleton-grid" aria-label="正在加载视频">'+cards+'</div></section>';
   }
   function homeParsePanel() {
     return '<section class="home-parse-panel" aria-label="粘贴 B 站链接">' +
@@ -247,7 +247,7 @@
     }).join('')+'</nav>';
     var activeChannel=channelList.find(function(ch){return ch.id===state.channel;});
     var homeHeading=state.channel==='recommend'?'推荐':(activeChannel?activeChannel.label:'视频');
-    var feedHeading='<div class="home-feed-heading"><h2>'+esc(homeHeading)+'</h2>'+
+    var feedHeading='<div class="home-feed-heading">'+
       '<button class="home-refresh" data-refresh aria-label="刷新推荐视频">'+ICON.refresh+'</button></div>';
     var body='';
     if(state.feedLoading&&state.feed.length===0)body=homeLoadingGrid(homeHeading);
@@ -432,7 +432,7 @@
       '<div class="task-meta">'+meta+'</div>' +
       '<div class="task-progress '+progressClass+'" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>' +
       '<div class="task-transfer-line"><strong>'+esc(transferLabel)+'</strong><span>'+esc(speedLabel)+'</span></div>' +
-      '<div class="task-stage">'+(showStage?esc(stage):esc(task.status==='completed'?'文件已保存':statusLabel(task)))+'</div>' +
+      (showStage?'<div class="task-stage">'+esc(stage)+'</div>':'') +
       '</div><div class="task-actions">'+primaryControl+
       '<div class="task-more-wrap"><button class="task-more-button" data-task-menu-toggle data-task-id="'+esc(task.id)+'" aria-label="更多操作" aria-haspopup="true" aria-expanded="'+(menuOpen?'true':'false')+'">'+ICON.more+'</button>'+menu+'</div></div></div>' +
       (task.status==='failed'&&stage?'<p class="task-error-inline" role="alert"><strong>失败原因</strong><span>'+esc(stage)+'</span></p>':'')+
@@ -475,7 +475,7 @@
     var title=state.downloadFilter==='all'?'全部任务':(state.downloadFilter==='downloading'?'正在进行':(state.downloadFilter==='completed'?'已完成':(state.downloadFilter==='failed'?'失败任务':'已暂停')));
     var list=filteredTasks();
     if(state.openTaskMenuId!==null&&!list.some(function(task){return String(task.id)===String(state.openTaskMenuId);}))state.openTaskMenuId=null;
-    var tools='<div class="download-toolbar"><strong>'+title+'</strong><span>'+list.length+' 项</span>'+contextualAction+'</div>';
+    var tools='<div class="download-toolbar">'+(list.length?'<span>'+list.length+' 项</span>':'')+contextualAction+'</div>';
     var staleError=state.tasksError&&state.tasks.length?'<div class="inline-status" role="alert">任务列表更新失败：'+esc(state.tasksError)+' <button data-refresh>重试</button></div>':'';
     var body=state.tasksLoading&&!state.tasks.length?loadingTaskRows():
       (state.tasksError&&!state.tasks.length?errorPanel('下载任务读取失败',state.tasksError,'refresh'):
@@ -597,7 +597,7 @@
     var shortcuts='<section class="profile-content-section"><h2 class="profile-section-heading">下载管理</h2>' +
       '<nav class="profile-shortcuts" aria-label="下载任务快捷入口">' +
       '<button class="profile-shortcut" data-action="download-all"><span class="profile-shortcut-icon">'+ICON.history+'</span><span class="profile-shortcut-copy"><strong>全部任务</strong><small>'+state.tasks.length+' 条下载记录</small></span>'+ICON.chevron+'</button>' +
-      '<button class="profile-shortcut" data-action="download-completed"><span class="profile-shortcut-icon">'+ICON.play+'</span><span class="profile-shortcut-copy"><strong>已完成</strong><small>'+savedTasks.length+' 个已保存文件</small></span>'+ICON.chevron+'</button>' +
+      '<button class="profile-shortcut" data-action="download-completed"><span class="profile-shortcut-icon">'+ICON.play+'</span><span class="profile-shortcut-copy"><strong>已完成</strong></span>'+ICON.chevron+'</button>' +
       '<button class="profile-shortcut" data-action="download-failed"><span class="profile-shortcut-icon">'+ICON.close+'</span><span class="profile-shortcut-copy"><strong>失败任务</strong><small>'+state.tasks.filter(function(task){return task.status==='failed';}).length+' 条待处理记录</small></span>'+ICON.chevron+'</button>' +
       '</nav></section>';
 
