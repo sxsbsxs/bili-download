@@ -1,0 +1,121 @@
+/* BiliDl · shared design tokens
+ * Rose-led brand accent, neutral surfaces, system-aware light and dark themes.
+ */
+:root {
+  color-scheme: light dark;
+
+  --md-primary: #bb4c70;
+  --md-primary-strong: #a83f62;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #f8e2ea;
+  --md-on-primary-container: #59263a;
+  --md-on-dark: #ffffff;
+
+  --md-surface: #f7f8fa;
+  --md-surface-low: #f1f3f5;
+  --md-surface-card: #ffffff;
+  --md-surface-high: #eceef1;
+  --md-surface-highest: #e5e8ec;
+  --md-on-surface: #202329;
+  --md-on-surface-variant: #646c76;
+  --md-outline: #dce1e6;
+  --md-outline-variant: #e9edf1;
+
+  --md-success: #27875f;
+  --md-success-container: #e7f4ed;
+  --md-error: #c64c5b;
+  --md-error-container: #f9e9eb;
+  --md-warning: #9a6a2e;
+  --md-warning-container: #f7f0e5;
+
+  --pink: var(--md-primary);
+  --pink-strong: var(--md-primary-strong);
+  --pink-soft: var(--md-primary-container);
+  --ink: var(--md-on-surface);
+  --muted: var(--md-on-surface-variant);
+  --subtle: var(--md-on-surface-variant);
+  --line: var(--md-outline-variant);
+  --line-strong: var(--md-outline);
+  --canvas: var(--md-surface);
+  --surface: var(--md-surface-card);
+  --surface-raised: var(--md-surface-high);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 36px;
+  --space-10: 40px;
+  --space-11: 44px;
+  --space-12: 48px;
+
+  --font-xs: 11px;
+  --font-sm: 12px;
+  --font-sm-plus: 13px;
+  --font-body: 14px;
+  --font-body-strong: 15px;
+  --font-title-sm: 16px;
+  --font-title: 18px;
+  --font-title-lg: 20px;
+  --font-display: 22px;
+
+  --md-glass-surface: color-mix(in srgb, var(--md-surface-card) 96%, transparent);
+  --md-video-overlay: rgba(12, 14, 17, .78);
+  --md-scrim: rgba(12, 15, 19, .42);
+  --md-skeleton-shine: rgba(255, 255, 255, .42);
+  --md-control-shadow: 0 1px 2px rgba(0, 0, 0, .18);
+  --elevation-1: 0 1px 2px rgba(24, 31, 40, .035), 0 4px 12px rgba(24, 31, 40, .035);
+  --elevation-2: 0 8px 24px rgba(27, 34, 43, .15);
+  --focus-ring: 0 0 0 3px rgba(217, 95, 134, .20);
+
+  --skeleton: var(--md-surface-high);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --content-width: 760px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --md-primary: #f08aac;
+    --md-primary-strong: #f59ab7;
+    --md-on-primary: #401529;
+    --md-primary-container: #5a2c40;
+    --md-on-primary-container: #ffd9e5;
+
+    --md-surface: #151619;
+    --md-surface-low: #1b1d21;
+    --md-surface-card: #202227;
+    --md-surface-high: #282b31;
+    --md-surface-highest: #32363d;
+    --md-on-surface: #edf0f3;
+    --md-on-surface-variant: #b1b8c1;
+    --md-outline: #424750;
+    --md-outline-variant: #30343b;
+
+    --md-success: #82d4aa;
+    --md-success-container: #203a2e;
+    --md-error: #f08d98;
+    --md-error-container: #48252b;
+    --md-warning: #e4bb7e;
+    --md-warning-container: #423321;
+
+    --md-video-overlay: rgba(0, 0, 0, .82);
+    --md-scrim: rgba(0, 0, 0, .56);
+    --md-skeleton-shine: rgba(255, 255, 255, .10);
+    --md-control-shadow: 0 1px 2px rgba(0, 0, 0, .34);
+    --elevation-1: 0 1px 2px rgba(0, 0, 0, .18), 0 4px 14px rgba(0, 0, 0, .12);
+    --elevation-2: 0 8px 24px rgba(0, 0, 0, .28);
+    --focus-ring: 0 0 0 3px rgba(240, 138, 172, .24);
+  }
+}
