@@ -65,7 +65,7 @@
 /* Video detail — player placeholder and player runtime deliberately excluded. */
 .page-video-detail { background: var(--canvas); }
 .page-video-detail .detail-topbar { height: 54px; padding-inline: 12px; }
-.page-video-detail .detail-topbar strong { font-size: 15px; }
+.page-video-detail .detail-topbar h1 { flex: 1; margin: 0; font-size: 15px; line-height: 20px; font-weight: 700; }
 .page-video-detail .detail-section { margin-top: 8px; padding: 16px; background: #fff; }
 .page-video-detail .detail-overview-section { padding-top: 16px; }
 .page-video-detail .detail-video-heading { display: block; }

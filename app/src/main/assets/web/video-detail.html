@@ -28,7 +28,7 @@
 <body class="page-video-detail">
 <header class="detail-topbar">
 <button class="icon-button" data-action="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-<strong>视频详情</strong>
+<h1>视频详情</h1>
 <button class="icon-button" data-action="more" aria-label="更多操作"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
 </header>
 <div class="player-placeholder" aria-hidden="true"></div>
@@ -73,7 +73,7 @@ html+='<div class="action-row">'+actionButton('like',ICON.like,count(data.likeCo
 html+='<section class="detail-section detail-description-section"><div class="detail-section-heading"><h2>简介</h2></div>';
 if(tags.length)html+='<div class="pill-row">'+tags.map(function(tag){return '<span class="pill">'+esc(tag)+'</span>';}).join('')+'</div>';
 html+='<div id="description" class="description collapsed">'+esc(data.description||'暂无简介')+'</div><button class="text-link" data-action="expand-description">展开简介</button></section>';
-html+='<section class="detail-section detail-controls-section"><div class="detail-section-heading"><h2>播放与下载</h2></div><div class="controls"><button class="control" data-action="quality">清晰度 · '+esc(data.qualityLabel||'自动')+'</button><button class="control" data-action="speed">倍速 · '+esc(data.speedLabel||'1.0x')+'</button><button class="control primary" data-action="download">下载视频</button><button class="control" data-action="parts">分P（'+(data.pages||[]).length+'）</button><button class="control" data-action="danmaku">'+(data.danmakuVisible?'弹幕已开':'弹幕已关')+'</button><button class="control" data-action="danmaku-settings">弹幕设置</button><button class="control" data-action="send-danmaku">发送弹幕</button><button class="control" data-action="more">更多操作</button></div></section>';
+html+='<section class="detail-section detail-controls-section"><div class="detail-section-heading"><h2>播放与下载</h2></div><div class="controls"><button class="control primary" data-action="download">下载视频</button><button class="control" data-action="quality">清晰度 · '+esc(data.qualityLabel||'自动')+'</button><button class="control" data-action="speed">倍速 · '+esc(data.speedLabel||'1.0x')+'</button><button class="control" data-action="parts">分P（'+(data.pages||[]).length+'）</button><button class="control" data-action="danmaku">'+(data.danmakuVisible?'弹幕已开':'弹幕已关')+'</button><button class="control" data-action="danmaku-settings">弹幕设置</button><button class="control" data-action="send-danmaku">发送弹幕</button><button class="control" data-action="more">更多操作</button></div></section>';
 root.innerHTML=html+renderComments()+renderRelated();
 }
 function showParts(){var pages=Array.isArray(data.pages)?data.pages:[];if(!pages.length){notify('当前视频没有可切换的分P');return;}modal.hidden=false;modal.innerHTML='<div class="modal-card"><h3>选择分P</h3><div class="part-list">'+pages.map(function(p){return '<button class="part-option '+(Number(p.pageNumber)===Number(data.page)?'active':'')+'" data-select-page="'+esc(p.pageNumber)+'">'+esc('P'+p.pageNumber+' · '+p.part)+'</button>';}).join('')+'</div><button class="modal-close" data-close-modal>取消</button></div>';}
