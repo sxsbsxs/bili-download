@@ -462,7 +462,7 @@
     var staleError=state.tasksError&&state.tasks.length?'<div class="inline-status" role="alert">任务列表更新失败：'+esc(state.tasksError)+' <button data-refresh>重试</button></div>':'';
     var body=state.tasksLoading&&!state.tasks.length?loadingTaskRows():
       (state.tasksError&&!state.tasks.length?errorPanel('下载任务读取失败',state.tasksError,'refresh'):
-      (!list.length?empty('没有找到下载任务',state.downloadFilter==='all'?'从首页打开视频并选择下载后，任务会出现在这里。':'这个分类暂时没有任务。'):
+      (!list.length?empty('没有找到下载任务',state.downloadFilter==='all'?'从首页选择视频并解析后，下载任务会出现在这里。':'这个分类暂时没有任务。',state.downloadFilter==='all'?'去解析视频':'','go-home'):
         '<div class="task-list">'+list.map(renderTask).join('')+'</div>'));
     content.innerHTML='<div class="downloads-screen"><section class="download-overview" aria-label="下载概览">'+summary+tabs+tools+'</section><section class="download-content" aria-label="下载任务">'+staleError+body+'</section></div>';
   }
@@ -698,6 +698,9 @@
     switch(action){
       case 'refresh':
         if(state.tab===0)loadFeed(true);else if(state.tab===1)loadDownloads();else loadProfile();
+        break;
+      case 'go-home':
+        switchTab(0);
         break;
       case 'retry-search':search(true);break;
       case 'login':request('login',{}).catch(function(e){toast(e.message);});break;
