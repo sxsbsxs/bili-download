@@ -14,8 +14,13 @@
             {
               "name": "Home feed",
               "screen": "HomeFragment",
-              "components": ["HomeFragment", "VideoAdapter"],
-              "data": ["BiliHomeFeedModels"]
+              "components": [
+                "HomeFragment",
+                "VideoAdapter"
+              ],
+              "data": [
+                "BiliHomeFeedModels"
+              ]
             }
           ]
         },
@@ -26,8 +31,53 @@
             {
               "name": "Inline search",
               "screen": "HomeFragment",
-              "components": ["SearchController", "ChipGroup", "VideoAdapter"],
-              "data": ["BiliSearchModels", "BiliRepository"]
+              "components": [
+                "SearchController",
+                "ChipGroup",
+                "VideoAdapter"
+              ],
+              "data": [
+                "BiliSearchModels",
+                "BiliRepository"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "browse-html-shell-home-and-search",
+          "name": "Browse HTML shell home and search",
+          "description": "Use the image-first Android WebView shell for the recommendation grid, video search and shared-link entry.",
+          "steps": [
+            {
+              "name": "Home recommendation grid",
+              "screen": "HTML WebView main shell · Home",
+              "components": [
+                "app.html",
+                "app-shell.js",
+                "app-shell.css",
+                "homeVideoCard"
+              ],
+              "data": [
+                "BiliHost.home",
+                "video.cover",
+                "video.title",
+                "video.author",
+                "video.play"
+              ]
+            },
+            {
+              "name": "Search result grid",
+              "screen": "HTML WebView main shell · Search",
+              "components": [
+                "app-shell.js",
+                "homeVideoCard",
+                "renderSearch"
+              ],
+              "data": [
+                "BiliHost.search",
+                "searchQuery",
+                "searchResults"
+              ]
             }
           ]
         }
@@ -46,14 +96,26 @@
             {
               "name": "Parse result",
               "screen": "MainActivity parse result",
-              "components": ["MainActivity", "BiliRepository"],
-              "data": ["VideoParseState", "BiliAvailableQualityPolicy"]
+              "components": [
+                "MainActivity",
+                "BiliRepository"
+              ],
+              "data": [
+                "VideoParseState",
+                "BiliAvailableQualityPolicy"
+              ]
             },
             {
               "name": "Video player",
               "screen": "activity_video_player",
-              "components": ["BiliPlayerGestureView", "DanmakuOverlayView"],
-              "data": ["BiliPlayUrlPolicy", "BiliDanmakuRequestPolicy"]
+              "components": [
+                "BiliPlayerGestureView",
+                "DanmakuOverlayView"
+              ],
+              "data": [
+                "BiliPlayUrlPolicy",
+                "BiliDanmakuRequestPolicy"
+              ]
             }
           ]
         }
@@ -72,14 +134,61 @@
             {
               "name": "Downloads list",
               "screen": "DownloadsFragment",
-              "components": ["DownloadsFragment", "TaskCard"],
-              "data": ["DownloadsViewModel", "BiliDownloadTaskRepository"]
+              "components": [
+                "DownloadsFragment",
+                "TaskCard"
+              ],
+              "data": [
+                "DownloadsViewModel",
+                "BiliDownloadTaskRepository"
+              ]
             },
             {
               "name": "Local resources",
               "screen": "LocalResourceCenterActivity",
-              "components": ["LocalResourceCenterActivity"],
-              "data": ["DownloadStoragePolicy"]
+              "components": [
+                "LocalResourceCenterActivity"
+              ],
+              "data": [
+                "DownloadStoragePolicy"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "manage-downloads-in-html-shell",
+          "name": "Manage downloads in HTML shell",
+          "description": "Monitor download state and use compact primary task actions with overflow for secondary operations.",
+          "steps": [
+            {
+              "name": "Download task list",
+              "screen": "HTML WebView main shell · Downloads",
+              "components": [
+                "app-shell.js",
+                "renderDownloads",
+                "renderTask",
+                "task-menu"
+              ],
+              "data": [
+                "BiliHost.downloads",
+                "task.progress",
+                "task.speed",
+                "task.outputBytes",
+                "task.saved"
+              ]
+            },
+            {
+              "name": "Task actions and local files",
+              "screen": "HTML WebView main shell · Task actions",
+              "components": [
+                "task-primary-action",
+                "task-more-menu",
+                "local-resource-shortcut"
+              ],
+              "data": [
+                "BiliHost.task_action",
+                "BiliHost.local_resources"
+              ]
             }
           ]
         }
@@ -98,14 +207,59 @@
             {
               "name": "Profile and settings",
               "screen": "ProfileFragment",
-              "components": ["ProfileFragment"],
-              "data": ["SettingsViewModel"]
+              "components": [
+                "ProfileFragment"
+              ],
+              "data": [
+                "SettingsViewModel"
+              ]
             },
             {
               "name": "QR login",
               "screen": "BiliWebLoginActivity",
-              "components": ["BiliQrLoginClient", "SecureCookieStore"],
-              "data": ["LoginViewModel"]
+              "components": [
+                "BiliQrLoginClient",
+                "SecureCookieStore"
+              ],
+              "data": [
+                "LoginViewModel"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "account-overview-and-preferences-in-html-shell",
+          "name": "Account overview and preferences in HTML shell",
+          "description": "Show account identity and download status first, then quick destinations and progressive settings groups.",
+          "steps": [
+            {
+              "name": "Personal overview",
+              "screen": "HTML WebView main shell · My",
+              "components": [
+                "renderProfile",
+                "profile-overview",
+                "profile-shortcuts"
+              ],
+              "data": [
+                "BiliHost.account",
+                "BiliHost.downloads",
+                "task.outputBytes",
+                "task.status"
+              ]
+            },
+            {
+              "name": "Progressive settings",
+              "screen": "HTML WebView main shell · My settings",
+              "components": [
+                "settings-disclosure",
+                "setting-row",
+                "switch"
+              ],
+              "data": [
+                "BiliHost.setting",
+                "setting keys",
+                "settings"
+              ]
             }
           ]
         }
@@ -124,8 +278,12 @@
             {
               "name": "User space",
               "screen": "UserSpaceFragment",
-              "components": ["UserSpaceFragment"],
-              "data": ["BiliUserSpaceCursorPolicy"]
+              "components": [
+                "UserSpaceFragment"
+              ],
+              "data": [
+                "BiliUserSpaceCursorPolicy"
+              ]
             }
           ]
         },
@@ -136,8 +294,14 @@
             {
               "name": "Comments and actions",
               "screen": "activity_video_player",
-              "components": ["CommentAdapter", "DanmakuOverlayView"],
-              "data": ["BiliCommentEndpoints", "CommentActionGate"]
+              "components": [
+                "CommentAdapter",
+                "DanmakuOverlayView"
+              ],
+              "data": [
+                "BiliCommentEndpoints",
+                "CommentActionGate"
+              ]
             }
           ]
         }
