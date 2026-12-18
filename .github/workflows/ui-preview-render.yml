@@ -84,29 +84,56 @@ jobs:
               };
             },{videos,tasks,covers});
             const page = await context.newPage();
+            const captures = [];
+            const paintFixtureCovers = async () => page.evaluate((covers) => {
+              document.querySelectorAll('.video-grid-cover,.video-cover,.task-cover').forEach((wrap,index) => {
+                const placeholder = wrap.querySelector('.video-cover-placeholder,.task-cover-placeholder');
+                if (placeholder) placeholder.remove();
+                if (!wrap.querySelector('img')) {
+                  const img = document.createElement('img');
+                  img.src = covers[index % covers.length];
+                  img.alt = '';
+                  img.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover';
+                  wrap.insertBefore(img,wrap.firstChild);
+                }
+              });
+            }, covers);
+            const capture = async (name,selector,file) => {
+              await page.waitForSelector(selector);
+              const metrics = await page.evaluate((selector) => {
+                const root = document.querySelector(selector);
+                const rect = root ? root.getBoundingClientRect() : null;
+                return {
+                  viewportWidth:document.documentElement.clientWidth,
+                  documentWidth:document.documentElement.scrollWidth,
+                  bodyWidth:document.body.scrollWidth,
+                  containerWidth:rect ? Math.round(rect.width) : null,
+                  pageHeight:document.documentElement.scrollHeight
+                };
+              },selector);
+              captures.push({name,...metrics});
+              await page.screenshot({path:file,fullPage:false});
+            };
             const file = 'file://' + path.join(process.env.WORKSPACE,'app/src/main/assets/web/app.html');
             await page.goto(file,{waitUntil:'load'});
             await page.waitForSelector('.video-grid-card',{timeout:15000});
-            await page.screenshot({path:'/tmp/bilidl-ui-shots/01-home.png',fullPage:true});
+            await paintFixtureCovers();
+            await capture('home','.home-screen','/tmp/bilidl-ui-shots/01-home.png');
             await page.locator('[data-open-search]').click();
             await page.waitForSelector('#searchInput');
             await page.locator('#searchInput').fill('动画推荐');
             await page.locator('#searchForm button[type=submit]').click();
             await page.waitForSelector('.search-feed .video-row',{timeout:15000});
-            await page.screenshot({path:'/tmp/bilidl-ui-shots/02-search.png',fullPage:true});
+            await paintFixtureCovers();
+            await capture('search','.search-screen','/tmp/bilidl-ui-shots/02-search.png');
             await page.locator('[data-tab="1"]').click();
             await page.waitForSelector('.task-card',{timeout:15000});
-            await page.screenshot({path:'/tmp/bilidl-ui-shots/03-downloads.png',fullPage:true});
+            await paintFixtureCovers();
+            await capture('downloads','.downloads-screen','/tmp/bilidl-ui-shots/03-downloads.png');
             await page.locator('[data-tab="2"]').click();
             await page.waitForSelector('.profile-overview',{timeout:15000});
-            await page.screenshot({path:'/tmp/bilidl-ui-shots/04-profile.png',fullPage:true});
-            const metrics = await page.evaluate(() => ({
-              width:document.documentElement.clientWidth,
-              scrollWidth:document.documentElement.scrollWidth,
-              bodyWidth:document.body.scrollWidth,
-              screens:['.home-screen','.search-screen','.downloads-screen','.profile-screen'].map(sel=>({selector:sel,present:!!document.querySelector(sel)}))
-            }));
-            fs.writeFileSync('/tmp/bilidl-ui-shots/metrics.json',JSON.stringify(metrics,null,2));
+            await capture('profile','.profile-screen','/tmp/bilidl-ui-shots/04-profile.png');
+            fs.writeFileSync('/tmp/bilidl-ui-shots/metrics.json',JSON.stringify({viewport:{width:393,height:852},screens:captures},null,2));
             await browser.close();
           })().catch(err => { console.error(err); process.exit(1); });
           JS
@@ -128,4 +155,4 @@ jobs:
           cp /tmp/bilidl-ui-shots/*.png /tmp/bilidl-ui-shots/metrics.json screenshots/
           git add screenshots
           git commit -m "Add rendered BiliDl mobile UI screenshots"
-          git push origin HEAD:ui-preview-rendered-20261219
+          git push --force origin HEAD:ui-preview-rendered-20261219
