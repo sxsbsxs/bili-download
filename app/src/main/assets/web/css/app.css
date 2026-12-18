@@ -598,7 +598,7 @@ img { display: block; max-width: 100%; border: 0; }
 /* Empty and error states */
 .empty-state, .error-state {
   display: flex;
-  min-height: 270px;
+  min-height: 240px;
   padding: 44px 28px;
   flex-direction: column;
   align-items: center;
@@ -752,12 +752,12 @@ img { display: block; max-width: 100%; border: 0; }
   left: 50%;
   z-index: 100;
   max-width: 84vw;
-  padding: 8px 16px;
+  padding: 12px 16px;
   border-radius: var(--radius-sm);
   background: var(--md-toast-surface);
   color: var(--md-white);
   font-size: var(--font-sm-plus);
-  line-height: 18px;
+  line-height: 20px;
   opacity: 0;
   pointer-events: none;
   text-align: center;
