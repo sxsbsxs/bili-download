@@ -20,8 +20,8 @@
     chevron:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>',
     close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
     trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7"/></svg>',
-    folder:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h6l2 2h8v7.5a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 17.5zM4 10h16"/></svg>',
-    history:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v4.5l3 1.5"/></svg>'
+    folder:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.1 8.5V6.5h5.5l2 2H20v9.2a1.8 1.8 0 0 1-1.8 1.8H5.9a1.8 1.8 0 0 1-1.8-1.8z"/></svg>',
+    history:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.4 1.2"/></svg>'
   };
 
   var state = {
