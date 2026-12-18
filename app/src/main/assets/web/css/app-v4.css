@@ -1,0 +1,212 @@
+/* BiliDl HTML UI v4 — structural consolidation for the actual app shell.
+   White working surfaces, clear section rhythm, Bilibili pink reserved for action/state. */
+:root {
+  --ui-ink:#252a30;
+  --ui-muted:#737c86;
+  --ui-subtle:#969ea7;
+  --ui-line:#e9edf0;
+  --ui-line-soft:#f0f2f4;
+  --ui-canvas:#f6f7f8;
+  --ui-surface:#fff;
+  --ui-control:#f5f6f7;
+  --ui-accent:#fb7299;
+  --ui-accent-ink:#c94770;
+  --ui-danger:#c94f57;
+}
+html,body,.app-root { background:var(--ui-canvas); color:var(--ui-ink); }
+.app-header { position:sticky; top:0; z-index:30; background:rgba(255,255,255,.98); border-bottom:1px solid var(--ui-line); }
+.header-main,.header-title { min-height:52px; padding-inline:15px; }
+.header-brand { gap:8px; color:var(--ui-ink); font-size:17px; font-weight:780; letter-spacing:-.35px; }
+.header-brand svg { width:23px; height:23px; stroke:var(--ui-accent); stroke-width:1.8; }
+.header-title h1 { font-size:17px; line-height:23px; font-weight:740; letter-spacing:-.2px; }
+.header-tools { gap:5px; }
+.header-tool,.header-search,.header-action { min-width:38px; min-height:38px; border-radius:9px; color:var(--ui-muted); }
+.header-tool:active,.header-search:active,.header-action:active { background:#f4f5f6; color:var(--ui-accent-ink); }
+.app-content { max-width:760px; padding-bottom:calc(72px + var(--safe-bottom)); background:var(--ui-surface); }
+.home-screen,.search-screen,.downloads-screen,.profile-screen { min-height:100%; background:var(--ui-surface); }
+
+/* Home: one compact input row, one channel rail, then the feed. */
+.home-parse-panel { padding:10px 13px; background:#fff; border-bottom:1px solid var(--ui-line); }
+.home-parse-form { gap:8px; }
+.home-parse-input-wrap { height:43px; padding-inline:11px 5px; gap:8px; border:1px solid #e3e7ea; border-radius:9px; background:#f7f8f9; }
+.home-parse-input-wrap:focus-within { border-color:#e7a0b6; background:#fff; box-shadow:0 0 0 3px rgba(251,114,153,.10); }
+.home-parse-input-wrap input { height:41px; color:var(--ui-ink); font-size:13px; }
+.home-parse-input-wrap input::placeholder { color:#9aa2aa; }
+.home-paste-button { min-height:32px; height:32px; padding-inline:10px; border-left:1px solid #e4e7ea; color:#59636d; font-size:12px; }
+.home-parse-submit { min-width:62px; height:43px; min-height:43px; border-radius:9px; background:var(--ui-accent); color:#fff; font-size:12px; font-weight:720; }
+.home-parse-submit:active { background:#e85e89; }
+.home-toolbar { top:calc(52px + var(--safe-top)); min-height:44px; padding-inline:15px; gap:23px; border-bottom:1px solid var(--ui-line); background:rgba(255,255,255,.98); }
+.channel-chip { min-height:44px; height:44px; font-size:13px; }
+.channel-chip.active { color:var(--ui-accent-ink); }
+.channel-chip.active::after { height:2px; background:var(--ui-accent); }
+.home-feed-section { padding:13px 13px 20px; background:#fff; }
+.home-feed-heading { min-height:28px; margin:0 0 10px; }
+.home-refresh { width:34px; height:34px; border:1px solid var(--ui-line); border-radius:9px; }
+.video-grid { column-gap:12px; row-gap:20px; }
+.video-grid-card { min-width:0; }
+.video-grid-card:active { opacity:.9; transform:scale(.992); }
+.video-grid-cover { border-radius:7px; background:#eef0f2; }
+.video-grid-title { min-height:38px; max-height:38px; margin:7px 0 4px; color:var(--ui-ink); font-size:12px; line-height:19px; font-weight:650; }
+.video-grid-meta { color:var(--ui-subtle); }
+.video-grid-author { font-size:10px; }
+
+/* Search: compact controls, clear separation between filters and result rows. */
+.search-screen { background:#fff; }
+.search-panel { top:calc(52px + var(--safe-top)); padding:9px 13px 6px; background:rgba(255,255,255,.98); border-bottom:1px solid var(--ui-line); }
+.search-field { height:43px; border:1px solid #e3e7ea; border-radius:9px; background:#f7f8f9; }
+.search-field:focus-within { border-color:#e7a0b6; background:#fff; box-shadow:0 0 0 3px rgba(251,114,153,.10); }
+.search-input { height:41px; font-size:13px; }
+.search-submit { min-width:60px; height:43px; min-height:43px; border-radius:9px; background:var(--ui-accent); font-size:12px; }
+.search-categories { margin-top:7px; gap:22px; border-bottom:1px solid var(--ui-line-soft); }
+.search-categories .search-option { height:37px; min-height:37px; font-size:12px; }
+.search-categories .search-option.active { color:var(--ui-accent-ink); }
+.search-categories .search-option.active::after { background:var(--ui-accent); }
+.search-sorting { min-height:34px; padding-block:4px 2px; gap:17px; }
+.search-sorting .search-option { min-height:29px; height:29px; padding-inline:2px; font-size:11px; }
+.search-sorting .search-option.active { color:var(--ui-accent-ink); font-weight:720; }
+.search-result-heading { min-height:39px; padding-inline:14px; border-bottom:1px solid var(--ui-line); }
+.search-result-heading strong { color:var(--ui-ink); font-size:12px; }
+.search-feed { padding-inline:13px; }
+.search-feed .video-row { min-height:100px; grid-template-columns:minmax(116px,37%) minmax(0,1fr); gap:11px; padding-block:11px; border-bottom:1px solid var(--ui-line-soft); }
+.search-feed .video-cover { border-radius:7px; }
+.search-feed .video-title { color:var(--ui-ink); font-size:12px; line-height:19px; }
+.search-feed .video-meta { font-size:10px; }
+
+/* Downloads: remove empty dashboard chrome; task rows read as one queue. */
+.downloads-screen { padding-bottom:calc(18px + var(--safe-bottom)); background:#fff; }
+.download-summary { min-height:70px; padding:11px 16px; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--ui-line); background:#fff; }
+.download-summary-state > span,.download-summary-speed > span { color:var(--ui-subtle); font-size:11px; }
+.download-summary-state strong { color:var(--ui-ink); font-size:23px; }
+.download-summary-speed strong { color:var(--ui-ink); font-size:18px; }
+.download-filter { top:calc(52px + var(--safe-top)); min-height:44px; padding-inline:15px; gap:23px; border-bottom:1px solid var(--ui-line); background:rgba(255,255,255,.98); }
+.filter-chip { height:44px; min-height:44px; font-size:12px; }
+.filter-chip.active { color:var(--ui-accent-ink); }
+.filter-chip.active::after { height:2px; background:var(--ui-accent); }
+.download-toolbar { min-height:37px; padding-inline:15px; background:#fff; }
+.download-toolbar > span { color:var(--ui-subtle); font-size:10px; }
+.download-toolbar-action { color:var(--ui-accent-ink); }
+.download-content,.task-list { background:#fff; }
+.task-list { padding-inline:14px; }
+.task-card { padding-block:14px; border-bottom:1px solid var(--ui-line); }
+.task-head { grid-template-columns:112px minmax(0,1fr) 32px; gap:11px; }
+.task-cover { width:112px; border-radius:7px; background:#eef0f2; }
+.task-title { color:var(--ui-ink); font-size:12px; line-height:18px; }
+.task-title-row .task-state { border-radius:4px; font-size:9px; }
+.task-state.downloading,.task-state.queued { background:#fff1f5; color:#c64d75; }
+.task-state.completed { background:#edf7f1; color:#35865c; }
+.task-state.failed { background:#fff0ef; color:#bd4e49; }
+.task-meta { color:#858e97; font-size:10px; }
+.task-progress { height:4px; margin-block:4px 2px; background:#edf0f2; }
+.task-progress span { background:var(--ui-accent); }
+.task-transfer-line,.task-transfer-line strong,.task-transfer-line span { color:#7c858e; font-size:10px; }
+.task-stage { color:#929aa2; font-size:10px; }
+.task-primary-action,.task-more-button { border-color:#e5e9ec; background:#fff; color:#66717b; }
+.task-menu { z-index:60; border-color:var(--ui-line); border-radius:9px; box-shadow:0 8px 24px rgba(20,25,30,.13); }
+.task-menu button { min-height:42px; font-size:12px; }
+.task-error-inline { border:1px solid #f1d9d7; background:#fff7f6; color:#b84c47; }
+.task-inline-action { min-height:34px; border-radius:7px; font-size:11px; }
+.task-inline-action.primary { border-color:#f4c3d1; background:#fff6f8; color:#bd4d73; }
+
+/* Profile: account identity, task shortcuts, and settings are distinct layers. */
+.profile-screen { padding-bottom:calc(22px + var(--safe-bottom)); background:#f6f7f8; }
+.profile-main { padding:0 0 9px; border-bottom:8px solid #f6f7f8; background:#fff; }
+.profile-overview { padding:19px 16px 16px; gap:13px; }
+.profile-overview .profile-avatar { width:56px; height:56px; background:#f0f2f4; }
+.profile-overview .profile-account strong { font-size:16px; line-height:22px; }
+.profile-overview .profile-account span { font-size:11px; }
+.profile-overview .profile-account-action { min-height:36px; padding-inline:11px; border:1px solid #f1c7d4; border-radius:8px; background:#fff; color:var(--ui-accent-ink); font-size:11px; }
+.profile-account-meta { gap:6px 14px; font-size:10px; }
+.profile-metrics { padding-top:13px; }
+.profile-metric strong { color:var(--ui-ink); font-size:19px; }
+.profile-metric span { color:#7f8992; font-size:11px; }
+.profile-content-section { padding:0 0 6px; background:#fff; }
+.profile-section-heading,.settings-section-title { padding:13px 16px 8px; color:#343b42; font-size:13px; }
+.profile-shortcuts { padding-inline:16px; }
+.profile-shortcut { min-height:56px; gap:12px; border-bottom-color:var(--ui-line-soft); }
+.profile-shortcut-icon { width:28px; height:28px; flex-basis:28px; }
+.profile-shortcut-icon svg { width:20px; height:20px; }
+.profile-shortcut-copy strong { color:#343b42; font-size:12px; }
+.profile-shortcut-copy small { color:#89929b; font-size:10px; }
+.profile-settings { margin-top:8px; padding-bottom:20px; background:#fff; }
+.profile-settings .settings-section-title { padding-top:15px; }
+.settings-disclosure { margin:0 14px 9px; border-color:#e9edf0; border-radius:9px; background:#fff; }
+.settings-disclosure-summary { min-height:54px; padding-inline:13px; }
+.settings-disclosure-copy strong { color:#30373e; font-size:12px; }
+.settings-disclosure-copy small { color:#89939c; font-size:10px; }
+.settings-disclosure[open] .settings-disclosure-summary { border-bottom-color:var(--ui-line); }
+.settings-disclosure-body .setting-row { min-height:54px; padding:8px 13px; border-top-color:var(--ui-line-soft); }
+.settings-disclosure-body .setting-copy strong { color:#343b42; font-size:12px; }
+.settings-disclosure-body .setting-copy span { color:#7e8892; font-size:10px; line-height:15px; }
+.settings-disclosure-body .setting-select,.settings-disclosure-body .setting-text { min-height:38px; height:38px; border-color:#e3e7ea; border-radius:7px; background:#f7f8f9; color:#343b42; font-size:11px; }
+.settings-disclosure-body .setting-link { min-height:49px; border-top-color:var(--ui-line-soft); }
+.settings-disclosure-body .setting-link span { font-size:12px; }
+.settings-disclosure-body .setting-link em { color:#7e8892; font-size:10px; }
+.settings-disclosure-body .switch { min-height:36px; }
+
+/* Shared interaction states, overlays, and narrow-screen behavior. */
+button,[role="button"],summary { -webkit-tap-highlight-color:transparent; }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role="button"]:focus-visible,summary:focus-visible { outline:2px solid rgba(251,114,153,.72); outline-offset:2px; box-shadow:none; }
+button:disabled { opacity:.48; cursor:not-allowed; }
+.modal-layer { padding:12px 12px calc(12px + var(--safe-bottom)); background:rgba(18,22,26,.48); }
+.modal-card { max-width:500px; padding:20px 18px calc(18px + var(--safe-bottom)); border:1px solid var(--ui-line); border-radius:16px 16px 10px 10px; background:#fff; box-shadow:0 14px 42px rgba(20,25,30,.18); }
+.modal-card h2 { color:var(--ui-ink); font-size:16px; }
+.modal-card p { color:#68737d; font-size:13px; line-height:20px; }
+.modal-actions { gap:8px; }
+.modal-actions button { min-height:42px; border:1px solid #e3e7ea; border-radius:8px; background:#f6f7f8; color:#4b555f; font-size:12px; }
+.modal-actions button.primary { border-color:var(--ui-accent); background:var(--ui-accent); color:#fff; }
+.toast { bottom:calc(70px + var(--safe-bottom)); border-radius:8px; font-size:12px; }
+.empty-state,.error-panel { min-height:220px; padding:30px 20px; background:#fff; }
+.empty-state strong,.error-panel strong { font-size:14px; }
+.empty-state p,.error-panel p { font-size:12px; line-height:19px; }
+.primary-button { min-height:40px; border-radius:8px; font-size:12px; }
+.bottom-nav { height:calc(60px + var(--safe-bottom)); padding:4px 26px calc(4px + var(--safe-bottom)); border-top:1px solid var(--ui-line); background:rgba(255,255,255,.98)!important; }
+.nav-item { min-width:66px; min-height:48px; gap:3px; border-radius:8px; color:#7b858e; }
+.nav-item.active { background:transparent; color:var(--ui-accent-ink); }
+.nav-item.active svg { color:var(--ui-accent-ink); }
+.nav-item span { font-size:10px; }
+@media(max-width:380px) {
+  .home-parse-panel,.search-panel { padding-inline:10px; }
+  .home-toolbar,.download-filter { padding-inline:12px; gap:18px; }
+  .home-feed-section { padding-inline:10px; }
+  .video-grid { column-gap:9px; row-gap:17px; }
+  .video-grid-title { font-size:11px; line-height:18px; }
+  .search-feed { padding-inline:10px; }
+  .search-feed .video-row { grid-template-columns:minmax(104px,37%) minmax(0,1fr); gap:9px; }
+  .task-list { padding-inline:10px; }
+  .task-head { grid-template-columns:92px minmax(0,1fr) 28px; gap:8px; }
+  .task-cover { width:92px; }
+  .task-error-inline,.task-inline-actions { margin-left:100px; }
+  .profile-overview,.profile-shortcuts { padding-inline:13px; }
+  .settings-disclosure { margin-inline:10px; }
+}
+@media(min-width:620px) {
+  .home-feed-section { padding-inline:20px; }
+  .video-grid { column-gap:17px; row-gap:24px; }
+  .search-feed { padding-inline:20px; }
+  .task-list { padding-inline:20px; }
+  .task-head { grid-template-columns:128px minmax(0,1fr) 34px; gap:13px; }
+  .task-cover { width:128px; }
+  .task-error-inline,.task-inline-actions { margin-left:141px; }
+}
+@media(prefers-color-scheme:dark) {
+  :root { --ui-ink:#edf0f3; --ui-muted:#b1bac3; --ui-subtle:#929ca6; --ui-line:#343941; --ui-line-soft:#2b3037; --ui-canvas:#151619; --ui-surface:#1c1e23; --ui-control:#282b31; --ui-accent:#f08aac; --ui-accent-ink:#f3a0ba; }
+  html,body,.app-root,.app-content,.home-screen,.search-screen,.downloads-screen,.profile-screen { background:var(--ui-surface); color:var(--ui-ink); }
+  .app-header,.home-parse-panel,.home-toolbar,.home-feed-section,.search-panel,.search-result-heading,.search-results,.search-feed,.download-summary,.download-filter,.download-toolbar,.download-content,.task-list,.task-card,.profile-main,.profile-overview,.profile-content-section,.profile-shortcuts,.profile-settings,.settings-disclosure { background:#202227; }
+  .app-header,.home-parse-panel,.home-toolbar,.search-panel,.search-result-heading,.download-summary,.download-filter,.task-card { border-color:var(--ui-line); }
+  .home-parse-input-wrap,.search-field,.settings-disclosure-body .setting-select,.settings-disclosure-body .setting-text { border-color:#41464f; background:#292d33; color:var(--ui-ink); }
+  .home-parse-input-wrap input,.search-input,.video-grid-title,.search-feed .video-title,.task-title,.profile-overview .profile-account strong,.profile-metric strong,.profile-section-heading,.settings-section-title,.settings-disclosure-copy strong,.settings-disclosure-body .setting-copy strong,.settings-disclosure-body .setting-link { color:var(--ui-ink); }
+  .home-paste-button,.channel-chip,.search-categories .search-option,.search-sorting .search-option,.filter-chip,.download-toolbar>span,.profile-overview .profile-account span,.profile-metric span,.profile-shortcut-copy small,.settings-disclosure-copy small,.settings-disclosure-body .setting-copy span,.settings-disclosure-body .setting-link em { color:var(--ui-subtle); }
+  .profile-overview .profile-account-action { border-color:#674052; background:transparent; color:var(--ui-accent-ink); }
+  .profile-shortcut { border-bottom-color:var(--ui-line-soft); color:var(--ui-ink); }
+  .settings-disclosure { border-color:var(--ui-line); }
+  .settings-disclosure[open] .settings-disclosure-summary,.settings-disclosure-body .setting-row,.settings-disclosure-body .setting-link { border-color:var(--ui-line-soft); }
+  .task-menu,.modal-card { border-color:var(--ui-line); background:#25282e; color:var(--ui-ink); }
+  .task-menu button,.modal-actions button { color:var(--ui-ink); }
+  .modal-actions button { border-color:#41464f; background:#2d3037; }
+  .empty-state,.error-panel { background:#202227; }
+  .bottom-nav { border-color:var(--ui-line); background:rgba(28,30,35,.98)!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .video-grid-card:active { transform:none; }
+  .home-refresh,.nav-item,.task-progress span { transition:none; }
+}

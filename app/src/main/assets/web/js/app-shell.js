@@ -248,12 +248,12 @@
     var activeChannel=channelList.find(function(ch){return ch.id===state.channel;});
     var homeHeading=state.channel==='recommend'?'推荐':(activeChannel?activeChannel.label:'视频');
     var feedHeading='<div class="home-feed-heading">'+
-      '<button class="home-refresh" data-refresh aria-label="刷新推荐视频">'+ICON.refresh+'</button></div>';
+      '<button class="home-refresh" data-refresh aria-label="刷新'+esc(homeHeading)+'视频">'+ICON.refresh+'</button></div>';
     var body='';
     if(state.feedLoading&&state.feed.length===0)body=homeLoadingGrid(homeHeading);
     else if(state.feedError&&state.feed.length===0)body='<section class="home-feed-section">'+feedHeading+errorPanel('视频暂时无法加载',state.feedError,'refresh')+'</section>';
     else if(!state.feed.length)body='<section class="home-feed-section">'+feedHeading+empty('暂时没有视频','稍后再试，或切换其他分区。','重新加载','refresh')+'</section>';
-    else body='<section class="home-feed-section" aria-label="推荐视频">'+feedHeading+
+    else body='<section class="home-feed-section" aria-label="'+esc(homeHeading)+'视频">'+feedHeading+
       '<div class="video-grid">'+state.feed.map(homeVideoCard).join('')+'</div></section>'+
       (state.feedHasMore?'<button class="load-more" data-load-more>'+(state.feedLoading?'正在加载…':'加载更多')+'</button>':'<div class="inline-status">已经到底了</div>');
     content.innerHTML='<div class="home-screen">'+parsePanel+channels+body+'</div>';
@@ -461,13 +461,14 @@
     var completed=state.tasks.filter(function(t){return t.status==='completed';}).length;
     var failed=state.tasks.filter(function(t){return t.status==='failed';}).length;
     var totalSpeed=state.tasks.reduce(function(sum,task){return sum+(task.status==='downloading'?Math.max(0,Number(task.speed)||0):0);},0);
-    var summary='<section class="download-summary" aria-label="下载状态概览">' +
+    var hasTasks=state.tasks.length>0;
+    var summary=hasTasks?'<section class="download-summary" aria-label="下载状态概览">' +
       '<div class="download-summary-state"><span>正在下载</span><strong>'+downloading+'<small>项</small></strong></div>' +
-      '<div class="download-summary-speed"><span>总速度</span><strong>'+(totalSpeed>0?esc(fmtSize(totalSpeed)+'/s'):'—')+'</strong></div></section>';
+      '<div class="download-summary-speed"><span>总速度</span><strong>'+(totalSpeed>0?esc(fmtSize(totalSpeed)+'/s'):'—')+'</strong></div></section>':' ';
     var filters=[['all','全部'],['downloading','进行中'],['completed','已完成'],['failed','失败'],['paused','已暂停']];
-    var tabs='<div class="download-filter" role="tablist" aria-label="下载任务筛选">'+filters.map(function(f){
+    var tabs=hasTasks?'<div class="download-filter" role="tablist" aria-label="下载任务筛选">'+filters.map(function(f){
       return '<button class="filter-chip'+(state.downloadFilter===f[0]?' active':'')+'" data-download-filter="'+f[0]+'" role="tab" aria-selected="'+(state.downloadFilter===f[0]?'true':'false')+'">'+f[1]+'</button>';
-    }).join('')+'</div>';
+    }).join('')+'</div>':'';
     var contextualAction=state.downloadFilter==='failed'&&failed
       ? '<button class="download-toolbar-action" data-action="retry-failed">全部重试</button>'
       : (state.downloadFilter==='completed'&&completed
@@ -475,7 +476,7 @@
     var title=state.downloadFilter==='all'?'全部任务':(state.downloadFilter==='downloading'?'正在进行':(state.downloadFilter==='completed'?'已完成':(state.downloadFilter==='failed'?'失败任务':'已暂停')));
     var list=filteredTasks();
     if(state.openTaskMenuId!==null&&!list.some(function(task){return String(task.id)===String(state.openTaskMenuId);}))state.openTaskMenuId=null;
-    var tools='<div class="download-toolbar">'+(list.length?'<span>'+list.length+' 项</span>':'')+contextualAction+'</div>';
+    var tools=hasTasks?'<div class="download-toolbar" aria-label="任务列表操作">'+(list.length?'<span>'+list.length+' 项</span>':'')+contextualAction+'</div>':'';
     var staleError=state.tasksError&&state.tasks.length?'<div class="inline-status" role="alert">任务列表更新失败：'+esc(state.tasksError)+' <button data-refresh>重试</button></div>':'';
     var body=state.tasksLoading&&!state.tasks.length?loadingTaskRows():
       (state.tasksError&&!state.tasks.length?errorPanel('下载任务读取失败',state.tasksError,'refresh'):
