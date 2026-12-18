@@ -149,6 +149,7 @@
   function homeHeader() {
     return '<div class="header-main">' +
       '<div class="header-brand" aria-label="BiliDl 首页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 6 2M16 4l2-2"/><rect x="3" y="5" width="18" height="15" rx="4"/><path d="M8.5 10v5M15.5 10v5"/></svg><span>BiliDl</span></div>' +
+      headerSearch() +
       '</div>';
   }
   function headerTitle(title,subtitle,actions) {
