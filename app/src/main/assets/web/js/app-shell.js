@@ -425,8 +425,9 @@
     var seconds=Math.max(0,Number(task.durationSeconds)||0);
     var duration=seconds>0?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'';
     var meta=[task.quality,task.uploader,duration].filter(function(value){return String(value||'').trim();}).map(function(value){return '<span>'+esc(value)+'</span>';}).join('<i aria-hidden="true">·</i>');
+    var shareIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg>';
     var actions=task.status==='completed'&&task.saved
-      ? '<button class="task-inline-action primary" data-task-action="open" data-task-id="'+esc(task.id)+'">'+ICON.play+'<span>打开视频</span></button><button class="task-inline-action" data-task-action="share" data-task-id="'+esc(task.id)+'">'+ICON.share+'<span>分享</span></button>'
+      ? '<button class="task-inline-action primary" data-task-action="open" data-task-id="'+esc(task.id)+'">'+ICON.play+'<span>打开视频</span></button><button class="task-inline-action" data-task-action="share" data-task-id="'+esc(task.id)+'">'+shareIcon+'<span>分享</span></button>'
       : '';
     return '<article class="task-card" data-task-status="'+esc(task.status)+'">' +
       '<div class="task-head"><div class="task-cover">'+image+'</div>' +
