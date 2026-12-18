@@ -186,19 +186,29 @@ async function paint(page,selectors) {
     let index=0;
     selectors.forEach(selector=>document.querySelectorAll(selector).forEach(node=>{
       const pair=palettes[index++%palettes.length];
-      const gradient='linear-gradient(135deg,'+pair[0]+' 0%,'+pair[1]+' 100%)';
+      const label='BILIDL '+index;
+      const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="'+pair[0]+'"/><stop offset="1" stop-color="'+pair[1]+'"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><circle cx="500" cy="95" r="110" fill="#fff" opacity=".13"/><path d="M0 290 Q180 180 330 300 T640 250 V360 H0Z" fill="#fff" opacity=".12"/><text x="30" y="280" font-size="42" font-weight="700" fill="#fff">'+label+'</text></svg>';
+      const source='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
       if(node.tagName==='IMG'){
-        node.removeAttribute('src');
-        node.removeAttribute('srcset');
         node.removeAttribute('onerror');
-        node.setAttribute('data-fallback-done','1');
-        node.style.background=gradient;
+        node.removeAttribute('srcset');
+        node.src=source;
         node.style.objectFit='cover';
         return;
       }
-      node.querySelectorAll('img,.video-cover-placeholder,.task-cover-placeholder,.image-fallback,.image-missing').forEach(child=>child.remove());
-      node.style.background=gradient;
-      node.style.backgroundSize='cover';
+      const old=node.querySelector('img');
+      if(old){
+        old.removeAttribute('onerror');
+        old.removeAttribute('srcset');
+        old.src=source;
+        old.style.cssText='display:block;width:100%;height:100%;object-fit:cover';
+        return;
+      }
+      node.querySelectorAll('.video-cover-placeholder,.task-cover-placeholder,.image-fallback,.image-missing').forEach(child=>child.remove());
+      const img=document.createElement('img');
+      img.src=source;img.alt='';
+      img.style.cssText='display:block;width:100%;height:100%;object-fit:cover';
+      node.insertBefore(img,node.firstChild);
     }));
   },{selectors});
 }

@@ -164,3 +164,46 @@ jobs:
         with:
           name: bili-download-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+  native-ui-audit:
+    if: github.ref == 'refs/heads/ui-preview-20261212'
+    needs: debug-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the exact debug APK from the build job
+        uses: actions/download-artifact@v4
+        with:
+          name: bili-download-debug
+          path: /tmp/bilidl-apk
+      - name: Prepare deterministic local media fixtures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -y -f lavfi -i color=c=black:s=640x360:r=24 -f lavfi -i sine=frequency=440:sample_rate=44100 -t 12 -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart /tmp/BiliDlAudit.mp4
+          ffmpeg -y -f lavfi -i sine=frequency=440:sample_rate=44100 -t 12 -c:a aac -b:a 128k /tmp/BiliDlAudit.m4a
+      - name: Install and capture Android native screens
+        id: emulator-audit
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -camera-front none -gpu swiftshader_indirect -no-snapshot -no-metrics
+          disable-animations: true
+          script: bash tests/native-ui-audit.sh /tmp/bilidl-apk/app-debug.apk /tmp/BiliDlAudit.mp4 /tmp/BiliDlAudit.m4a
+      - name: Upload Android native UI audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bilidl-android-native-ui-audit
+          path: /tmp/bilidl-native-audit/*
+          if-no-files-found: warn
+      - name: Mark Android audit result
+        if: always() && steps.emulator-audit.outcome == 'failure'
+        run: |
+          echo "Android emulator audit did not finish. Inspect native audit screenshots and logs."
+          exit 1
