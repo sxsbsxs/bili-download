@@ -9,6 +9,7 @@
 <title>BiliDl 扫码登录</title>
 <link rel="stylesheet" href="css/tokens.css">
 <style>
+
 * {
   box-sizing: border-box;
 }
@@ -261,57 +262,57 @@ to {
 }
 
 @media(prefers-color-scheme:dark) {
-html,body {
+:root:not([data-theme="light"]) html, :root:not([data-theme="light"]) body{
     background: var(--canvas);
     color: var(--ink);
   }
 
-  .topbar {
+  :root:not([data-theme="light"]) .topbar{
     background: var(--md-surface-card);
     border-color: var(--line);
   }
 
-  .back {
+  :root:not([data-theme="light"]) .back{
     color: var(--muted);
   }
 
-  .back:active {
+  :root:not([data-theme="light"]) .back:active{
     background: var(--md-primary-container);
     color: var(--md-on-primary-container);
   }
 
-  .qr-card {
+  :root:not([data-theme="light"]) .qr-card{
     background: var(--md-surface-card);
     border-color: var(--line);
     box-shadow: 0 4px 18px var(--md-scrim);
   }
 
-  .qr-frame {
+  :root:not([data-theme="light"]) .qr-frame{
     border-color: var(--md-outline);
     background: var(--md-surface-card);
   }
 
-  .qr-overlay,.qr-overlay.expired {
+  :root:not([data-theme="light"]) .qr-overlay, :root:not([data-theme="light"]) .qr-overlay.expired{
     background: var(--md-surface-highest);
     color: var(--muted);
   }
 
-  .spinner {
+  :root:not([data-theme="light"]) .spinner{
     border-color: var(--md-primary-container);
     border-top-color: var(--pink);
   }
 
-  .secondary {
+  :root:not([data-theme="light"]) .secondary{
     border-color: var(--md-primary-border);
     background: transparent;
     color: var(--pink-dark);
   }
 
-  .secondary:active {
+  :root:not([data-theme="light"]) .secondary:active{
     background: var(--md-primary-container);
   }
 
-  .hint {
+  :root:not([data-theme="light"]) .hint{
     background: var(--md-surface-card);
     color: var(--muted);
   }
