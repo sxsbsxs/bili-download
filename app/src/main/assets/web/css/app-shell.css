@@ -1425,3 +1425,354 @@ h1, h2, h3, p { margin: 0; }
   .task-menu .task-menu-danger { color: var(--md-error); }
   .load-more { background: var(--md-surface-card); color: var(--md-on-surface-variant); }
 }
+
+
+/* Personal area — identity and download status lead; settings are progressive. */
+.profile-overview {
+  display: flex;
+  margin: 12px;
+  padding: 17px 16px 15px;
+  flex-direction: column;
+  gap: 15px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: none;
+}
+.profile-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+.profile-overview .profile-avatar {
+  width: 60px;
+  height: 60px;
+  border: 0;
+  background: #eef0f3;
+  font-size: 21px;
+}
+.profile-overview .profile-account { min-width: 0; flex: 1; }
+.profile-overview .profile-account strong {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 720;
+}
+.profile-overview .profile-account span {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 17px;
+}
+.profile-overview .profile-state {
+  min-height: 40px;
+  padding-inline: 13px;
+  border-radius: 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.profile-metrics {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: 0;
+  padding-top: 13px;
+  border-top: 1px solid #edf0f3;
+}
+.profile-metric {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.profile-metric + .profile-metric {
+  padding-left: 16px;
+  border-left: 1px solid #edf0f3;
+}
+.profile-metric strong {
+  overflow: hidden;
+  color: #22272e;
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 730;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-metric span {
+  color: #858e99;
+  font-size: 11.5px;
+  line-height: 16px;
+}
+.profile-stats-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #8b939d;
+  font-size: 11.5px;
+}
+.profile-stats-note button {
+  min-height: 36px;
+  padding-inline: 4px;
+  color: var(--md-primary);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+/* Three destinations in one quiet action rail, not three nested cards. */
+.profile-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  margin: 0 12px;
+  padding: 9px 5px;
+  border-radius: 14px;
+  background: #fff;
+}
+.profile-shortcut {
+  display: flex;
+  min-width: 0;
+  min-height: 68px;
+  padding: 7px 4px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #58616c;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.profile-shortcut + .profile-shortcut {
+  border-left: 1px solid #edf0f3;
+}
+.profile-shortcut-icon {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  color: #505965;
+}
+.profile-shortcut-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.profile-shortcut:active { color: var(--md-primary); background: #f8f3f5; }
+.profile-shortcut:active .profile-shortcut-icon { color: var(--md-primary); }
+
+.settings-section-title {
+  margin: 20px 16px 4px;
+  color: #252a30;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 720;
+}
+.settings-disclosure {
+  display: block;
+  margin: 9px 12px 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+}
+.settings-disclosure-summary {
+  display: flex;
+  min-height: 62px;
+  padding: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.settings-disclosure-summary::-webkit-details-marker { display: none; }
+.settings-disclosure-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+.settings-disclosure-copy strong {
+  color: #2a3037;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 680;
+}
+.settings-disclosure-copy small {
+  overflow: hidden;
+  color: #858e99;
+  font-size: 11.5px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-disclosure-chevron {
+  width: 8px;
+  height: 8px;
+  margin: -4px 3px 0 0;
+  flex: 0 0 auto;
+  border-right: 1.6px solid #8a929c;
+  border-bottom: 1.6px solid #8a929c;
+  transform: rotate(45deg);
+  transition: transform .18s ease, margin .18s ease;
+}
+.settings-disclosure[open] .settings-disclosure-chevron {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+.settings-disclosure[open] .settings-disclosure-summary {
+  border-bottom: 1px solid #f0f2f4;
+}
+.settings-disclosure-body { padding-bottom: 4px; }
+.settings-disclosure-body .setting-row:first-child,
+.settings-disclosure-body .setting-link:first-child { border-top: 0; }
+.settings-disclosure-body .setting-row {
+  min-height: 62px;
+  padding: 10px 15px;
+}
+.settings-disclosure-body .setting-copy strong {
+  font-size: 13.5px;
+  line-height: 19px;
+}
+.settings-disclosure-body .setting-copy span {
+  font-size: 11.5px;
+  line-height: 16px;
+}
+.settings-disclosure-body .setting-select {
+  min-height: 40px;
+  font-size: 12px;
+}
+.settings-disclosure-body .setting-link {
+  min-height: 54px;
+}
+.settings-disclosure-body .setting-link span { font-size: 13.5px; }
+.settings-disclosure-body .setting-link em { font-size: 11.5px; }
+.settings-disclosure-body .setting-text {
+  min-height: 40px;
+  font-size: 12.5px;
+}
+.settings-disclosure-body .switch {
+  min-width: 48px;
+}
+.profile-loading { min-height: 164px; }
+.profile-avatar-skeleton { width: 60px; height: 60px; flex: 0 0 auto; border-radius: 50%; }
+.profile-copy-skeleton { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 9px; }
+.profile-copy-skeleton span:first-child { width: 116px; height: 17px; }
+.profile-copy-skeleton span:last-child { width: 160px; height: 12px; }
+.profile-metric-skeleton { height: 35px; border-radius: 6px; }
+.profile-shortcuts-skeleton {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+  margin: 0 12px;
+  padding: 14px 8px;
+  border-radius: 14px;
+  background: #fff;
+}
+.profile-shortcuts-skeleton span { height: 42px; border-radius: 7px; }
+.settings-disclosure-skeleton {
+  display: grid;
+  gap: 9px;
+  margin: 10px 12px;
+}
+.settings-disclosure-skeleton span { height: 58px; border-radius: 12px; }
+
+/* Progressive disclosure for download-wide actions. */
+.download-manage-wrap { position: relative; }
+.download-manage-button {
+  display: inline-flex;
+  min-width: 76px;
+  min-height: 40px;
+  padding: 0 11px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 9px;
+  background: #fff;
+  color: #636d78;
+  font-size: 12.5px;
+  font-weight: 620;
+}
+.download-manage-button svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  stroke: none;
+}
+.download-manage-button[aria-expanded="true"] { background: #eef0f3; color: #323a43; }
+.download-manage-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 46;
+  width: 174px;
+  padding: 5px;
+  border: 1px solid #e9edf1;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(27,34,43,.14);
+}
+.download-manage-menu button {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 11px;
+  align-items: center;
+  border-radius: 7px;
+  color: #424a54;
+  font-size: 12.5px;
+  text-align: left;
+}
+.download-manage-menu button + button { border-top: 1px solid #f0f2f4; }
+.download-manage-menu button:disabled {
+  color: #a3aab3;
+  cursor: default;
+}
+.download-manage-menu button:not(:disabled):active { background: #f4f5f7; }
+.task-card { overflow: visible; }
+.task-primary-action { min-height: 44px; }
+.task-more-button { width: 44px; height: 44px; }
+.task-menu button { min-height: 44px; }
+
+/* Small-screen account identity and stats stay on one readable path. */
+@media (max-width: 380px) {
+  .profile-overview { margin: 10px; padding: 15px 13px 13px; }
+  .profile-overview .profile-avatar { width: 54px; height: 54px; }
+  .profile-overview .profile-state { padding-inline: 10px; }
+  .profile-shortcuts { margin-inline: 10px; }
+  .settings-disclosure { margin-inline: 10px; }
+  .settings-section-title { margin-inline: 14px; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --profile-surface: var(--md-surface-card);
+  }
+  .profile-overview, .profile-shortcuts, .profile-shortcuts-skeleton,
+  .settings-disclosure, .download-manage-menu { background: var(--md-surface-card); }
+  .profile-metrics, .profile-metric + .profile-metric,
+  .profile-shortcut + .profile-shortcut,
+  .settings-disclosure[open] .settings-disclosure-summary,
+  .settings-disclosure-body .setting-row,
+  .settings-disclosure-body .setting-link,
+  .download-manage-menu button + button { border-color: var(--md-outline-variant); }
+  .profile-metric strong, .settings-section-title,
+  .settings-disclosure-copy strong { color: var(--md-on-surface); }
+  .profile-metric span, .profile-stats-note,
+  .profile-shortcut, .settings-disclosure-copy small { color: var(--md-on-surface-variant); }
+  .profile-shortcut-icon { color: var(--md-on-surface-variant); }
+  .profile-shortcut:active { background: var(--md-surface-high); color: var(--md-primary-strong); }
+  .profile-shortcut:active .profile-shortcut-icon { color: var(--md-primary-strong); }
+  .settings-disclosure-chevron { border-color: var(--md-on-surface-variant); }
+  .download-manage-button { background: var(--md-surface-high); color: var(--md-on-surface-variant); }
+  .download-manage-menu button { color: var(--md-on-surface); }
+  .download-manage-menu button:disabled { color: var(--subtle); }
+  .download-manage-menu button:not(:disabled):active { background: var(--md-surface-high); }
+  .profile-overview .profile-avatar { background: var(--md-surface-high); }
+  .profile-stats-note button { color: var(--md-primary-strong); }
+  .profile-copy-skeleton span, .profile-metric-skeleton,
+  .profile-shortcuts-skeleton span, .settings-disclosure-skeleton span { background: var(--skeleton); }
+}
