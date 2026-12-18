@@ -621,7 +621,7 @@ h1, h2, h3, p { margin: 0; }
   background: var(--md-surface);
 }
 .download-toolbar span { color: var(--subtle); font-size: 11px; }
-.download-toolbar button { min-height: 32px; padding: 0 9px; border-radius: var(--radius-sm); color: var(--md-on-surface-variant); font-size: 11px; }
+.download-toolbar button { min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); color: var(--md-on-surface-variant); font-size: 11px; }
 .download-toolbar button:active { background: var(--md-primary-container); color: var(--md-primary-strong); }
 .task-list { padding: 0 var(--space-3) var(--space-4); }
 .task-card {
@@ -1682,57 +1682,6 @@ h1, h2, h3, p { margin: 0; }
 .settings-disclosure-skeleton span { height: 58px; border-radius: 12px; }
 
 /* Progressive disclosure for download-wide actions. */
-.download-manage-wrap { position: relative; }
-.download-manage-button {
-  display: inline-flex;
-  min-width: 76px;
-  min-height: 40px;
-  padding: 0 11px;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border-radius: 9px;
-  background: #fff;
-  color: var(--md-on-surface-variant);
-  font-size: 12.5px;
-  font-weight: 620;
-}
-.download-manage-button svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
-  stroke: none;
-}
-.download-manage-button[aria-expanded="true"] { background: #eef0f3; color: #323a43; }
-.download-manage-menu {
-  position: absolute;
-  top: calc(100% + 7px);
-  right: 0;
-  z-index: 46;
-  width: 174px;
-  padding: 5px;
-  border: 1px solid #e9edf1;
-  border-radius: 11px;
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(27,34,43,.14);
-}
-.download-manage-menu button {
-  display: flex;
-  width: 100%;
-  min-height: 42px;
-  padding: 0 11px;
-  align-items: center;
-  border-radius: 7px;
-  color: #424a54;
-  font-size: 12.5px;
-  text-align: left;
-}
-.download-manage-menu button + button { border-top: 1px solid #f0f2f4; }
-.download-manage-menu button:disabled {
-  color: #a3aab3;
-  cursor: default;
-}
-.download-manage-menu button:not(:disabled):active { background: #f4f5f7; }
 .task-card { overflow: visible; }
 .task-primary-action { min-height: 44px; }
 .task-more-button { width: 44px; height: 44px; }
@@ -1758,7 +1707,6 @@ h1, h2, h3, p { margin: 0; }
   .settings-disclosure[open] .settings-disclosure-summary,
   .settings-disclosure-body .setting-row,
   .settings-disclosure-body .setting-link,
-  .download-manage-menu button + button { border-color: var(--md-outline-variant); }
   .profile-metric strong, .settings-section-title,
   .settings-disclosure-copy strong { color: var(--md-on-surface); }
   .profile-metric span, .profile-stats-note,
@@ -1767,10 +1715,6 @@ h1, h2, h3, p { margin: 0; }
   .profile-shortcut:active { background: var(--md-surface-high); color: var(--md-primary-strong); }
   .profile-shortcut:active .profile-shortcut-icon { color: var(--md-primary-strong); }
   .settings-disclosure-chevron { border-color: var(--md-on-surface-variant); }
-  .download-manage-button { background: var(--md-surface-high); color: var(--md-on-surface-variant); }
-  .download-manage-menu button { color: var(--md-on-surface); }
-  .download-manage-menu button:disabled { color: var(--subtle); }
-  .download-manage-menu button:not(:disabled):active { background: var(--md-surface-high); }
   .profile-overview .profile-avatar { background: var(--md-surface-high); }
   .profile-stats-note button { color: var(--md-primary-strong); }
   .profile-copy-skeleton span, .profile-metric-skeleton,
@@ -1882,4 +1826,15 @@ textarea:focus-visible, [role="button"]:focus-visible, summary:focus-visible {
 .task-error-inline[role="alert"] { font-weight: 560; }
 @media (prefers-color-scheme: dark) {
   .task-error-inline { background: var(--md-error-container); color: var(--md-error); }
+}
+
+.download-toolbar-action {
+  color: var(--md-primary-strong) !important;
+  font-weight: 680;
+}
+.download-toolbar-action:active {
+  background: var(--md-primary-container) !important;
+}
+@media (prefers-color-scheme: dark) {
+  .download-toolbar-action { color: var(--md-primary-strong) !important; }
 }
