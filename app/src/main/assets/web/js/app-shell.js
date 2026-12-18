@@ -314,7 +314,9 @@
   function renderTask(task,index) {
     var pct=Math.max(0,Math.min(100,Number(task.progress)||0));
     var cover=imageUrl(task.cover);
-    var image=cover?'<img src="'+esc(cover)+'" alt="" loading="lazy" data-image-type="task">':'';
+    var image=cover
+      ? '<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async" data-image-type="task">'
+      : '<span class="task-cover-placeholder">暂无封面</span>';
     var actions='';
     if(task.status==='downloading'||task.status==='queued')actions+='<button class="task-action" data-task-action="pause" data-task-id="'+esc(task.id)+'">'+ICON.pause+'暂停</button>';
     if(task.status==='paused'||task.status==='failed')actions+='<button class="task-action" data-task-action="resume" data-task-id="'+esc(task.id)+'">'+ICON.play+'继续</button>';
@@ -325,12 +327,14 @@
     var progressClass=task.status==='completed'?'completed':'';
     var detail=task.detail||((task.status==='completed'&&task.size)?'文件大小：'+task.size:'');
     var speed=Number(task.speed)>0?' · '+fmtSize(task.speed)+'/s':'';
-    return '<article class="task-card"><div class="task-head"><div class="task-cover">'+image+'</div>' +
-      '<div class="task-main"><h3 class="task-title">'+esc(task.title||'下载任务')+'</h3>' +
-      '<div class="task-meta"><span class="task-state '+esc(task.status)+'">'+statusLabel(task)+'</span>' +
-      '<span>'+esc(task.quality||'')+'</span><span>'+esc(task.uploader||'')+'</span></div></div></div>' +
-      '<div class="task-progress '+progressClass+'"><span style="width:'+pct+'%"></span></div>' +
-      '<div class="task-detail">'+esc(detail|| (task.status==='downloading'?'正在传输'+speed:''))+'</div>' +
+    var progressText=detail||(task.status==='downloading'?'正在传输'+speed:statusLabel(task));
+    return '<article class="task-card" data-task-status="'+esc(task.status)+'">' +
+      '<div class="task-head"><div class="task-cover">'+image+'</div>' +
+      '<div class="task-main"><div class="task-title-row"><h3 class="task-title">'+esc(task.title||'下载任务')+'</h3>' +
+      '<span class="task-state '+esc(task.status)+'">'+statusLabel(task)+'</span></div>' +
+      '<div class="task-meta"><span>'+esc(task.quality||'')+'</span><span>'+esc(task.uploader||'')+'</span></div></div></div>' +
+      '<div class="task-progress '+progressClass+'" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>' +
+      '<div class="task-progress-meta"><span class="task-detail">'+esc(progressText)+'</span><strong>'+pct+'%</strong></div>' +
       '<div class="task-actions">'+actions+'</div></article>';
   }
   function filteredTasks() {
