@@ -207,8 +207,8 @@ body { font-size: 14px; }
 /* Downloads: task rows read like a queue, not a stack of dashboard cards. */
 .downloads-screen { min-height:100%; padding-bottom:14px; background:var(--v3-canvas); }
 .download-summary {
-  display:grid; min-height:82px; padding:14px 15px 12px;
-  grid-template-columns:1fr 1fr; grid-template-rows:auto auto; column-gap:12px; row-gap:8px;
+  display:grid; min-height:68px; padding:12px 15px;
+  grid-template-columns:1fr 1fr; grid-template-rows:auto; column-gap:12px; row-gap:0;
   align-items:center; background:#fff; border-bottom:1px solid var(--v3-line);
 }
 .download-summary-state, .download-summary-speed { display:flex; min-width:0; flex-direction:column; gap:2px; }

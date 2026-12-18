@@ -149,8 +149,7 @@
   function homeHeader() {
     return '<div class="header-main">' +
       '<div class="header-brand" aria-label="BiliDl 首页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 6 2M16 4l2-2"/><rect x="3" y="5" width="18" height="15" rx="4"/><path d="M8.5 10v5M15.5 10v5"/></svg><span>BiliDl</span></div>' +
-      headerSearch() +
-      '<button class="header-action" data-refresh aria-label="刷新首页">' + ICON.refresh + '</button></div>';
+      '</div>';
   }
   function headerTitle(title,subtitle,actions) {
     return '<div class="header-title"><h1>'+esc(title)+'</h1>' +
@@ -464,8 +463,7 @@
     var totalSpeed=state.tasks.reduce(function(sum,task){return sum+(task.status==='downloading'?Math.max(0,Number(task.speed)||0):0);},0);
     var summary='<section class="download-summary" aria-label="下载状态概览">' +
       '<div class="download-summary-state"><span>正在下载</span><strong>'+downloading+'<small>项</small></strong></div>' +
-      '<div class="download-summary-speed"><span>总速度</span><strong>'+(totalSpeed>0?esc(fmtSize(totalSpeed)+'/s'):'—')+'</strong></div>' +
-      '<div class="download-summary-result"><span>已完成 <b>'+completed+'</b></span><i></i><span>失败 <b>'+failed+'</b></span></div></section>';
+      '<div class="download-summary-speed"><span>总速度</span><strong>'+(totalSpeed>0?esc(fmtSize(totalSpeed)+'/s'):'—')+'</strong></div></section>';
     var filters=[['all','全部'],['downloading','进行中'],['completed','已完成'],['failed','失败'],['paused','已暂停']];
     var tabs='<div class="download-filter" role="tablist" aria-label="下载任务筛选">'+filters.map(function(f){
       return '<button class="filter-chip'+(state.downloadFilter===f[0]?' active':'')+'" data-download-filter="'+f[0]+'" role="tab" aria-selected="'+(state.downloadFilter===f[0]?'true':'false')+'">'+f[1]+'</button>';
