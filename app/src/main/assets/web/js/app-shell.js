@@ -214,10 +214,10 @@
       '<div class="video-grid-meta"><span class="video-grid-author">创作者 · '+esc(author)+'</span>' +
       (play?'<span class="video-grid-play">播放 '+esc(play)+'</span>':'')+'</div></article>';
   }
-  function homeLoadingGrid() {
+  function homeLoadingGrid(heading) {
     var cards='';
     for(var i=0;i<6;i++)cards+='<div class="video-grid-skeleton"><span class="skeleton skeleton-grid-cover"></span><span class="skeleton skeleton-grid-title"></span><span class="skeleton skeleton-grid-meta"></span></div>';
-    return '<section class="home-feed-section"><div class="home-feed-heading"><h2>为你推荐</h2></div><div class="video-grid home-skeleton-grid" aria-label="正在加载视频">'+cards+'</div></section>';
+    return '<section class="home-feed-section"><div class="home-feed-heading"><h2>'+esc(heading||'为你推荐')+'</h2></div><div class="video-grid home-skeleton-grid" aria-label="正在加载视频">'+cards+'</div></section>';
   }
   function renderHome() {
     header.innerHTML=homeHeader();
@@ -285,10 +285,10 @@
       '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+
       '<div id="historyArea" class="search-history"></div></section>';
     var results='';
-    if(state.searchLoading&&!state.searchResults.length)results=loadingRows();
+    if(state.searchLoading&&!state.searchResults.length)results=homeLoadingGrid('搜索结果');
     else if(state.searchError&&!state.searchResults.length)results=errorPanel('搜索失败',state.searchError,'retry-search');
     else if(!state.searchResults.length)results=empty('搜索 B 站内容','输入关键词，或直接粘贴 B 站分享链接。');
-    else results='<div class="video-feed search-feed">'+state.searchResults.map(videoRow).join('')+'</div>'+
+    else results='<section class="home-feed-section search-feed-section" aria-label="搜索结果"><div class="video-grid search-video-grid">'+state.searchResults.map(homeVideoCard).join('')+'</div></section>'+
       (state.searchHasMore?'<button class="load-more" data-search-more>'+(state.searchLoading?'加载中…':'加载更多搜索结果')+'</button>':'<div class="inline-status">已经到底了</div>');
     content.innerHTML=input+'<div class="search-result-heading"><strong>搜索结果</strong><span>'+ (state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results;
     var form=document.getElementById('searchForm');
@@ -510,7 +510,7 @@
     var card='<section class="profile-overview">' +
       '<div class="profile-identity"><div class="profile-avatar">'+avatarHtml+'</div>' +
       '<div class="profile-account"><strong>'+esc(a.name||'B站用户')+'</strong><span>'+esc(accountStatus)+'</span></div>' +
-      '<button class="profile-state '+(a.loggedIn?'logged':'')+'" data-action="'+(a.loggedIn?'account-center':'login')+'">'+(a.loggedIn?'账号中心':'授权登录')+'</button></div>' +
+      '<span class="profile-state '+(a.loggedIn?'logged':'')+'">'+(a.loggedIn?'已登录':'未登录')+'</span></div>' +
       '<div class="profile-metrics">' +
       '<div class="profile-metric"><strong>'+esc(storageValue)+'</strong><span>已保存占用 · '+savedTasks.length+' 个文件</span></div>' +
       '<div class="profile-metric"><strong>'+esc(runningValue)+'</strong><span>进行中任务</span></div></div>' +
@@ -546,6 +546,8 @@
         '<span class="settings-disclosure-chevron" aria-hidden="true"></span></summary><div class="settings-disclosure-body">'+body+'</div></details>';
     }
 
+    var accountAction='<button class="setting-link" data-action="'+(a.loggedIn?'account-center':'login')+'"><span>'+(a.loggedIn?'账号中心':'授权登录')+'</span><em>'+(a.loggedIn?'管理已连接账号':'扫码连接 B 站账号')+' '+ICON.chevron+'</em></button>';
+    var auth=disclosure('B站账号',a.loggedIn?'已连接账号':'尚未授权账号',accountAction,false);
     var quality=selectRow('默认画质','下载时优先选择的清晰度','quality',qualityNames,s.qualityIndex||0);
     var concurrency=selectRow('下载连接数','连接越多不一定越快，过高可能被限流','concurrent',connectionNames,s.concurrencyIndex===undefined?8:s.concurrencyIndex);
     var duplicate=selectRow('同名文件处理','保存位置存在同名文件时','duplicate_file_policy',['自动添加序号','保留原文件名'],s.duplicateFilePolicyIndex||0);
@@ -589,7 +591,7 @@
     var about=disclosure('关于 BiliDl','项目与版本',
       '<button class="setting-link" data-action="repository"><span>GitHub 项目</span><em>查看源代码 '+ICON.chevron+'</em></button>'+
       '<button class="setting-link" data-action="check-updates"><span>检查应用更新</span><em>查看最新版本 '+ICON.chevron+'</em></button>',false);
-    content.innerHTML=card+shortcuts+'<div class="settings-section-title">下载设置</div>'+basic+media+network+storage+about;
+    content.innerHTML=card+shortcuts+auth+'<div class="settings-section-title">下载设置</div>'+basic+media+network+storage+about;
   }
   function loadProfile() {
     if(state.profileLoading||state.profileStatsLoading)return;
