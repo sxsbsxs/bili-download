@@ -238,23 +238,21 @@
   function renderHome() {
     header.innerHTML=homeHeader();
     var parsePanel=homeParsePanel();
-    var channels='<nav class="home-toolbar" aria-label="视频分区">'+channelList.map(function(ch){
+    var channels='<nav class="home-category-rail" aria-label="视频分区"><div class="home-category-track">'+channelList.map(function(ch){
       return '<button class="channel-chip'+(state.channel===ch.id?' active':'')+'" data-channel="'+esc(ch.id)+'"'+
         (state.channel===ch.id?' aria-current="page"':'')+'>'+esc(ch.label)+'</button>';
-    }).join('')+'</nav>';
+    }).join('')+'</div></nav>';
     var activeChannel=channelList.find(function(ch){return ch.id===state.channel;});
     var homeHeading=state.channel==='recommend'?'推荐':(activeChannel?activeChannel.label:'视频');
-    var feedHeading='<div class="home-feed-heading" aria-label="'+esc(homeHeading)+'">'+
-      '<div class="home-feed-heading-copy"><strong>'+esc(homeHeading)+'</strong><span>为你推荐的 B 站视频</span></div>'+
-      '<button class="home-refresh" data-refresh aria-label="刷新'+esc(homeHeading)+'视频">'+ICON.refresh+'</button></div>';
+    var feedHeading='<header class="feed-section-header"><div><span class="feed-eyebrow">BILIDL · DISCOVER</span><h2>'+esc(homeHeading)+'</h2><p>发现值得保存的视频</p></div><button class="home-refresh" data-refresh aria-label="刷新'+esc(homeHeading)+'视频">'+ICON.refresh+'</button></header>';
     var body='';
     if(state.feedLoading&&state.feed.length===0)body=homeLoadingGrid(homeHeading);
     else if(state.feedError&&state.feed.length===0)body='<section class="home-feed-section">'+feedHeading+errorPanel('视频暂时无法加载',state.feedError,'refresh')+'</section>';
     else if(!state.feed.length)body='<section class="home-feed-section">'+feedHeading+empty('暂时没有视频','稍后再试，或切换其他分区。','重新加载','refresh')+'</section>';
     else body='<section class="home-feed-section" aria-label="'+esc(homeHeading)+'视频">'+feedHeading+
       '<div class="video-grid">'+state.feed.map(homeVideoCard).join('')+'</div></section>'+
-      (state.feedHasMore?'<button class="load-more" data-load-more>'+(state.feedLoading?'正在加载…':'加载更多')+'</button>':'<div class="inline-status">已经到底了</div>');
-    content.innerHTML='<div class="home-screen">'+parsePanel+channels+body+'</div>';
+      (state.feedHasMore?'<button class="load-more" data-load-more>'+(state.feedLoading?'加载中…':'继续浏览')+'</button>':'<div class="inline-status">已经到底了</div>');
+    content.innerHTML='<div class="home-screen home-layout"><section class="home-input-region"><div class="home-intro"><span class="home-kicker">BILIBILI VIDEO DOWNLOADER</span><h1>把喜欢的视频<br>留在本地</h1><p>粘贴链接、BV 号或搜索关键词，快速定位视频。</p></div><div class="home-input-workspace">'+parsePanel+'</div></section>'+channels+body+'</div>';
     var form=document.getElementById('homeParseForm');
     if(form)form.addEventListener('submit',function(event){
       event.preventDefault();
@@ -305,39 +303,25 @@
   function renderSearch() {
     header.innerHTML=headerTitle('搜索','',
       '<button class="header-tool" data-close-search aria-label="返回首页">'+ICON.back+'返回</button>');
-    var cats='<div class="search-options search-categories" role="tablist" aria-label="搜索内容类型">'+categoryNames.map(function(c){
-      var selected=state.searchCategory===c.id;
-      return '<button class="search-option'+(selected?' active':'')+'" data-category="'+esc(c.id)+'" role="tab" aria-selected="'+(selected?'true':'false')+'">'+esc(c.label)+'</button>';
+    var cats='<div class="search-type-list" role="tablist" aria-label="搜索内容类型">'+categoryNames.map(function(item){
+      var selected=state.searchCategory===item.id;
+      return '<button class="search-option'+(selected?' active':'')+'" data-category="'+esc(item.id)+'" role="tab" aria-selected="'+(selected?'true':'false')+'">'+esc(item.label)+'</button>';
     }).join('')+'</div>';
-    var sort='<div class="search-options search-sorting" role="group" aria-label="结果排序">'+[
-      ['totalrank','综合'],['click','最多播放'],['pubdate','最新发布']
-    ].map(function(s){var selected=state.searchOrder===s[0];return '<button class="search-option'+(selected?' active':'')+'" data-order="'+s[0]+'" aria-pressed="'+(selected?'true':'false')+'">'+s[1]+'</button>';}).join('')+'</div>';
-    var input='<section class="search-panel"><form class="search-form" id="searchForm">' +
-      '<div class="search-field"><label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" type="search" aria-label="搜索 B 站视频、创作者或分享链接" enterkeyhint="search" value="'+esc(state.searchQuery)+'" placeholder="搜索视频 / UP 主，或粘贴分享链接" autocomplete="off"></label>' +
-      '<button class="search-clear" type="button" data-clear-search aria-label="清除搜索内容"'+(state.searchQuery?'':' hidden')+'>'+ICON.close+'</button></div>' +
-      '<button class="search-submit" type="submit">搜索</button></form>'+cats+sort+
-      '<div id="historyArea" class="search-history"></div></section>';
+    var sort='<div class="search-sort-list" role="group" aria-label="结果排序">'+[
+      ['totalrank','综合排序'],['click','播放最多'],['pubdate','最新发布']
+    ].map(function(item){var selected=state.searchOrder===item[0];return '<button class="search-option'+(selected?' active':'')+'" data-order="'+item[0]+'" aria-pressed="'+(selected?'true':'false')+'">'+item[1]+'</button>';}).join('')+'</div>';
+    var input='<section class="search-workspace"><div class="search-page-heading"><span class="feed-eyebrow">SEARCH BILIBILI</span><h1>搜索视频与创作者</h1><p>支持关键词、BV 号和 B 站分享链接</p></div><form class="search-form" id="searchForm"><div class="search-field"><label class="search-input-wrap">'+ICON.search+'<input id="searchInput" class="search-input" type="search" aria-label="搜索 B 站视频、创作者或分享链接" enterkeyhint="search" value="'+esc(state.searchQuery)+'" placeholder="输入关键词或粘贴分享链接" autocomplete="off"></label><button class="search-clear" type="button" data-clear-search aria-label="清除搜索内容"'+(state.searchQuery?'':' hidden')+'>'+ICON.close+'</button></div><button class="search-submit" type="submit">搜索</button></form><div class="search-controls">'+cats+sort+'</div><div id="historyArea" class="search-history"></div></section>';
     var results='';
     if(state.searchLoading&&!state.searchResults.length)results=loadingRows();
     else if(state.searchError&&!state.searchResults.length)results=errorPanel('搜索失败',state.searchError,'retry-search');
     else if(!state.searchResults.length)results=empty('搜索 B 站内容','输入关键词，或直接粘贴 B 站分享链接。');
     else results='<div class="video-feed search-feed">'+state.searchResults.map(videoRow).join('')+'</div>'+
-      (state.searchHasMore?'<button class="load-more" data-search-more>'+(state.searchLoading?'加载中…':'加载更多')+'</button>':'<div class="inline-status">已经到底了</div>');
-    content.innerHTML='<div class="search-screen">'+input+
-      '<section class="search-results" aria-label="搜索结果"><div class="search-result-heading"><strong>'+(state.searchQuery?'搜索结果':'最近内容')+'</strong><span>'+(state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results+'</section></div>';
+      (state.searchHasMore?'<button class="load-more" data-search-more>'+(state.searchLoading?'加载中…':'加载更多结果')+'</button>':'<div class="inline-status">已经到底了</div>');
+    content.innerHTML='<div class="search-screen search-layout">'+input+'<section class="search-results" aria-label="搜索结果"><div class="search-result-heading"><div><span class="feed-eyebrow">RESULTS</span><h2>'+(state.searchQuery?'搜索结果':'最近内容')+'</h2></div><span>'+ (state.searchResults.length?state.searchResults.length+' 条':'')+'</span></div>'+results+'</section></div>';
     var form=document.getElementById('searchForm');
-    if(form)form.addEventListener('submit',function(e){
-      e.preventDefault();
-      var field=document.getElementById('searchInput');
-      state.searchQuery=field?field.value.trim():'';
-      search(true);
-    });
+    if(form)form.addEventListener('submit',function(e){e.preventDefault();var field=document.getElementById('searchInput');state.searchQuery=field?field.value.trim():'';search(true);});
     var searchField=document.getElementById('searchInput');
-    if(searchField)searchField.addEventListener('input',function(){
-      state.searchQuery=this.value;
-      var clearButton=content.querySelector('[data-clear-search]');
-      if(clearButton)clearButton.hidden=!this.value;
-    });
+    if(searchField)searchField.addEventListener('input',function(){state.searchQuery=this.value;var clearButton=content.querySelector('[data-clear-search]');if(clearButton)clearButton.hidden=!this.value;});
     if(!state.searchQuery)loadHistory();
   }
   function loadHistory() {
@@ -453,36 +437,31 @@
     return '<div class="task-list task-list-loading" aria-label="正在读取下载任务" aria-busy="true">'+rows+'</div>';
   }
   function renderDownloads() {
-    header.innerHTML=headerTitle('下载','',
-      '<button class="header-tool" data-refresh aria-label="刷新下载任务">'+ICON.refresh+'</button>');
+    header.innerHTML=headerTitle('下载','任务与文件', '<button class="header-tool" data-refresh aria-label="刷新下载任务">'+ICON.refresh+'</button>');
     var downloading=state.tasks.filter(function(t){return t.status==='downloading'||t.status==='queued';}).length;
     var completed=state.tasks.filter(function(t){return t.status==='completed';}).length;
     var failed=state.tasks.filter(function(t){return t.status==='failed';}).length;
     var totalSpeed=state.tasks.reduce(function(sum,task){return sum+(task.status==='downloading'?Math.max(0,Number(task.speed)||0):0);},0);
-    var hasTasks=state.tasks.length>0;
-    var summary=hasTasks?'<section class="download-summary" aria-label="下载状态概览">' +
-      '<div class="download-summary-state"><span>进行中</span><strong>'+downloading+'<small>项</small></strong></div>' +
-      '<div class="download-summary-speed"><span>总速度</span><strong>'+(totalSpeed>0?esc(fmtSize(totalSpeed)+'/s'):'—')+'</strong></div>' +
-      '<div class="download-summary-completed"><span>已完成</span><strong>'+completed+'<small>项</small></strong></div></section>':' ';
+    var total=state.tasks.length,hasTasks=total>0;
+    var summary= '<section class="download-overview" aria-label="下载总览"><div class="download-overview-copy"><span class="feed-eyebrow">DOWNLOAD CENTER</span><h1>下载管理</h1><p>查看实时进度、处理失败任务和管理已保存文件。</p></div><div class="download-metrics">'+
+      '<div><span>全部任务</span><strong>'+total+'</strong></div><div><span>进行中</span><strong>'+downloading+'</strong></div><div><span>已完成</span><strong>'+completed+'</strong></div><div><span>失败</span><strong>'+failed+'</strong></div></div>'+
+      '<div class="download-speed-line"><span>当前总速度</span><strong>'+(totalSpeed>0?esc(fmtSize(totalSpeed)+'/s'):'—')+'</strong></div></section>';
     var filters=[['all','全部'],['downloading','进行中'],['completed','已完成'],['failed','失败'],['paused','已暂停']];
     var tabs=hasTasks?'<div class="download-filter" role="tablist" aria-label="下载任务筛选">'+filters.map(function(f){
       return '<button class="filter-chip'+(state.downloadFilter===f[0]?' active':'')+'" data-download-filter="'+f[0]+'" role="tab" aria-selected="'+(state.downloadFilter===f[0]?'true':'false')+'">'+f[1]+'</button>';
     }).join('')+'</div>':'';
     var contextualAction=state.downloadFilter==='failed'&&failed
       ? '<button class="download-toolbar-action" data-action="retry-failed">全部重试</button>'
-      : (state.downloadFilter==='completed'&&completed
-        ? '<button class="download-toolbar-action" data-action="clear-completed">清理记录</button>' : '');
-    var title=state.downloadFilter==='all'?'全部任务':(state.downloadFilter==='downloading'?'正在进行':(state.downloadFilter==='completed'?'已完成':(state.downloadFilter==='failed'?'失败任务':'已暂停')));
+      : (state.downloadFilter==='completed'&&completed?'<button class="download-toolbar-action" data-action="clear-completed">清理记录</button>':'');
     var list=filteredTasks();
     if(state.openTaskMenuId!==null&&!list.some(function(task){return String(task.id)===String(state.openTaskMenuId);}))state.openTaskMenuId=null;
-    var tools=hasTasks?'<div class="download-toolbar" aria-label="任务列表操作">'+(list.length?'<span>'+list.length+' 项</span>':'')+contextualAction+'</div>':'';
     var staleError=state.tasksError&&state.tasks.length?'<div class="inline-status" role="alert">任务列表更新失败：'+esc(state.tasksError)+' <button data-refresh>重试</button></div>':'';
     var body=state.tasksLoading&&!state.tasks.length?loadingTaskRows():
       (state.tasksError&&!state.tasks.length?errorPanel('下载任务读取失败',state.tasksError,'refresh'):
       (!list.length?empty('这里还没有任务',state.downloadFilter==='all'?'从首页选择视频，下载任务会显示在这里。':'这个分类暂时没有任务。',state.downloadFilter==='all'?'去首页':'','go-home'):
-        '<div class="task-list">'+list.map(renderTask).join('')+'</div>'));
-    content.innerHTML='<div class="downloads-screen">'+summary+tabs+tools+
-      '<section class="download-content" aria-label="下载任务">'+staleError+body+'</section></div>';
+      '<div class="task-list">'+list.map(renderTask).join('')+'</div>'));
+    var sectionTitle=state.downloadFilter==='all'?'所有任务':(state.downloadFilter==='downloading'?'正在进行':(state.downloadFilter==='completed'?'已完成文件':(state.downloadFilter==='failed'?'需要处理':'已暂停')));
+    content.innerHTML='<div class="downloads-screen download-layout">'+summary+'<section class="download-queue"><div class="download-queue-heading"><div><span class="feed-eyebrow">YOUR DOWNLOADS</span><h2>'+sectionTitle+'</h2></div>'+contextualAction+'</div>'+tabs+staleError+'<div class="download-content" aria-label="下载任务">'+body+'</div></section></div>';
   }
 
   function loadDownloads() {
@@ -659,7 +638,7 @@
     var about=disclosure('关于 BiliDl','项目与版本',
       '<button class="setting-link" data-action="repository"><span>GitHub 项目</span><em>查看源代码 '+ICON.chevron+'</em></button>'+
       '<button class="setting-link" data-action="check-updates"><span>检查应用更新</span><em>查看最新版本 '+ICON.chevron+'</em></button>',false);
-    content.innerHTML='<div class="profile-screen"><section class="profile-main">'+card+'</section><section class="profile-settings"><h2 class="settings-section-title">下载设置</h2>'+basic+media+network+storage+about+'</section></div>';
+    content.innerHTML='<div class="profile-screen profile-layout"><section class="profile-account-region"><header class="profile-page-heading"><span class="feed-eyebrow">ACCOUNT & STORAGE</span><h1>个人中心</h1><p>账号状态、下载占用与应用偏好。</p></header><div class="profile-main">'+card+'</div></section><section class="profile-settings"><header class="profile-settings-heading"><span class="feed-eyebrow">PREFERENCES</span><h2 class="settings-section-title">应用设置</h2><p>设置只在需要时展开，不占用主界面。</p></header>'+basic+media+network+storage+about+'</section></div>';
   }
   function loadProfile() {
     if(state.profileLoading||state.profileStatsLoading)return;
