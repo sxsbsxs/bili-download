@@ -1,0 +1,92 @@
+/* BiliDl page architecture — layout rules for the restructured HTML views. */
+.home-layout,.search-layout,.download-layout,.profile-layout{width:min(100%,1040px);margin:0 auto;padding:12px 18px 34px}
+.home-input-region{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,1.08fr);align-items:end;gap:26px;padding:22px 0 24px}
+.home-intro{padding:0 0 5px}
+.home-kicker,.feed-eyebrow{display:block;color:#9298a1;font-size:10px;font-weight:750;letter-spacing:.14em}
+.home-intro h1{margin:11px 0 8px;color:#20242a;font-size:clamp(25px,5vw,36px);line-height:1.16;letter-spacing:-.045em;font-weight:850}
+.home-intro p,.search-page-heading p,.profile-page-heading p,.profile-settings-heading p,.download-overview-copy p{margin:0;color:#7c838c;font-size:12px;line-height:1.7}
+.home-parse-panel{min-width:0;padding:0;background:transparent}
+.home-parse-form{display:flex;align-items:center;gap:8px;padding:7px;border:1px solid #e6e8eb;border-radius:13px;background:#fff;box-shadow:0 5px 22px rgba(25,32,40,.045)}
+.home-parse-input-wrap{display:flex;min-width:0;flex:1;align-items:center;gap:9px;padding:0 8px}
+.home-parse-input-wrap>svg{width:19px;height:19px;flex:none;color:#8b929b}
+.home-parse-input-wrap input{width:100%;min-width:0;height:40px;border:0;outline:0;background:transparent;color:#20242a;font-size:12px}
+.home-paste-button{flex:none;padding:7px 9px;border-radius:7px;background:#f4f5f6;color:#535b65;font-size:11px}
+.home-parse-submit,.search-submit{min-width:68px;height:40px;border-radius:9px;background:#fb7299;color:#fff;font-size:12px;font-weight:750}
+.home-category-rail{position:relative;margin:0 -18px 18px;padding:0 18px;border-bottom:1px solid #eceef0}
+.home-category-track{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:0 0 12px}
+.home-category-track::-webkit-scrollbar{display:none}
+.home-category-track .channel-chip{flex:none;min-height:32px;padding:0 13px;border:1px solid #e9ebee;border-radius:8px;background:#fff;color:#606873;font-size:11px}
+.home-category-track .channel-chip.active{border-color:#f4a8bd;background:#fff5f8;color:#d94f7b;font-weight:750}
+.home-feed-section{padding:0}
+.feed-section-header{display:flex;align-items:center;justify-content:space-between;margin:22px 0 15px}
+.feed-section-header h2,.search-result-heading h2,.download-queue-heading h2,.profile-settings-heading h2{margin:5px 0 3px;color:#24282e;font-size:21px;font-weight:820;letter-spacing:-.03em}
+.feed-section-header p{margin:0;color:#8b929a;font-size:11px}
+.home-refresh{width:36px;height:36px;display:grid;place-items:center;border:1px solid #e9ebee;border-radius:10px;background:#fff;color:#626a74}
+.home-refresh svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home-layout .video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+.home-layout .video-grid-card{min-width:0;padding:0;border:0;background:transparent;text-align:left}
+.home-layout .video-grid-cover{aspect-ratio:16/9;overflow:hidden;border-radius:9px;background:#eef0f2}
+.home-layout .video-grid-cover img{width:100%;height:100%;object-fit:cover;transition:transform .25s ease}
+.home-layout .video-grid-card:active .video-grid-cover img{transform:scale(1.025)}
+.home-layout .video-grid-title{display:-webkit-box;overflow:hidden;margin:8px 0 6px;color:#292e35;font-size:12px;line-height:1.55;font-weight:650;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.home-layout .video-grid-meta{color:#858c95;font-size:10px}
+.home-layout .video-grid-author{display:flex;align-items:center;gap:5px}
+.home-layout .video-grid-author svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.4}
+.search-layout{padding-top:18px}
+.search-workspace{padding:18px 0 17px;border-bottom:1px solid #eceef0}
+.search-page-heading h1,.profile-page-heading h1,.download-overview-copy h1{margin:7px 0 5px;color:#24282e;font-size:24px;letter-spacing:-.035em;font-weight:830}
+.search-form{display:flex;gap:8px;margin-top:18px}
+.search-field{display:flex;min-width:0;flex:1;align-items:center;border:1px solid #e3e6e9;border-radius:10px;background:#fff}
+.search-input-wrap{display:flex;min-width:0;flex:1;align-items:center;gap:9px;padding:0 12px}
+.search-input-wrap>svg{width:18px;height:18px;color:#858d97}
+.search-input{width:100%;height:44px;border:0;outline:0;background:transparent;color:#24282e;font-size:12px}
+.search-clear{width:34px;height:34px;color:#818994}
+.search-controls{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:15px}
+.search-type-list,.search-sort-list{display:flex;flex-wrap:wrap;gap:6px}
+.search-layout .search-option{min-height:29px;padding:0 10px;border-radius:7px;background:#f4f5f6;color:#626a74;font-size:10px}
+.search-layout .search-option.active{background:#fff0f4;color:#d84d78;font-weight:750}
+.search-history{margin-top:14px}
+.search-history-heading{display:flex;justify-content:space-between;color:#7b838d;font-size:10px}
+.search-history-items{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.search-history-chip{max-width:100%;padding:7px 10px;overflow:hidden;border-radius:7px;background:#f4f5f6;color:#555e68;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.search-results{padding-top:20px}
+.search-result-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:12px}
+.search-result-heading>span{padding-bottom:5px;color:#8b929b;font-size:10px}
+.search-feed .video-row{display:grid;grid-template-columns:156px minmax(0,1fr);gap:13px;padding:12px 0;border-bottom:1px solid #eceef0}
+.search-feed .video-cover{width:156px;aspect-ratio:16/9;height:auto;border-radius:8px;overflow:hidden;background:#eef0f2}
+.search-feed .video-cover img{width:100%;height:100%;object-fit:cover}
+.search-feed .video-row-copy{display:flex;min-width:0;flex-direction:column;justify-content:center}
+.search-feed .video-title{display:-webkit-box;overflow:hidden;margin:0 0 8px;font-size:13px;line-height:1.55;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.search-feed .video-meta{font-size:10px;color:#858c95}
+.download-layout{padding-top:18px}
+.download-overview{padding:19px 0 17px;border-bottom:1px solid #eceef0}
+.download-overview-copy h1{margin-bottom:4px}
+.download-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:18px}
+.download-metrics>div{display:flex;min-height:72px;flex-direction:column;justify-content:center;gap:7px;padding:11px 13px;border:1px solid #e9ebee;border-radius:10px;background:#fff}
+.download-metrics span,.download-speed-line span{color:#858c95;font-size:10px}
+.download-metrics strong{color:#292e35;font-size:20px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.download-speed-line{display:flex;justify-content:space-between;align-items:center;margin-top:13px}
+.download-speed-line strong{color:#313740;font-size:12px;font-variant-numeric:tabular-nums}
+.download-queue{padding-top:20px}
+.download-queue-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.download-queue-heading h2{font-size:20px}
+.download-queue .download-filter{display:flex;gap:6px;overflow-x:auto;padding:14px 0 11px;scrollbar-width:none}
+.download-queue .filter-chip{flex:none;min-height:31px;padding:0 12px;border:1px solid #e9ebee;border-radius:8px;background:#fff;color:#636b75;font-size:10px}
+.download-queue .filter-chip.active{border-color:#f4a8bd;background:#fff5f8;color:#d94f7b;font-weight:750}
+.download-queue .task-list{display:flex;flex-direction:column;gap:11px}
+.profile-layout{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);align-items:start;gap:26px;padding-top:20px}
+.profile-page-heading,.profile-settings-heading{margin-bottom:15px}
+.profile-page-heading h1{font-size:25px}
+.profile-page-heading p,.profile-settings-heading p{margin-top:5px}
+.profile-layout .profile-main{margin:0}
+.profile-layout .profile-settings{min-width:0;margin:0;padding:0;border:0;background:transparent}
+.profile-layout .settings-section-title{display:none}
+.profile-layout .settings-disclosure{margin-bottom:9px;border:1px solid #e7e9ec;border-radius:11px;background:#fff}
+.profile-layout .settings-disclosure-summary{min-height:59px;padding:11px 13px}
+.profile-layout .settings-disclosure-body{padding:0 13px 10px}
+.profile-layout .profile-overview{border:1px solid #e7e9ec;border-radius:13px;background:#fff}
+.profile-layout .profile-metrics{gap:9px}
+.profile-layout .profile-metric{border-radius:8px;background:#f6f7f8}
+@media(max-width:700px){.home-layout,.search-layout,.download-layout,.profile-layout{padding-left:14px;padding-right:14px}.home-input-region{grid-template-columns:1fr;gap:14px;padding:17px 0 20px}.home-intro h1{font-size:27px}.home-category-rail{margin-right:-14px;margin-left:-14px;padding-right:14px;padding-left:14px}.home-layout .video-grid{gap:18px 10px}.home-layout .video-grid-title{font-size:11px}.search-feed .video-row{grid-template-columns:124px minmax(0,1fr);gap:10px}.search-feed .video-cover{width:124px}.search-feed .video-title{font-size:11px}.search-controls{gap:10px 14px}.download-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-layout{grid-template-columns:1fr;gap:24px}.profile-layout .profile-settings{padding-top:17px;border-top:1px solid #eceef0}}
+@media(prefers-color-scheme:dark){.home-intro h1,.feed-section-header h2,.search-page-heading h1,.search-result-heading h2,.download-queue-heading h2,.profile-page-heading h1,.profile-settings-heading h2,.download-overview-copy h1{color:#edf0f3}.home-intro p,.search-page-heading p,.profile-page-heading p,.profile-settings-heading p,.download-overview-copy p{color:#a1a8b1}.home-parse-form,.home-category-track .channel-chip,.home-refresh,.search-field,.download-metrics>div,.download-queue .filter-chip,.profile-layout .settings-disclosure,.profile-layout .profile-overview{background:#202329;border-color:#353a42;color:#e9edf1}.home-parse-input-wrap input,.search-input{color:#e9edf1}.home-paste-button,.search-layout .search-option,.search-history-chip{background:#30353d;color:#c5cbd3}.download-metrics strong,.download-speed-line strong{color:#e9edf1}.home-category-track,.search-workspace,.download-overview,.profile-layout .profile-settings{border-color:#353a42}}
+@media(prefers-reduced-motion:reduce){.home-layout .video-grid-cover img{transition:none}}
