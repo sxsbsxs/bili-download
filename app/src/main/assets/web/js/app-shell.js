@@ -244,7 +244,8 @@
     }).join('')+'</nav>';
     var activeChannel=channelList.find(function(ch){return ch.id===state.channel;});
     var homeHeading=state.channel==='recommend'?'推荐':(activeChannel?activeChannel.label:'视频');
-    var feedHeading='<div class="home-feed-heading">'+
+    var feedHeading='<div class="home-feed-heading" aria-label="'+esc(homeHeading)+'">'+
+      '<div class="home-feed-heading-copy"><strong>'+esc(homeHeading)+'</strong><span>为你推荐的 B 站视频</span></div>'+
       '<button class="home-refresh" data-refresh aria-label="刷新'+esc(homeHeading)+'视频">'+ICON.refresh+'</button></div>';
     var body='';
     if(state.feedLoading&&state.feed.length===0)body=homeLoadingGrid(homeHeading);
@@ -460,8 +461,9 @@
     var totalSpeed=state.tasks.reduce(function(sum,task){return sum+(task.status==='downloading'?Math.max(0,Number(task.speed)||0):0);},0);
     var hasTasks=state.tasks.length>0;
     var summary=hasTasks?'<section class="download-summary" aria-label="下载状态概览">' +
-      '<div class="download-summary-state"><span>正在下载</span><strong>'+downloading+'<small>项</small></strong></div>' +
-      '<div class="download-summary-speed"><span>总速度</span><strong>'+(totalSpeed>0?esc(fmtSize(totalSpeed)+'/s'):'—')+'</strong></div></section>':' ';
+      '<div class="download-summary-state"><span>进行中</span><strong>'+downloading+'<small>项</small></strong></div>' +
+      '<div class="download-summary-speed"><span>总速度</span><strong>'+(totalSpeed>0?esc(fmtSize(totalSpeed)+'/s'):'—')+'</strong></div>' +
+      '<div class="download-summary-completed"><span>已完成</span><strong>'+completed+'<small>项</small></strong></div></section>':' ';
     var filters=[['all','全部'],['downloading','进行中'],['completed','已完成'],['failed','失败'],['paused','已暂停']];
     var tabs=hasTasks?'<div class="download-filter" role="tablist" aria-label="下载任务筛选">'+filters.map(function(f){
       return '<button class="filter-chip'+(state.downloadFilter===f[0]?' active':'')+'" data-download-filter="'+f[0]+'" role="tab" aria-selected="'+(state.downloadFilter===f[0]?'true':'false')+'">'+f[1]+'</button>';
