@@ -220,6 +220,7 @@ button:disabled { opacity:.48; cursor:not-allowed; }
 .channel-chip.active{border-color:#f4c5d4;background:#fff1f5;color:#d94f7a}
 .home-feed-section{padding:15px 13px 8px}
 .home-feed-heading{display:flex;align-items:center;justify-content:space-between;min-height:36px;margin-bottom:10px}
+.home-feed-heading-copy{display:flex;min-width:0;flex-direction:column;gap:2px}.home-feed-heading-copy strong{font-size:15px;line-height:20px;font-weight:780;color:var(--ui-ink)}.home-feed-heading-copy span{font-size:9px;line-height:14px;color:var(--ui-subtle)}
 .home-feed-heading:before{content:attr(aria-label);font-size:16px;font-weight:760;color:var(--ui-ink)}
 .home-feed-heading .home-refresh{width:34px;height:34px;border:1px solid var(--ui-line);border-radius:9px;background:#fff}
 .video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:19px}
