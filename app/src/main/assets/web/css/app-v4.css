@@ -121,12 +121,6 @@ html,body,.app-root { background:var(--ui-canvas); color:var(--ui-ink); }
 .profile-metric span { color:#7f8992; font-size:11px; }
 .profile-content-section { padding:0 0 6px; background:#fff; }
 .profile-section-heading,.settings-section-title { padding:13px 16px 8px; color:#343b42; font-size:13px; }
-.profile-shortcuts { padding-inline:16px; }
-.profile-shortcut { min-height:56px; gap:12px; border-bottom-color:var(--ui-line-soft); }
-.profile-shortcut-icon { width:28px; height:28px; flex-basis:28px; }
-.profile-shortcut-icon svg { width:20px; height:20px; }
-.profile-shortcut-copy strong { color:#343b42; font-size:12px; }
-.profile-shortcut-copy small { color:#89929b; font-size:10px; }
 .profile-settings { margin-top:8px; padding-bottom:20px; background:#fff; }
 .profile-settings .settings-section-title { padding-top:15px; }
 .settings-disclosure { margin:0 14px 9px; border-color:#e9edf0; border-radius:9px; background:#fff; }

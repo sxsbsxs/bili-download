@@ -25,7 +25,6 @@
 .page-personal-space .profile{border-radius:0;background:#fff}.page-personal-space .profile-banner{height:166px}
 .page-personal-space .profile-body{padding-inline:17px}.page-personal-space .space-tabs,.page-personal-space .space-tab{min-height:46px}
 .page-personal-space .space-tabs{border-bottom:1px solid var(--page-line)}
-.page-personal-space .shortcut-strip{margin:0;padding-inline:15px;border:0;border-bottom:1px solid var(--page-line);border-radius:0;box-shadow:none}
 .page-personal-space .content-section{margin-top:8px;padding:14px 17px;border:0;border-radius:0;background:#fff;box-shadow:none}
 .page-personal-space .section-heading{min-height:34px;border-bottom:1px solid var(--page-line)}
 .page-personal-space .section-heading h2,.page-personal-space .video-details h3{color:var(--page-ink)}
@@ -74,4 +73,25 @@
 .page-video-detail .comment-compose input,.page-video-detail .control,.page-video-detail .part-option{border-color:#3a3f47;background:#292d33;color:#d2d7dd}
 .page-video-detail .description{color:#c5cbd2}.page-video-detail .detail-section{border-bottom-color:#151619}
 .page-video-detail .detail-tabs,.page-video-detail .detail-topbar{border-color:#343941}
+}
+/* Shortcut strips are intentionally absent; section lists carry the navigation. */
+.page-user-space .profile-actions:empty{display:none}
+.page-user-space .profile-actions{margin-top:12px}
+.page-user-space .follow{max-width:220px}
+.page-personal-space .content-section{padding-top:16px;padding-bottom:17px}
+.page-personal-space .section-heading{display:flex;align-items:center;justify-content:space-between;min-height:38px;margin-bottom:8px}
+.page-personal-space .section-heading h2{font-size:14px;font-weight:750}
+.page-personal-space .section-heading .section-total{color:#89939c;font-size:10px}
+.page-personal-space .section-more{min-height:32px;padding-inline:9px;border:1px solid #e9edf0;border-radius:7px;color:#69737d;font-size:10px}
+.page-personal-space .video-list.compact-list .video-row{min-height:82px;padding-block:10px}
+.page-personal-space .video-list.compact-list .video-poster{width:118px;height:66px}
+.page-personal-space .video-list.compact-list .video-details h3{font-size:12px;line-height:18px}
+.page-personal-space .video-list.compact-list .video-details p{margin-top:4px;font-size:10px;line-height:15px}
+.page-personal-space .folder-grid,.page-personal-space .anime-grid{gap:12px}
+.page-personal-space .folder-item,.page-personal-space .anime-item{min-width:0}
+.page-personal-space .folder-art,.page-personal-space .anime-art{overflow:hidden;border-radius:8px;background:#eef0f2}
+.page-personal-space .folder-item h3,.page-personal-space .anime-item h3{margin-top:7px;color:#30373e;font-size:11px;line-height:16px}
+@media(prefers-color-scheme:dark){
+.page-personal-space .section-more{border-color:#3a3f47;background:#25282e;color:#c0c7cf}
+.page-personal-space .folder-item h3,.page-personal-space .anime-item h3{color:#e5e9ed}
 }

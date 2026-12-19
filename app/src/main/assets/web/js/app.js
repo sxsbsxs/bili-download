@@ -147,20 +147,6 @@
       }).join('') + '</nav>';
   }
 
-  function renderShortcuts() {
-    var list = ORDER.map(function(key){return section(key);}).filter(function(item){
-      return item && ((item.cards || []).length || Number(item.total) > 0);
-    });
-    if (!list.length) return '';
-    return '<nav class="shortcut-strip" aria-label="内容分区">' +
-      list.map(function(item){
-        var key = item.key;
-        return '<button class="shortcut" data-more="' + esc(key) + '">' +
-          '<span class="shortcut-icon">' + (ICON[key] || ICON.video) + '</span>' +
-          '<span>' + esc(NAMES[key] || item.title) + '</span></button>';
-      }).join('') + '</nav>';
-  }
-
   function renderVideoRow(card) {
     var index = remember(card);
     var name = card.title || '未命名视频';
@@ -211,7 +197,7 @@
     var cards = item.cards || [];
     if (!cards.length) return '';
     var heading = item.title || NAMES[key] || '更多';
-    var limit = key === 'favorite' ? 4 : (key === 'bangumi' ? 3 : 2);
+    var limit = key === 'favorite' ? 4 : (key === 'bangumi' ? 3 : 3);
     var preview = cards.slice(0,limit);
     var reliable = key === 'favorite' || key === 'bangumi';
     var total = reliable && Number(item.total) > 0
@@ -232,7 +218,7 @@
     if (!sections.some(function(item){return item.cards && item.cards.length;})) {
       return renderEmpty('暂时没有公开内容','资料已加载，但目前没有可展示的分区内容。');
     }
-    return renderShortcuts() + sections.map(renderSection).join('');
+    return sections.map(renderSection).join('');
   }
   function renderPublishPanel() {
     var item = section('video');
@@ -251,11 +237,6 @@
       : renderEmpty('还没有公开收藏夹','创建或公开收藏夹后会显示在这里。');
   }
 
-  function skeletonQuick() {
-    var s='';
-    for(var i=0;i<5;i++) s+='<span><i class="skeleton sk-icon"></i><i class="skeleton sk-label"></i></span>';
-    return '<div class="sk-shortcuts">'+s+'</div>';
-  }
   function skeletonGrid() {
     return '<div class="sk-grid"><span><i class="skeleton sk-thumb"></i><i class="skeleton sk-line"></i><i class="skeleton sk-line short"></i></span>' +
       '<span><i class="skeleton sk-thumb"></i><i class="skeleton sk-line"></i><i class="skeleton sk-line short"></i></span></div>';
@@ -270,7 +251,7 @@
       '<i class="skeleton sk-avatar"></i><span class="sk-stats"><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></span>' +
       '<i class="skeleton sk-name"></i><i class="skeleton sk-line medium"></i><i class="skeleton sk-line"></i></div></div>' +
       '<div class="sk-tabs"><i class="skeleton"></i><i class="skeleton"></i><i class="skeleton"></i></div>' +
-      skeletonQuick() + '<section class="sk-section"><i class="skeleton sk-heading"></i>' + skeletonGrid() +
+      '<section class="sk-section"><i class="skeleton sk-heading"></i>' + skeletonGrid() +
       '</section><section class="sk-section"><i class="skeleton sk-heading"></i>' + skeletonRows(2) + '</section>';
   }
   function renderRowsSkeleton(n) {
