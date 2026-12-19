@@ -95,3 +95,90 @@
 .page-personal-space .section-more{border-color:#3a3f47;background:#25282e;color:#c0c7cf}
 .page-personal-space .folder-item h3,.page-personal-space .anime-item h3{color:#e5e9ed}
 }
+
+
+/* Cross-page redesign pass: consistent composition and meaningful content grouping. */
+.page-video-detail{background:#f4f5f6}
+.page-video-detail .detail-topbar{height:50px;padding-inline:10px}
+.page-video-detail .detail-topbar h1{font-size:15px;font-weight:750}
+.page-video-detail .player-placeholder{aspect-ratio:16/9;max-height:56vw;background:#111;}
+.page-video-detail #detailContent{max-width:820px;margin:0 auto;padding-bottom:76px}
+.page-video-detail .detail-section{margin:0;padding:15px 15px;background:#fff;border-bottom:8px solid #f4f5f6}
+.page-video-detail .detail-video-heading h1{margin:0 0 9px;font-size:16px;line-height:23px;font-weight:760;letter-spacing:-.2px}
+.page-video-detail .detail-video-heading .stats{display:flex;flex-wrap:wrap;gap:14px;padding:0;border:0}
+.page-video-detail .detail-stat{font-size:10px;color:#8a939c}
+.page-video-detail .detail-stat strong{color:#4d5660;font-weight:650}
+.page-video-detail .detail-identifiers{margin-top:8px;font-size:10px;color:#9aa2aa}
+.page-video-detail .owner-row{display:flex;align-items:center;gap:10px;margin-top:15px;padding-top:13px;border-top:1px solid #edf0f2}
+.page-video-detail .owner-row .avatar{width:39px;height:39px;flex:0 0 39px;border-radius:50%;object-fit:cover}
+.page-video-detail .owner-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.page-video-detail .owner-copy strong{font-size:12px;font-weight:700}
+.page-video-detail .owner-copy span{font-size:10px;color:#929ba4}
+.page-video-detail .follow-button{min-height:34px;padding:0 13px;border-radius:8px;background:#fb7299;color:#fff;font-size:11px}
+.page-video-detail .action-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:14px;padding-top:11px;border-top:1px solid #edf0f2}
+.page-video-detail .action-row button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:43px;color:#69737d;font-size:9px}
+.page-video-detail .action-row svg{width:19px;height:19px}
+.page-video-detail .detail-tabs{position:sticky;top:50px;z-index:5;display:flex;gap:25px;padding:0 16px;border-bottom:1px solid #e8ecef;background:rgba(255,255,255,.97)}
+.page-video-detail .detail-tab{position:relative;min-height:44px;padding:0 1px;color:#7b858e;font-size:12px}
+.page-video-detail .detail-tab.active{color:#d94f79;font-weight:750}
+.page-video-detail .detail-tab.active:after{content:"";position:absolute;right:0;bottom:-1px;left:0;height:2px;border-radius:2px;background:#fb7299}
+.page-video-detail .detail-description-section,.page-video-detail .detail-controls-section{padding:15px 16px}
+.page-video-detail .detail-section-heading{display:flex;align-items:center;min-height:28px;margin-bottom:8px}
+.page-video-detail .detail-section-heading h2,.page-video-detail .section-heading h2{margin:0;font-size:14px;font-weight:760}
+.page-video-detail .pill-row{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 10px}
+.page-video-detail .pill{padding:4px 8px;border-radius:6px;background:#f3f5f6;color:#68727c;font-size:9px}
+.page-video-detail .description{font-size:12px;line-height:20px;color:#4d5660;overflow-wrap:anywhere}
+.page-video-detail .text-link{margin-top:7px;color:#d6537c;font-size:11px}
+.page-video-detail .detail-options{border:1px solid #edf0f2;border-radius:9px;background:#fafbfc}
+.page-video-detail .detail-options summary{display:flex;min-height:42px;align-items:center;justify-content:space-between;padding:0 11px;font-size:11px;font-weight:650;list-style:none}
+.page-video-detail .detail-options summary::-webkit-details-marker{display:none}
+.page-video-detail .detail-options .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 10px 10px}
+.page-video-detail .detail-options .control{min-height:35px;padding:0 9px;border:1px solid #e8ecef;border-radius:7px;background:#fff;color:#59636d;font-size:10px;text-align:left}
+.page-video-detail .comments-section,.page-video-detail .related-section{padding:15px 14px;background:#fff;border-bottom:8px solid #f4f5f6}
+.page-video-detail .comment-item{padding:13px 0;border-bottom:1px solid #eff1f3}
+.page-video-detail .comment-content{font-size:12px;line-height:19px}
+.page-video-detail .comment-actions{display:flex;gap:14px;margin-top:7px;color:#89929b;font-size:10px}
+.page-video-detail .related-item{display:flex;width:100%;gap:10px;padding:10px 0;border-bottom:1px solid #eff1f3;text-align:left}
+.page-video-detail .related-cover{position:relative;width:120px;height:68px;flex:0 0 120px;overflow:hidden;border-radius:7px;background:#edf0f2}
+.page-video-detail .related-cover img{width:100%;height:100%;object-fit:cover}
+.page-video-detail .related-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:6px}
+.page-video-detail .related-copy strong{display:-webkit-box;overflow:hidden;font-size:11px;line-height:17px;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.page-video-detail .related-copy span{font-size:9px;color:#929ba4}
+.page-video-detail .detail-download-dock{position:fixed;right:0;bottom:0;left:0;z-index:8;padding:9px 14px calc(9px + env(safe-area-inset-bottom));border-top:1px solid #e8ecef;background:rgba(255,255,255,.97)}
+.page-video-detail .detail-download-cta{display:flex;width:100%;min-height:43px;align-items:center;justify-content:center;gap:8px;border-radius:9px;background:#fb7299;color:#fff;font-size:12px;font-weight:720}
+.page-user-space main{max-width:820px;padding-bottom:30px}
+.page-user-space .cover{height:190px}
+.page-user-space .profile{padding-inline:18px}
+.page-user-space .section{margin-top:8px;padding:15px 18px}
+.page-user-space .video{gap:12px;min-height:92px}
+.page-user-space .thumb{width:138px;height:78px}
+.page-user-space .video-copy{gap:4px}
+.page-user-space .video-copy strong{font-size:12px;line-height:18px}
+.page-user-space .meta{margin-top:auto;line-height:15px}
+.page-personal-space #content{max-width:820px;margin:0 auto}
+.page-personal-space .profile{padding:17px 16px 15px;background:#fff}
+.page-personal-space .profile-header{gap:13px}
+.page-personal-space .profile-avatar{width:62px;height:62px}
+.page-personal-space .profile-name{font-size:17px;line-height:23px}
+.page-personal-space .profile-signature{max-width:100%;font-size:11px;line-height:18px}
+.page-personal-space .profile-stats{margin-top:15px;padding-top:13px}
+.page-personal-space .content-section{margin-top:8px;padding:15px 16px;background:#fff}
+.page-personal-space .section-heading{min-height:36px;margin-bottom:8px}
+.page-personal-space .video-list{display:flex;flex-direction:column;gap:0}
+.page-personal-space .video-list .video-row{min-height:88px;padding:11px 0;border-bottom:1px solid #edf0f2}
+.page-personal-space .video-list .video-poster{width:126px;height:71px;border-radius:8px}
+.page-personal-space .video-list .video-details h3{font-size:12px;line-height:18px}
+.page-personal-space .video-list .video-details p{font-size:10px;line-height:15px}
+@media(max-width:380px){.page-user-space .thumb{width:116px;height:66px}.page-video-detail .related-cover{width:104px;height:59px;flex-basis:104px}}
+@media(prefers-color-scheme:dark){
+ .page-video-detail{background:#151619}
+ .page-video-detail .detail-section,.page-video-detail .detail-tabs,.page-video-detail .comments-section,.page-video-detail .related-section{background:#1c1f24;border-color:#30343b}
+ .page-video-detail .detail-tabs{border-color:#30343b}
+ .page-video-detail .detail-stat strong,.page-video-detail .description{color:#c6cdd5}
+ .page-video-detail .owner-row,.page-video-detail .action-row,.page-video-detail .comment-item,.page-video-detail .related-item{border-color:#30343b}
+ .page-video-detail .pill,.page-video-detail .detail-options{background:#262a30;border-color:#383e46;color:#c5ccd4}
+ .page-video-detail .detail-options .control{background:#20242a;border-color:#3a4048;color:#c5ccd4}
+ .page-video-detail .detail-download-dock{background:rgba(28,31,36,.97);border-color:#30343b}
+ .page-user-space .profile,.page-user-space .section,.page-personal-space .profile,.page-personal-space .content-section{background:#1c1f24}
+ .page-user-space .video,.page-personal-space .video-list .video-row{border-color:#30343b}
+}
