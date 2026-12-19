@@ -252,7 +252,7 @@
     else body='<section class="home-feed-section" aria-label="'+esc(homeHeading)+'视频">'+feedHeading+
       '<div class="video-grid">'+state.feed.map(homeVideoCard).join('')+'</div></section>'+
       (state.feedHasMore?'<button class="load-more" data-load-more>'+(state.feedLoading?'加载中…':'继续浏览')+'</button>':'<div class="inline-status">已经到底了</div>');
-    content.innerHTML='<div class="home-screen home-layout"><section class="home-input-region"><div class="home-intro"><span class="home-kicker">BILIBILI VIDEO DOWNLOADER</span><h1>把喜欢的视频<br>留在本地</h1><p>粘贴链接、BV 号或搜索关键词，快速定位视频。</p></div><div class="home-input-workspace">'+parsePanel+'</div></section>'+channels+body+'</div>';
+    content.innerHTML='<div class="home-screen home-layout"><section class="home-input-region"><div class="home-input-workspace">'+parsePanel+'</div></section>'+channels+body+'</div>';
     var form=document.getElementById('homeParseForm');
     if(form)form.addEventListener('submit',function(event){
       event.preventDefault();
