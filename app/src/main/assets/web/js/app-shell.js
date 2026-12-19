@@ -259,7 +259,7 @@
       event.preventDefault();
       var input=document.getElementById('homeParseInput');
       var query=input?String(input.value||'').trim():'';
-      if(!query){toast('请粘贴 B 站链接或输入关键词');if(input)input.focus();return;}
+      if(!query){openSearch();return;}
       openSearch(query);
       search(true);
     });

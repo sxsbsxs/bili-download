@@ -214,7 +214,7 @@ async function auditAppShell(browser) {
   await shot(page,'02-home-main-full','.home-screen',true);
   const channel=page.locator('[data-channel]').nth(1);
   if(await channel.count()){await channel.click();await shot(page,'03-home-channel-selected','.home-screen',false);}
-  await page.locator('[data-open-search]').click();
+  await page.locator('#homeParseForm button[type="submit"]').click();
   await page.waitForSelector('.search-history-items');
   await shot(page,'04-search-history','#historyArea',false);
   await page.locator('#searchInput').fill('动画推荐');
@@ -272,7 +272,7 @@ async function auditAppShell(browser) {
   const empty=await newPage(browser,'app.html: search empty');
   await empty.page.goto(file+'?auditEmpty=search',{waitUntil:'load'});
   await empty.page.waitForSelector('.video-grid-card');
-  await empty.page.locator('[data-open-search]').click();
+  await empty.page.locator('#homeParseForm button[type="submit"]').click();
   await empty.page.locator('#searchInput').fill('没有结果的关键词');
   await empty.page.locator('#searchForm button[type="submit"]').click();
   await empty.page.waitForSelector('.empty-state');
@@ -303,11 +303,11 @@ async function auditPersonalSpace(browser) {
   await page.waitForSelector('.tab-content');
   await paint(page,['.content-image']);
   await shot(page,'20-personal-space-favorites','#content',true);
-  // The shortcut strip exists only on the home tab, not inside publish/favorites.
+  // Home content sections expose their own "查看全部" action; there is no shortcut strip.
   await page.locator('.space-tab[data-tab="home"]').click();
-  await page.waitForSelector('.shortcut-strip .shortcut[data-more="video"]');
-  await shot(page,'21-personal-space-home-shortcuts','#content',false);
-  await page.locator('.shortcut[data-more="video"]').click();
+  await page.waitForSelector('.content-section.section-video [data-more="video"]');
+  await shot(page,'21-personal-space-home-sections','#content',false);
+  await page.locator('.content-section.section-video [data-more="video"]').click();
   await page.waitForSelector('.detail-content');
   await paint(page,['.content-image']);
   await shot(page,'21-personal-space-section','#content',true);
@@ -323,7 +323,7 @@ async function auditPersonalSpace(browser) {
   const error=await newPage(browser,'index.html: section error');
   await error.page.goto(file+'?auditError=section',{waitUntil:'load'});
   await error.page.waitForSelector('.profile');
-  await error.page.locator('.shortcut[data-more="video"]').click();
+  await error.page.locator('.content-section.section-video [data-more="video"]').click();
   await error.page.waitForSelector('.detail-content .error-state');
   await shot(error.page,'23-personal-space-error','#content',true);
   await error.context.close();
